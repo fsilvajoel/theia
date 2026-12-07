@@ -1,0 +1,84 @@
+# Projeto TDH: Etapa 8, fases de implementação do MVP da Tehia
+
+_Escrito em 07/12/2026. Segue o etapa7_lancamentoAnoNovo.md: teste fechado até 21/12, inscrições em 26/12, Desafio em 02/01. Nome da assistente: **Tehia** (personagem em `marca/personagem/`; falta escolher uma das 3 versões para a foto do perfil). Legenda: [I] inferência, [verificar] confirmar._
+
+**Decisões assumidas (recomendação do Claude, sem resposta do Joel até agora; trocar se ele discordar):**
+1. **n8n + Evolution API em dezembro, descartável.** Em janeiro o núcleo é reescrito em código para a API oficial (arquitetura/motor_arquitetura.md).
+2. **Conversão mínima de 10%** na oferta paga do fim do Desafio.
+
+## 1. Visão das fases
+
+| Fase | Datas | Objetivo | Critério de saída |
+|---|---|---|---|
+| **F1. Base do piloto** | 07–14/12 | Bot funcionando ponta a ponta no número da Tehia | 10 pessoas usando; lembrete em 3 toques, brain dump e check-in da manhã rodando sem intervenção por 24 h |
+| **F2. Beta fechado** | 15–21/12 | Ajustar tom e estabilidade com 20–50 conhecidos | D3 ≥ 60% [I]; zero perda de lembrete em 48 h; suporte < 1 h/dia |
+| **F3. Campanha e inscrições** | 22/12–01/01 | Encher o Desafio | 100–150 inscritos até 01/01; número sem bloqueio |
+| **F4. Desafio 21 dias** | 02–22/01 | Medir retenção e disposição a pagar | D7, D14, % de lembretes respondidos, custo por ativo, conversão ≥ 10% |
+| **F5. Transição** | 05–31/01 (paralelo) | Preparar a versão oficial | Meta Business verificado, parecer jurídico, núcleo em código, psicólogos para o piloto clínico |
+
+## 2. F1, a base em 1 semana (dia a dia)
+
+**Stack da base** (tudo num VPS, Docker Compose):
+- **Evolution API** (conexão WhatsApp não oficial) + Redis.
+- **n8n** (fluxos e agendador).
+- **Postgres** (no próprio VPS ou Supabase; sem dado de saúde nesta fase).
+- **LLM barato** com saída em JSON (Claude Haiku 5.5 ou equivalente) e **transcrição** de áudio (API tipo Whisper) [verificar preço atual].
+- **Caddy** para HTTPS no domínio.
+- Painel de operação: uma visão simples no próprio Postgres/Supabase ou planilha ligada ao n8n.
+
+Atenção: botões interativos em conexões não oficiais são instáveis [verificar]. A base usa **respostas numeradas e emojis** ("1 Fiz · 2 Adiar 15 min · 3 Hoje não"), que funcionam sempre. Botões ficam para a API oficial.
+
+| Dia | Entregas | Joel | Claude |
+|---|---|---|---|
+| **Seg 07/12** | Escopo fechado; contas criadas | Comprar chip e separar celular; escolher a versão da personagem | Este plano; checklist de contas |
+| **Ter 08/12** | Infra no ar: VPS, Docker Compose, domínio com HTTPS, chip conectado por QR, eco "oi → oi" funcionando | Contratar VPS e domínio; parear o chip; criar chaves de API (LLM e transcrição) | docker-compose.yml, Caddyfile, guia passo a passo |
+| **Qua 09/12** | Banco criado; **onboarding** (aviso de protótipo, consentimento, nome, horário do check-in, até 3 metas de 2027); comandos APAGAR, PAUSAR, VOLTAR, AJUDA; **protocolo de crise fixo** por palavras-chave (CVV 188, SAMU 192) | Importar os fluxos e testar no próprio celular | Script SQL; fluxos n8n exportados em JSON; textos da Tehia |
+| **Qui 10/12** | **Captura**: texto e áudio → transcrição → LLM → lista confirmada; "quebra isso" em passos; teto de tamanho e custo por chamada | Testar com 3 amigos próximos (concierge começa) | Prompts com saída JSON e exemplos; fluxo de captura |
+| **Sex 11/12** | **Agendador**: n8n a cada minuto lê lembretes vencidos; **3 toques** (19h, +30 min, +1 h); respostas 1/2/3; **check-in da manhã** com o plano do dia | Testar lembretes reais por 24 h | Fluxo do agendador e regras de escalonamento |
+| **Sáb 12/12** | **Sequência sem culpa** ("5 de 7"), **resumo de domingo**, **teto inteligente** (2 sem resposta → reduz ritmo), tabela de eventos para métricas | Uso livre e anotar problemas | Fluxos e consultas de métricas |
+| **Dom 13/12** | Endurecimento: limite de envio por minuto, fila de onboarding em lotes, backup diário do banco, número reserva aquecido, alerta se a conexão cair | Aquecer o número reserva (conversas normais) | Checklist de estabilidade e consultas de monitoramento |
+| **Seg 14/12** | **Go-live da base** com 10 pessoas; painel de operação; rotina diária de suporte | Convidar os 10 e operar | Roteiro de convite e FAQ |
+
+**Fora da base (de propósito):** Google Agenda (vai para F5), remédio e humor, relatório ao psicólogo, aliado, Wrapped, pagamento automático, painel web.
+
+**Modelo de dados mínimo:** `usuarios` (telefone, nome, fuso, horario_checkin, status, consentiu_em), `metas` (até 3 por pessoa), `tarefas` (texto, origem texto/áudio, status), `lembretes` (tarefa, quando, toque 1–3, status), `eventos` (tipo, quando: enviado, respondido, fiz, adiou, hoje_nao, apagar), `custos` (chamadas de LLM e transcrição). Sem guardar áudio: transcreve e descarta.
+
+## 3. F2, beta fechado (15–21/12)
+- Ampliar para 20–50 pessoas, em lotes de até 10 por dia.
+- Ajustar o tom com o retorno do **form de pesquisa de campo** (está rodando hoje) e de 3 a 5 psicólogos.
+- Medir: taxa de resposta ao 1º toque, % "Hoje não", horas de suporte, custo por ativo por dia.
+- Corrigir os 5 maiores atritos; congelar funcionalidades em 20/12.
+- Fechar a página de inscrição e os textos da campanha.
+
+## 4. F3, campanha e inscrições (22/12–01/01)
+- 22–24/12: gravar 6 vídeos "tela do WhatsApp" com a Tehia; landing com inscrição.
+- **26/12: abre a inscrição** "Chama a Tehia: Desafio 21 dias de 2027".
+- A inscrição só junta nome e WhatsApp; a pessoa manda a primeira mensagem (opt-in). Onboarding em lotes de até 30 por dia.
+- 24–25/12 e 31/12–01/01: só monitoramento.
+- Teto de 150 pessoas (vagas limitadas, verdadeiro).
+
+## 5. F4, Desafio 21 dias (02–22/01)
+- Dia 1: escolher as metas de 2027 e quebrar em ações da semana.
+- Diário: check-in da manhã, lembretes, captura.
+- Domingos: resumo da semana sem culpa.
+- **Dia 14 a 21: oferta paga por Pix** (A/B R$19,90 x R$29,90; anual parcelado como âncora). Decisão: conversão ≥ 10% segue; 5–10% repete com público de psicólogos; < 5% revê proposta ou preço.
+- Ao fim: apagar os dados da fase, como prometido no termo, ou migrar só quem consentir para a versão oficial.
+
+## 6. F5, transição para a versão oficial (05–31/01, em paralelo)
+- Abrir a verificação do Meta Business e o número oficial; aprovar templates.
+- Parecer jurídico (LGPD, termos do WhatsApp contra IA, Anvisa) e RIPD.
+- Reescrever o núcleo em código (monólito TypeScript + Postgres em São Paulo) com o modelo de dados definitivo; PWA de reserva.
+- Iniciar a verificação do Google para a Agenda.
+- Recrutar 8–15 psicólogos para o piloto clínico (fase com remédio, humor e relatório).
+
+## 7. Custos da F1 a F4 [I]
+VPS ~R$50–100/mês; domínio ~R$40/ano; chip ~R$20–40; LLM + transcrição ~R$1–2 por usuário ativo/mês; sem mensalidade de WhatsApp. Total estimado até o fim do Desafio: **R$300–600**, mais o tempo do Joel.
+
+## 8. Riscos da semana
+| Risco | Plano |
+|---|---|
+| Joel sem tempo para programar | Claude entrega fluxos prontos para importar no n8n; Joel só configura e testa |
+| Conexão não oficial cai | Alerta automático; reconectar por QR; número reserva |
+| Áudio com transcrição ruim | Sempre confirmar a lista antes de salvar |
+| Custo de LLM fugir | Limite por usuário por dia e registro de custo por chamada |
+| Dado de saúde aparecer | A Tehia não pergunta e não registra; se a pessoa contar, responde de forma neutra |
