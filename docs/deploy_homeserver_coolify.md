@@ -1,0 +1,59 @@
+# Deploy da Tehia no homeserver com Coolify
+
+_Decisão do Joel (07/12/2026): hospedar no servidor de casa, gerenciado pelo Coolify, em vez de contratar um VPS. Vale para a fase não oficial (dezembro e Desafio de janeiro). Legenda: [I] inferência, [verificar] confirmar._
+
+## 1. Como fica
+
+```
+Internet ── Cloudflare Tunnel (só saída, sem abrir porta) ── landing / inscrição
+                                                         └─ painel admin (Cloudflare Access)
+Homeserver (Coolify)
+ ├─ api        FastAPI: webhook interno, comandos, captura
+ ├─ worker     agendador de lembretes (lê a fila no Postgres a cada 30 s)
+ ├─ postgres   volume persistente + backup
+ ├─ evolution  Evolution API (sessão do WhatsApp em volume persistente)
+ └─ redis      exigido pela Evolution
+```
+
+**Ponto importante:** o WhatsApp não precisa de webhook público. A Evolution abre conexão de saída com o WhatsApp e chama a API pela rede interna do Docker (`http://api:8000/webhook/evolution`). Então **nada do WhatsApp fica exposto na internet**. O túnel só serve para a landing de inscrição e o painel admin.
+
+## 2. Coolify
+1. No Coolify, criar um projeto `tehia` e um recurso **Docker Compose** a partir do GitHub `fsilvajoel/theia` (branch `main`, arquivo `docker-compose.yml` na raiz).
+2. Variáveis de ambiente no Coolify (nunca no repositório): chaves do LLM e da transcrição, senha do Postgres, `EVOLUTION_API_KEY`, `ADMIN_TOKEN`.
+3. Volumes nomeados para `postgres_data` e `evolution_instances`. **A sessão do WhatsApp mora em `evolution_instances`:** se esse volume se perder, é preciso parear o QR de novo.
+4. Healthchecks em todos os serviços (`/health` na API e no worker) e restart `unless-stopped`.
+5. Deploy automático a cada push na `main` (webhook do GitHub no Coolify).
+6. Não publicar portas do Postgres, da Evolution nem do Redis.
+
+## 3. Exposição (Cloudflare Tunnel)
+- `cloudflared` como serviço no Coolify (ou o túnel nativo que o Coolify oferece [verificar versão]).
+- `tehia.com.br` (ou subdomínio) → landing e formulário de inscrição.
+- `admin.tehia.com.br` → painel, protegido por **Cloudflare Access** (login por e-mail só do Joel).
+- Sem port forwarding no roteador. IP de casa nunca aparece.
+
+## 4. Backup
+| O quê | Como | Frequência | Retenção |
+|---|---|---|---|
+| Postgres | Backup agendado do Coolify para bucket S3 compatível (Cloudflare R2 ou Backblaze B2), criptografado | a cada 6 h | 14 dias |
+| Sessão da Evolution | `tar` do volume `evolution_instances` para o mesmo bucket | diário | 7 dias |
+| Configuração | `docker-compose.yml` no Git; variáveis exportadas do Coolify em cofre de senhas | a cada mudança | — |
+
+Custo: R2 e B2 têm faixa grátis que cobre esse volume [verificar]. **Testar a restauração uma vez antes de 14/12.**
+
+## 5. Plano B: falta de luz ou de internet
+O lembrete é o produto: se o servidor cai às 19h, ninguém recebe o lembrete das 19h. Camadas, da mais barata para a mais robusta:
+
+1. **Nobreak** para servidor e roteador (30–60 min de autonomia) [I: ~R$500–900].
+2. **Internet reserva:** roteador com failover para 4G ou o celular reserva em modo hotspot. Como tudo é conexão de saída, a troca de IP não quebra nada.
+3. **Recuperação de atrasos no worker:** ao voltar, lembretes atrasados até 2 h saem com "foi mal, atrasei: ..."; mais que 2 h, não envia e joga para o próximo check-in. Nada de rajada de mensagens velhas (também protege o número de bloqueio).
+4. **Monitor externo:** Healthchecks.io ou UptimeRobot recebendo ping do worker a cada minuto; sem ping por 3 min → alerta no celular do Joel (Telegram ou e-mail) [verificar plano grátis].
+5. **Servidor reserva frio:** um VPS barato cadastrado no mesmo Coolify como segundo servidor, com o compose pronto e parado. Se a queda passar de ~1 h: subir no VPS, restaurar o último backup do Postgres e da sessão da Evolution. Meta: voltar em até 1 h. Custo só se usar, ou ~R$30–50/mês se ficar ligado [I].
+6. **Contingência manual:** o celular da Tehia continua com o WhatsApp. Numa queda longa, o Joel avisa os usuários pelo próprio celular ("a Tehia está em manutenção, volto às X").
+
+Recomendação para dezembro: 1, 3, 4 e 6 já na base; 2 até o beta; 5 antes de abrir as inscrições (26/12).
+
+## 6. Segurança e LGPD
+- Nesta fase não há dado de saúde, mas há dado pessoal (nome, telefone, tarefas). Disco do servidor criptografado, backups criptografados, acesso ao Coolify só pela rede local ou VPN (Tailscale).
+- Servidor numa rede separada da rede da casa, se o roteador permitir (VLAN ou rede de convidados).
+- Atualizações automáticas de segurança do sistema; senha forte e 2FA no Coolify.
+- Logs sem conteúdo das mensagens; só IDs e tipos de evento.

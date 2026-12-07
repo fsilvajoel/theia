@@ -2,9 +2,11 @@
 
 _Escrito em 07/12/2026. Segue o etapa7_lancamentoAnoNovo.md: teste fechado até 21/12, inscrições em 26/12, Desafio em 02/01. Nome da assistente: **Tehia** (personagem em `marca/personagem/`; falta escolher uma das 3 versões para a foto do perfil). Legenda: [I] inferência, [verificar] confirmar._
 
-**Decisões assumidas (recomendação do Claude, sem resposta do Joel até agora; trocar se ele discordar):**
-1. **n8n + Evolution API em dezembro, descartável.** Em janeiro o núcleo é reescrito em código para a API oficial (arquitetura/motor_arquitetura.md).
-2. **Conversão mínima de 10%** na oferta paga do fim do Desafio.
+**Decisões:**
+1. **Base em Python** (decisão do Joel, 07/12): FastAPI + Postgres + Evolution API. O código é aproveitado em janeiro, trocando só o adaptador de canal pela API oficial.
+2. **Hospedagem no homeserver do Joel com Coolify** (decisão do Joel, 07/12). Detalhes em `deploy_homeserver_coolify.md`.
+3. **Conversão mínima de 10%** na oferta paga do fim do Desafio (recomendação assumida).
+4. Repositório: github.com/fsilvajoel/theia.
 
 ## 1. Visão das fases
 
@@ -18,25 +20,25 @@ _Escrito em 07/12/2026. Segue o etapa7_lancamentoAnoNovo.md: teste fechado até 
 
 ## 2. F1, a base em 1 semana (dia a dia)
 
-**Stack da base** (tudo num VPS, Docker Compose):
+**Stack da base** (homeserver com Coolify, Docker Compose):
 - **Evolution API** (conexão WhatsApp não oficial) + Redis.
-- **n8n** (fluxos e agendador).
-- **Postgres** (no próprio VPS ou Supabase; sem dado de saúde nesta fase).
+- **API em Python (FastAPI)** para o webhook interno e **worker** para o agendador.
+- **Postgres** no próprio servidor, com backup a cada 6 h para R2/B2 (sem dado de saúde nesta fase).
 - **LLM barato** com saída em JSON (Claude Haiku 5.5 ou equivalente) e **transcrição** de áudio (API tipo Whisper) [verificar preço atual].
-- **Caddy** para HTTPS no domínio.
-- Painel de operação: uma visão simples no próprio Postgres/Supabase ou planilha ligada ao n8n.
+- **Cloudflare Tunnel** só para landing e painel admin (o WhatsApp não precisa de webhook público).
+- Painel de operação: página admin simples protegida por Cloudflare Access.
 
 Atenção: botões interativos em conexões não oficiais são instáveis [verificar]. A base usa **respostas numeradas e emojis** ("1 Fiz · 2 Adiar 15 min · 3 Hoje não"), que funcionam sempre. Botões ficam para a API oficial.
 
 | Dia | Entregas | Joel | Claude |
 |---|---|---|---|
 | **Seg 07/12** | Escopo fechado; contas criadas | Comprar chip e separar celular; escolher a versão da personagem | Este plano; checklist de contas |
-| **Ter 08/12** | Infra no ar: VPS, Docker Compose, domínio com HTTPS, chip conectado por QR, eco "oi → oi" funcionando | Contratar VPS e domínio; parear o chip; criar chaves de API (LLM e transcrição) | docker-compose.yml, Caddyfile, guia passo a passo |
-| **Qua 09/12** | Banco criado; **onboarding** (aviso de protótipo, consentimento, nome, horário do check-in, até 3 metas de 2027); comandos APAGAR, PAUSAR, VOLTAR, AJUDA; **protocolo de crise fixo** por palavras-chave (CVV 188, SAMU 192) | Importar os fluxos e testar no próprio celular | Script SQL; fluxos n8n exportados em JSON; textos da Tehia |
+| **Ter 08/12** | Infra no ar: recurso Docker Compose no Coolify, Cloudflare Tunnel, chip conectado por QR, eco "oi → oi" funcionando | Preparar o Coolify e o domínio; parear o chip; criar chaves de API (LLM e transcrição) | docker-compose.yml, esqueleto da API e do worker, guia do Coolify |
+| **Qua 09/12** | Banco criado (migrações em SQL); **onboarding** (aviso de protótipo, consentimento, nome, horário do check-in, até 3 metas de 2027); comandos APAGAR, PAUSAR, VOLTAR, AJUDA; **protocolo de crise fixo** por palavras-chave (CVV 188, SAMU 192) | Testar no próprio celular | Migrações SQL; código do onboarding e dos comandos; textos da Tehia |
 | **Qui 10/12** | **Captura**: texto e áudio → transcrição → LLM → lista confirmada; "quebra isso" em passos; teto de tamanho e custo por chamada | Testar com 3 amigos próximos (concierge começa) | Prompts com saída JSON e exemplos; fluxo de captura |
-| **Sex 11/12** | **Agendador**: n8n a cada minuto lê lembretes vencidos; **3 toques** (19h, +30 min, +1 h); respostas 1/2/3; **check-in da manhã** com o plano do dia | Testar lembretes reais por 24 h | Fluxo do agendador e regras de escalonamento |
+| **Sex 11/12** | **Agendador**: worker lê a fila de lembretes vencidos a cada 30 s; **3 toques** (19h, +30 min, +1 h); respostas 1/2/3; **check-in da manhã** com o plano do dia | Testar lembretes reais por 24 h | Código do worker e regras de escalonamento |
 | **Sáb 12/12** | **Sequência sem culpa** ("5 de 7"), **resumo de domingo**, **teto inteligente** (2 sem resposta → reduz ritmo), tabela de eventos para métricas | Uso livre e anotar problemas | Fluxos e consultas de métricas |
-| **Dom 13/12** | Endurecimento: limite de envio por minuto, fila de onboarding em lotes, backup diário do banco, número reserva aquecido, alerta se a conexão cair | Aquecer o número reserva (conversas normais) | Checklist de estabilidade e consultas de monitoramento |
+| **Dom 13/12** | Endurecimento: limite de envio por minuto, fila de onboarding em lotes, backup a cada 6 h e teste de restauração, recuperação de lembretes atrasados após queda, monitor externo com alerta, número reserva aquecido | Aquecer o número reserva (conversas normais) | Checklist de estabilidade e consultas de monitoramento |
 | **Seg 14/12** | **Go-live da base** com 10 pessoas; painel de operação; rotina diária de suporte | Convidar os 10 e operar | Roteiro de convite e FAQ |
 
 **Fora da base (de propósito):** Google Agenda (vai para F5), remédio e humor, relatório ao psicólogo, aliado, Wrapped, pagamento automático, painel web.
@@ -72,12 +74,13 @@ Atenção: botões interativos em conexões não oficiais são instáveis [verif
 - Recrutar 8–15 psicólogos para o piloto clínico (fase com remédio, humor e relatório).
 
 ## 7. Custos da F1 a F4 [I]
-VPS ~R$50–100/mês; domínio ~R$40/ano; chip ~R$20–40; LLM + transcrição ~R$1–2 por usuário ativo/mês; sem mensalidade de WhatsApp. Total estimado até o fim do Desafio: **R$300–600**, mais o tempo do Joel.
+Servidor: o homeserver do Joel (sem mensalidade); nobreak ~R$500–900 se ainda não houver [I]; VPS reserva frio ~R$30–50/mês só a partir de 26/12 [I]; domínio ~R$40/ano; chip ~R$20–40; LLM + transcrição ~R$1–2 por usuário ativo/mês; sem mensalidade de WhatsApp. Total estimado até o fim do Desafio, sem o nobreak: **R$200–500**, mais o tempo do Joel.
 
 ## 8. Riscos da semana
 | Risco | Plano |
 |---|---|
-| Joel sem tempo para programar | Claude entrega fluxos prontos para importar no n8n; Joel só configura e testa |
+| Joel sem tempo para programar | O Claude Code escreve o código no repositório; Joel revisa, faz o deploy pelo Coolify e testa |
+| Queda de luz ou internet em casa | Nobreak, internet reserva, recuperação de atrasos, monitor externo e VPS reserva frio (ver deploy_homeserver_coolify.md) |
 | Conexão não oficial cai | Alerta automático; reconectar por QR; número reserva |
 | Áudio com transcrição ruim | Sempre confirmar a lista antes de salvar |
 | Custo de LLM fugir | Limite por usuário por dia e registro de custo por chamada |

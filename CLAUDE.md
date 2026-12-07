@@ -5,7 +5,7 @@ Secretária digital no WhatsApp para adultos com TDAH no Brasil. Fundador: Joel 
 ## Estado (07/12/2026)
 - Planejamento completo em `docs/`. Implementação do MVP começando agora.
 - Plano vigente: `docs/etapa8_implementacaoMVP.md` (base do piloto até 14/12, beta 15–21/12, inscrições do Desafio 21 dias em 26/12, início 02/01/2027) e `docs/etapa7_lancamentoAnoNovo.md`.
-- Decisão de stack (07/12): **base em Python**, não n8n. FastAPI (webhook) + Postgres (fila simples de lembretes) + Evolution API (WhatsApp não oficial, só nesta fase) + Docker Compose num VPS. O canal fica atrás de uma interface (porta) para trocar pela Meta Cloud API oficial em janeiro sem reescrever o domínio.
+- Decisão de stack (07/12): **base em Python**, não n8n. FastAPI (webhook) + Postgres (fila simples de lembretes) + Evolution API (WhatsApp não oficial, só nesta fase) + Docker Compose no homeserver do Joel, gerenciado pelo **Coolify** (deploy a cada push na `main`). Ver `docs/deploy_homeserver_coolify.md`: WhatsApp sem webhook público (rede interna), Cloudflare Tunnel só para landing/admin, backup a cada 6 h, plano B para queda de luz/internet (worker recupera lembretes atrasados até 2 h, sem rajada). O canal fica atrás de uma interface (porta) para trocar pela Meta Cloud API oficial em janeiro sem reescrever o domínio.
 - Conversão mínima do piloto: 10%.
 
 ## Regras de produto que o código deve respeitar
@@ -24,5 +24,6 @@ Secretária digital no WhatsApp para adultos com TDAH no Brasil. Fundador: Joel 
 - `docs/etapa5_briefingMVP.md`: briefing, qual produto atacar, métricas.
 - `docs/arquitetura/motor_arquitetura.md`: arquitetura de referência (C4, ADRs). Escrita para TypeScript; a decisão de 07/12 trocou para Python, o resto vale.
 - `docs/pesquisa/`: evidências clínicas, concorrentes, vertentes, go-to-market, form de pesquisa de campo.
+- `docs/deploy_homeserver_coolify.md`: deploy, exposição, backup e plano B.
 - `docs/marca/`: logo e personagem da Tehia.
 - `docs/custos_MVP_WhatsApp.xlsx`: custos e ponto de equilíbrio.
