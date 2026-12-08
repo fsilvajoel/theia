@@ -1,0 +1,30 @@
+schema: spec-driven
+
+context: |
+  Language: pt-BR
+  All artifacts must be written in pt-BR.
+  Keep OpenSpec structural headings and SHALL/MUST keywords in English.
+
+  Projeto: Tehia, secretária digital no WhatsApp para adultos com TDAH no Brasil.
+  Fonte da verdade do produto: CLAUDE.md e docs/ (plano vigente em docs/etapa8_implementacaoMVP.md;
+  arquitetura em docs/arquitetura/motor_arquitetura.md, escrita em TS mas a stack agora é Python).
+  Stack: Python, FastAPI (webhook), Postgres (fila simples de lembretes), Evolution API (WhatsApp
+  não oficial nesta fase), Docker Compose no homeserver, deploy via Coolify a cada push na main.
+  O canal WhatsApp fica atrás de uma interface (porta) para trocar pela Meta Cloud API em janeiro.
+
+  Regras de produto que toda spec deve respeitar:
+  - Nenhum dado de saúde nesta fase (não perguntar diagnóstico, remédio nem humor).
+  - Nunca alegar que trata TDAH, melhora sintomas ou reduz medicação.
+  - Protocolo de crise fixo, sem IA: palavras-chave → CVV 188 e SAMU 192, pausa lembretes, alerta humano.
+  - Comandos APAGAR, PAUSAR, VOLTAR, AJUDA.
+  - Áudio: transcrever e descartar, nunca guardar.
+  - Lembrete em até 3 toques (Fiz / Adiar 15 min / Hoje não), respostas numeradas 1/2/3.
+  - Teto: 2 lembretes sem resposta seguidos → reduzir ritmo.
+  - Tom acolhedor, sem culpa, frases curtas.
+
+rules:
+  proposal:
+    - Dizer o que fica fora do escopo.
+    - Citar o documento de docs/ que motiva a mudança, quando houver.
+  tasks:
+    - Tarefas pequenas (até ~2 h cada), com teste para lógica de backend.

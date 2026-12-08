@@ -27,3 +27,7 @@ Secretária digital no WhatsApp para adultos com TDAH no Brasil. Fundador: Joel 
 - `docs/deploy_homeserver_coolify.md`: deploy, exposição, backup e plano B.
 - `docs/marca/`: logo e personagem da Tehia.
 - `docs/custos_MVP_WhatsApp.xlsx`: custos e ponto de equilíbrio.
+
+## Fluxo de especificação (OpenSpec)
+- Mudanças de comportamento passam pelo OpenSpec: `/openspec-propose "ideia"` → revisar `openspec/changes/<nome>/` → `/openspec-apply-change` → `/openspec-archive-change`. Para explorar antes: `/openspec-explore`.
+- Specs vigentes em `openspec/specs/`; contexto e regras em `openspec/config.yaml`. CLI: `openspec list`, `openspec show`, `openspec validate`.
