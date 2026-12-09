@@ -1,4 +1,0 @@
-schema_version: "1.1"
-name: testes-toques-lembrete
-expected_outcome: |
-  Suíte pytest em tests/ cobrindo as três opções e o limite de 3 toques, com interface mínima tipada, gerada pelo Nemotron, auditada (testes rodados) e commitada.

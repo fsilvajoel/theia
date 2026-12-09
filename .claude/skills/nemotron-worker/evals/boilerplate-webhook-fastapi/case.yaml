@@ -1,4 +1,0 @@
-schema_version: "1.1"
-name: boilerplate-webhook-fastapi
-expected_outcome: |
-  Esqueleto FastAPI com rota POST, modelo pydantic e uma interface de canal separada do adaptador da Evolution, gerado pelo Nemotron e auditado.
