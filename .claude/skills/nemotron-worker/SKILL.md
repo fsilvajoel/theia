@@ -70,4 +70,4 @@ Responda curto (ele lê pelo celular):
 
 ## Ambiente
 - Chave: `export OPENROUTER_API_KEY=...` no **topo** do `~/.bashrc`, antes do bloco que encerra shells não interativos. O script também lê dali.
-- O `claude` filho roda com `CLAUDE_CONFIG_DIR=~/.config/nemotron-claude`, isolado do CLAUDE.md global e da memória do Joel. Ele lê o `CLAUDE.md` do projeto normalmente.
+- O `claude` filho roda com `--bare`: não carrega o CLAUDE.md global (`/home/debian/.claude/CLAUDE.md`, com dados da infraestrutura), memória, hooks nem skills. Recebe só o `CLAUDE.md` do projeto. Por isso, se a tarefa depende de uma skill (ex.: `nova-adr`), mande ler o caminho do `SKILL.md` no pedido.

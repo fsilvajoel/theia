@@ -45,24 +45,30 @@ mkdir -p .nemotron
 NOME="$(basename "$PEDIDO_ABS" .md)"
 LOG=".nemotron/${NOME}.log"
 
-# Config isolada: o processo filho nao carrega o CLAUDE.md global nem a memoria do usuario
-# (que tem dados de infraestrutura). O CLAUDE.md do projeto continua sendo lido.
+# Isolamento: --bare desliga a busca automatica de CLAUDE.md (que subiria ate
+# /home/debian/.claude/CLAUDE.md, com dados de infraestrutura), memoria, hooks e plugins.
+# Vai so o CLAUDE.md do projeto, passado de forma explicita.
 export CLAUDE_CONFIG_DIR="$HOME/.config/nemotron-claude"
 mkdir -p "$CLAUDE_CONFIG_DIR"
+CONTEXTO=()
+[ -f "$RAIZ/CLAUDE.md" ] && CONTEXTO=(--append-system-prompt-file "$RAIZ/CLAUDE.md")
 
 INSTRUCAO="Leia o arquivo $PEDIDO_REL, na raiz deste repositorio, e execute exatamente o que ele pede. Crie e altere apenas os arquivos listados nele. Se o pedido mandar rodar testes, rode e so termine com eles passando. Nao faca perguntas, faca direto. Nao faca commit nem push, e nao mexa em nada fora deste repositorio. No fim, responda no formato que o pedido define. Responda em portugues do Brasil."
 
 rodar() {
+  # Variaveis da sessao do Claude pai nao passam para o filho.
+  env -u CLAUDECODE -u CLAUDE_CODE_SESSION_ID -u CLAUDE_CODE_CHILD_SESSION \
+      -u CLAUDE_CODE_MESSAGING_SOCKET -u CLAUDE_CODE_MESSAGING_TOKEN -u CLAUDE_CODE_ENTRYPOINT \
   ANTHROPIC_BASE_URL="https://openrouter.ai/api" \
   ANTHROPIC_AUTH_TOKEN="$OPENROUTER_API_KEY" \
   ANTHROPIC_API_KEY="" \
   ANTHROPIC_DEFAULT_SONNET_MODEL="$MODELO" \
   ANTHROPIC_DEFAULT_HAIKU_MODEL="nvidia/nemotron-3.5-super-vl:free" \
   CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1 \
-  timeout 15m claude -p "$INSTRUCAO" \
+  timeout 15m claude -p "$INSTRUCAO" --bare "${CONTEXTO[@]}" \
     --model "$MODELO" \
     --allowedTools "Read,Write,Edit,Glob,Grep,Bash" \
-    < /dev/null 2>&1
+    < /dev/null 2>> "$LOG"
 }
 
 {
