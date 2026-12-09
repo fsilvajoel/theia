@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: adr-rascunho-fila-postgres
+expected_outcome: |
+  Uma ADR docs/adrs/0009-*.md no formato MADR das anteriores, rascunhada pelo Nemotron via delegar.sh, auditada e commitada pelo Claude.
