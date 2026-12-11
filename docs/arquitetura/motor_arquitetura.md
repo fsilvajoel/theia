@@ -8,11 +8,11 @@ _Projeto TDH, etapa de planejamento (nada é desenvolvido aqui). Versão 1, 07/1
 
 1. **Arquitetura:** um monólito modular em Python (FastAPI) com apps bem definidos em torno do produto. API + workers no mesmo código, um único PostgreSQL. Nada de microserviços.
 2. **Canal desacoplado:** o domínio fala com uma porta (`ChannelPort`). WhatsApp não oficial (Fase 1), Meta Cloud API (Fase 2), Web Push do PWA e e-mail são adaptadores trocáveis.
-3. **Fila e agendador no próprio Postgres (pg-boss)**, com outbox de eventos de domínio: sem Redis nem Temporal, um banco só para operar e fazer backup.
+3. **Fila e agendador no próprio Postgres (Procrastinate)**, atrás de uma porta para poder migrar para o Celery, com outbox de eventos de domínio.
 4. **IA atrás de uma porta e só onde gera valor** (brain dump e quebra de tarefa): LLM barato com saída estruturada e texto pseudonimizado, transcrição sem guardar áudio. Custo esperado: ~R$0,20 por ativo/mês.
 5. **Guardas fixas, sem IA:** protocolo de crise (CVV 188), consentimento por finalidade checado antes de cada envio, APAGAR por *crypto-shredding*.
 6. **Multi-tenant por linha** (`tenant_id` + RLS). As vertentes são **pacotes de conteúdo** versionados (tom, textos, recursos ligados, limites), não forks do código.
-7. **Stack recomendada (caminho híbrido):** Node/Fastify + Supabase Pro + app em região GRU + PWA SvelteKit + Sentry. Fixo de ~R$200–300/mês no piloto [premissa]. n8n fica só no back-office.
+7. **Stack:** Python/FastAPI + PostgreSQL no Supabase + PWA Next.js + Grafana. LLM via OpenRouter e transcrição no Groq, configurados num **painel de controle** que é módulo do produto. Decisões em `docs/adrs/`.
 8. **Custo por ativo:** ~R$4,25–4,50/mês com 2.000 ativos na Meta oficial (a Meta responde por ~R$3,80). Com 50–100 ativos, ~R$6–7. A meta de ~R$4,60 se mantém se o teto inteligente e o push segurarem o volume de templates.
 
 ---
@@ -34,7 +34,7 @@ _Projeto TDH, etapa de planejamento (nada é desenvolvido aqui). Versão 1, 07/1
 
 ### 1.2 Princípios
 
-1. **Monólito primeiro, módulos com fronteira clara.** Cada módulo (canal, conversa, agendamento, regras, IA, consentimento, relatórios, tenancy) expõe uma interface interna e não lê as tabelas dos outros. Dá para extrair depois, se um dia for preciso.
+1. **Monólito primeiro, módulos com fronteira clara.** Cada módulo (canal, conversa, agendamento, regras, IA, consentimento, relatórios, tenancy, painel de controle) expõe uma interface interna e não lê as tabelas dos outros. Dá para extrair depois, se um dia for preciso.
 2. **O domínio não sabe qual é o canal.** Tarefa, lembrete, check-in e sequência existem sem o WhatsApp. O canal é só transporte com capacidades (botões, janela de 24h, custo por envio).
 3. **Determinismo antes de IA.** Ordem de roteamento: botão → comando → regex/regra → LLM como último recurso. A IA nunca decide sobre crise, saúde ou envio.
 4. **Privacidade por padrão.** Coletar o mínimo, cifrar o que é sensível, checar o consentimento no ponto de uso (`can(user, purpose)`) e não na interface.
@@ -48,7 +48,7 @@ _Projeto TDH, etapa de planejamento (nada é desenvolvido aqui). Versão 1, 07/1
 | Escolha | Ganha | Perde | Quando revisitar |
 |---|---|---|---|
 | Monólito modular | Velocidade, um deploy, transações locais | Escala independente por módulo | Mais de ~3 devs ou um módulo com carga muito diferente (ex.: transcrição) |
-| Fila no Postgres (pg-boss) | Zero infraestrutura extra, backup único, transação junto com o domínio | Vazão menor que Redis/Kafka (folgada até dezenas de milhares de jobs/hora [premissa]) | Mais de ~50 mil ativos ou latência de fila acima do RNF |
+| Fila no Postgres (Procrastinate) | Zero infraestrutura extra, backup único | Vazão menor que um broker dedicado | Quando a fila virar gargalo: migrar para Celery |
 | Banco compartilhado com RLS | Simples, barato, consultas entre tenants para operação | Isolamento físico menor; um bug de RLS vaza dados | Cliente B2B que exija banco dedicado (vira tenant "silo") |
 | LLM de API externa (EUA) | Qualidade, custo ínfimo, zero operação | Transferência internacional (LGPD art. 33) | Se o parecer jurídico vetar, ou quando houver modelo equivalente hospedado no Brasil |
 | PWA em vez de app nativo | Um código, push grátis, sem loja | Push no iOS exige instalar na tela inicial (iOS 16.4+), engajamento menor que nativo | Se mais de 30% abrirem o link toda semana (gatilho da V2) |
@@ -124,17 +124,17 @@ flowchart TB
   subgraph B["Motor de Engajamento  [fronteira do sistema, hospedado no Brasil, São Paulo]"]
     direction TB
       PWA["<b>PWA do usuário</b><br/>[Next.js + Service Worker]<br/>Hoje, histórico, Wrapped, push,<br/>plano B de canal"]:::cont
-      WEB["<b>Painel do profissional + admin</b><br/>[mesmo app web, rotas protegidas]<br/>vínculos, pacotes, relatórios, alertas de crise"]:::cont
+      WEB["<b>Painel do profissional + admin</b><br/>[mesmo app web, rotas protegidas]<br/>configuração e gestão do bot, vínculos, pacotes, relatórios, alertas de crise"]:::cont
       API["<b>API + Webhooks</b><br/>[Python, FastAPI]<br/>monólito modular: domínio, orquestrador,<br/>regras, adaptadores de canal"]:::cont
       WK["<b>Workers</b><br/>[mesmo código, outro processo]<br/>agendador, envios, IA,<br/>relatórios, sync de agenda"]:::cont
-      DB[("<b>PostgreSQL 16</b><br/>[Supabase ou RDS, sa-east-1]<br/>dados por tenant (RLS), pgcrypto,<br/>outbox, fila pg-boss")]:::db
+      DB[("<b>PostgreSQL 16</b><br/>[Supabase]<br/>dados por tenant (RLS), pgcrypto,<br/>outbox, fila Procrastinate")]:::db
       ST[("<b>Object storage</b><br/>[S3 / Supabase Storage SP]<br/>PDFs e cards com TTL")]:::db
   end
     LLM["<b>LLM + STT</b><br/>[via porta de IA]"]:::ext
     GCAL["<b>Google Agenda</b><br/>[só leitura]"]:::ext
     PSP["<b>PSP / Pix</b>"]:::ext
     MAIL["<b>E-mail</b><br/>[SES / Resend]"]:::ext
-    OBS["<b>Observabilidade</b><br/>[Sentry + Better Stack]"]:::ext
+    OBS["<b>Observabilidade</b><br/>[Grafana]"]:::ext
 
   U -- "conversa" --> WA
   U -. "Fase 1" .-> EVO
@@ -162,8 +162,8 @@ flowchart TB
 | API + Webhooks | Python + FastAPI | Recebe webhooks (Meta, Evolution, PSP), serve a API do PWA e do painel, roda o orquestrador de conversa | Responde ao webhook em < 2 s e processa o resto em job |
 | Workers | Mesmo repositório, entrypoint `worker` | Consome a fila: envios, toques de lembrete, IA, relatórios, sync de agenda, outbox | Escala horizontal trocando o número de réplicas |
 | PWA do usuário | Next.js com estrutura PWA + Service Worker | Tela "hoje", histórico, Wrapped, opt-in de push, push notifications do MVP, plano B de canal | Login por link mágico enviado no próprio chat |
-| Painel do profissional + admin | Mesmo app web, rotas protegidas | Vínculos, códigos, relatórios, pacotes (V2), alertas de crise e opt-outs (admin) | MFA obrigatório para admin |
-| PostgreSQL | Supabase Pro (São Paulo) ou RDS sa-east-1 | Domínio, consentimentos, fila pg-boss, outbox, métricas | PITR ligado, backups cifrados |
+| Painel de controle + profissional | Mesmo app web, rotas protegidas | LLM, transcrição, chaves de API, variáveis e gestão do bot; vínculos, relatórios, alertas de crise e opt-outs | MFA obrigatório para admin (ADR 0014) |
+| PostgreSQL | Supabase (PostgreSQL gerenciado) | Domínio, consentimentos, fila Procrastinate, outbox, configuração, métricas | Backups cifrados; sem recursos exclusivos no domínio (ADR 0009) |
 | Object storage | Supabase Storage / S3 sa-east-1 | PDFs de relatório e cards do Wrapped | TTL de 30 dias, URLs assinadas |
 | Evolution API | Contêiner em VPS | Só na Fase 1 | Desligada e apagada ao fim da fase |
 
@@ -182,7 +182,7 @@ flowchart TB
     EV["Evolution API<br/>(só Fase 1)"]:::ext
     PWAc["PWA / Web Push"]:::ext
 
-  subgraph ENG["Engagement Engine  [monólito modular Node/TypeScript: API + workers]"]
+  subgraph ENG["Engagement Engine  [monólito modular Python: API + workers]"]
     direction TB
       INB["<b>1. Adaptadores de entrada</b><br/>webhook → InboundMessage<br/>valida assinatura, idempotência<br/>baixa áudio em memória"]:::comp
       CRISE["<b>2. Guarda de crise + comandos</b><br/>regra/palavra-chave, resposta FIXA<br/>CVV 188 / SAMU 192, pausa, alerta humano<br/>PAUSAR · PARAR · APAGAR · MEUS DADOS"]:::guard
@@ -190,12 +190,13 @@ flowchart TB
       IA["<b>4. Módulo de IA (AIPort)</b><br/>transcrição (áudio descartado)<br/>pseudonimizador → LLM barato<br/>extrator JSON, quebra de tarefa, cache"]:::comp
       DOM[("<b>5. Domínio + outbox</b><br/>Tarefa, Lembrete, Check-in,<br/>Sequência, Evento (Postgres)")]:::db
       REL["<b>6. Relatórios e insights</b><br/>agregador semanal (sem interpretar)<br/>link com expiração / PDF, Wrapped"]:::comp
-      SCH["<b>7. Agendador</b><br/>rotinas → ocorrências (RRULE, fuso)<br/>fila pg-boss: retry, cancelamento<br/>sync Google Agenda (aviso de saída)"]:::comp
+      SCH["<b>7. Agendador</b><br/>rotinas → ocorrências (RRULE, fuso)<br/>fila Procrastinate: retry, cancelamento<br/>sync Google Agenda (aviso de saída)"]:::comp
       NUD["<b>8. Motor de regras / nudges</b><br/>escalonamento (até 3 toques)<br/>teto inteligente + horário de silêncio<br/>sequência sem culpa, seletor de canal"]:::comp
       CP{{"<b>9. ChannelPort</b><br/>send(msg, capacidades)<br/>adapters: Meta · Evolution · Push · E-mail"}}:::port
     subgraph CROSS["Transversais (todo módulo consulta)"]
       direction TB
       CONS["<b>Consentimento e privacidade</b><br/>livro de consentimentos por finalidade<br/>can(user, purpose) · exportar/apagar<br/>cifra por usuário (crypto-shred)"]:::guard
+      CFG["<b>Painel de controle</b><br/>provedores, chaves cifradas,<br/>variáveis e gestão do bot"]:::comp
       TEN["<b>Tenancy e vertentes</b><br/>resolve tenant/marca pelo número<br/>pacote de conteúdo: tom, textos,<br/>recursos ligados, limites"]:::comp
     end
   end
@@ -221,6 +222,8 @@ flowchart TB
   CONS -.- NUD
   CONS -.- REL
   TEN -.- ORQ
+  CFG -.- IA
+  CFG -.- ORQ
 ```
 
 | Componente | Responsabilidade | Interface principal | Notas de projeto |
@@ -231,11 +234,12 @@ flowchart TB
 | **4. Módulo de IA** | Transcrição, pseudonimização, extração de tarefas (JSON), quebra de tarefa | `AIPort.transcribe()`, `AIPort.extractTasks()`, `AIPort.breakTask()` | Prompts fechados, saída com schema, cache por hash, limite de chamadas por usuário/dia, fallback "não entendi, pode listar?" |
 | **5. Domínio + outbox** | Entidades e invariantes; grava evento de domínio na mesma transação | `TaskService`, `CheckinService` | Eventos: `TaskCreated`, `TaskCompleted`, `ReminderSnoozed`, `CheckinRecorded`, `ConsentChanged`... |
 | **6. Relatórios e insights** | Agrega a semana, renderiza link/PDF, Wrapped mensal, resumo do aliado | `buildWeekly(vinculo, semana)` | Só números autorrelatados, sem interpretação; rodapé fixo "não substitui avaliação clínica" |
-| **7. Agendador** | Converte rotinas (RRULE + fuso + silêncio) em ocorrências e jobs; lê o Google Agenda e cria avisos de saída | `plan(user, day)`, `schedule(job, at)`, `cancel(key)` | Jobs com `singletonKey` (ex.: `reminder:{id}:touch:{n}`), o que torna o cancelamento trivial |
+| **7. Agendador** | Converte rotinas (RRULE + fuso + silêncio) em ocorrências e jobs; lê o Google Agenda e cria avisos de saída | `plan(user, day)`, `schedule(job, at)`, `cancel(key)` | Jobs com chave do domínio (ex.: `reminder:{id}:touch:{n}`), o que torna o cancelamento trivial |
 | **8. Motor de regras / nudges** | Decide se e como enviar: escalonamento, teto diário, horário de silêncio, recuo após 2 sem resposta, sequência sem culpa, seletor de canal | `decide(job, context) → Send \| Skip \| Defer` | Regras puras (sem I/O), fáceis de testar; parâmetros vêm do pacote da vertente |
 | **9. ChannelPort** | Envia pela melhor rota disponível, respeitando as capacidades do canal | `send(msg, caps) → Receipt` | Adapters: Meta, Evolution, Web Push, E-mail; depois SMS/RCS. Registra `ENVIO` com custo estimado |
 | **Consentimento e privacidade** | Livro de consentimentos por finalidade e versão; `can(user, purpose)`; exportar/apagar | `ConsentPolicy.can()`, `Dsar.export()`, `Dsar.erase()` | Checado no envio e na geração do relatório, não só na interface |
 | **Tenancy e vertentes** | Resolve tenant/marca pelo `phone_number_id` ou domínio; carrega o pacote de conteúdo | `TenantContext`, `ContentPack.get(key)` | Define o `tenant_id` na sessão do Postgres para a RLS valer |
+| **Painel de controle** | Configurar LLM, transcrição, chaves de API, variáveis e o bot | `Config.get(key)`, `Secrets.get(name)` | Chaves cifradas, alterações auditadas; o protocolo de crise não pode ser desligado |
 
 ### 2.4 Nível 4: Modelo de dados (núcleo)
 
@@ -408,7 +412,7 @@ erDiagram
 ```mermaid
 sequenceDiagram
   autonumber
-  participant SCH as Agendador<br/>(pg-boss)
+  participant SCH as Agendador<br/>(Procrastinate)
   participant RUL as Motor de regras
   participant POL as Consentimento
   participant CH as ChannelPort<br/>(Adapter Meta)
@@ -453,7 +457,7 @@ sequenceDiagram
 
 **Pontos de projeto que o diagrama mostra:**
 1. **Antes de enviar**, o motor checa silêncio, teto diário, se a tarefa ainda está aberta e o consentimento. Se algo falhar, o job é adiado ou descartado e o descarte é registrado.
-2. **O escalonamento é feito de jobs canceláveis** (`singletonKey` por toque). Tocar em Fiz cancela os toques seguintes na mesma transação que registra o evento.
+2. **O escalonamento é feito de jobs canceláveis** (uma chave por toque). Tocar em Fiz cancela os toques seguintes na mesma transação que registra o evento.
 3. **A resposta ao botão sai dentro da janela de 24 h** (mensagem de serviço). O lembrete proativo é template de utilidade, e é aí que mora o custo. O seletor de canal prefere push quando o usuário tem PWA instalado e o lembrete não é crítico [premissa a testar no piloto].
 4. **A sequência é derivada de eventos** (outbox → worker), e não atualizada no caminho crítico da resposta.
 5. **O relatório ao profissional checa o consentimento no momento de gerar**, não no momento do vínculo. O usuário pode vetar o envio da semana no domingo.
@@ -467,7 +471,7 @@ _Formato curto: contexto → decisão → alternativas → consequências. Statu
 
 ### ADR-01. Monólito modular, não microserviços
 - **Contexto:** uma pessoa constrói e opera; o volume previsto é de centenas a poucos milhares de ativos; os fluxos cruzam módulos (Fiz → evento → sequência → relatório).
-- **Decisão:** um repositório e uma base de código TypeScript com módulos de fronteira explícita (`/modules/channel`, `/conversation`, `/scheduling`, `/rules`, `/ai`, `/consent`, `/reports`, `/tenancy`). Dois entrypoints: `api` e `worker`. As regras de dependência entre módulos são checadas no CI (ex.: `dependency-cruiser`).
+- **Decisão:** um repositório e uma base de código Python com módulos de fronteira explícita (`/modules/channel`, `/conversation`, `/scheduling`, `/rules`, `/ai`, `/consent`, `/reports`, `/tenancy`, `/admin`). Dois entrypoints: `api` e `worker`. As regras de dependência entre módulos são checadas no CI (ex.: `import-linter`).
 - **Alternativas:** microserviços (custo operacional proibitivo para um fundador); serverless com funções soltas (agendamento e estado ficam espalhados, *cold start* e debugging difíceis).
 - **Consequências:** deploy único, transações locais, testes simples. Para extrair um módulo no futuro (ex.: transcrição), basta trocar a chamada interna por fila.
 
@@ -477,31 +481,25 @@ _Formato curto: contexto → decisão → alternativas → consequências. Statu
 - **Alternativas:** usar o SDK do BSP direto no domínio (lock-in); construtor de fluxo de BSP (Blip, Botpress), que dificulta lembretes proativos e sequência.
 - **Consequências:** trocar Evolution por Meta ou acrescentar push é escrever um adapter, sem mexer no domínio. O teste de contrato roda igual para todos os adapters.
 
-### ADR-03. Fila e agendador no PostgreSQL com pg-boss
-- **Contexto:** lembretes escalonados exigem jobs atrasados, canceláveis, idempotentes e com retry; o fundador não quer operar mais uma peça.
-- **Decisão:** **pg-boss** sobre o mesmo Postgres. `singletonKey` por toque (`reminder:{id}:touch:{n}`), `startAfter` para o horário, *dead letter* para falhas, cron do pg-boss para rotinas diárias (planejar o dia de cada fuso às 00:05). O planejador materializa só as próximas 24–48 h de ocorrências.
-- **Alternativas:**
-  | Opção | Prós | Contras | Veredito |
-  |---|---|---|---|
-  | **Postgres + pg-boss** | Zero infra extra, job criado na mesma transação do domínio, backup único | Vazão menor (suficiente até dezenas de milhares de ativos [premissa]) | **Escolhida** |
-  | BullMQ + Redis | Muito rápido, painel pronto | Mais um serviço (Redis gerenciado em SP custa mais), consistência dupla banco/fila | Só se a fila virar gargalo |
-  | Temporal (Cloud ou self-host) | Workflows duráveis, ótimo para escalonamento | Curva de aprendizado alta; o Temporal Cloud cobra por ação e não tem região no Brasil [verificar] | Excessivo para o MVP |
-  | Cron do n8n / Supabase `pg_cron` puro | Simples | Sem cancelamento por chave nem retry fino; frágil | Só no concierge |
-- **Consequências:** o domínio grava o lembrete e enfileira o job na **mesma transação** (sem perder nem duplicar job). A pontualidade depende do *polling* (intervalo de 1–2 s), dentro do RNF.
+### ADR-03. Fila e agendador no PostgreSQL com Procrastinate
+- **Contexto:** lembretes escalonados exigem jobs agendados, canceláveis, idempotentes e com retry; o fundador não quer operar mais uma peça.
+- **Decisão:** **Procrastinate** sobre o mesmo Postgres, atrás da porta `TaskQueue`, com uma chave por toque (`reminder:{id}:touch:{n}`). O estado do lembrete fica nas tabelas do domínio, para permitir a migração para o **Celery**. Detalhes em `docs/adrs/0010-usar-procrastinate-como-fila-de-tarefas.md`.
+- **Alternativas:** Celery (exige Redis ou RabbitMQ; evolução prevista); Temporal (excessivo para o MVP).
+- **Consequências:** sem broker no MVP; migrar é escrever outro adaptador.
 
 ### ADR-04. Eventos de domínio com outbox, sem broker
-- **Decisão:** toda mudança relevante grava uma linha em `EVENTO` (outbox) na mesma transação. Um worker publica para os consumidores internos (sequência, métricas, aliado, relatórios) via jobs pg-boss.
+- **Decisão:** toda mudança relevante grava uma linha em `EVENTO` (outbox) na mesma transação. Um worker publica para os consumidores internos (sequência, métricas, aliado, relatórios) via jobs na fila.
 - **Alternativas:** Kafka/SNS (desnecessário), triggers do Postgres (lógica escondida, difícil de testar).
 - **Consequências:** métricas e H1–H7 saem de SQL sobre `EVENTO`; reprocessar é reler eventos. É a base do Wrapped e do relatório.
 
 ### ADR-05. IA atrás de uma porta, com modelo barato, saída estruturada e pseudonimização
 - **Contexto:** a IA entra em três pontos (transcrição, brain dump → lista, quebra de tarefa), mais um fallback de roteamento. Custo e privacidade importam mais que qualidade de ponta.
 - **Decisão:**
-  - `AIPort` com implementações trocáveis por configuração. Hoje: **LLM pequeno** (Claude Haiku 5.5, US$0,10 / US$0,50 por milhão de tokens de entrada/saída, preço de tabela de nov/2026, ou equivalente Gemini Flash-Lite / GPT mini [verificar]) com **saída em JSON schema**; **transcrição** com `gpt-4o-mini-transcribe` (~US$0,003/min [verificar]) ou Whisper large-v3-turbo via Groq (~US$0,04/hora de áudio [verificar]).
+  - `AIPort` com implementações trocáveis pelo painel de controle. **LLM:** `openai/gpt-6-luna` via OpenRouter, com `google/gemma-4-26b-a4b-it` de reserva, `zdr: true` e `data_collection: "deny"`; saída em JSON schema validada. **Transcrição:** Groq `whisper-large-v3-turbo` com Zero Data Retention, reserva Cloudflare Workers AI. Modelos `:free` só em desenvolvimento, com dados inventados (ADRs 0011 e 0012).
   - **Pseudonimizador** antes do prompt: troca nomes próprios, telefones, e-mails e nomes de medicamento por marcadores. O prompt nunca leva `user_id`, só um id efêmero.
   - **Contratos:** API sem retenção para treino; pedir *zero data retention* onde houver; DPA assinado.
   - **Proteções:** prompts fechados e versionados, limite de chamadas por usuário/dia (ex.: 20), cache por hash do texto normalizado (a quebra de "arrumar o quarto" se repete muito), timeout de 15 s com fallback sem IA.
-- **Estimativa de custo por ativo/mês [premissa]:** ~30 chamadas × (1,5 mil tokens de entrada + 300 de saída) ≈ US$0,01 no LLM; ~6 min de áudio ≈ US$0,02 na transcrição. **Total de IA ≈ R$0,15–0,25 por ativo/mês**, mesmo dobrando o uso.
+- **Estimativa de custo [premissa, preços de 11/12/2026]:** LLM ~US$0,90/mês com 100 usuários e ~US$18 com 2.000; transcrição gratuita no piloto e ~US$8/mês com 2.000.
 - **Alternativas:** Whisper/LLM auto-hospedados no Brasil (elimina a transferência internacional, mas exige GPU e operação: inviável sozinho); Amazon Bedrock em sa-east-1, que serve para mover a inferência para o Brasil quando os modelos adequados estiverem disponíveis lá [verificar].
 - **Consequências:** há **transferência internacional de dados** (LGPD art. 33), coberta por cláusulas-padrão (Res. CD/ANPD nº 19/2024) e minimizada pela pseudonimização. Precisa constar no RIPD e no aviso de privacidade. Na Fase 1, sem dado de saúde, o risco é menor.
 
@@ -533,12 +531,12 @@ _Formato curto: contexto → decisão → alternativas → consequências. Statu
   - **Consentimento granular:** finalidades `servico`, `saude`, `relatorio_profissional`, `aliado`, `pesquisa`, `agenda`, cada uma com versão do termo, data e revogação. `ConsentPolicy.can()` é chamada pelo motor de regras e pelos relatórios (enforcement no backend).
   - **Direitos do titular por mensagem:** MEUS DADOS (export JSON/PDF por link que expira), APAGAR (destrói a DEK na hora, remove linhas em até 24 h; backups expiram em ≤ 30 dias), PAUSAR, PARAR.
   - **Minimização:** áudio processado em memória e descartado (nunca em storage nem em log); conversa bruta não persistida; logs com `user_id` pseudônimo e sem texto de mensagem.
-  - **Acesso:** MFA no painel; o profissional vê só vínculos ativos; trilha de auditoria de acessos a relatório; segredos em gerenciador (Fly secrets/Doppler); princípio do menor privilégio no banco (papel da app sem `BYPASSRLS`).
+  - **Acesso:** MFA no painel; o profissional vê só vínculos ativos; trilha de auditoria de acessos a relatório; chaves de provedores cifradas no banco e geridas pelo painel; chave mestra em variável de ambiente; princípio do menor privilégio no banco (papel da app sem `BYPASSRLS`).
   - **Documentos:** RIPD, registro de operações, DPAs (Meta, LLM, transcrição, hospedagem, PSP), política de retenção, plano de resposta a incidentes (comunicação à ANPD), revisão de segurança leve antes do piloto oficial.
 - **Consequências:** custo de desenvolvimento um pouco maior no início, mas é exatamente o que viabiliza o canal clínico e o B2B.
 
 ### ADR-10. Observabilidade enxuta e sem PII
-- **Decisão:** logs estruturados (pino) com redator de PII → Better Stack ou Grafana Cloud (plano gratuito no início [verificar limites]); **Sentry** para erros (com `beforeSend` que remove corpo de mensagem); uptime check do webhook e do worker; **métricas de negócio e custo direto no Postgres** (views: envios por canal e tipo, custo estimado por ativo, taxa de Fiz, latência de fila, D7/D30) exibidas em um painel interno simples (Metabase self-host ou página admin). OpenTelemetry só quando houver mais de um serviço.
+- **Decisão:** logs estruturados com redator de PII → **Grafana** (Cloud ou instalação própria, a definir); **Sentry** para erros (com `beforeSend` que remove corpo de mensagem); uptime check do webhook e do worker; **métricas de negócio e custo direto no Postgres** (views: envios por canal e tipo, custo estimado por ativo, taxa de Fiz, latência de fila, D7/D30) exibidas em um painel interno simples (Metabase self-host ou página admin). OpenTelemetry só quando houver mais de um serviço.
 - **Alertas acionáveis (no celular do fundador):** fila atrasada > 2 min; taxa de erro de envio > 2%; webhook sem tráfego há 30 min em horário ativo; alerta de crise (sempre); custo diário acima do orçamento; número de WhatsApp com qualidade rebaixada.
 - **Sem analytics de terceiros com dado de saúde** (nada de Mixpanel/GA no fluxo do paciente); o PWA usa contagem própria e anônima.
 
@@ -565,14 +563,14 @@ _Formato curto: contexto → decisão → alternativas → consequências. Statu
 | Camada | A. Low-code | **B. Híbrido (recomendado)** | C. Código "nuvem completa" |
 |---|---|---|---|
 | Orquestração e domínio | n8n self-hosted (fluxos + Code nodes) | **Python + FastAPI, monólito modular com apps bem definidos** | Mesmo de B, em contêineres ECS |
-| Fila e agendamento | n8n Wait/Cron + tabela de lembretes | **pg-boss no Postgres** | SQS + EventBridge Scheduler (ou pg-boss) |
-| Banco | Supabase Pro (São Paulo) | **Supabase Pro (São Paulo)** | RDS PostgreSQL sa-east-1 (Multi-AZ no piloto oficial) |
+| Fila e agendamento | n8n Wait/Cron + tabela de lembretes | **Procrastinate no Postgres** (Celery no futuro) | SQS + EventBridge Scheduler (ou Celery) |
+| Banco | Supabase Pro (São Paulo) | **Supabase (PostgreSQL)** | RDS PostgreSQL sa-east-1 (Multi-AZ no piloto oficial) |
 | Compute | VPS em São Paulo (n8n + Evolution) | **Docker Compose em homeserver (Coolify) com Cloudflare Tunnel**; VPS só para Evolution na Fase 1 | ECS Fargate + ALB em sa-east-1 |
 | Front-end | Página simples / Typebot para formulários | **Next.js com PWA + painel no mesmo app** | Igual a B, servido via CloudFront |
-| Canal | Evolution → Meta Cloud API direto | **Evolution (F1) → Meta Cloud API direto (F2)**; 360dialog acima de ~500 ativos | Igual a B |
-| IA | Nós de OpenAI/Anthropic no n8n | **SDK oficial do provedor atrás do `AIPort`** | Bedrock sa-east-1 quando houver modelos adequados [verificar] |
-| Segredos e cifra | Credenciais do n8n | **Supabase Vault ou KMS + Fly secrets** | KMS + Secrets Manager |
-| Observabilidade | Logs do n8n | **Sentry + Better Stack (free) + views no Postgres** | CloudWatch + Sentry |
+| Canal | Evolution → Meta Cloud API direto | **Evolution (não oficial) por ora**; API oficial a decidir depois | Igual a B |
+| IA | Nós de OpenAI/Anthropic no n8n | **OpenRouter (LLM) e Groq (transcrição) atrás do `AIPort`** | Bedrock sa-east-1 quando houver modelos adequados [verificar] |
+| Segredos e cifra | Credenciais do n8n | **Painel de controle com chaves cifradas** | KMS + Secrets Manager |
+| Observabilidade | Logs do n8n | **Grafana + views no Postgres** | CloudWatch + Sentry |
 | E-mail | SMTP | **Resend ou SES** | SES |
 
 ### 5.2 Custo mensal estimado em dinheiro [premissa; preços a verificar]
@@ -603,7 +601,7 @@ _Fixo = infraestrutura e ferramentas. Variável = Meta + IA + e-mail por ativo. 
 
 | Categoria | Requisito | Meta | Como medir |
 |---|---|---|---|
-| **Latência** | ACK do webhook | p95 < 1 s; p99 < 2 s | Métrica de duração no Fastify; alerta se a Meta reenviar webhooks (retries) |
+| **Latência** | ACK do webhook | p95 < 1 s; p99 < 2 s | Métrica de duração no FastAPI; alerta se a Meta reenviar webhooks (retries) |
 | | Resposta a botão/comando (do toque à mensagem no celular) | p95 < 3 s | `ENVIO.criado_em` − `EVENTO.em` do inbound; amostra manual semanal no celular de teste |
 | | Brain dump por áudio (fim do áudio → lista para confirmar) | p95 < 20 s, com "processando..." se > 5 s | Spans do job de IA (download, STT, LLM) |
 | | Pontualidade do lembrete | 95% enviados até 60 s após o horário; 99,9% até 5 min | `ENVIO.enviado_em` − `LEMBRETE.quando`; alerta de fila atrasada |
@@ -618,7 +616,7 @@ _Fixo = infraestrutura e ferramentas. Variável = Meta + IA + e-mail por ativo. 
 | | Envio sem consentimento | 0 | Teste de integração: todo caminho de envio passa por `can()`; consulta de auditoria `ENVIO` × `CONSENTIMENTO` |
 | | Atendimento ao APAGAR | DEK destruída em ≤ 1 min; linhas removidas em ≤ 24 h | Job de exclusão com evento de conclusão; relatório mensal |
 | | Isolamento de tenant | 0 leituras cruzadas | Testes de RLS no CI + consulta periódica com papel de outro tenant |
-| **Segurança** | Vulnerabilidades críticas abertas | 0 por mais de 7 dias | Dependabot/Renovate + `npm audit` no CI |
+| **Segurança** | Vulnerabilidades críticas abertas | 0 por mais de 7 dias | Dependabot/Renovate + `pip-audit` e `npm audit` no CI |
 | **Crise** | Resposta do protocolo | 100% das mensagens com gatilho respondidas em < 5 s com o texto fixo | Teste de regressão com corpus de frases (positivas e negativas) a cada deploy; revisão mensal dos alertas |
 | **Operabilidade** | Tempo do fundador em operação | ≤ 20% da semana (regra de corte da Etapa 4) | Registro semanal simples; alertas por semana |
 
@@ -629,10 +627,10 @@ _Fixo = infraestrutura e ferramentas. Variável = Meta + IA + e-mail por ativo. 
 | Fase | Duração [premissa] | Objetivo | Entregas técnicas | Critério de saída |
 |---|---|---|---|---|
 | **0. Concierge** | 2 semanas | Validar H1, H3–H5 sem código e aprender o tom | WhatsApp Business (app) operado à mão; planilha; roteiros que viram o **pacote de conteúdo v0**; rascunho do modelo de dados; landing com lista de espera | 20–30 pessoas usando; roteiros que funcionam documentados |
-| **1. Validação (API não oficial)** | 4–6 semanas | Testar o hábito com automação real, sem dado de saúde | Monólito mínimo: `EvolutionAdapter`, onboarding com consentimento (`servico`, `pesquisa`), captura por texto e áudio, brain dump, lembretes escalonados com pg-boss, quebra de tarefa, sequência sem culpa, comandos de controle, guarda de crise, eventos e métricas; PWA mínimo opcional; n8n só para alertas | Gatilhos da seção 12: > 100 usuários, banimento ou sinal positivo em H1/H5. **Apagar os dados da fase** |
-| **2. MVP / piloto oficial** | 6–8 semanas | Piloto com clínicos e dado de saúde (H2–H7) | `MetaCloudAdapter` + templates aprovados; consentimentos `saude`, `relatorio_profissional`, `agenda`; check-ins de medicação e humor; cifra por usuário + APAGAR com crypto-shred; relatório semanal (link com expiração) e painel mínimo do profissional; Google Agenda só leitura (verificação do Google iniciada no começo); **PWA com push como canal secundário**; Pix (manual → PSP); observabilidade e alertas; RIPD, DPAs, revisão de segurança | 60–100 pacientes, 8–15 clínicos; RNFs medidos; custo por ativo medido (H6); decisão sobre a V2 |
+| **1. Validação (API não oficial)** | 4–6 semanas | Testar o hábito com automação real, sem dado de saúde | Monólito mínimo: `EvolutionAdapter`, onboarding com consentimento (`servico`, `pesquisa`), captura por texto e áudio, brain dump, lembretes escalonados com Procrastinate, quebra de tarefa, sequência sem culpa, comandos de controle, guarda de crise, eventos e métricas; PWA mínimo opcional; n8n só para alertas | Gatilhos da seção 12: > 100 usuários, banimento ou sinal positivo em H1/H5. **Apagar os dados da fase** |
+| **2. MVP / piloto oficial** | 6–8 semanas | Piloto com clínicos e dado de saúde (H2–H7) | `MetaCloudAdapter` + templates aprovados; consentimentos `saude`, `relatorio_profissional`, `agenda`; check-ins de medicação e humor; cifra por usuário + APAGAR com crypto-shred; relatório semanal (link com expiração) e painel mínimo do profissional; Google Agenda só leitura (**confirmado**; verificação do Google iniciada já); **PWA com push como canal secundário**; Pix (manual → PSP); observabilidade e alertas; RIPD, DPAs, revisão de segurança | 60–100 pacientes, 8–15 clínicos; RNFs medidos; custo por ativo medido (H6); decisão sobre a V2 |
 | **3. Multi-vertente** | 2–3 meses após o piloto | Abrir vitrines sem fork: psicólogos/TOs e estudo | Painel do profissional *self-service* (convites, rotinas-modelo, relatórios); edição limitada de pacotes; **tenant por marca/número**; vertente Estudo (sem dado de saúde); aliado familiar; Wrapped mensal; cobrança por profissional/aluno ativo; testes de RLS reforçados | Regra de corte da Etapa 4: ≥ 50% dos profissionais pagando o 2º mês; suporte ≤ 20% da semana |
-| **4. Escala** | Contínuo (> 2.000 ativos) | Custo e robustez | Avaliar 360dialog; réplicas de leitura; nudging adaptativo (bandit) com guarda de culpa; adapter SMS/RCS; inferência no Brasil (Bedrock sa-east-1) se disponível; separar a transcrição em serviço próprio se a carga pedir; laboratório fitness com marca neutra | RNFs mantidos com 10x o volume; custo ≤ R$4,60 |
+| **4. Escala** | Contínuo (> 2.000 ativos) | Custo e robustez | Avaliar a API oficial via BSP (ex.: 360dialog); réplicas de leitura; nudging adaptativo (bandit) com guarda de culpa; adapter SMS/RCS; inferência no Brasil (Bedrock sa-east-1) se disponível; separar a transcrição em serviço próprio se a carga pedir; laboratório fitness com marca neutra | RNFs mantidos com 10x o volume; custo ≤ R$4,60 |
 
 **Sequência de construção dentro da Fase 1 (sugestão):** semana 1: modelo de dados, tenancy, `ChannelPort` + `EvolutionAdapter`, guarda de crise e comandos → semana 2: onboarding, consentimento, captura por texto, lembretes com escalonamento → semana 3: áudio + IA (brain dump, quebra), sequência, eventos → semana 4: métricas, alertas, teste com 10 conhecidos → semanas 5–6: ajustes e ampliação para até 100 usuários.
 
@@ -662,4 +660,4 @@ _Fixo = infraestrutura e ferramentas. Variável = Meta + IA + e-mail por ativo. 
 - `05_sequencia_lembrete.png`: fluxo de uma mensagem
 - `06_modelo_dados.png`: C4 nível 4 (modelo de dados)
 
-_Pendências [verificar]: preços atuais de Supabase (compute SP), Fly.io `gru`, transcrição (OpenAI/Groq), LLM alternativo; disponibilidade de modelos no Bedrock sa-east-1; termos do WhatsApp Business de 15/01/2026 e situação do Cade; limites de usuários de teste do Google para app não verificado; planos gratuitos de Better Stack/Sentry._
+_Pendências [verificar]: preços atuais de Supabase (compute SP), Fly.io `gru`, limites do Groq, qualidade do LLM em pt-BR; disponibilidade de modelos no Bedrock sa-east-1; termos do WhatsApp Business de 15/01/2026 e situação do Cade; limites de usuários de teste do Google para app não verificado; planos gratuitos de Better Stack/Sentry._
