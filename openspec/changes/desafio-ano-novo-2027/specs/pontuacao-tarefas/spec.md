@@ -40,7 +40,7 @@ A pessoa SHALL definir uma meta de pontos para o dia, com mínimo de 3. A partir
 - **THEN** a Tehia ajusta para 3 e explica com leveza que esse é o mínimo
 
 ### Requirement: Bateria do dia
-No check-in da manhã, o sistema SHALL perguntar, de forma opcional, se a bateria está baixa, média ou cheia, e MUST usar a resposta só para calibrar a meta sugerida. Exige consentimento prévio de um toque.
+No check-in da manhã, o sistema SHALL perguntar, de forma opcional, se a bateria está baixa, média ou cheia, e MUST usar a resposta só para calibrar a meta sugerida. Exige consentimento prévio de um toque. Entra na onda P1, opcional e atrás da flag `bateria_ativa`; com a flag desligada, a pergunta não é feita.
 
 #### Scenario: Bateria baixa
 - **WHEN** a pessoa responde "baixa" e sua média recente é 10 pontos

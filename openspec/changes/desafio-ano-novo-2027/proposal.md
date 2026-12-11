@@ -8,7 +8,7 @@ O Desafio 21 dias de 2027 (inscrições em 26/12, início em 02/01, ver `docs/et
 
 - **Captura ampliada:** além de texto e áudio, a pessoa **encaminha** uma mensagem recebida ("não esquece de levar o filho na creche") e a Tehia transforma em tarefa com data e hora, sempre confirmando antes de salvar.
 - **Tarefas com peso e meta de pontos:** a Tehia propõe o peso de cada tarefa (leve 1, média 3, crítica 5) e a pessoa só corrige. A pessoa define a meta de pontos do dia, e a Tehia sugere a meta pelo histórico.
-- **Bateria do dia:** no check-in da manhã, a pessoa diz se está com a bateria baixa, média ou cheia, e isso calibra a meta sugerida. **Exceção decidida pelo Joel à regra "não perguntar humor"**: é opcional, exige consentimento de um toque e é apagada ao fim da fase como os demais dados.
+- **Bateria do dia:** no check-in da manhã, a pessoa diz se está com a bateria baixa, média ou cheia, e isso calibra a meta sugerida. **Exceção decidida pelo Joel à regra "não perguntar humor"**: é opcional, exige consentimento de um toque e é apagada ao fim da fase como os demais dados [a revisar: dados mantidos após 22/01 com consentimento]. Entra na onda P1, atrás da flag `bateria_ativa`.
 - **Sequência que perdoa:** um "coringa" automático por semana e um **resgate por tarefa** ("faz uma de 3 pontos e recupera sua sequência"). Substitui a sequência "5 de 7" da etapa 8.
 - **Resumo noturno** de 3 linhas (feito, fica para amanhã, dia do desafio), focado em tarefas e nunca em sentimentos.
 - **Guildas:** a pessoa cria uma guilda e convida outras por apelido ou código. O ranking só mostra apelidos e o desempenho na meta, sem revelar nenhuma tarefa. Não há conversa entre membros. As guildas são liberadas na semana 2 do desafio (a partir de 09/01).
@@ -25,7 +25,7 @@ O Desafio 21 dias de 2027 (inscrições em 26/12, início em 02/01, ver `docs/et
 - Remédio, escalas clínicas, humor além da bateria do dia e relatório ao psicólogo.
 - Pagamento automático (no desafio continua o Pix manual da etapa 8).
 - XP, níveis, loja de itens e ranking global entre desconhecidos.
-- Lembrete em 3 toques, onboarding, comandos e protocolo de crise: são requisitos da base (F1). Esta mudança só os referencia.
+- Lembrete em 3 toques, onboarding, comandos e protocolo de crise: são requisitos da base (W0–W1). Esta mudança só os referencia.
 
 ## Capabilities
 
@@ -45,7 +45,7 @@ O Desafio 21 dias de 2027 (inscrições em 26/12, início em 02/01, ver `docs/et
 ## Impact
 
 - **Regras do produto:** `CLAUDE.md` e `openspec/config.yaml` precisam registrar a exceção da bateria do dia e a enquete como forma padrão de pergunta com opções.
-- **Plano:** `docs/etapa8_implementacaoMVP.md` deixa de listar "Wrapped" e "painel web" como fora da base (entram os cards e a página de ranking). O congelamento de funcionalidades em 20/12 vale para o que entra no dia 02/01; guildas (09/01) e o card do dia 21 (22/01) podem ser entregues depois.
+- **Plano:** `docs/etapa8_implementacaoMVP.md` deixa de listar "Wrapped" e "painel web" como fora da base (entram os cards e a página de ranking). O congelamento de funcionalidades em 20/12 vale só para o que entra no dia 02/01 (o resto fica atrás de flag); guildas (09/01) e o card do dia 21 (22/01) podem ser entregues depois.
 - **Modelo de dados:** novas tabelas para pesos e pontos, metas diárias, bateria, guildas, membros, apelidos, convites, cards e plano do usuário.
 - **Canal:** o adaptador da Evolution API passa a enviar enquetes e receber votos. A porta do canal ganha a operação "pergunta com opções".
 - **Exposição:** uma página pública só de leitura com o ranking da guilda, pelo Cloudflare Tunnel.

@@ -13,12 +13,15 @@ context: |
   O canal WhatsApp fica atrás de uma interface (porta) para trocar pela Meta Cloud API em janeiro.
 
   Regras de produto que toda spec deve respeitar:
-  - Nenhum dado de saúde nesta fase (não perguntar diagnóstico, remédio nem humor).
+  - Nenhum dado de saúde nesta fase (não perguntar diagnóstico, remédio nem humor). Única exceção
+    (decisão do Joel, 11/12/2026): a bateria do dia (baixa, média ou cheia), opcional, com
+    consentimento de um toque, atrás da flag `bateria_ativa`, apagada ao fim da fase.
   - Nunca alegar que trata TDAH, melhora sintomas ou reduz medicação.
   - Protocolo de crise fixo, sem IA: palavras-chave → CVV 188 e SAMU 192, pausa lembretes, alerta humano.
   - Comandos APAGAR, PAUSAR, VOLTAR, AJUDA.
   - Áudio: transcrever e descartar, nunca guardar.
-  - Lembrete em até 3 toques (Fiz / Adiar 15 min / Hoje não), respostas numeradas 1/2/3.
+  - Lembrete em até 3 toques (Fiz / Adiar 15 min / Hoje não). Pergunta com opções vira enquete no canal
+    não oficial, com resposta numerada 1/2/3 como reserva (botão no canal oficial); interpretada por código.
   - Teto: 2 lembretes sem resposta seguidos → reduzir ritmo.
   - Tom acolhedor, sem culpa, frases curtas.
 

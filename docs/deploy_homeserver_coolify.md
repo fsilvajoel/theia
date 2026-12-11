@@ -6,11 +6,11 @@ _Decisão do Joel (07/12/2026): hospedar no servidor de casa, gerenciado pelo Co
 
 ```
 Internet ── Cloudflare Tunnel (só saída, sem abrir porta) ── landing / inscrição
-                                                         └─ painel de controle (Cloudflare Access + MFA)
+                                                         └─ painel de controle (Cloudflare Access + MFA) [janeiro, fora da base]
 Homeserver (Coolify)
- ├─ api        FastAPI: webhook interno, comandos, captura, API do painel
+ ├─ api        FastAPI: webhook interno, comandos, captura (e a API do painel, em janeiro)
  ├─ worker     Procrastinate: agenda, reexecuta e cancela lembretes (ADR 0010)
- ├─ painel     Next.js: telas do módulo de painel de controle (ADR 0014)
+ ├─ painel     Next.js (ADR 0014): fica para janeiro, fora da base de dezembro
  ├─ evolution  Evolution API (sessão do WhatsApp em volume persistente)
  └─ redis      exigido pela Evolution
 
@@ -18,20 +18,20 @@ Externos: PostgreSQL no Supabase (ADR 0009, domínio + fila), OpenRouter (ADR 00
           Groq (ADR 0012), Grafana (ADR 0013)
 ```
 
-**Ponto importante:** o WhatsApp não precisa de webhook público. A Evolution abre conexão de saída com o WhatsApp e chama a API pela rede interna do Docker (`http://api:8000/webhook/evolution`). Então **nada do WhatsApp fica exposto na internet**. O túnel só serve para a landing de inscrição e o painel de controle. O banco, o LLM e a transcrição são conexões de saída para os provedores externos.
+**Ponto importante:** o WhatsApp não precisa de webhook público. A Evolution abre conexão de saída com o WhatsApp e chama a API pela rede interna do Docker (`http://api:8000/webhook/evolution`). Então **nada do WhatsApp fica exposto na internet**. O túnel só serve para a landing de inscrição (e, em janeiro, o painel de controle). O banco, o LLM e a transcrição são conexões de saída para os provedores externos.
 
 ## 2. Coolify
 1. No Coolify, criar um projeto `tehia` e um recurso **Docker Compose** a partir do GitHub `fsilvajoel/theia` (branch `main`, arquivo `docker-compose.yml` na raiz).
-2. Variáveis de ambiente no Coolify (nunca no repositório): `DATABASE_URL` do Supabase (conexão direta ou pooler em modo sessão, ADR 0009), `EVOLUTION_API_KEY`, a chave de cifragem das chaves guardadas no banco e o segredo de sessão do painel. As chaves do LLM e da transcrição são configuradas no painel e ficam cifradas no banco (ADR 0014); para a primeira subida, podem entrar como variável e migrar para o painel.
+2. Variáveis de ambiente no Coolify (nunca no repositório): `DATABASE_URL` do Supabase (conexão direta ou pooler em modo sessão, ADR 0009), `EVOLUTION_API_KEY`, e as chaves do LLM e da transcrição (OpenRouter e Groq), tudo por variável de ambiente até o painel existir. Configuração e flags (`bateria_ativa`, `enquete_ativa` etc.) ficam em variável de ambiente ou tabela SQL (`config`). Quando o painel entrar (janeiro, ADR 0014), as chaves migram para o banco cifradas, e a chave de cifragem e o segredo de sessão do painel passam a ser variáveis também.
 3. Volume nomeado para `evolution_instances`. **A sessão do WhatsApp mora nele:** se esse volume se perder, é preciso parear o QR de novo. O Postgres não tem volume aqui, pois está no Supabase.
-4. Healthchecks em todos os serviços (`/health` na API e no worker) e restart `unless-stopped`.
+4. Healthchecks nos serviços: `/health` na API; o worker não tem `/health` HTTP e usa `procrastinate healthchecks` mais o heartbeat externo (item 4 da seção 5) e restart `unless-stopped`.
 5. Deploy automático a cada push na `main` (webhook do GitHub no Coolify).
 6. Não publicar portas da Evolution nem do Redis.
 
 ## 3. Exposição (Cloudflare Tunnel)
 - `cloudflared` como serviço no Coolify (ou o túnel nativo que o Coolify oferece [verificar versão]).
 - `tehia.com.br` (ou subdomínio) → landing e formulário de inscrição.
-- `admin.tehia.com.br` → painel de controle, protegido por **Cloudflare Access** (login por e-mail só do Joel) e, dentro do painel, por MFA (ADR 0014).
+- `admin.tehia.com.br` → painel de controle (a partir de janeiro), protegido por **Cloudflare Access** (login por e-mail só do Joel) e, dentro do painel, por MFA (ADR 0014).
 - Sem port forwarding no roteador. IP de casa nunca aparece.
 
 ## 4. Backup
@@ -41,7 +41,7 @@ Externos: PostgreSQL no Supabase (ADR 0009, domínio + fila), OpenRouter (ADR 00
 | Sessão da Evolution | `tar` do volume `evolution_instances` para o mesmo bucket | diário | 7 dias |
 | Configuração | `docker-compose.yml` no Git; variáveis exportadas do Coolify em cofre de senhas | a cada mudança | — |
 
-Custo: R2 e B2 têm faixa grátis que cobre esse volume [verificar]. **Testar a restauração uma vez antes de 14/12**, restaurando o `pg_dump` num banco de teste.
+Custo: R2 e B2 têm faixa grátis que cobre esse volume [verificar]. **Testar a restauração uma vez antes de 17/12**, restaurando o `pg_dump` num banco de teste.
 
 ## 5. Plano B: falta de luz ou de internet
 O lembrete é o produto: se o servidor cai às 19h, ninguém recebe o lembrete das 19h. Camadas, da mais barata para a mais robusta:
@@ -49,11 +49,11 @@ O lembrete é o produto: se o servidor cai às 19h, ninguém recebe o lembrete d
 1. **Nobreak** para servidor e roteador (30–60 min de autonomia) [I: ~R$500–900].
 2. **Internet reserva:** roteador com failover para 4G ou o celular reserva em modo hotspot. Como tudo é conexão de saída, a troca de IP não quebra nada.
 3. **Recuperação de atrasos no worker** (tarefas do Procrastinate com o horário também gravado nas tabelas do domínio, ADR 0010): ao voltar, lembretes atrasados até 2 h saem com "foi mal, atrasei: ..."; mais que 2 h, não envia e joga para o próximo check-in. Nada de rajada de mensagens velhas (também protege o número de bloqueio).
-4. **Monitor externo:** Healthchecks.io ou UptimeRobot recebendo ping do worker a cada minuto; sem ping por 3 min → alerta no celular do Joel (Telegram ou e-mail) [verificar plano grátis].
+4. **Monitor externo:** Healthchecks.io ou UptimeRobot recebendo o heartbeat do worker (tarefa periódica) a cada minuto; sem ping por 3 min → alerta no celular do Joel (Telegram ou e-mail) [verificar plano grátis].
 5. **Servidor reserva frio:** um VPS barato cadastrado no mesmo Coolify como segundo servidor, com o compose pronto e parado. Se a queda passar de ~1 h: subir no VPS, apontar para o mesmo Supabase (o banco não cai com o homeserver) e restaurar o último backup da sessão da Evolution. Meta: voltar em até 1 h. Custo só se usar, ou ~R$30–50/mês se ficar ligado [I].
 6. **Contingência manual:** o celular da Tehia continua com o WhatsApp. Numa queda longa, o Joel avisa os usuários pelo próprio celular ("a Tehia está em manutenção, volto às X").
 
-Recomendação para dezembro: 1, 3, 4 e 6 já na base; 2 até o beta; 5 antes de abrir as inscrições (26/12).
+Recomendação para dezembro, alinhada às ondas (`docs/etapa8_implementacaoMVP.md`): 1, 3, 4 e 6 já na base (go-live em 17/12); 2 até o beta da W2 (17–20/12); 5 (VPS reserva frio) antes de abrir as inscrições (26/12), dentro da W3.
 
 ## 6. Segurança e LGPD
 - Nesta fase não há dado de saúde, mas há dado pessoal (nome, telefone, tarefas). Disco do servidor criptografado, backups criptografados, acesso ao Coolify só pela rede local ou VPN (Tailscale).
@@ -61,4 +61,4 @@ Recomendação para dezembro: 1, 3, 4 e 6 já na base; 2 até o beta; 5 antes de
 - Atualizações automáticas de segurança do sistema; senha forte e 2FA no Coolify.
 - Logs estruturados sem conteúdo das mensagens nem dado pessoal; só IDs e tipos de evento. Seguem para o Grafana (ADR 0013).
 - Há transferência internacional de dados: texto pseudonimizado para o OpenRouter, com `zdr` e sem coleta (ADR 0011), e áudio em memória para o Groq, com Zero Data Retention (ADR 0012). Isso precisa constar no aviso de privacidade.
-- As chaves de API ficam cifradas no banco, nunca aparecem inteiras e nunca vão para log (ADR 0014).
+- Até o painel existir (janeiro), as chaves de API ficam em variável de ambiente no Coolify; depois, cifradas no banco. Em ambos os casos nunca aparecem inteiras e nunca vão para log (ADR 0014).

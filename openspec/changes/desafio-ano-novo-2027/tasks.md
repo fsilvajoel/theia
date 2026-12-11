@@ -1,16 +1,16 @@
 # Tasks
 
-Pré-requisito: base da F1 (`docs/etapa8_implementacaoMVP.md`) com webhook, porta do canal, onboarding, agendador de 3 toques e protocolo de crise. As ondas seguem o `design.md` (decisão 1).
+Pré-requisito: base (W0–W1, `docs/etapa8_implementacaoMVP.md`) com webhook, porta do canal, onboarding, agendador de 3 toques e protocolo de crise. As ondas seguem o `design.md` (decisão 1).
 
 ## 1. Regras e documentação (P0)
 
-- [ ] 1.1 Registrar em `CLAUDE.md` e `openspec/config.yaml` a exceção da bateria do dia e a enquete como forma padrão de pergunta com opções; verificar com `openspec validate desafio-ano-novo-2027`
+- [x] 1.1 Registrar em `CLAUDE.md` e `openspec/config.yaml` a exceção da bateria do dia e a enquete como forma padrão de pergunta com opções; verificar com `openspec validate desafio-ano-novo-2027`
 - [ ] 1.2 Atualizar `docs/etapa8_implementacaoMVP.md` com as ondas P0–P3 e retirar cards e página de ranking da lista "fora da base"; verificar por revisão do Joel
 
 ## 2. Perguntas com opções (P0)
 
 - [ ] 2.1 Teste de viabilidade: enviar uma enquete pela Evolution para um número de teste e registrar se o voto chega ao webhook e com que atraso; verificar com uma nota no PR com o payload real
-- [ ] 2.2 Migração da tabela `perguntas` e caso de uso `perguntar` na porta do canal; verificar com um teste que cria a pergunta com expiração
+- [ ] 2.2 Migração Alembic da tabela `perguntas` e caso de uso `perguntar` na porta do canal; verificar com um teste que cria a pergunta com expiração
 - [ ] 2.3 Interpretador de resposta (voto, número, texto exato, primeira resposta vale, texto livre segue o fluxo); verificar com testes de tabela cobrindo os cenários da spec
 - [ ] 2.4 Adaptador da Evolution: `sendPoll`, leitura do voto e reserva numérica em caso de erro; verificar com um teste usando um cliente HTTP simulado
 - [ ] 2.5 Migrar os 3 toques do lembrete para `perguntar`; verificar com um teste de integração do lembrete respondido por voto e por número
@@ -28,8 +28,8 @@ Pré-requisito: base da F1 (`docs/etapa8_implementacaoMVP.md`) com webhook, port
 - [ ] 4.1 Migrações de `pontos_eventos`, `dias` e `sequencias`; verificar aplicando e revertendo num banco de teste
 - [ ] 4.2 Peso nas tarefas (proposto e editável, só 1/3/5); verificar com testes de validação
 - [ ] 4.3 Soma de pontos no "Fiz" com unicidade por tarefa e mensagem de progresso; verificar com teste de "Fiz" repetido
-- [ ] 4.4 Função pura de meta sugerida (média de 7 dias × fator da bateria, mínimo 3, 10 sem histórico); verificar com testes de tabela
-- [ ] 4.5 Bateria do dia no check-in, com consentimento de um toque e chave `bateria_ativa`; verificar com testes com e sem consentimento
+- [ ] 4.4 Função pura de meta sugerida (média de 7 dias, × fator da bateria quando a flag estiver ligada, mínimo 3, 10 sem histórico); verificar com testes de tabela
+- [ ] 4.5 (onda P1, opcional) Bateria do dia no check-in, com consentimento de um toque e chave `bateria_ativa`; verificar com testes com e sem consentimento
 - [ ] 4.6 Função pura `fechar_dia` (na meta, coringa semanal, abertura do resgate); verificar com testes de tabela ao longo de 14 dias simulados
 - [ ] 4.7 Resgate por tarefa de peso 3 ou mais no dia seguinte, no máximo 1 a cada 7 dias; verificar com testes dos dois cenários da spec
 - [ ] 4.8 Job da Procrastinate às 23h55 locais que fecha o dia e envia o resumo noturno de 3 linhas; verificar com um teste do texto (sem palavras de culpa) e do agendamento
@@ -40,7 +40,7 @@ Pré-requisito: base da F1 (`docs/etapa8_implementacaoMVP.md`) com webhook, port
 - [ ] 5.2 Limite diário de onboarding da turma; verificar com teste em que o 31º do dia fica para o dia seguinte
 - [ ] 5.3 Dia do desafio ("dia N de 21") disponível para o resumo e os cards; verificar com teste de cálculo nas bordas (dia 1 e dia 21)
 
-## 6. Cutucada de convite (P0)
+## 6. Cutucada de convite (P0, atrás de flag até 24/12; senão link `wa.me` fixo)
 
 - [ ] 6.1 Migração de `convites` e geração de código base32 sem caracteres ambíguos; verificar com teste de unicidade e alfabeto
 - [ ] 6.2 Montagem dos links `wa.me/?text=` e `wa.me/<numero>?text=ENTRAR <codigo>` e dos textos sem menção a saúde; verificar com testes de codificação e de texto proibido
@@ -66,13 +66,13 @@ Pré-requisito: base da F1 (`docs/etapa8_implementacaoMVP.md`) com webhook, port
 
 - [ ] 9.1 Migração de `planos` e função pura `pode(usuario, recurso, agora)`; verificar com testes de tabela (desafio, completo válido, completo vencido, grátis)
 - [ ] 9.2 Aplicar `pode` em áudio, encaminhada, toques 2 e 3 e limite de 3 lembretes por dia; verificar com testes dos cenários da spec de planos
-- [ ] 9.3 Ativação manual do plano no painel de operação, com validade; verificar com teste de ativação e de vencimento sem perda de histórico
+- [ ] 9.3 Ativação manual do plano (SQL até o painel existir, em janeiro), com validade; verificar com teste de ativação e de vencimento sem perda de histórico
 - [ ] 9.4 Oferta no dia 14 e card do dia 21 com preço de fundador; verificar com teste de agendamento e do texto sem cobrança automática
 
 ## 10. Integração
 
-- [ ] 10.1 Ensaio no beta (F2) com 10 pessoas e o calendário acelerado (1 dia = 1 hora); verificar com o relatório de eventos mostrando pontos, resumo, card e ranking de ponta a ponta
-- [ ] 10.2 Métrica de ciclo viral (entradas por convite / ativos) no painel; verificar com consulta sobre os dados do ensaio
+- [ ] 10.1 Ensaio no beta da W2 (17–20/12) com 10 pessoas e o calendário acelerado (1 dia = 1 hora); verificar com o relatório de eventos mostrando pontos, resumo, card e ranking de ponta a ponta
+- [ ] 10.2 Métrica de ciclo viral (entradas por convite / ativos) no painel (janeiro) ou por consulta SQL; verificar com consulta sobre os dados do ensaio
 
 ## Workflow follow-up
 

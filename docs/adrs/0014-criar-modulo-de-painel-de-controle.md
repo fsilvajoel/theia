@@ -49,3 +49,4 @@ Na revisão, conferir se trocar o modelo ou a chave pelo painel tem efeito sem n
 
 * A chave mestra que cifra as demais continua em variável de ambiente.
 * O escopo detalhado será especificado no OpenSpec.
+* Nota (11/12/2026): o painel foi adiado para janeiro. Na base de dezembro, a configuração e as flags ficam em variável de ambiente ou tabela SQL, e o esqueleto tem só API e worker. A decisão do módulo continua valendo.
