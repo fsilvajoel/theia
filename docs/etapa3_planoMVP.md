@@ -129,11 +129,11 @@ Princípios: minimizar dados (não guardar áudio nem conversa bruta além do ne
 | Caminho | Composição sugerida | Prós | Contras | Custo/prazo [premissa] |
 |---|---|---|---|---|
 | **A. Concierge / "Mágico de Oz"** (pré-MVP) | 1 número WhatsApp Business (app comum) operado por pessoas + planilha + lembretes manuais/agendados | Valida H1, H3, H4, H5 em 2–3 semanas quase sem custo; aprende o tom | Não escala (~20–30 usuários); trabalho manual pesado; precisa de cuidado redobrado com LGPD | R$0–2 mil; 2 semanas |
-| **B. No-code / low-code** | Cloud API ou 360dialog + n8n (self-hosted) ou Make + Supabase/Airtable + API de LLM + Whisper; relatório via Google Docs/PDF gerado | Barato, rápido, 100–300 usuários; troca fácil de fluxos | Lógica de agendamento fica frágil; dívida técnica; Airtable/Make guardam dado sensível fora do BR (avaliar) | R$10–30 mil; 4–6 semanas |
+| **B. No-code / low-code** | Cloud API ou 360dialog + Make + Supabase/Airtable + API de LLM + Whisper; relatório via Google Docs/PDF gerado | Barato, rápido, 100–300 usuários; troca fácil de fluxos | Lógica de agendamento fica frágil; dívida técnica; Airtable/Make guardam dado sensível fora do BR (avaliar) | R$10–30 mil; 4–6 semanas |
 | **C. Código enxuto** | Node/Python (FastAPI) + Postgres + fila (Redis/cron) + Cloud API + LLM, em nuvem com região SP | Controle, segurança, custo menor por usuário, base para V2 | Mais caro e lento no início; exige dev sênior | R$40–80 mil; 8–10 semanas |
 | **D. Plataforma de chatbot (Blip, Botpress, Typebot)** | Construtor visual + BSP do mesmo fornecedor | Fluxos visuais rápidos, suporte | Lembretes proativos e lógica de sequência ficam difíceis; lock-in; mensalidade | R$15–35 mil; 4–6 semanas |
 
-**Recomendação (revisada 07/12/2026):** A (2 semanas, 20–30 pessoas) → Fase 1: B com API não oficial (Evolution API + n8n), até 100 usuários e sem dados de saúde reais → Fase 2: migrar para API oficial (Meta Cloud API direto, ou 360dialog acima de ~500 usuários) antes do piloto com dados de saúde e clínicos → C só se as métricas passarem os critérios de sucesso. Detalhes na seção 12.
+**Recomendação (revisada 07/12/2026):** A (2 semanas, 20–30 pessoas) → Fase 1: B com API não oficial (Evolution API + base em Python, ver etapa8), até 100 usuários e sem dados de saúde reais → Fase 2: migrar para API oficial (Meta Cloud API direto, ou 360dialog acima de ~500 usuários) antes do piloto com dados de saúde e clínicos → C só se as métricas passarem os critérios de sucesso. Detalhes na seção 12.
 
 ## 6. Métricas e critérios
 
@@ -185,7 +185,7 @@ Total: ~16 semanas (4 meses) até a decisão.
 | Jurídico (parecer SaMD/CFM/LGPD, termos, RIPD) | R$8–20 mil |
 | DPO terceirizado | R$2–4 mil |
 | WhatsApp: Fase 1 não oficial (VPS, chips, LLM) + Fase 2 oficial para ~100 ativos × 2 meses (tarifa Meta ~R$350/mês) | R$1–2 mil |
-| BSP / ferramentas (n8n hospedado, banco, Make, domínio) | R$1–3 mil |
+| BSP / ferramentas (banco, domínio) | R$1–3 mil |
 | LLM + transcrição | R$0,3–1 mil |
 | Recrutamento (anúncios, landing, brindes simbólicos a participantes, sem dinheiro a clínicos) | R$2–5 mil |
 | Reserva/contingência (15%) | R$5–10 mil |
@@ -243,7 +243,7 @@ Sem contar remuneração do fundador. O caminho A sozinho custa menos de R$5 mil
 ## 12. Fases de acesso ao WhatsApp e modelo de entrada (revisado 07/12/2026)
 
 ### Fase 1: validação com API não oficial
-- **Stack:** Evolution API auto-hospedada (sobre Baileys) + n8n + Postgres + LLM barato + transcrição, num VPS de ~R$50/mês. Z-API como alternativa gerenciada.
+- **Stack:** Evolution API auto-hospedada (sobre Baileys) + FastAPI + Postgres (Supabase) + Procrastinate + LLM barato + transcrição, no homeserver com Coolify (ver etapa8 e deploy). Z-API como alternativa gerenciada.
 - **Custo:** ~R$110–130/mês em dinheiro para 50–100 usuários, mais ~R$3,6 mil de setup (60 h valoradas).
 - **Riscos aceitos pelo Joel:** banimento do número, violação dos termos do WhatsApp, LGPD.
 - **Salvaguardas:** até 100 usuários com opt-in; sem dados de saúde reais (check-in de medicação e humor desligados ou fictícios); aviso de que é protótipo e não é serviço de saúde nem de emergência; número reserva aquecido e canal alternativo de aviso; banco e fluxos desacoplados do conector; apagar os dados ao fim da fase.

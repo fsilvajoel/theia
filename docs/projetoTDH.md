@@ -192,7 +192,7 @@ _Atualizado em 07/12/2026: custos do WhatsApp após a mudança da Meta de out/20
 
 # Etapa 4: Aprofundamentos (07/12/2026)
 
-_Resumo executivo das pesquisas. Textos completos, com todas as fontes, em `/mnt/project-files/pesquisa/`: racional_vertentes.md, vertente_1.md a vertente_7.md, evidencias_clinicas.md e concorrentes.md. Ajustes do MVP (plataforma, API não oficial, custo, agenda, preço) estão na seção 13 do etapa3_planoMVP.md._
+_Resumo executivo das pesquisas. Textos completos em `pesquisa/` (evidencias_clinicas.md, vertente_5.md e sintese_decisao.md); as demais vertentes, concorrentes e go-to-market foram removidos e estão no histórico do git. Ajustes do MVP (plataforma, API não oficial, custo, agenda, preço) estão na seção 13 do etapa3_planoMVP.md._
 
 ## 4.1 Plataforma x WhatsApp
 WhatsApp + plataforma faz sentido como destino, não como ponto de partida. MVP só no WhatsApp, com página web mínima (Wrapped, histórico e resumo do clínico por link). Se mais de 30% abrirem o link toda semana, a plataforma gamificada com trilhas de microlições de TCC vira V2.
@@ -231,7 +231,7 @@ Os 5 principais para este produto no Brasil: **Tiimo, Numo, Spilo (Luzia), Zapia
 
 **Principal concorrente direto: Tiimo.** Único com foco em TDAH, pt-BR, preço em R$ e tração local; App do Ano de iPhone 2025 da Apple, provavelmente a primeira indicação de psicólogos [I].
 **Substituto mais perigoso: "não fazer nada"** (alarme, Google Agenda, Meta AI/Muse grátis dentro do WhatsApp).
-- **Meta Muse (atualizado 07/12/2026):** agente pessoal da Meta, anunciado nos EUA em set/2026 e no Brasil em 03/12/2026 (app, muse.ai e WhatsApp; grátis no dia a dia). Na prática ainda aparece só para parte dos usuários [I]. Executa tarefas e é proativo, mas é generalista: sem cobrança escalonada com tom para TDAH, sem sequência, aliado, check-ins ou relatório clínico. **É substituto grátis, não concorrente direto.** Ameaças: lembrete no WhatsApp vira commodity e a Meta controla o canal. Resposta: posicionar como "acompanhamento para TDAH recomendado pelo seu psicólogo", acelerar o piloto clínico, PWA de reserva e testar o Muse na prática para ver se cobra de forma proativa. Detalhes em pesquisa/concorrentes.md.
+- **Meta Muse (atualizado 07/12/2026):** agente pessoal da Meta, anunciado nos EUA em set/2026 e no Brasil em 03/12/2026 (app, muse.ai e WhatsApp; grátis no dia a dia). Na prática ainda aparece só para parte dos usuários [I]. Executa tarefas e é proativo, mas é generalista: sem cobrança escalonada com tom para TDAH, sem sequência, aliado, check-ins ou relatório clínico. **É substituto grátis, não concorrente direto.** Ameaças: lembrete no WhatsApp vira commodity e a Meta controla o canal. Resposta: posicionar como "acompanhamento para TDAH recomendado pelo seu psicólogo", acelerar o piloto clínico, PWA de reserva e testar o Muse na prática para ver se cobra de forma proativa.
 - **Onde ganhamos da Tiimo:** sem app (WhatsApp), lembrete que insiste, áudio em português, medicação e humor, aliado, relatório ao clínico, trial de 14 dias com cancelamento fácil.
 - **Onde perdemos:** visual do dia, widgets e relógio, marca e confiança, plano grátis, risco de plataforma.
 - **Correção:** o Numo não é brasileiro (Mindist, Inc., origem ucraniana; app só em inglês).
@@ -281,7 +281,7 @@ O núcleo (lembrete que cobra, check-in, sequência, aliado) serve a qualquer pe
 
 # Etapa 6: Caso BeConfident e go-to-market (07/12/2026)
 
-_Plano completo, com fontes: `/mnt/project-files/pesquisa/go_to_market.md`. Briefing e fases: `etapa5_briefingMVP.md`. Arquitetura: `arquitetura/motor_arquitetura.md`. Telas: `telas/`._
+_Plano vigente: `etapa8_implementacaoMVP.md` (o go-to-market antigo está no histórico do git). Arquitetura: `arquitetura/motor_arquitetura.md`. Telas: `telas/`._
 
 ## 6.1 Caso de referência: BeConfident
 **O que é:** tutor de inglês 100% IA, sem professor humano, que funciona no WhatsApp (áudio e chamadas) e em app próprio.
@@ -339,7 +339,7 @@ _Plano completo, com fontes: `/mnt/project-files/pesquisa/go_to_market.md`. Brie
 - **Métricas que vão pedir:** retenção M3, dias ativos por semana, CAC payback, % de planos anuais, conversão do trial, custo por ativo, e como o risco da Meta está coberto.
 - **Quem procurar (nomes confirmados em fonte):** Latitud, Canary, Vox Capital, DNA Capital, BR Angels, Eretz.bio (Einstein), Afya, Kaszek. Positive Ventures, Saúde Ventures, Kortex e Aggir [verificar].
 - **Objeção previsível:** fundador sozinho. Ter um plano crível de cofundador técnico ou de growth, ou conselheiros nomeados (psiquiatra, neuropsicólogo, ex-executivo de app de assinatura).
-- **Quando:** deck v0 e lista de 30 investidores na semana 13; pedir dinheiro só depois da decisão da semana 16. O esqueleto do pitch de 10 slides está no go_to_market.md (seção 7.5).
+- **Quando:** deck v0 e lista de 30 investidores na semana 13; pedir dinheiro só depois da decisão da semana 16.
 
 ## 6.4 Top 5 ações desta frente
 1. Landing com lista de espera e frases seguras, revisada pelo advogado junto com o parecer (semana 1).

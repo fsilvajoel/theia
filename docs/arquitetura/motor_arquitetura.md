@@ -2,7 +2,6 @@
 
 _Projeto TDH, etapa de planejamento (nada é desenvolvido aqui). Versão 1, 07/12/2026. Base: `etapa3_planoMVP.md` (seções 5, 5.1, 5.2, 12 e 13) e `projetoTDH.md` (mapa de recursos, Etapa 4). Legenda: [premissa] = estimativa a validar; [verificar] = confirmar em fonte oficial antes de usar; câmbio de referência US$1 = R$5,50 [premissa]._
 
-![Visão geral do motor](01_visao_geral.png)
 
 ## Resumo em 8 linhas
 
@@ -106,7 +105,6 @@ flowchart TB
 
 ### 2.2 Nível 2: Contêineres
 
-![C4 Contêineres](03_c4_conteineres.png)
 
 ```mermaid
 flowchart TB
@@ -169,7 +167,6 @@ flowchart TB
 
 ### 2.3 Nível 3: Componentes do Engagement Engine
 
-![C4 Componentes](04_c4_componentes.png)
 
 ```mermaid
 flowchart TB
@@ -407,7 +404,6 @@ erDiagram
 
 ## 3. Esquema visual geral: fluxo de uma mensagem
 
-![Sequência do lembrete](05_sequencia_lembrete.png)
 
 ```mermaid
 sequenceDiagram
@@ -509,11 +505,10 @@ _Formato curto: contexto → decisão → alternativas → consequências. Statu
 - **Alternativas:** AWS completa em sa-east-1 (RDS, ECS, SQS, KMS): mais controle e conformidade, mas fixo de R$700+ e mais operação; nuvem nacional (Magalu Cloud, região BR-SE1 [verificar]): bom discurso de soberania, ecossistema menor; Railway/Render (sem região no Brasil [verificar]): descartados para dado de saúde.
 - **Consequências:** latência baixa para o usuário e para os webhooks. A região sa-east-1 é ~30–50% mais cara que a dos EUA, mas o volume é pequeno. É preciso revisar os suboperadores do Supabase (logs, suporte).
 
-### ADR-07. n8n só para protótipo e back-office, nunca no núcleo
+### ADR-07. Núcleo em código; n8n fora (decisão de 07/12)
 - **Contexto:** o plano previa Evolution + n8n na Fase 1.
 - **Decisão:** o **domínio, o agendamento e o roteamento de conversa ficam em código desde a Fase 1** (fino, mas com o modelo de dados e o `ChannelPort` definitivos). O n8n (self-hosted no mesmo VPS da Evolution, ou no servidor da app) pode ser usado para automações de **back-office sem dado sensível**: avisar o operador no Telegram/e-mail, sincronizar a lista de espera, gerar planilhas de acompanhamento do piloto.
 - **Por quê:** no n8n, escalonamento com cancelamento, idempotência e consentimento por envio viram lógica espalhada em nós; a migração para a Fase 2 seria uma reescrita. Em código, a Fase 1 → 2 é trocar o adapter.
-- **Exceção aceitável:** se o fundador não programar e não tiver dev, a Fase 1 pode ser n8n, **com a regra de que tudo será jogado fora** e de que nenhum dado de saúde entra nela.
 - **Consequências:** a primeira mensagem sai ~1–2 semanas depois do que sairia com n8n, em troca de zero reescrita no piloto oficial.
 
 ### ADR-08. Multi-tenancy por linha e vertentes como pacotes de conteúdo
@@ -653,11 +648,7 @@ _Fixo = infraestrutura e ferramentas. Variável = Meta + IA + e-mail por ativo. 
 ## Arquivos deste pacote
 
 - `motor_arquitetura.md` (este documento)
-- `01_visao_geral.png`: esquema visual geral
 - `02_c4_contexto.png`: C4 nível 1
-- `03_c4_conteineres.png`: C4 nível 2
-- `04_c4_componentes.png`: C4 nível 3 (Engagement Engine)
-- `05_sequencia_lembrete.png`: fluxo de uma mensagem
 - `06_modelo_dados.png`: C4 nível 4 (modelo de dados)
 
 _Pendências [verificar]: preços atuais de Supabase (compute SP), Fly.io `gru`, limites do Groq, qualidade do LLM em pt-BR; disponibilidade de modelos no Bedrock sa-east-1; termos do WhatsApp Business de 15/01/2026 e situação do Cade; limites de usuários de teste do Google para app não verificado; planos gratuitos de Better Stack/Sentry._

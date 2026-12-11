@@ -1,6 +1,6 @@
 # Téia: marca (propostas, 07/12/2026)
 
-Pranchas: `prancha_propostas.png` (4 logos) e `prancha_identidade.png` (paleta, tipografia, slogans, grafia).
+Prancha: `prancha_identidade.png` (paleta, tipografia, slogans, grafia). As propostas A–D de símbolo abstrato foram descartadas e removidas (recuperáveis pelo histórico do git).
 
 ## Propostas
 | | Ideia | A favor | Cuidado |
@@ -25,13 +25,12 @@ Sugestão: a assistente se chama Téia; o logo desenha o acento como um nó; dom
 Não destacar "IA" na marca (te.ia) por causa da regra da Meta contra assistentes de IA genéricos no WhatsApp.
 
 ## Arquivos
-`svg/` e `png/` (1024 px, fundo transparente nos claros): símbolo claro/escuro, assinatura horizontal claro/escuro e ícone de app de cada proposta, mais `wordmark_teia.svg`.
-`fonte/`: scripts Python que geram tudo (precisa de fonttools e da fonte Nunito).
+`fonte/`: `persona.py` (personagem), `glyphs.py` e `render.sh` (precisa de fonttools e da fonte Nunito).
 São propostas para escolher a direção; um designer deve refinar a escolhida antes de registrar a marca no INPI.
 
 ## Variante "Tehia" (07/12/2026)
-Propostas A e D refeitas com "tehia" (pingo do i = nó coral): `prancha_tehia.png`, `svg/*_tehia_*`, `png/*_tehia_*`, `svg/wordmark_tehia.svg`.
+Apenas o wordmark `svg/wordmark_tehia.svg` foi mantido (as variantes A e D foram removidas).
 Disponibilidade verificada no navegador em 07/12: INPI "TEHIA" exata 0 resultados; mas "TEIA" tem registros em vigor nas classes 9 (919338739), 35 e 44 (924159294), e "TeIA" da AEC (cl. 9/35/38 e 42 em recurso). Como o INPI compara pela fonética, o risco é de alto (classe 9) a médio/alto (42 e 44). tehia.com.br e chamaatehia.com.br livres; tehia.app e tehia.ai sem registro; tehia.com registrado (BrandBucket, provavelmente à venda); @tehia ocupado no Instagram e no TikTok (contas pequenas).
 
 ## Personagem (07/12/2026), direção aprovada pelo Joel: "amiga parceira"
-Os símbolos abstratos foram descartados. Agora há 3 versões de personagem em `personagem/` (prancha_personagem.png, SVGs e PNGs de 512 px): 1 coque com lápis (recomendada), 2 cachos e fone, 3 óculos e franja. A versão 1 tem 4 expressões para figurinhas. Fonte em `fonte/persona.py`.
+Os símbolos abstratos foram descartados. A personagem adotada está em `personagem/` (SVG e PNG de 512 px): coque com lápis, com 4 expressões para figurinhas. Fonte em `fonte/persona.py`.

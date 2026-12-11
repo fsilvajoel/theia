@@ -17,11 +17,11 @@ Secretária digital no WhatsApp para adultos com TDAH no Brasil. Fundador: Joel 
 - Tom: acolhedor, sem culpa, frases curtas. Exemplos de conversa em `docs/etapa3_planoMVP.md` seção 3.3 e telas em `docs/telas/`.
 
 ## Mapa dos documentos
-- `docs/projetoTDH.md`: pesquisa, modelo de negócio, concorrentes (Etapa 4), BeConfident e go-to-market (Etapa 6).
+- `docs/projetoTDH.md`: pesquisa, modelo de negócio, concorrentes, BeConfident e go-to-market.
 - `docs/etapa3_planoMVP.md`: plano do MVP, riscos, checklist jurídico, ajustes (seção 13).
-- `docs/etapa5_briefingMVP.md`: briefing, qual produto atacar, métricas.
+- `docs/etapa8_implementacaoMVP.md`: plano vigente da implementação (F1 a F5).
 - `docs/arquitetura/motor_arquitetura.md`: arquitetura de referência (C4, ADRs). Escrita para TypeScript; a decisão de 07/12 trocou para Python, o resto vale.
-- `docs/pesquisa/`: evidências clínicas, concorrentes, vertentes, go-to-market, form de pesquisa de campo.
+- `docs/pesquisa/`: evidências clínicas, vertente de psicólogos, síntese de decisão (`sintese_decisao.md`), riscos e oportunidades, Meu Assessor, acompanhamento TDAH.
 - `docs/deploy_homeserver_coolify.md`: deploy, exposição, backup e plano B.
 - `docs/marca/`: logo e personagem da Tehia.
 - `docs/custos_MVP_WhatsApp.xlsx`: custos e ponto de equilíbrio.
