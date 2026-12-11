@@ -6,13 +6,13 @@ _Projeto TDH, etapa de planejamento (nada é desenvolvido aqui). Versão 1, 07/1
 
 ## Resumo em 8 linhas
 
-1. **Arquitetura:** um monólito modular em TypeScript (API + workers no mesmo código) sobre um único PostgreSQL em São Paulo. Nada de microserviços.
+1. **Arquitetura:** um monólito modular em Python (FastAPI) com apps bem definidos em torno do produto. API + workers no mesmo código, um único PostgreSQL. Nada de microserviços.
 2. **Canal desacoplado:** o domínio fala com uma porta (`ChannelPort`). WhatsApp não oficial (Fase 1), Meta Cloud API (Fase 2), Web Push do PWA e e-mail são adaptadores trocáveis.
 3. **Fila e agendador no próprio Postgres (pg-boss)**, com outbox de eventos de domínio: sem Redis nem Temporal, um banco só para operar e fazer backup.
 4. **IA atrás de uma porta e só onde gera valor** (brain dump e quebra de tarefa): LLM barato com saída estruturada e texto pseudonimizado, transcrição sem guardar áudio. Custo esperado: ~R$0,20 por ativo/mês.
 5. **Guardas fixas, sem IA:** protocolo de crise (CVV 188), consentimento por finalidade checado antes de cada envio, APAGAR por *crypto-shredding*.
 6. **Multi-tenant por linha** (`tenant_id` + RLS). As vertentes são **pacotes de conteúdo** versionados (tom, textos, recursos ligados, limites), não forks do código.
-7. **Stack recomendada (caminho híbrido):** Node/Fastify + Supabase Pro em São Paulo + app em região GRU + PWA SvelteKit + Sentry. Fixo de ~R$200–300/mês no piloto [premissa]. n8n fica só no back-office.
+7. **Stack recomendada (caminho híbrido):** Node/Fastify + Supabase Pro + app em região GRU + PWA SvelteKit + Sentry. Fixo de ~R$200–300/mês no piloto [premissa]. n8n fica só no back-office.
 8. **Custo por ativo:** ~R$4,25–4,50/mês com 2.000 ativos na Meta oficial (a Meta responde por ~R$3,80). Com 50–100 ativos, ~R$6–7. A meta de ~R$4,60 se mantém se o teto inteligente e o push segurarem o volume de templates.
 
 ---
@@ -123,9 +123,9 @@ flowchart TB
 
   subgraph B["Motor de Engajamento  [fronteira do sistema, hospedado no Brasil, São Paulo]"]
     direction TB
-      PWA["<b>PWA do usuário</b><br/>[SvelteKit + Service Worker]<br/>Hoje, histórico, Wrapped, push,<br/>plano B de canal"]:::cont
+      PWA["<b>PWA do usuário</b><br/>[Next.js + Service Worker]<br/>Hoje, histórico, Wrapped, push,<br/>plano B de canal"]:::cont
       WEB["<b>Painel do profissional + admin</b><br/>[mesmo app web, rotas protegidas]<br/>vínculos, pacotes, relatórios, alertas de crise"]:::cont
-      API["<b>API + Webhooks</b><br/>[Node.js/TypeScript, Fastify]<br/>monólito modular: domínio, orquestrador,<br/>regras, adaptadores de canal"]:::cont
+      API["<b>API + Webhooks</b><br/>[Python, FastAPI]<br/>monólito modular: domínio, orquestrador,<br/>regras, adaptadores de canal"]:::cont
       WK["<b>Workers</b><br/>[mesmo código, outro processo]<br/>agendador, envios, IA,<br/>relatórios, sync de agenda"]:::cont
       DB[("<b>PostgreSQL 16</b><br/>[Supabase ou RDS, sa-east-1]<br/>dados por tenant (RLS), pgcrypto,<br/>outbox, fila pg-boss")]:::db
       ST[("<b>Object storage</b><br/>[S3 / Supabase Storage SP]<br/>PDFs e cards com TTL")]:::db
@@ -159,9 +159,9 @@ flowchart TB
 
 | Contêiner | Tecnologia sugerida | Responsabilidade | Observações |
 |---|---|---|---|
-| API + Webhooks | Node.js 22 + TypeScript + Fastify | Recebe webhooks (Meta, Evolution, PSP), serve a API do PWA e do painel, roda o orquestrador de conversa | Responde ao webhook em < 2 s e processa o resto em job |
+| API + Webhooks | Python + FastAPI | Recebe webhooks (Meta, Evolution, PSP), serve a API do PWA e do painel, roda o orquestrador de conversa | Responde ao webhook em < 2 s e processa o resto em job |
 | Workers | Mesmo repositório, entrypoint `worker` | Consome a fila: envios, toques de lembrete, IA, relatórios, sync de agenda, outbox | Escala horizontal trocando o número de réplicas |
-| PWA do usuário | SvelteKit (ou Next) estático + Service Worker | Tela "hoje", histórico, Wrapped, opt-in de push, plano B de canal | Login por link mágico enviado no próprio chat |
+| PWA do usuário | Next.js com estrutura PWA + Service Worker | Tela "hoje", histórico, Wrapped, opt-in de push, push notifications do MVP, plano B de canal | Login por link mágico enviado no próprio chat |
 | Painel do profissional + admin | Mesmo app web, rotas protegidas | Vínculos, códigos, relatórios, pacotes (V2), alertas de crise e opt-outs (admin) | MFA obrigatório para admin |
 | PostgreSQL | Supabase Pro (São Paulo) ou RDS sa-east-1 | Domínio, consentimentos, fila pg-boss, outbox, métricas | PITR ligado, backups cifrados |
 | Object storage | Supabase Storage / S3 sa-east-1 | PDFs de relatório e cards do Wrapped | TTL de 30 dias, URLs assinadas |
@@ -564,11 +564,11 @@ _Formato curto: contexto → decisão → alternativas → consequências. Statu
 
 | Camada | A. Low-code | **B. Híbrido (recomendado)** | C. Código "nuvem completa" |
 |---|---|---|---|
-| Orquestração e domínio | n8n self-hosted (fluxos + Code nodes) | **Node 22 + TypeScript + Fastify, monólito modular** | Mesmo de B, em contêineres ECS |
+| Orquestração e domínio | n8n self-hosted (fluxos + Code nodes) | **Python + FastAPI, monólito modular com apps bem definidos** | Mesmo de B, em contêineres ECS |
 | Fila e agendamento | n8n Wait/Cron + tabela de lembretes | **pg-boss no Postgres** | SQS + EventBridge Scheduler (ou pg-boss) |
 | Banco | Supabase Pro (São Paulo) | **Supabase Pro (São Paulo)** | RDS PostgreSQL sa-east-1 (Multi-AZ no piloto oficial) |
-| Compute | VPS em São Paulo (n8n + Evolution) | **Fly.io `gru` (2 máquinas pequenas: api + worker) [verificar]**; VPS só para Evolution na Fase 1 | ECS Fargate + ALB em sa-east-1 |
-| Front-end | Página simples / Typebot para formulários | **SvelteKit estático (PWA) + painel no mesmo app** | Igual a B, servido via CloudFront |
+| Compute | VPS em São Paulo (n8n + Evolution) | **Docker Compose em homeserver (Coolify) com Cloudflare Tunnel**; VPS só para Evolution na Fase 1 | ECS Fargate + ALB em sa-east-1 |
+| Front-end | Página simples / Typebot para formulários | **Next.js com PWA + painel no mesmo app** | Igual a B, servido via CloudFront |
 | Canal | Evolution → Meta Cloud API direto | **Evolution (F1) → Meta Cloud API direto (F2)**; 360dialog acima de ~500 ativos | Igual a B |
 | IA | Nós de OpenAI/Anthropic no n8n | **SDK oficial do provedor atrás do `AIPort`** | Bedrock sa-east-1 quando houver modelos adequados [verificar] |
 | Segredos e cifra | Credenciais do n8n | **Supabase Vault ou KMS + Fly secrets** | KMS + Secrets Manager |
