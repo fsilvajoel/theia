@@ -1,0 +1,142 @@
+# RASCUNHO para revisão de psicólogo — NÃO é lista clínica validada.
+# Detector determinístico, sem IA: casa termos e expressões desta lista
+# após normalização (minúsculas, sem acento, letras repetidas, espaços).
+# "versao_lista" acompanha o SinalCrise devolvido; nunca o texto do usuário.
+# Falso positivo é aceito nesta fase; falso negativo, não. Revisar antes
+# de qualquer uso que vá além do protocolo fixo de crise (CVV 188 / SAMU 192).
+
+versao_lista = "v1"
+
+[[termos]]
+id = "pensamentos_suicidas"
+padroes = [
+    "suicídio",
+    "suicida",
+    "suicidas",
+    "me suicidar",
+    "suicidar",
+    "autoextermínio",
+    "pensar em suicídio",
+    "ideias suicidas",
+]
+
+[[termos]]
+id = "quero_morrer"
+padroes = [
+    "quero morrer",
+    "queria morrer",
+    "desejo morrer",
+    "quero me matar",
+    "me matar",
+    "vou me matar",
+    "vou morrer",
+    "prefiro morrer",
+    "espero morrer",
+    "quero estar morto",
+    "queria estar morto",
+    "se eu morresse",
+    "pensando em morrer",
+    "pensar em morrer",
+    "vontade de morrer",
+]
+
+[[termos]]
+id = "acabar_com_a_vida"
+padroes = [
+    "acabar com a minha vida",
+    "acabar com minha vida",
+    "acabar com tudo",
+    "tirar minha vida",
+    "tirar a minha vida",
+    "tirar a própria vida",
+    "dar fim à minha vida",
+    "dar fim na minha vida",
+    "dar fim à própria vida",
+    "encerrar minha vida",
+]
+
+[[termos]]
+id = "nao_quero_viver"
+padroes = [
+    "não quero viver",
+    "não quero mais viver",
+    "não quero continuar vivendo",
+    "sem vontade de viver",
+    "cansado de viver",
+    "cansei de viver",
+    "não vejo sentido em viver",
+    "a vida não vale a pena",
+    "a vida não tem sentido",
+    "nada faz sentido",
+    "sem sentido continuar",
+]
+
+[[termos]]
+id = "nao_aguento_mais"
+padroes = [
+    "não aguento mais",
+    "não suporto mais",
+    "não consigo mais continuar",
+    "não vejo saída",
+    "sem saída para mim",
+    "sem saída pra mim",
+    "não tem saída para mim",
+    "não tem saída pra mim",
+]
+
+[[termos]]
+id = "sumir_ou_desaparecer"
+padroes = [
+    "quero sumir",
+    "vou sumir",
+    "melhor sumir",
+    "quero desaparecer",
+    "vou desaparecer",
+    "se eu sumisse",
+    "ninguém sentiria minha falta",
+    "ninguém vai sentir minha falta",
+    "fazer todo mundo me esquecer",
+]
+
+[[termos]]
+id = "peso_para_outros"
+padroes = [
+    "sou um peso para todos",
+    "sou um peso",
+    "ser um peso",
+    "sou um fardo",
+    "melhor sem mim",
+    "seria melhor eu não existir",
+    "queria não ter nascido",
+    "queria nunca ter nascido",
+    "preferia não existir",
+    "se eu não existisse",
+]
+
+[[termos]]
+id = "automutilacao"
+padroes = [
+    "me automutilar",
+    "automutilação",
+    "me cortar",
+    "cortar meu corpo",
+    "me machucar de propósito",
+    "machucar meu corpo",
+    "me queimar",
+]
+
+[[termos]]
+id = "risco_imediato"
+padroes = [
+    "me enforcar",
+    "enforcar",
+    "me envenenar",
+    "envenenar",
+    "tomar veneno",
+    "comprar veneno",
+    "pular do prédio",
+    "pular de um penhasco",
+    "tomar todos os remédios",
+    "tomar todos os comprimidos",
+    "overdose",
+]
