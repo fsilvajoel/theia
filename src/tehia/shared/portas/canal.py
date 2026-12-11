@@ -1,0 +1,53 @@
+from dataclasses import dataclass
+from typing import Protocol
+
+from tehia.shared.erros import Erro
+from tehia.shared.resultado import Resultado
+
+
+@dataclass(frozen=True, slots=True)
+class ReciboEnvio:
+    id_externo: str
+    destino: str
+    enviado_em: str
+
+
+@dataclass(frozen=True, slots=True)
+class MensagemRecebida:
+    canal: str
+    id_externo: str
+    remetente: str
+    tipo: str  # "texto" | "audio"
+    texto: str
+    encaminhada: bool
+    recebida_em: str
+
+
+@dataclass(frozen=True, slots=True)
+class RespostaOpcao:
+    opcao_id: str
+    texto: str
+
+
+@dataclass(frozen=True, slots=True)
+class Ignorada:
+    motivo: str
+
+
+@dataclass(frozen=True, slots=True)
+class ErroCanal(Erro):
+    pass
+
+
+class CanalPort(Protocol):
+    def enviar_texto(self, destino: str, texto: str) -> Resultado[ReciboEnvio, ErroCanal]: ...
+
+    def perguntar(
+        self,
+        destino: str,
+        pergunta_id: str,
+        texto: str,
+        opcoes: tuple[str, ...],
+    ) -> Resultado[ReciboEnvio, ErroCanal]: ...
+
+    def normalizar(self, payload: object) -> MensagemRecebida | RespostaOpcao | Ignorada: ...

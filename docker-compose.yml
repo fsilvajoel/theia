@@ -1,0 +1,66 @@
+services:
+  api:
+    build: .
+    command: uvicorn tehia.apps.api.main:app --host 0.0.0.0 --port 8000
+    ports:
+      - "8000:8000"
+    depends_on:
+      migrar:
+        condition: service_completed_successfully
+    environment:
+      - DATABASE_URL
+      - EVOLUTION_API_KEY
+      - WEBHOOK_APIKEY
+      - CHAVE_MESTRA
+      - HEARTBEAT_URL
+      - OPENROUTER_API_KEY
+      - GROQ_API_KEY
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:8000/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+  worker:
+    build: .
+    command: procrastinate --app=tehia.adaptadores.procrastinate.app.app worker
+    depends_on:
+      migrar:
+        condition: service_completed_successfully
+    environment:
+      - DATABASE_URL
+      - EVOLUTION_API_KEY
+      - WEBHOOK_APIKEY
+      - CHAVE_MESTRA
+      - HEARTBEAT_URL
+      - OPENROUTER_API_KEY
+      - GROQ_API_KEY
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "procrastinate", "healthchecks"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+  migrar:
+    build: .
+    command: alembic upgrade heads
+    environment:
+      - DATABASE_URL
+    restart: "no"
+
+  evolution:
+    image: evolutionapi/evolution:v2.1.0
+    volumes:
+      - evolution_instances:/evolution
+    environment:
+      - EVOLUTION_API_KEY
+    restart: unless-stopped
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+
+volumes:
+  evolution_instances:

@@ -1,0 +1,108 @@
+[project]
+name = "tehia"
+version = "0.1.0"
+description = "Secretária digital no WhatsApp para adultos com TDAH"
+requires-python = ">=3.13"
+dependencies = [
+    "fastapi>=0.115,<0.116",
+    "uvicorn[standard]>=0.34,<0.35",
+    "sqlalchemy[asyncio]>=2.0.39,<2.1",
+    "psycopg[binary,pool]>=3.2,<4",
+    "alembic>=1.13,<2",
+    "procrastinate>=3.0,<4",
+    "pydantic-settings>=2.4,<3",
+    "pydantic>=2.10,<3",
+    "structlog>=24.4,<25",
+    "httpx>=0.28,<0.29",
+    "python-dotenv>=1.0,<2",
+]
+
+[project.optional-dependencies]
+dev = [
+    "ruff>=0.11,<0.12",
+    "mypy>=1.15,<1.16",
+    "pytest>=8.4,<9",
+    "pytest-asyncio>=0.26,<0.27",
+    "import-linter>=1.6,<2",
+]
+
+[dependency-groups]
+dev = [
+    "ruff>=0.11,<0.12",
+    "mypy>=1.15,<1.16",
+    "pytest>=8.4,<9",
+    "pytest-asyncio>=0.26,<0.27",
+    "import-linter>=1.6,<2",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.ruff]
+line-length = 100
+target-version = "py313"
+src = ["src"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "S", "ANN", "DTZ", "T20", "PT", "ASYNC", "TID"]
+ignore = []
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["S101", "ANN", "ANN201", "ARG", "D"]
+
+[tool.ruff.lint.flake8-type-checking]
+
+[tool.ruff.lint.isort]
+known-first-party = ["tehia"]
+
+[tool.ruff.format]
+quote-style = "double"
+indent-style = "space"
+
+[tool.mypy]
+python_version = "3.13"
+strict = true
+disallow_any_explicit = true
+disallow_any_generics = true
+warn_return_any = true
+warn_unused_ignores = true
+plugins = [
+    "pydantic.mypy",
+]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+markers = [
+    "integracao: testes de integracao com Postgres real",
+]
+testpaths = ["tests"]
+
+[tool.importlinter]
+root_package = "tehia"
+ignore_unknown_modules = false
+include_external_packages = true
+
+[[tool.importlinter.contracts]]
+name = "Dominio nao importa frameworks"
+type = "forbidden"
+source_modules = [
+    "tehia.modulos.usuarios",
+    "tehia.modulos.crise",
+    "tehia.modulos.comandos",
+    "tehia.modulos.captura",
+    "tehia.modulos.lembretes",
+    "tehia.modulos.conversa",
+]
+ignored_modules = [
+    "tehia.modulos._referencia",
+]
+forbidden_modules = [
+    "fastapi",
+    "procrastinate",
+    "httpx",
+    "sqlalchemy",
+    "pydantic",
+    "structlog",
+]
+ignore_overlap = true

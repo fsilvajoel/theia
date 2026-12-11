@@ -1,0 +1,12 @@
+{
+  "type": "audio",
+  "data": {
+    "remoteJid": "5511999999999@s.whatsapp.net",
+    "message": {
+      "conversation": ""
+    },
+    "id": "msg_124",
+    "isForwarded": false,
+    "messageTimestamp": "2026-12-11T19:01:00Z"
+  }
+}
