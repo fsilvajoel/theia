@@ -1,0 +1,56 @@
+name: verificar
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  verificar:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: tehia
+          POSTGRES_PASSWORD: tehia
+          POSTGRES_DB: tehia
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U tehia -d tehia"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    env:
+      DATABASE_URL: postgresql+psycopg://tehia:tehia@localhost:5432/tehia
+
+    steps:
+      - name: Checkout do repositório
+        uses: actions/checkout@v4
+
+      - name: Instalar uv
+        uses: astral-sh/setup-uv@v3
+
+      - name: Sincronizar dependências (uv sync --locked)
+        run: uv sync --locked
+
+      - name: Ruff check
+        run: uv run ruff check src tests
+
+      - name: Ruff format check
+        run: uv run ruff format --check src tests
+
+      - name: mypy
+        run: uv run mypy src tests
+
+      - name: lint-imports
+        run: uv run lint-imports
+
+      - name: Testes unitários (sem integração)
+        run: uv run pytest -m "not integracao"
+
+      - name: Testes de integração (com Postgres)
+        run: uv run pytest -m integracao
