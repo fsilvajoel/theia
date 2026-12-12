@@ -104,6 +104,7 @@ ignore_imports = [
     "tehia.modulos.conversa.app.infra.registro_execucao -> sqlalchemy",
     "tehia.modulos.perguntas.pergunta.infra.modelo -> sqlalchemy",
     "tehia.modulos.perguntas.pergunta.infra.repositorio -> sqlalchemy",
+    "tehia.modulos.usuarios.usuario.infra.casos_de_uso -> sqlalchemy",
     "tehia.modulos.usuarios.usuario.infra.identidade -> sqlalchemy",
     "tehia.modulos.usuarios.usuario.infra.modelo -> sqlalchemy",
     "tehia.modulos.usuarios.usuario.infra.pausa -> sqlalchemy",
