@@ -1,0 +1,16 @@
+{
+  "type": "poll_vote",
+  "data": {
+    "remoteJid": "5511999999999@s.whatsapp.net",
+    "id": "msg_voto_1",
+    "messageTimestamp": "2026-12-11T19:00:00Z",
+    "pollUpdates": [
+      {
+        "pollCreationMessageId": "msg_enquete_1",
+        "vote": {
+          "selectedOptions": []
+        }
+      }
+    ]
+  }
+}
