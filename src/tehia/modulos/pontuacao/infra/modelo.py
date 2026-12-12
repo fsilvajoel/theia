@@ -2,6 +2,7 @@ from datetime import datetime
 from uuid import UUID
 
 from sqlalchemy import (
+    Boolean,
     CheckConstraint,
     DateTime,
     Index,
@@ -37,3 +38,43 @@ class PontoEventoModelo(Base):
     criado_em: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, server_default=func.now()
     )
+
+
+class DiaModelo(Base):
+    """Espelho da tabela ``dias`` das migrações 0007 e 0009."""
+
+    __tablename__ = "dias"
+    __table_args__ = (
+        CheckConstraint("meta >= 3", name="dias_meta_minima"),
+        CheckConstraint(
+            "bateria IS NULL OR bateria IN ('baixa', 'media', 'cheia')",
+            name="dias_bateria_valida",
+        ),
+    )
+
+    usuario_id: Mapped[UUID] = mapped_column(PGUUID(as_uuid=True), primary_key=True)
+    dia_local: Mapped[str] = mapped_column(String(10), primary_key=True)
+    meta: Mapped[int] = mapped_column(SmallInteger, nullable=False, server_default="10")
+    bateria: Mapped[str | None] = mapped_column(String(10), nullable=True)
+    pontos: Mapped[int] = mapped_column(SmallInteger, nullable=False, server_default="0")
+    na_meta: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default="false")
+    situacao: Mapped[str | None] = mapped_column(String(30), nullable=True)
+    fechado_em: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    resumo_enviado_em: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+
+
+class SequenciaModelo(Base):
+    """Espelho da tabela ``sequencias`` das migrações 0007 e 0009."""
+
+    __tablename__ = "sequencias"
+
+    usuario_id: Mapped[UUID] = mapped_column(PGUUID(as_uuid=True), primary_key=True)
+    atual: Mapped[int] = mapped_column(SmallInteger, nullable=False, server_default="0")
+    maior: Mapped[int] = mapped_column(SmallInteger, nullable=False, server_default="0")
+    coringa_usado_semana: Mapped[str | None] = mapped_column(String(10), nullable=True)
+    resgate_usado_em: Mapped[str | None] = mapped_column(String(10), nullable=True)
+    quebrada_em: Mapped[str | None] = mapped_column(String(10), nullable=True)
+    antes_da_quebra: Mapped[int] = mapped_column(SmallInteger, nullable=False, server_default="0")
+    ultimo_dia: Mapped[str | None] = mapped_column(String(10), nullable=True)
