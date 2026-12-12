@@ -10,7 +10,11 @@ services:
     environment:
       - DATABASE_URL
       - EVOLUTION_API_KEY
+      - EVOLUTION_URL
+      - EVOLUTION_INSTANCE
       - WEBHOOK_APIKEY
+      - ECO_ATIVO
+      - ECO_DESTINO_TESTE
       - CHAVE_MESTRA
       - HEARTBEAT_URL
       - OPENROUTER_API_KEY
@@ -24,14 +28,18 @@ services:
 
   worker:
     build: .
-    command: procrastinate --app=tehia.adaptadores.procrastinate.app.app worker
+    command: procrastinate --app=tehia.apps.worker.app.app worker
     depends_on:
       migrar:
         condition: service_completed_successfully
     environment:
       - DATABASE_URL
       - EVOLUTION_API_KEY
+      - EVOLUTION_URL
+      - EVOLUTION_INSTANCE
       - WEBHOOK_APIKEY
+      - ECO_ATIVO
+      - ECO_DESTINO_TESTE
       - CHAVE_MESTRA
       - HEARTBEAT_URL
       - OPENROUTER_API_KEY
@@ -55,7 +63,7 @@ services:
     volumes:
       - evolution_instances:/evolution
     environment:
-      - EVOLUTION_API_KEY
+      AUTHENTICATION_API_KEY: ${EVOLUTION_API_KEY}
     restart: unless-stopped
 
   redis:

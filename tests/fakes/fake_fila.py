@@ -4,7 +4,7 @@ from datetime import datetime
 from procrastinate.types import JSONValue
 
 from tehia.shared.portas.fila import ErroFila, FilaPort
-from tehia.shared.resultado import Ok, Resultado
+from tehia.shared.resultado import Err, Ok, Resultado
 
 
 @dataclass
@@ -14,6 +14,7 @@ class FakeFila(FilaPort):
     canceladas: list[str] = field(default_factory=list)
     enfileirar_retorno: str = "fake-job-id"
     agendar_retorno: str = "fake-job-id"
+    enfileirar_erro: ErroFila | None = None
 
     async def enfileirar(
         self,
@@ -21,6 +22,12 @@ class FakeFila(FilaPort):
         kwargs: dict[str, JSONValue],
         queueing_lock: str | None = None,
     ) -> Resultado[str, ErroFila]:
+        if self.enfileirar_erro is not None:
+            return Err(self.enfileirar_erro)
+        if queueing_lock is not None and any(
+            lock == queueing_lock for _, _, lock in self.enfileiradas
+        ):
+            return Err(ErroFila(codigo="fila.ja_enfileirado", mensagem="ja existe"))
         self.enfileiradas.append((nome_tarefa, kwargs, queueing_lock))
         return Ok(self.enfileirar_retorno)
 

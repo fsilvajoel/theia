@@ -82,42 +82,66 @@ body{font-family:-apple-system,"Segoe UI",Inter,Roboto,"Noto Sans",sans-serif;co
 .side p{font-size:14px;line-height:1.45;color:var(--ink2)}
 """
 
+
 def page(body, w=1600, h=1000, extra_css=""):
     return f"""<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><title>{NOME}</title>
 <style>{CSS}{extra_css}</style></head><body style="width:{w}px;min-height:{h}px">{body}</body></html>"""
+
 
 def top(title, sub):
     return f"""<div class="top"><div><h1>{title}</h1><p>{sub}</p></div>
 <div class="brand"><div class="logo">{NOME}</div><div><b style="color:var(--ink);font-size:16px">{NOME}</b> <span class="prov">nome provisório</span><br>secretária digital para adultos com TDAH</div></div></div>"""
 
+
 def phone(msgs, contact=NOME, status="secretária digital", band=True, inp=True, avatar=None):
     av = avatar or contact[:2]
     b = '<div class="band">Ilustração: conversa no WhatsApp · dados fictícios</div>' if band else ""
-    i = '<div class="inp"><div class="f">Mensagem</div><div class="mic"><svg width="18" height="20" viewBox="0 0 18 20" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><rect x="5.5" y="1" width="7" height="11" rx="3.5"/><path d="M2 9a7 7 0 0 0 14 0M9 16v3"/></svg></div></div>' if inp else ""
+    i = (
+        '<div class="inp"><div class="f">Mensagem</div><div class="mic"><svg width="18" height="20" viewBox="0 0 18 20" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><rect x="5.5" y="1" width="7" height="11" rx="3.5"/><path d="M2 9a7 7 0 0 0 14 0M9 16v3"/></svg></div></div>'
+        if inp
+        else ""
+    )
     return f"""<div class="phone"><div class="screen">
 <div class="sb"><span>9:41</span><span class="notch"></span><span class="ic"><i style="width:15px;height:9px"></i><i style="width:20px;height:10px;border-radius:3px"></i></span></div>
 <div class="ch"><span class="back">‹</span><div class="av">{av}</div><div><div class="nm">{contact}</div><div class="st">{status}</div></div><div class="dots"><span>⋮</span></div></div>
-{b}<div class="chat">{''.join(msgs)}</div>{i}</div></div>"""
+{b}<div class="chat">{"".join(msgs)}</div>{i}</div></div>"""
+
 
 def col(step_n, step, ph):
     return f'<div class="col"><div class="step"><b>{step_n}</b>{step}</div>{ph}</div>'
+
 
 def bot(text, t="", btns=None, inline=False, on=None):
     s = f'<div class="msg bot">{text}<span class="t">{t}</span></div>'
     if btns:
         cls = "btns inline" if inline else "btns"
-        s += f'<div class="{cls}">' + "".join(f'<span class="{"on" if b==on else ""}">{b}</span>' for b in btns) + "</div>"
+        s += (
+            f'<div class="{cls}">'
+            + "".join(f'<span class="{"on" if b == on else ""}">{b}</span>' for b in btns)
+            + "</div>"
+        )
     return s
+
 
 def me(text, t=""):
     return f'<div class="msg me">{text}<span class="t">{t}</span></div>'
 
+
 def audio(dur, t=""):
     import random
+
     random.seed(4)
-    bars = "".join(f'<i style="height:{random.randint(5,22)}px"></i>' for _ in range(28))
+    bars = "".join(f'<i style="height:{random.randint(5, 22)}px"></i>' for _ in range(28))
     return f'<div class="msg me"><div class="audio"><div class="play"></div><div class="wave">{bars}</div><span class="dur">{dur}</span></div><span class="t">{t}</span></div>'
 
-def day(t): return f'<div class="day">{t}</div>'
-def tag(t): return f'<div class="tag">{t}</div>'
-def e(x): return f'<span class="emo">{x}</span>'
+
+def day(t):
+    return f'<div class="day">{t}</div>'
+
+
+def tag(t):
+    return f'<div class="tag">{t}</div>'
+
+
+def e(x):
+    return f'<span class="emo">{x}</span>'

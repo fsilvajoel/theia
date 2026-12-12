@@ -25,7 +25,7 @@ Pré-requisito: base (W0–W1, `docs/etapa8_implementacaoMVP.md`) com webhook, p
 
 ## 4. Pontuação (P0)
 
-- [ ] 4.1 Migrações de `pontos_eventos`, `dias` e `sequencias`; verificar aplicando e revertendo num banco de teste
+- [x] 4.1 Migrações de `pontos_eventos`, `dias` e `sequencias`; verificar aplicando e revertendo num banco de teste
 - [ ] 4.2 Peso nas tarefas (proposto e editável, só 1/3/5); verificar com testes de validação
 - [ ] 4.3 Soma de pontos no "Fiz" com unicidade por tarefa e mensagem de progresso; verificar com teste de "Fiz" repetido
 - [ ] 4.4 Função pura de meta sugerida (média de 7 dias, × fator da bateria quando a flag estiver ligada, mínimo 3, 10 sem histórico); verificar com testes de tabela

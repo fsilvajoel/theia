@@ -9,6 +9,9 @@ services:
       - "5433:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
+  evolution:
+    ports:
+      - "127.0.0.1:8081:8080"
 
 volumes:
   postgres_data:

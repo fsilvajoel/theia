@@ -1,14 +1,14 @@
 """Criar tabelas do motor de conversa: estado_conversa e acoes_executadas.
 
 Revision ID: 0002_motor_conversa
-Revises: 0001_base
+Revises: 0003_mensagens_pendentes
 Create Date: 2026-12-11
 """
 
 from alembic import op
 
 revision = "0002_motor_conversa"
-down_revision = "0001_base"
+down_revision = "0003_mensagens_pendentes"
 branch_labels = None
 depends_on = None
 

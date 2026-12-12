@@ -7,8 +7,11 @@ class Settings(BaseSettings):
 
     DATABASE_URL: str
     EVOLUTION_API_KEY: SecretStr
+    EVOLUTION_URL: str = "http://evolution:8080"
+    EVOLUTION_INSTANCE: str = "tehia"
     WEBHOOK_APIKEY: SecretStr
     CHAVE_MESTRA: SecretStr
+    ECO_DESTINO_TESTE: str = ""
     HEARTBEAT_URL: str | None = None
     OPENROUTER_API_KEY: SecretStr | None = None
     GROQ_API_KEY: SecretStr | None = None

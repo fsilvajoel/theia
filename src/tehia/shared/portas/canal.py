@@ -40,9 +40,9 @@ class ErroCanal(Erro):
 
 
 class CanalPort(Protocol):
-    def enviar_texto(self, destino: str, texto: str) -> Resultado[ReciboEnvio, ErroCanal]: ...
+    async def enviar_texto(self, destino: str, texto: str) -> Resultado[ReciboEnvio, ErroCanal]: ...
 
-    def perguntar(
+    async def perguntar(
         self,
         destino: str,
         pergunta_id: str,
