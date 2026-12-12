@@ -5,6 +5,7 @@ from dataclasses import dataclass
 from procrastinate import App
 
 from tehia.modulos._referencia.fluxo_exemplo.fluxo import CriarNota, FluxoNotaRapida
+from tehia.modulos.conversa.app.etapa_proativo import EtapaProativo
 from tehia.modulos.conversa.app.etapas import EtapaCadastro, EtapaFluxoAtivo, EtapaPadrao
 from tehia.modulos.conversa.app.executor import ExecutorTransacional
 from tehia.modulos.conversa.app.guarda_crise import EtapaCrise
@@ -33,6 +34,7 @@ from .tarefas import (
     EfeitosLembrados,
     ProcessadorEntrada,
     ProcessadorIdempotente,
+    registrar_tarefa_proativa,
     registrar_tarefas,
 )
 
@@ -86,6 +88,7 @@ def montar_processador(
         portas.config,
         etapas=[
             etapa_crise,
+            EtapaProativo(fluxos),
             EtapaFluxoAtivo(fluxos),
             EtapaCadastro(fluxos, portas.config),
             EtapaPadrao(fluxos, portas.config),
@@ -121,9 +124,11 @@ def criar_worker(
     settings: Settings,
     processador: ProcessadorEntrada | None = None,
     baixador: BaixadorAudio | None = None,
+    relogio: RelogioPort | None = None,
 ) -> App:
     """Cria o app do worker; as tarefas só são registradas com o motor montado."""
     app = criar_app(settings)
     if processador is not None and baixador is not None:
         registrar_tarefas(app, processador, baixador)
+        registrar_tarefa_proativa(app, processador, relogio)
     return app

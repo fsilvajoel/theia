@@ -2,10 +2,26 @@ from datetime import datetime
 
 from procrastinate.exceptions import AlreadyEnqueued
 from procrastinate.types import JSONValue
+from tehia.shared.conversa.entrada import EventoProativo
 from tehia.shared.portas.fila import ErroFila, FilaPort
 from tehia.shared.resultado import Err, Ok, Resultado
 
 from .app import criar_app
+
+
+def serializar_evento_proativo(evento: EventoProativo) -> dict[str, JSONValue]:
+    """Kwargs JSON da tarefa ``disparar_evento_proativo`` (mesma forma que o ``Agendar``).
+
+    ``disparado_em`` fica de fora: é o relógio do worker quando o job roda.
+    """
+    dados: dict[str, JSONValue] = {chave: valor for chave, valor in evento.dados.items()}
+    return {
+        "id_evento": evento.id_evento,
+        "usuario_id": str(evento.usuario_id),
+        "fluxo": evento.fluxo,
+        "tipo": evento.tipo,
+        "dados": dados,
+    }
 
 
 class FilaProcrastinate(FilaPort):
