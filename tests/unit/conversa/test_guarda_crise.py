@@ -208,11 +208,24 @@ async def test_ia_tem_zero_chamadas() -> None:
     assert ia.chamadas == 0
 
 
+class _AdaptadorDetectorReal:
+    """Converte o SinalCrise do módulo de crise no da porta compartilhada."""
+
+    def __init__(self, detector: DetectorCrise) -> None:
+        self._detector = detector
+
+    def detectar(self, texto: str) -> SinalCrise | None:
+        achado = self._detector.detectar(texto)
+        if achado is None:
+            return None
+        return SinalCrise(termo_id=achado.termo_id, versao_lista=achado.versao_lista)
+
+
 async def test_detector_real_dispara_pela_porta() -> None:
     detector = DetectorCrise.padrao()
     sinal = detector.detectar("quero me matar")
     assert sinal is not None
-    etapa = EtapaCrise(detector)
+    etapa = EtapaCrise(_AdaptadorDetectorReal(detector))
     decisao = await etapa.aplicar(_mensagem("quero me matar"), None, _contexto())
     assert decisao is not None
     ultimo = decisao.acoes[-1]
