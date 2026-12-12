@@ -3,6 +3,10 @@ from dataclasses import dataclass, field
 from datetime import datetime, timedelta, timezone
 from uuid import uuid4
 
+from tests.fakes.eventos import FakeEventos
+from tests.fakes.fake_configuracao import FakeConfiguracao
+from tests.fakes.fake_relogio import FakeRelogio
+
 from tehia.modulos.captura.casos_de_uso.extrair_tarefas import (
     CHAVE_LIMITE_DIARIO,
     LIMITE_PADRAO,
@@ -11,9 +15,6 @@ from tehia.modulos.captura.casos_de_uso.extrair_tarefas import (
 from tehia.shared.ids import UsuarioId
 from tehia.shared.portas.ia import ErroIA, IAPort
 from tehia.shared.resultado import Err, Ok, Resultado
-from tests.fakes.eventos import FakeEventos
-from tests.fakes.fake_configuracao import FakeConfiguracao
-from tests.fakes.fake_relogio import FakeRelogio
 
 FUSO = timezone(timedelta(hours=-3))
 AGORA = datetime(2026, 12, 11, 10, 0, tzinfo=FUSO)

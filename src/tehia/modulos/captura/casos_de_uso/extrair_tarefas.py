@@ -1,0 +1,111 @@
+"""Caso de uso ExtrairTarefas: texto livre vira tarefas validadas via IA.
+
+Pseudonimiza antes de enviar, valida a resposta com o schema de extração e
+tenta mais uma vez se ela vier inválida. Respeita um limite diário de
+extrações por pessoa e registra o custo sem o texto do usuário. Erro ou
+limite viram ``Err``: o fluxo responde "não consegui entender".
+
+A IA devolve um objeto (``IAPort``); a lista de tarefas vem na chave ``tarefas``.
+O contador diário fica em memória (zera ao reiniciar o processo).
+"""
+
+from datetime import date, datetime
+from typing import Protocol
+from zoneinfo import ZoneInfo
+
+from tehia.modulos.captura.dominio.pseudonimizar import VERSAO_PROMPT, renderizar_prompt
+from tehia.modulos.captura.dominio.schema_extracao import TarefaExtraida, validar_extracao
+from tehia.shared.conversa.acoes import TipoEvento
+from tehia.shared.erros import Erro
+from tehia.shared.ids import UsuarioId
+from tehia.shared.portas.eventos import EventoDominio, EventosPort
+from tehia.shared.portas.ia import IAPort
+from tehia.shared.portas.relogio import RelogioPort
+from tehia.shared.resultado import Err, Ok, Resultado
+
+CHAVE_LIMITE_DIARIO = "captura.ia_limite_diario"
+LIMITE_PADRAO = 20  # suposição: Joel ainda não confirmou o valor
+FUSO_PADRAO = "America/Sao_Paulo"
+MAXIMO_TENTATIVAS = 2
+
+_EVENTO_CUSTO = TipoEvento("captura.ia_chamada")
+_EVENTO_LIMITE = TipoEvento("captura.ia_limite")
+
+_SCHEMA: dict[str, object] = {
+    "type": "object",
+    "properties": {"tarefas": {"type": "array", "maxItems": 10}},
+    "required": ["tarefas"],
+}
+
+
+class LeituraConfiguracaoPort(Protocol):
+    """Leitura de config (subconjunto de ``ConfiguracaoPort``, que importa pydantic)."""
+
+    def get(self, chave: str) -> str | None: ...
+
+
+class ExtrairTarefas:
+    def __init__(
+        self,
+        ia: IAPort,
+        config: LeituraConfiguracaoPort,
+        eventos: EventosPort,
+        relogio: RelogioPort,
+        fuso: str = FUSO_PADRAO,
+    ) -> None:
+        self._ia = ia
+        self._config = config
+        self._eventos = eventos
+        self._relogio = relogio
+        self._fuso = fuso
+        self._usos: dict[tuple[UsuarioId, date], int] = {}
+
+    def _limite(self) -> int:
+        bruto = self._config.get(CHAVE_LIMITE_DIARIO)
+        if bruto is None:
+            return LIMITE_PADRAO
+        try:
+            valor = int(bruto)
+        except ValueError:
+            return LIMITE_PADRAO
+        return valor if valor >= 0 else LIMITE_PADRAO
+
+    async def _evento(
+        self, tipo: TipoEvento, usuario: UsuarioId, agora: datetime, tentativas: int, ok: bool
+    ) -> None:
+        await self._eventos.registrar(
+            EventoDominio(
+                tipo=tipo,
+                usuario_id=usuario,
+                ocorrido_em=agora,
+                dados={"tentativas": tentativas, "ok": ok, "prompt": VERSAO_PROMPT},
+            )
+        )
+
+    async def executar(
+        self, usuario_id: UsuarioId, texto: str
+    ) -> Resultado[list[TarefaExtraida], Erro]:
+        agora = self._relogio.agora().astimezone(ZoneInfo(self._fuso))
+        chave = (usuario_id, agora.date())
+        if self._usos.get(chave, 0) >= self._limite():
+            await self._evento(_EVENTO_LIMITE, usuario_id, agora, 0, False)
+            return Err(Erro("captura.limite_diario", "Limite diário de extrações atingido."))
+
+        prompt = renderizar_prompt(texto, agora, self._fuso)
+        self._usos[chave] = self._usos.get(chave, 0) + 1
+        tentativas = 0
+        resultado: Resultado[list[TarefaExtraida], Erro] = Err(
+            Erro("captura.extracao_invalida", "A IA não devolveu tarefas válidas.")
+        )
+        while tentativas < MAXIMO_TENTATIVAS:
+            tentativas += 1
+            resposta = self._ia.completar(prompt, _SCHEMA)
+            if isinstance(resposta, Err):
+                resultado = Err(Erro("captura.ia_falhou", "A IA não respondeu."))
+                break
+            tarefas, _motivos = validar_extracao(resposta.valor.get("tarefas"))
+            if tarefas:
+                resultado = Ok(tarefas)
+                break
+        await self._evento(_EVENTO_CUSTO, usuario_id, agora, tentativas, isinstance(resultado, Ok))
+        return resultado
