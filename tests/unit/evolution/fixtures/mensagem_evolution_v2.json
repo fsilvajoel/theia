@@ -1,0 +1,17 @@
+{
+  "event": "messages.upsert",
+  "instance": "tehia",
+  "data": {
+    "key": {
+      "remoteJid": "remetente-teste@s.whatsapp.net",
+      "fromMe": false,
+      "id": "evt-wa-001"
+    },
+    "message": {
+      "conversation": "teste-wa-abc123"
+    },
+    "messageType": "conversation",
+    "messageTimestamp": 1797028800
+  },
+  "apikey": "segredo-nao-persistir"
+}

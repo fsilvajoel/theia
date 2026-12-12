@@ -21,7 +21,7 @@ class FakeCanal(CanalPort):
         Callable[[object], MensagemRecebida | RespostaOpcao | Ignorada] | None
     ) = None
 
-    def enviar_texto(self, destino: str, texto: str) -> Resultado[ReciboEnvio, ErroCanal]:
+    async def enviar_texto(self, destino: str, texto: str) -> Resultado[ReciboEnvio, ErroCanal]:
         self.mensagens_enviadas.append((destino, texto))
         return Ok(
             ReciboEnvio(
@@ -31,7 +31,7 @@ class FakeCanal(CanalPort):
             )
         )
 
-    def perguntar(
+    async def perguntar(
         self,
         destino: str,
         pergunta_id: str,

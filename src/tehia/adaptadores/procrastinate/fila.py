@@ -2,6 +2,7 @@ from datetime import datetime
 
 from procrastinate.exceptions import AlreadyEnqueued
 from procrastinate.types import JSONValue
+from tehia.settings import Settings
 from tehia.shared.portas.fila import ErroFila, FilaPort
 from tehia.shared.resultado import Err, Ok, Resultado
 
@@ -9,8 +10,8 @@ from .app import criar_app
 
 
 class FilaProcrastinate(FilaPort):
-    def __init__(self, settings: object) -> None:
-        self._app = criar_app(settings)  # type: ignore[arg-type]
+    def __init__(self, settings: Settings) -> None:
+        self._app = criar_app(settings)
 
     async def enfileirar(
         self,

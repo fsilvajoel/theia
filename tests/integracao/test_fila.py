@@ -1,3 +1,5 @@
+from uuid import uuid4
+
 import pytest
 
 from tehia.adaptadores.procrastinate.fila import FilaProcrastinate
@@ -8,6 +10,7 @@ from tehia.shared.resultado import Ok
 @pytest.mark.integracao
 @pytest.mark.asyncio
 async def test_fila_enfileirar_e_agendar() -> None:
+    chave_agendamento = f"lembrete:{uuid4()}:toque:1"
     settings = Settings(
         DATABASE_URL="postgresql+psycopg://tehia:tehia@localhost:5433/tehia",
         EVOLUTION_API_KEY="x",
@@ -26,7 +29,7 @@ async def test_fila_enfileirar_e_agendar() -> None:
         2026, 12, 11, 19, 0, 0, tzinfo=__import__("datetime").timezone.utc
     )
     resultado2 = await fila.agendar(
-        "lembrete:2:toque:1",
+        chave_agendamento,
         quando,
         "tehia.adaptadores.procrastinate.tarefas.processar_mensagem",
         {"id": 2},
