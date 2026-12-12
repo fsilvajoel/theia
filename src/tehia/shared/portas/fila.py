@@ -2,10 +2,11 @@ from dataclasses import dataclass
 from datetime import datetime
 from typing import Protocol
 
-from procrastinate.types import JSONValue
-
 from tehia.shared.erros import Erro
 from tehia.shared.resultado import Resultado
+
+# Mesma forma de ``procrastinate.types.JSONValue``, sem importar o framework.
+type JSONValue = dict[str, JSONValue] | list[JSONValue] | str | int | float | bool | None
 
 
 @dataclass(frozen=True, slots=True)
