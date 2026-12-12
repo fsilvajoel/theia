@@ -5,7 +5,7 @@ from typing import cast
 from uuid import UUID
 
 import pytest
-from sqlalchemy import delete, select
+from sqlalchemy import delete, select, update
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from tehia.adaptadores.banco.sessao import criar_engine
@@ -26,9 +26,13 @@ DEPOIS = datetime(2026, 12, 11, 20, 0, 0, tzinfo=UTC)
 
 @dataclass(frozen=True)
 class Cenario:
+    """Pessoa com cadastro concluído (``ativo``, com aceite)."""
+
     pausa: PausaPort
     usuario_id: UsuarioId
     status: Callable[[], Awaitable[str]]
+    sem_cadastro: Callable[[], Awaitable[None]]
+    """Volta a pessoa para ``novo``, sem aceite."""
 
 
 def _settings() -> Settings:
@@ -60,7 +64,10 @@ async def cenario(request: pytest.FixtureRequest) -> AsyncIterator[Cenario]:
         async def status_fake() -> str:
             return fake.status_de(usuario_id)
 
-        yield Cenario(fake, usuario_id, status_fake)
+        async def sem_cadastro_fake() -> None:
+            fake.status[usuario_id] = "novo"
+
+        yield Cenario(fake, usuario_id, status_fake, sem_cadastro_fake)
         return
 
     engine = criar_engine(_settings())
@@ -68,6 +75,21 @@ async def cenario(request: pytest.FixtureRequest) -> AsyncIterator[Cenario]:
     await _apagar(fabrica)
     async with fabrica() as sessao:
         contexto = await IdentidadeSQL(sessao).identificar("whatsapp", TELEFONE_PAUSA, AGORA)
+        await sessao.execute(
+            update(UsuarioModelo)
+            .where(UsuarioModelo.id == contexto.id)
+            .values(status="ativo", consentiu_em=AGORA)
+        )
+        await sessao.commit()
+
+    async def sem_cadastro_sql() -> None:
+        async with fabrica() as escrita:
+            await escrita.execute(
+                update(UsuarioModelo)
+                .where(UsuarioModelo.id == contexto.id)
+                .values(status="novo", consentiu_em=None)
+            )
+            await escrita.commit()
 
     async def status_sql() -> str:
         async with fabrica() as leitura:
@@ -77,7 +99,7 @@ async def cenario(request: pytest.FixtureRequest) -> AsyncIterator[Cenario]:
         return cast(str, valor)
 
     async with fabrica() as sessao_pausa:
-        yield Cenario(PausaSQL(sessao_pausa), contexto.id, status_sql)
+        yield Cenario(PausaSQL(sessao_pausa), contexto.id, status_sql, sem_cadastro_sql)
     await _apagar(fabrica)
     await engine.dispose()
 
@@ -141,6 +163,16 @@ async def test_retomar_sem_pausa_nao_altera_status(cenario: Cenario) -> None:
     antes = await cenario.status()
     await cenario.pausa.retomar(cenario.usuario_id, DEPOIS)
     assert await cenario.status() == antes
+
+
+@pytest.mark.asyncio
+async def test_pausar_sem_cadastro_nao_muda_status(cenario: Cenario) -> None:
+    """Crise antes do aceite: a pessoa continua ``novo`` e segue para o cadastro."""
+    await cenario.sem_cadastro()
+    await cenario.pausa.pausar(cenario.usuario_id, "crise", AGORA)
+    assert await cenario.status() == "novo"
+    await cenario.pausa.retomar(cenario.usuario_id, DEPOIS)
+    assert await cenario.status() == "novo"
 
 
 def test_detector_crise_sem_termo_devolve_none(detector_crise: DetectorCrisePort) -> None:

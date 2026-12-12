@@ -35,9 +35,14 @@ class IdentidadeSQL(IdentidadePort):
 
     @staticmethod
     def _para_contexto(usuario: Usuario) -> UsuarioContexto:
+        # ``pausado`` sem aceite (linha de antes da correção da crise pré-cadastro)
+        # conta como ``novo``: segue para o cadastro, nunca para ``ativo``.
+        status = usuario.status
+        if status == "pausado" and usuario.consentiu_em is None:
+            status = "novo"
         return UsuarioContexto(
             id=usuario.id,
-            status=usuario.status,
+            status=status,
             fuso=usuario.fuso,
             destino=usuario.telefone,
         )

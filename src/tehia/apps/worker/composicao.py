@@ -183,7 +183,7 @@ def montar_roteador(
             EtapaCrise(detector or detector_padrao()),
             EtapaProativo(fluxos),
             EtapaOpcao(fluxos, portas.perguntas),
-            EtapaComando(fluxos),
+            EtapaComando(fluxos, portas.config),
             EtapaFluxoAtivo(fluxos),
             EtapaCadastro(fluxos, portas.config),
             EtapaRegra(fluxos),

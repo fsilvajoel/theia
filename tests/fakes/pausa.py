@@ -16,13 +16,15 @@ class FakePausa(PausaPort):
     status: dict[UsuarioId, StatusUsuario] = field(default_factory=dict)
 
     def status_de(self, usuario_id: UsuarioId) -> StatusUsuario:
-        return self.status.get(usuario_id, "novo")
+        return self.status.get(usuario_id, "ativo")
 
     async def pausar(
         self, usuario_id: UsuarioId, motivo: Literal["crise", "pedido"], agora: datetime
     ) -> None:
         self.pausas.append((usuario_id, motivo, agora))
-        self.status[usuario_id] = "pausado"
+        # Como o SQL: sem cadastro (novo/em_cadastro) o status não muda.
+        if self.status_de(usuario_id) in ("ativo", "pausado"):
+            self.status[usuario_id] = "pausado"
 
     async def retomar(self, usuario_id: UsuarioId, agora: datetime) -> None:
         self.retomadas.append((usuario_id, agora))

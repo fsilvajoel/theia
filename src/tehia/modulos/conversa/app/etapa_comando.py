@@ -7,7 +7,7 @@ from dataclasses import dataclass
 from types import MappingProxyType
 from typing import ClassVar, Final
 
-from tehia.modulos.conversa.app.etapas import Decisao, _iniciar
+from tehia.modulos.conversa.app.etapas import ConfiguracaoPort, Decisao, _iniciar
 from tehia.modulos.conversa.app.registro import RegistroFluxos
 from tehia.shared.conversa.acoes import ChaveTexto, EnviarTexto
 from tehia.shared.conversa.contexto import Contexto
@@ -26,6 +26,7 @@ COMANDOS_PADRAO: Final[Mapping[str, str]] = MappingProxyType(
     }
 )
 
+_VOLTAR: Final = "voltar"
 _ESPACOS: Final = re.compile(r"\s+")
 _PONTUACAO_BORDA: Final = " .,!?;:¿¡"
 
@@ -50,6 +51,7 @@ class EtapaComando:
     nome: ClassVar[str] = "comando"
 
     registro: RegistroFluxos
+    config: ConfiguracaoPort | None = None
 
     async def aplicar(
         self, entrada: Entrada, estado: EstadoConversa | None, contexto: Contexto
@@ -59,6 +61,10 @@ class EtapaComando:
         nome = self.registro.comandos.get(normalizar_comando(entrada.texto))
         if nome is None:
             return None
+        if nome == _VOLTAR and contexto.usuario.status in ("novo", "em_cadastro"):
+            # Sem cadastro não há o que retomar: VOLTAR (re)começa o cadastro.
+            cadastro = self.config.get("fluxo_cadastro") if self.config is not None else None
+            nome = cadastro or "onboarding"
         fluxo = self.registro.obter(nome)
         if fluxo is None:
             return Decisao(etapa="comando", acoes=[EnviarTexto(ChaveTexto("geral.em_breve"))])
