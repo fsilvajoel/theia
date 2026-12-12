@@ -112,3 +112,13 @@ async def test_executor_leva_pausar_e_retomar_para_a_porta() -> None:
     fase2 = await executor.fase1(usuario_id, [Retomar()], contexto)
     assert pausa.status_de(usuario_id) == "ativo"
     assert fase2 == []
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("status", ["novo", "em_cadastro"])
+async def test_pausar_sem_cadastro_concluido_nao_pausa(status: StatusUsuario) -> None:
+    contexto = _contexto(status)
+    resultado = await FluxoPausar().iniciar(_entrada(contexto), contexto)
+    acoes = _acoes(resultado)
+    assert not any(isinstance(a, Pausar) for a in acoes)
+    assert acoes == [EnviarTexto(ChaveTexto("comandos.pausar.sem_cadastro"))]

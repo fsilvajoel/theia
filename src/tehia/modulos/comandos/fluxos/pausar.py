@@ -21,6 +21,8 @@ class FluxoPausar(FluxoPorPassos):
     async def iniciar(
         self, entrada: Entrada, contexto: Contexto
     ) -> Resultado[list[Acao], list[Erro]]:
+        if contexto.usuario.status in ("novo", "em_cadastro"):
+            return Ok([EnviarTexto(ChaveTexto("comandos.pausar.sem_cadastro"))])
         if contexto.usuario.status == "pausado":
             return Ok([EnviarTexto(ChaveTexto("comandos.pausar.ja_pausado"))])
         return Ok(

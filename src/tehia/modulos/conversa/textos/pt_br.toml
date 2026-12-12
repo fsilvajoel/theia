@@ -18,6 +18,7 @@ cancelado = "Tudo bem, fica para depois."
 [comandos.pausar]
 confirmacao = "Pausei os lembretes. Quando quiser voltar, é só mandar VOLTAR."
 ja_pausado = "Já está pausado por aqui. Para voltar, é só mandar VOLTAR."
+sem_cadastro = "Primeiro vamos terminar a sua configuração. Depois você pode pausar quando quiser."
 
 [comandos.voltar]
 confirmacao = "Que bom te ver de volta. Os lembretes voltam a funcionar."
