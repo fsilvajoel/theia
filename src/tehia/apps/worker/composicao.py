@@ -162,13 +162,19 @@ def registro_de_fluxos(portas: Portas) -> RegistroFluxos:
     )
 
 
-def montar_roteador(portas: Portas, detector: DetectorCrisePort | None = None) -> Roteador:
+def montar_roteador(
+    portas: Portas,
+    detector: DetectorCrisePort | None = None,
+    fluxos: RegistroFluxos | None = None,
+) -> Roteador:
     """Monta o roteador com o registro de fluxos e as etapas na ordem final.
 
     Ordem: crise, proativo, opção, comando, fluxo ativo, cadastro, regra, ia
-    (atrás da flag ``roteamento_ia_ativo``) e padrão (``captura``).
+    (atrás da flag ``roteamento_ia_ativo``) e padrão (``captura``). Sem
+    ``fluxos``, usa ``registro_de_fluxos`` (o de produção).
     """
-    fluxos = registro_de_fluxos(portas)
+    if fluxos is None:
+        fluxos = registro_de_fluxos(portas)
     return Roteador(
         fluxos,
         portas.config,
@@ -190,12 +196,13 @@ def montar_processador(
     portas: Portas,
     detector: DetectorCrisePort | None = None,
     efeitos: EfeitosLembrados | None = None,
+    fluxos: RegistroFluxos | None = None,
 ) -> ProcessadorIdempotente:
     """Monta ``ProcessarEntrada`` sobre o roteador de ``montar_roteador``.
 
     ``efeitos`` permite manter a fase 2 pendente entre jobs (uma sessão por job).
     """
-    roteador = montar_roteador(portas, detector)
+    roteador = montar_roteador(portas, detector, fluxos)
     etapa_crise = roteador.etapas[0]
     if efeitos is None:
         efeitos = EfeitosLembrados(
