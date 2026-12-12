@@ -76,7 +76,7 @@ from tehia.shared.portas.canal import CanalPort, MensagemRecebida, RespostaOpcao
 from tehia.shared.portas.crise import DetectorCrisePort, SinalCrise
 from tehia.shared.portas.eventos import EventoDominio, EventosPort
 from tehia.shared.portas.fila import FilaPort
-from tehia.shared.portas.ia import ErroIA, IAPort
+from tehia.shared.portas.ia import CODIGO_IA_INDISPONIVEL, ErroIA, IAPort
 from tehia.shared.portas.identidade import IdentidadePort
 from tehia.shared.portas.leitura_configuracao import LeituraConfiguracaoPort
 from tehia.shared.portas.mensagens import TIPO_VOTO, MensagensRecebidasPort
@@ -241,10 +241,10 @@ class IAIndisponivel:
     def completar(
         self, prompt: str, schema: dict[str, object]
     ) -> Resultado[dict[str, object], ErroIA]:
-        return Err(ErroIA(codigo="ia.indisponivel", mensagem="IA não configurada."))
+        return Err(ErroIA(codigo=CODIGO_IA_INDISPONIVEL, mensagem="IA não configurada."))
 
     def classificar_intencao(self, texto: str, intencoes: Sequence[str]) -> Resultado[str, ErroIA]:
-        return Err(ErroIA(codigo="ia.indisponivel", mensagem="IA não configurada."))
+        return Err(ErroIA(codigo=CODIGO_IA_INDISPONIVEL, mensagem="IA não configurada."))
 
 
 class TranscricaoIndisponivel:

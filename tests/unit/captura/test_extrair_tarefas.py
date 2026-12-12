@@ -7,13 +7,14 @@ from tests.fakes.eventos import FakeEventos
 from tests.fakes.fake_configuracao import FakeConfiguracao
 from tests.fakes.fake_relogio import FakeRelogio
 
+from tehia.apps.worker.composicao import IAIndisponivel
 from tehia.modulos.captura.casos_de_uso.extrair_tarefas import (
     CHAVE_LIMITE_DIARIO,
     LIMITE_PADRAO,
     ExtrairTarefas,
 )
 from tehia.shared.ids import UsuarioId
-from tehia.shared.portas.ia import ErroIA, IAPort
+from tehia.shared.portas.ia import CODIGO_IA_INDISPONIVEL, ErroIA, IAPort
 from tehia.shared.resultado import Err, Ok, Resultado
 
 FUSO = timezone(timedelta(hours=-3))
@@ -133,3 +134,28 @@ async def test_evento_de_custo_sem_texto_do_usuario() -> None:
     assert ev.usuario_id == USUARIO
     assert ev.dados["tentativas"] == 2
     assert "segredo" not in repr(ev)
+
+
+async def test_sem_ia_configurada_nao_grava_ia_chamada_nem_consome_o_limite() -> None:
+    indisponivel: Resultado[dict[str, object], ErroIA] = Err(
+        ErroIA(codigo=CODIGO_IA_INDISPONIVEL, mensagem="IA não configurada.")
+    )
+    caso, ia, eventos = montar(
+        [indisponivel, indisponivel, Ok(VALIDO)], config={CHAVE_LIMITE_DIARIO: "1"}
+    )
+
+    for _ in range(2):
+        r = await caso.executar(USUARIO, "ligar para o dentista")
+        assert isinstance(r, Err)
+        assert r.erro.codigo == "captura.ia_indisponivel"
+    assert eventos.registrados == []
+
+    # O limite de 1 ainda está livre: a primeira chamada de verdade passa.
+    assert isinstance(await caso.executar(USUARIO, "ligar para o dentista"), Ok)
+    assert [e.tipo for e in eventos.registrados] == ["captura.ia_chamada"]
+
+
+async def test_ia_indisponivel_da_composicao_usa_o_codigo_da_porta() -> None:
+    r = IAIndisponivel().completar("x", {})
+    assert isinstance(r, Err)
+    assert r.erro.codigo == CODIGO_IA_INDISPONIVEL

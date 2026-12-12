@@ -19,7 +19,7 @@ from tehia.shared.conversa.acoes import TipoEvento
 from tehia.shared.erros import Erro
 from tehia.shared.ids import UsuarioId
 from tehia.shared.portas.eventos import EventoDominio, EventosPort
-from tehia.shared.portas.ia import IAPort
+from tehia.shared.portas.ia import CODIGO_IA_INDISPONIVEL, IAPort
 from tehia.shared.portas.relogio import RelogioPort
 from tehia.shared.resultado import Err, Ok, Resultado
 
@@ -112,6 +112,10 @@ class ExtrairTarefas:
         while tentativas < MAXIMO_TENTATIVAS:
             tentativas += 1
             resposta = self._ia.completar(prompt, _SCHEMA)
+            if isinstance(resposta, Err) and resposta.erro.codigo == CODIGO_IA_INDISPONIVEL:
+                # Sem chave nenhuma chamada saiu: não consome o limite nem grava custo.
+                self._usos[chave] -= 1
+                return Err(Erro("captura.ia_indisponivel", "A IA não está configurada."))
             if isinstance(resposta, Err):
                 resultado = Err(Erro("captura.ia_falhou", "A IA não respondeu."))
                 break

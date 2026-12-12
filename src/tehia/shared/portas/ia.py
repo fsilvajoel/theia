@@ -1,8 +1,11 @@
 from collections.abc import Sequence
-from typing import Protocol
+from typing import Final, Protocol
 
 from tehia.shared.erros import Erro
 from tehia.shared.resultado import Resultado
+
+CODIGO_IA_INDISPONIVEL: Final = "ia.indisponivel"
+"""IA sem chave configurada: nenhuma chamada foi feita (sem custo)."""
 
 
 class ErroIA(Erro):
