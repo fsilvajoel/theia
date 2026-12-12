@@ -10,6 +10,7 @@ from tehia.modulos.conversa.app.etapas import (
     EtapaFluxoAtivo,
     EtapaPadrao,
 )
+from tehia.modulos.conversa.app.guarda_crise import EtapaCrise
 from tehia.modulos.conversa.app.registro import RegistroFluxos
 from tehia.shared.conversa.acoes import (
     Acao,
@@ -22,6 +23,7 @@ from tehia.shared.conversa.acoes import (
 from tehia.shared.conversa.contexto import Contexto
 from tehia.shared.conversa.entrada import Entrada
 from tehia.shared.conversa.estado import EstadoConversa
+from tehia.shared.portas.crise import DetectorCrisePort
 
 
 class Roteador:
@@ -32,6 +34,7 @@ class Roteador:
         fluxos: RegistroFluxos,
         config: ConfiguracaoPort,
         etapas: Sequence[Etapa] | None = None,
+        detector_crise: DetectorCrisePort | None = None,
     ) -> None:
         self.fluxos = fluxos
         self.config = config
@@ -39,6 +42,7 @@ class Roteador:
             tuple(etapas)
             if etapas is not None
             else (
+                *((EtapaCrise(detector_crise),) if detector_crise is not None else ()),
                 EtapaFluxoAtivo(fluxos),
                 EtapaCadastro(fluxos, config),
                 EtapaPadrao(fluxos, config),
