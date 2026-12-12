@@ -1,9 +1,11 @@
+import os
 from logging.config import fileConfig
 
 from alembic import context
 from sqlalchemy import engine_from_config, pool
 
 from tehia.adaptadores.banco.eventos import EventoModelo
+from tehia.adaptadores.banco.url_migracao import url_para_alembic
 from tehia.modulos.captura.tarefa.infra.modelo import TarefaModelo
 from tehia.modulos.conversa.app.infra.registro_execucao import AcaoExecutadaModelo
 from tehia.modulos.conversa.estado.infra.modelo import EstadoConversaModelo
@@ -19,6 +21,16 @@ config = context.config
 
 if config.config_file_name is not None:
     fileConfig(config.config_file_name)
+
+# DATABASE_URL (a mesma da aplicação, ex.: serviço ``migrar`` do compose) manda;
+# o sqlalchemy.url do alembic.ini é só a reserva do desenvolvimento local.
+# ``%`` dobrado: o configparser do Alembic interpola o valor.
+config.set_main_option(
+    "sqlalchemy.url",
+    url_para_alembic(
+        os.environ.get("DATABASE_URL"), config.get_main_option("sqlalchemy.url")
+    ).replace("%", "%%"),
+)
 
 MODELOS = (
     AcaoExecutadaModelo,
