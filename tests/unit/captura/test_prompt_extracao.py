@@ -20,10 +20,12 @@ Agora é 2026-12-11T10:00:00-03:00 (fuso America/Sao_Paulo).
 Regras:
 - Responda somente com JSON: uma lista de até 10 tarefas.
 - Cada tarefa tem "descricao" (1 a 120 caracteres, frase curta), "quando" e "peso".
-- "quando" é data e hora em ISO 8601 COM fuso (por exemplo -03:00), ou null se o texto não diz quando.
+- "quando" é data e hora em ISO 8601 COM fuso (por exemplo -03:00), \
+ou null se o texto não diz quando.
 - "peso" é 1 (leve), 3 (média) ou 5 (pesada).
 - Resolva datas relativas ("amanhã", "sexta") a partir de "Agora".
-- Marcadores como [TELEFONE] e [EMAIL] escondem dados pessoais: mantenha-os como estão, sem tentar adivinhar o valor.
+- Marcadores como [TELEFONE] e [EMAIL] escondem dados pessoais: \
+mantenha-os como estão, sem tentar adivinhar o valor.
 - Não escreva nada sobre saúde, diagnóstico, remédio ou humor, e não prometa tratar nada.
 
 Exemplo: com agora em 2026-12-11T10:00:00-03:00, o texto "amanhã 9h ligar para o dentista" vira
@@ -74,7 +76,8 @@ def test_prompt_nunca_leva_telefone_nem_email() -> None:
     prompt = renderizar_prompt("a@b.com e 21 91234-5678", AGORA, "America/Sao_Paulo")
     assert "a@b.com" not in prompt
     assert "91234-5678" not in prompt
-    assert "[EMAIL]" in prompt and "[TELEFONE]" in prompt
+    assert "[EMAIL]" in prompt
+    assert "[TELEFONE]" in prompt
 
 
 def test_chaves_no_texto_nao_sao_reinterpretadas() -> None:
