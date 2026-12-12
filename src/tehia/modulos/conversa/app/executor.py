@@ -15,6 +15,7 @@ from tehia.shared.conversa.acoes import (
     Pausar,
     Perguntar,
     RegistrarEvento,
+    Retomar,
     SalvarEstado,
     TipoEvento,
 )
@@ -69,6 +70,8 @@ class ExecutorTransacional:
                 )
             elif isinstance(acao, Pausar):
                 await self.pausa.pausar(usuario_id, acao.motivo, contexto.agora)
+            elif isinstance(acao, Retomar):
+                await self.pausa.retomar(usuario_id, contexto.agora)
             elif isinstance(acao, Perguntar):
                 if await self._registrar_pergunta(usuario_id, acao, contexto):
                     fase2.append(acao)

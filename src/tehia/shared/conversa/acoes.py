@@ -85,6 +85,11 @@ class Pausar:
 
 
 @dataclass(frozen=True, slots=True)
+class Retomar:
+    pass
+
+
+@dataclass(frozen=True, slots=True)
 class AlertarOperador:
     motivo: Literal["crise"]
 
@@ -98,5 +103,6 @@ Acao = (
     | Cancelar
     | RegistrarEvento
     | Pausar
+    | Retomar
     | AlertarOperador
 )
