@@ -1,4 +1,4 @@
-from tehia.modulos.captura.dominio.peso import PESO_INVALIDO, PesoTarefa, validar_peso
+from tehia.modulos.captura.tarefa.dominio.peso import PESO_INVALIDO, PesoTarefa, validar_peso
 from tehia.shared.resultado import Err, Ok
 
 

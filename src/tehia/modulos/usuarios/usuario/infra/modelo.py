@@ -15,7 +15,7 @@ class UsuarioModelo(Base):
 
     __tablename__ = "usuarios"
     __table_args__ = (
-        UniqueConstraint("canal", "telefone", name="uq_usuarios_canal_telefone"),
+        UniqueConstraint("canal", "telefone", name="usuarios_canal_telefone_key"),
         CheckConstraint(
             "status IN ('novo', 'em_cadastro', 'ativo', 'pausado')",
             name="ck_usuarios_status",

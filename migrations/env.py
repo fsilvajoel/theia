@@ -3,18 +3,35 @@ from logging.config import fileConfig
 from alembic import context
 from sqlalchemy import engine_from_config, pool
 
+from tehia.adaptadores.banco.eventos import EventoModelo
+from tehia.modulos.captura.tarefa.infra.modelo import TarefaModelo
+from tehia.modulos.conversa.app.infra.registro_execucao import AcaoExecutadaModelo
+from tehia.modulos.conversa.estado.infra.modelo import EstadoConversaModelo
+from tehia.modulos.perguntas.pergunta.infra.modelo import PerguntaModelo
+from tehia.modulos.pontuacao.infra.modelo import PontoEventoModelo
+from tehia.modulos.usuarios.usuario.infra.modelo import UsuarioModelo
+
 config = context.config
 
 if config.config_file_name is not None:
     fileConfig(config.config_file_name)
 
-target_metadata = None
+MODELOS = (
+    AcaoExecutadaModelo,
+    EstadoConversaModelo,
+    EventoModelo,
+    PerguntaModelo,
+    PontoEventoModelo,
+    TarefaModelo,
+    UsuarioModelo,
+)
+target_metadata = [modelo.metadata for modelo in MODELOS]
+TABELAS = {modelo.__tablename__ for modelo in MODELOS}
 
 
-def include_name(object, name, type_, parent_names, **kw):
-    if type_ == "table" and name.startswith("procrastinate_"):
-        return False
-    return True
+def include_name(name: str | None, type_: str, parent_names: object) -> bool:
+    # Só tabelas com modelo ORM entram no autogenerate; as demais existem apenas em SQL.
+    return type_ != "table" or name in TABELAS
 
 
 def run_migrations_offline() -> None:

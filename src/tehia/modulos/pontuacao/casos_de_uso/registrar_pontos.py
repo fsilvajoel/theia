@@ -1,57 +1,28 @@
-from dataclasses import dataclass
-from uuid import UUID
-
 from tehia.modulos.pontuacao.dominio.ponto_evento import PontoEvento
 from tehia.modulos.pontuacao.providers.repositorio import PontuacaoRepositorio
-from tehia.shared.erros import Erro
-from tehia.shared.portas.tarefas import TarefaConclusaoPort
-from tehia.shared.resultado import Err, Ok, Resultado
-
-TAREFA_NAO_PONTUAVEL = Erro(
-    codigo="TAREFA_NAO_PONTUAVEL",
-    mensagem="Não foi possível registrar pontos para esta tarefa.",
-)
+from tehia.shared.ids import UsuarioId
+from tehia.shared.portas.pontos import LancamentoPontos, LivroPontosPort, SaldoDia
 
 
-@dataclass(frozen=True, slots=True)
-class RegistrarPontosIn:
-    usuario_id: UUID
-    tarefa_id: UUID
-    dia_local: str
-    mensagem_id: str | None = None
+class RegistrarPontosCasoDeUso(LivroPontosPort):
+    """Livro-razão de pontos: um lançamento por tarefa, com o peso do momento."""
 
-
-@dataclass(frozen=True, slots=True)
-class RegistrarPontosOut:
-    pontos_do_dia: int
-    lancamento_novo: bool
-
-
-class RegistrarPontosCasoDeUso:
-    def __init__(
-        self,
-        tarefas: TarefaConclusaoPort,
-        repositorio: PontuacaoRepositorio,
-    ) -> None:
-        self._tarefas = tarefas
+    def __init__(self, repositorio: PontuacaoRepositorio) -> None:
         self._repositorio = repositorio
 
-    def executar(self, entrada: RegistrarPontosIn) -> Resultado[RegistrarPontosOut, Erro]:
-        peso = self._tarefas.concluir(entrada.usuario_id, entrada.tarefa_id)
-        if peso is None:
-            return Err(TAREFA_NAO_PONTUAVEL)
-        evento = PontoEvento.criar(
-            usuario_id=entrada.usuario_id,
-            tarefa_id=entrada.tarefa_id,
-            pontos=peso,
-            dia_local=entrada.dia_local,
-            mensagem_id=entrada.mensagem_id,
-        )
-        lancamento_novo = self._repositorio.registrar(evento)
-        pontos = self._repositorio.pontos_do_dia(entrada.usuario_id, entrada.dia_local)
-        return Ok(
-            RegistrarPontosOut(
-                pontos_do_dia=pontos,
-                lancamento_novo=lancamento_novo,
+    async def lancar(self, lancamento: LancamentoPontos) -> SaldoDia:
+        novo = await self._repositorio.registrar(
+            PontoEvento.criar(
+                usuario_id=lancamento.usuario_id,
+                tarefa_id=lancamento.tarefa_id,
+                pontos=lancamento.pontos,
+                dia_local=lancamento.dia_local,
+                mensagem_id=lancamento.mensagem_id,
             )
         )
+        pontos = await self._repositorio.pontos_do_dia(lancamento.usuario_id, lancamento.dia_local)
+        return SaldoDia(pontos_do_dia=pontos, lancamento_novo=novo)
+
+    async def saldo(self, usuario_id: UsuarioId, dia_local: str) -> SaldoDia:
+        pontos = await self._repositorio.pontos_do_dia(usuario_id, dia_local)
+        return SaldoDia(pontos_do_dia=pontos, lancamento_novo=False)

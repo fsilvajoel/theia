@@ -11,7 +11,7 @@ class Base(DeclarativeBase):
 
 
 class TarefaModelo(Base):
-    """Espelho da tabela ``tarefas`` da migração 0006."""
+    """Espelho da tabela ``tarefas`` das migrações 0006 e 0007."""
 
     __tablename__ = "tarefas"
     __table_args__ = (
@@ -30,3 +30,4 @@ class TarefaModelo(Base):
     peso: Mapped[int] = mapped_column(SmallInteger, nullable=False)
     quando: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     criada_em: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    concluida_em: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
