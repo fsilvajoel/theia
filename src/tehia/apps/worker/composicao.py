@@ -1,14 +1,38 @@
-"""Composição do worker: monta o motor de conversa a partir das portas injetadas."""
+"""Composição do worker: monta o motor de conversa com os adaptadores reais.
 
-from dataclasses import dataclass
+Cada job abre uma ``AsyncSession`` própria; todos os adaptadores SQL do job
+usam essa sessão e o commit é da unidade de trabalho (fase 1). Os
+adaptadores sem estado de banco (canal, fila, IA, transcrição, relógio,
+configuração e textos) são criados uma vez por processo.
+"""
+
+import asyncio
+from collections.abc import Coroutine, Sequence
+from contextvars import ContextVar
+from dataclasses import dataclass, field
 
 from procrastinate import App
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
+from tehia.adaptadores.banco.eventos import EventosSQL
 from tehia.adaptadores.banco.mensagens_recebidas import MensagensRecebidasRepositorio
 from tehia.adaptadores.banco.sessao import criar_engine
+from tehia.adaptadores.banco.unidade_trabalho import UnidadeTrabalho
+from tehia.adaptadores.configuracao.settings import ConfiguracaoSettings
+from tehia.adaptadores.evolution.audio import BaixadorAudioEvolution
 from tehia.adaptadores.evolution.cliente import EvolutionCliente
+from tehia.adaptadores.groq.cliente import GroqCliente
+from tehia.adaptadores.groq.transcricao import GroqTranscricao
+from tehia.adaptadores.openrouter.cliente import OpenRouterCliente
+from tehia.adaptadores.openrouter.ia import OpenRouterIA
 from tehia.adaptadores.procrastinate.app import criar_app
-from tehia.modulos._referencia.fluxo_exemplo.fluxo import CriarNota, FluxoNotaRapida
+from tehia.adaptadores.procrastinate.fila import FilaProcrastinate
+from tehia.adaptadores.relogio.sistema import RelogioSistema
+from tehia.modulos.captura.casos_de_uso.extrair_tarefas import ExtrairTarefas
+from tehia.modulos.captura.dominio.schema_extracao import TarefaExtraida
+from tehia.modulos.captura.fluxos.captura import ExtratorTarefas, FluxoCaptura
+from tehia.modulos.captura.tarefa.infra.repositorio import RepositorioTarefasSQL
+from tehia.modulos.captura.tarefa.providers.repositorio import RepositorioTarefas
 from tehia.modulos.comandos.fluxos.ajuda import FluxoAjuda
 from tehia.modulos.comandos.fluxos.apagar import ApagarDadosUsuario, FluxoApagar
 from tehia.modulos.comandos.fluxos.pausar import FluxoPausar
@@ -21,40 +45,55 @@ from tehia.modulos.conversa.app.etapa_regra import EtapaRegra
 from tehia.modulos.conversa.app.etapas import EtapaCadastro, EtapaFluxoAtivo, EtapaPadrao
 from tehia.modulos.conversa.app.executor import ExecutorTransacional
 from tehia.modulos.conversa.app.guarda_crise import EtapaCrise
-from tehia.modulos.conversa.app.processar_entrada import ProcessarEntrada, UnidadeTrabalhoPort
+from tehia.modulos.conversa.app.infra.registro_execucao import RegistroExecucaoSQL
+from tehia.modulos.conversa.app.processar_entrada import (
+    Origem,
+    ProcessarEntrada,
+    UnidadeTrabalhoPort,
+)
 from tehia.modulos.conversa.app.providers.registro_execucao import RegistroExecucao
 from tehia.modulos.conversa.app.registro import RegistroFluxos
 from tehia.modulos.conversa.app.roteador import Roteador
+from tehia.modulos.conversa.estado.infra.repositorio import RepositorioEstadoSQL
 from tehia.modulos.conversa.estado.providers.repositorio import RepositorioEstado
 from tehia.modulos.conversa.textos.carregador import Textos
 from tehia.modulos.crise.deteccao.dominio.detector import DetectorCrise
+from tehia.modulos.perguntas.pergunta.infra.repositorio import PerguntasSQL
 from tehia.modulos.usuarios.fluxos.onboarding import ConcluirOnboarding, FluxoOnboarding
+from tehia.modulos.usuarios.usuario.infra.casos_de_uso import (
+    ConcluirOnboarding as ConcluirOnboardingSQL,
+)
+from tehia.modulos.usuarios.usuario.infra.identidade import IdentidadeSQL
+from tehia.modulos.usuarios.usuario.infra.pausa import PausaSQL
 from tehia.settings import Settings
-from tehia.shared.portas.canal import CanalPort
+from tehia.shared.conversa.acoes import Acao
+from tehia.shared.conversa.contexto import Contexto
+from tehia.shared.conversa.entrada import Entrada
+from tehia.shared.erros import Erro
+from tehia.shared.ids import UsuarioId
+from tehia.shared.portas.canal import CanalPort, MensagemRecebida, RespostaOpcao
 from tehia.shared.portas.crise import DetectorCrisePort, SinalCrise
-from tehia.shared.portas.eventos import EventosPort
+from tehia.shared.portas.eventos import EventoDominio, EventosPort
 from tehia.shared.portas.fila import FilaPort
-from tehia.shared.portas.ia import IAPort
+from tehia.shared.portas.ia import ErroIA, IAPort
 from tehia.shared.portas.identidade import IdentidadePort
 from tehia.shared.portas.leitura_configuracao import LeituraConfiguracaoPort
-from tehia.shared.portas.mensagens import MensagensRecebidasPort
+from tehia.shared.portas.mensagens import TIPO_VOTO, MensagensRecebidasPort
 from tehia.shared.portas.pausa import PausaPort
 from tehia.shared.portas.perguntas import PerguntasPort
 from tehia.shared.portas.relogio import RelogioPort
-from tehia.shared.portas.transcricao import TranscricaoPort
+from tehia.shared.portas.transcricao import ErroTranscricao, TranscricaoPort
+from tehia.shared.resultado import Err, Ok, Resultado
 
-from .processador import (
-    ConsumidorMensagens,
-    EntregaMotor,
-    ProcessadorEco,
-    ProcessadorMensagem,
-)
-from .processador import ProcessadorEntrada as EntradaConsumidor
+from .exclusao import montar_apagar_dados
+from .processador import ConsumidorMensagens, EntregaMotor, ProcessadorEco, ProcessadorMensagem
 from .tarefas import (
     BaixadorAudio,
     EfeitosLembrados,
     ProcessadorEntrada,
     ProcessadorIdempotente,
+    limpar_estados_expirados,
+    registrar_limpeza_periodica,
     registrar_tarefa_proativa,
     registrar_tarefas,
 )
@@ -77,7 +116,8 @@ class Portas:
     relogio: RelogioPort
     config: LeituraConfiguracaoPort
     textos: Textos
-    criar_nota: CriarNota
+    extrator: ExtratorTarefas
+    tarefas: RepositorioTarefas
     ia: IAPort
     concluir_onboarding: ConcluirOnboarding
     apagar_dados: ApagarDadosUsuario
@@ -96,28 +136,42 @@ class _DetectorCriseAdaptado:
         return SinalCrise(termo_id=sinal.termo_id, versao_lista=sinal.versao_lista)
 
 
-def montar_roteador(portas: Portas, detector: DetectorCrisePort | None = None) -> Roteador:
-    """Monta o roteador com o registro de fluxos e as etapas na ordem final.
+def detector_padrao() -> DetectorCrisePort:
+    """Detector de crise por palavras-chave (sem IA)."""
+    return _DetectorCriseAdaptado(DetectorCrise.padrao())
 
-    Ordem: crise, opção, comando, fluxo ativo, cadastro, regra, ia (atrás da
-    flag ``roteamento_ia_ativo``) e padrão.
+
+def registro_de_fluxos(portas: Portas) -> RegistroFluxos:
+    """Fluxos de produção. O fluxo de referência (``nota_rapida``) fica de fora.
+
+    ``lembrete`` ainda não existe: evento proativo dele é descartado pela
+    etapa proativa com ``proativo.suprimido``.
     """
-    fluxos = RegistroFluxos(
+    return RegistroFluxos(
         [
             FluxoOnboarding(portas.concluir_onboarding),
             FluxoPausar(),
             FluxoVoltar(),
             FluxoApagar(portas.apagar_dados),
             FluxoAjuda(),
-            FluxoNotaRapida(portas.criar_nota),
+            FluxoCaptura(portas.extrator, portas.tarefas),
         ],
         comandos=COMANDOS_PADRAO,
     )
+
+
+def montar_roteador(portas: Portas, detector: DetectorCrisePort | None = None) -> Roteador:
+    """Monta o roteador com o registro de fluxos e as etapas na ordem final.
+
+    Ordem: crise, proativo, opção, comando, fluxo ativo, cadastro, regra, ia
+    (atrás da flag ``roteamento_ia_ativo``) e padrão (``captura``).
+    """
+    fluxos = registro_de_fluxos(portas)
     return Roteador(
         fluxos,
         portas.config,
         etapas=[
-            EtapaCrise(detector or _DetectorCriseAdaptado(DetectorCrise.padrao())),
+            EtapaCrise(detector or detector_padrao()),
             EtapaProativo(fluxos),
             EtapaOpcao(fluxos, portas.perguntas),
             EtapaComando(fluxos),
@@ -131,14 +185,20 @@ def montar_roteador(portas: Portas, detector: DetectorCrisePort | None = None) -
 
 
 def montar_processador(
-    portas: Portas, detector: DetectorCrisePort | None = None
+    portas: Portas,
+    detector: DetectorCrisePort | None = None,
+    efeitos: EfeitosLembrados | None = None,
 ) -> ProcessadorIdempotente:
-    """Monta ``ProcessarEntrada`` sobre o roteador de ``montar_roteador``."""
+    """Monta ``ProcessarEntrada`` sobre o roteador de ``montar_roteador``.
+
+    ``efeitos`` permite manter a fase 2 pendente entre jobs (uma sessão por job).
+    """
     roteador = montar_roteador(portas, detector)
     etapa_crise = roteador.etapas[0]
-    efeitos = EfeitosLembrados(
-        portas.canal, portas.fila, portas.textos, portas.registro, portas.config
-    )
+    if efeitos is None:
+        efeitos = EfeitosLembrados(
+            portas.canal, portas.fila, portas.textos, portas.registro, portas.config
+        )
     motor = ProcessarEntrada(
         identidade=portas.identidade,
         transcricao=portas.transcricao,
@@ -162,41 +222,280 @@ def montar_processador(
     )
 
 
+# --- adaptadores de reserva (chave ausente) ------------------------------------
+
+
+class IAIndisponivel:
+    """IA sem chave configurada: tudo vira ``Err`` e o motor segue o caminho padrão."""
+
+    def completar(
+        self, prompt: str, schema: dict[str, object]
+    ) -> Resultado[dict[str, object], ErroIA]:
+        return Err(ErroIA(codigo="ia.indisponivel", mensagem="IA não configurada."))
+
+    def classificar_intencao(self, texto: str, intencoes: Sequence[str]) -> Resultado[str, ErroIA]:
+        return Err(ErroIA(codigo="ia.indisponivel", mensagem="IA não configurada."))
+
+
+class TranscricaoIndisponivel:
+    """Transcrição sem chave: o motor responde "não consegui ouvir"."""
+
+    def transcrever(self, audio_bytes: bytes) -> Resultado[str, ErroTranscricao]:
+        return Err(ErroTranscricao(codigo="transcricao.indisponivel", mensagem="Sem transcrição."))
+
+
+class _IAPorLista:
+    """Ajusta a assinatura da OpenRouter (``list``) à porta (``Sequence``)."""
+
+    def __init__(self, ia: OpenRouterIA) -> None:
+        self._ia = ia
+
+    def completar(
+        self, prompt: str, schema: dict[str, object]
+    ) -> Resultado[dict[str, object], ErroIA]:
+        return self._ia.completar(prompt, schema)
+
+    def classificar_intencao(self, texto: str, intencoes: Sequence[str]) -> Resultado[str, ErroIA]:
+        return self._ia.classificar_intencao(texto, list(intencoes))
+
+
+# --- extração de tarefas fora do loop ------------------------------------------
+
+_EVENTOS_DA_EXTRACAO: ContextVar[list[EventoDominio] | None] = ContextVar(
+    "eventos_da_extracao", default=None
+)
+
+
+class EventosEmBuffer:
+    """Eventos da extração guardados na memória da chamada, gravados depois no job."""
+
+    async def registrar(self, evento: EventoDominio) -> None:
+        buffer = _EVENTOS_DA_EXTRACAO.get()
+        if buffer is None:
+            raise RuntimeError("eventos.sem_buffer")
+        buffer.append(evento)
+
+
+def _rodar[T](corotina: Coroutine[object, object, T]) -> T:
+    return asyncio.run(corotina)
+
+
+@dataclass(frozen=True, slots=True)
+class ExtratorEmThread:
+    """Roda ``ExtrairTarefas`` (IA síncrona) numa thread, sem bloquear o loop do worker.
+
+    O caso de uso é compartilhado (o limite diário fica na memória dele) e
+    registra eventos num buffer da chamada; os eventos vão para ``eventos``
+    (a sessão do job) quando a thread termina.
+    """
+
+    base: ExtrairTarefas
+    eventos: EventosPort
+
+    async def executar(
+        self, usuario_id: UsuarioId, texto: str
+    ) -> Resultado[list[TarefaExtraida], Erro]:
+        buffer: list[EventoDominio] = []
+        token = _EVENTOS_DA_EXTRACAO.set(buffer)
+        try:
+            resultado = await asyncio.to_thread(_rodar, self.base.executar(usuario_id, texto))
+        finally:
+            _EVENTOS_DA_EXTRACAO.reset(token)
+        for evento in buffer:
+            await self.eventos.registrar(evento)
+        return resultado
+
+
+# --- motor por sessão ----------------------------------------------------------
+
+
+@dataclass(frozen=True, slots=True)
+class Compartilhadas:
+    """Adaptadores sem sessão de banco, criados uma vez por processo."""
+
+    canal: CanalPort
+    fila: FilaPort
+    transcricao: TranscricaoPort
+    ia: IAPort
+    relogio: RelogioPort
+    config: LeituraConfiguracaoPort
+    textos: Textos
+    extrator: ExtrairTarefas
+
+
+def portas_da_sessao(sessao: AsyncSession, compartilhadas: Compartilhadas) -> Portas:
+    """Portas de um job: adaptadores SQL sobre a mesma sessão, commit da unidade de trabalho."""
+    eventos = EventosSQL(sessao)
+    return Portas(
+        identidade=IdentidadeSQL(sessao),
+        transcricao=compartilhadas.transcricao,
+        repositorio_estado=RepositorioEstadoSQL(sessao),
+        eventos=eventos,
+        pausa=PausaSQL(sessao),
+        perguntas=PerguntasSQL(sessao),
+        canal=compartilhadas.canal,
+        fila=compartilhadas.fila,
+        registro=RegistroExecucaoSQL(sessao),
+        unidade_trabalho=UnidadeTrabalho(sessao),
+        relogio=compartilhadas.relogio,
+        config=compartilhadas.config,
+        textos=compartilhadas.textos,
+        extrator=ExtratorEmThread(compartilhadas.extrator, eventos),
+        tarefas=RepositorioTarefasSQL(sessao),
+        ia=compartilhadas.ia,
+        concluir_onboarding=ConcluirOnboardingSQL(sessao),
+        apagar_dados=montar_apagar_dados(sessao),
+    )
+
+
+async def resolver_voto(
+    portas: Portas, mensagem: MensagemRecebida
+) -> tuple[RespostaOpcao, Origem] | None:
+    """Voto de enquete (número da opção) vira resposta à pergunta aberta mais recente.
+
+    Sem pergunta aberta, o voto é descartado (não vira texto livre).
+    """
+    agora = portas.relogio.agora()
+    usuario = await portas.identidade.identificar(mensagem.canal, mensagem.remetente, agora)
+    pergunta = await portas.perguntas.aberta_mais_recente(usuario.id, agora)
+    if pergunta is None:
+        return None
+    resposta = RespostaOpcao(opcao_id=str(pergunta.pergunta_id), texto=mensagem.texto)
+    return resposta, Origem(canal=mensagem.canal, remetente=mensagem.remetente)
+
+
+@dataclass
+class MotorPorSessao:
+    """``ProcessadorEntrada`` de produção: uma sessão do banco por entrada.
+
+    A fase 2 pendente (``EfeitosLembrados.pendentes``) é compartilhada entre os
+    jobs, para o retry refazer só os efeitos.
+    """
+
+    sessoes: async_sessionmaker[AsyncSession]
+    compartilhadas: Compartilhadas
+    detector: DetectorCrisePort = field(default_factory=detector_padrao)
+    pendentes: dict[str, tuple[list[Acao], Contexto]] = field(default_factory=dict)
+
+    async def executar(
+        self,
+        entrada: Entrada,
+        *,
+        audio: bytes | None = None,
+        origem: Origem | None = None,
+    ) -> Resultado[None, list[Erro]]:
+        async with self.sessoes() as sessao:
+            portas = portas_da_sessao(sessao, self.compartilhadas)
+            if isinstance(entrada, MensagemRecebida) and entrada.tipo == TIPO_VOTO:
+                voto = await resolver_voto(portas, entrada)
+                if voto is None:
+                    await sessao.rollback()
+                    return Ok(None)
+                entrada, origem = voto
+            efeitos = EfeitosLembrados(
+                portas.canal,
+                portas.fila,
+                portas.textos,
+                portas.registro,
+                portas.config,
+                self.pendentes,
+            )
+            processador = montar_processador(portas, self.detector, efeitos)
+            return await processador.executar(entrada, audio=audio, origem=origem)
+
+
+# --- worker ---------------------------------------------------------------------
+
+
+def criar_compartilhadas(settings: Settings, relogio: RelogioPort | None = None) -> Compartilhadas:
+    """Adaptadores reais; sem chave da OpenRouter ou da Groq, usa a reserva indisponível."""
+    relogio_real = relogio if relogio is not None else RelogioSistema()
+    config = ConfiguracaoSettings(settings)
+    ia: IAPort = (
+        _IAPorLista(OpenRouterIA(OpenRouterCliente(settings.OPENROUTER_API_KEY)))
+        if settings.OPENROUTER_API_KEY is not None
+        else IAIndisponivel()
+    )
+    transcricao: TranscricaoPort = (
+        GroqTranscricao(GroqCliente(settings.GROQ_API_KEY))
+        if settings.GROQ_API_KEY is not None
+        else TranscricaoIndisponivel()
+    )
+    return Compartilhadas(
+        canal=EvolutionCliente(settings),
+        fila=FilaProcrastinate(settings),
+        transcricao=transcricao,
+        ia=ia,
+        relogio=relogio_real,
+        config=config,
+        textos=Textos.carregar(),
+        extrator=ExtrairTarefas(ia, config, EventosEmBuffer(), relogio_real),
+    )
+
+
 def criar_worker(
     settings: Settings,
-    processador: ProcessadorEntrada | None = None,
-    baixador: BaixadorAudio | None = None,
-    relogio: RelogioPort | None = None,
     *,
+    sessoes: async_sessionmaker[AsyncSession] | None = None,
+    compartilhadas: Compartilhadas | None = None,
     mensagens: MensagensRecebidasPort | None = None,
-    canal: CanalPort | None = None,
+    baixador: BaixadorAudio | None = None,
     consumidor: ProcessadorMensagem | None = None,
 ) -> App:
-    """Cria o app do worker.
+    """Cria o app do worker com o motor de conversa ligado.
 
-    A tarefa do webhook (``mensagem_id`` deduplicado em ``mensagens_pendentes``)
-    sempre é registrada. Com o motor montado (``processador`` e ``baixador``),
-    ela entrega a mensagem ao motor e as tarefas do motor também são
-    registradas; sem eles, segue o caminho atual: o eco controlado.
+    Tarefas: a do webhook (``mensagem_id`` de ``mensagens_pendentes``), a
+    ``processar_mensagem`` com a entrada serializada, a ``disparar_evento_proativo``
+    (usada por ``Agendar``) e a limpeza horária do estado expirado.
+    Com ``ECO_ATIVO``, o eco de teste controlado continua, depois da crise.
     """
+    if sessoes is None:
+        engine = criar_engine(settings)
+        sessoes = async_sessionmaker(engine, class_=AsyncSession, expire_on_commit=False)
+    partes = compartilhadas if compartilhadas is not None else criar_compartilhadas(settings)
+    detector = detector_padrao()
+    motor = MotorPorSessao(sessoes, partes, detector)
+    baixador_audio = baixador if baixador is not None else BaixadorAudioEvolution(settings)
     if consumidor is None:
         repositorio: MensagensRecebidasPort = (
             mensagens
             if mensagens is not None
             else MensagensRecebidasRepositorio(criar_engine(settings))
         )
-        entrada: EntradaConsumidor
-        if processador is not None and baixador is not None:
-            entrada = EntregaMotor(processador, baixador)
-        else:
-            entrada = ProcessadorEco(
-                canal=canal if canal is not None else EvolutionCliente(settings),
-                eco_ativo=settings.ECO_ATIVO,
+        eco = (
+            ProcessadorEco(
+                canal=partes.canal,
+                eco_ativo=True,
                 destino_teste=settings.ECO_DESTINO_TESTE,
             )
-        consumidor = ConsumidorMensagens(repositorio, entrada)
+            if settings.ECO_ATIVO
+            else None
+        )
+        entrega = EntregaMotor(motor, baixador_audio, eco=eco, detector=detector)
+        consumidor = ConsumidorMensagens(repositorio, entrega)
     app = criar_app(settings, consumidor)
-    if processador is not None and baixador is not None:
-        registrar_tarefas(app, processador, baixador)
-        registrar_tarefa_proativa(app, processador, relogio)
+    registrar_tarefas(app, motor, baixador_audio)
+    registrar_tarefa_proativa(app, motor, partes.relogio)
+
+    async def limpar() -> int:
+        async with sessoes() as sessao:
+            removidos = await limpar_estados_expirados(
+                RepositorioEstadoSQL(sessao), EventosSQL(sessao), partes.relogio
+            )
+            await sessao.commit()
+            return removidos
+
+    registrar_limpeza_periodica(app, limpar)
     return app
+
+
+__all__ = [
+    "Compartilhadas",
+    "MotorPorSessao",
+    "Portas",
+    "ProcessadorEntrada",
+    "criar_worker",
+    "montar_processador",
+    "montar_roteador",
+    "registro_de_fluxos",
+]

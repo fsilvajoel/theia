@@ -16,3 +16,8 @@ class Settings(BaseSettings):
     OPENROUTER_API_KEY: SecretStr | None = None
     GROQ_API_KEY: SecretStr | None = None
     ECO_ATIVO: bool = False
+    ENQUETE_ATIVA: bool = False
+    ROTEAMENTO_IA_ATIVO: bool = False
+    BATERIA_ATIVA: bool = False
+    NUMERO_OPERADOR: str = ""
+    CAPTURA_IA_LIMITE_DIARIO: int = 20

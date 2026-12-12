@@ -3,6 +3,7 @@
 from datetime import UTC, datetime, time
 
 import pytest
+from tests.fakes.captura import FakeExtrator, FakeRepositorioTarefas
 from tests.fakes.estado_conversa import FakeRepositorioEstado
 from tests.fakes.eventos import FakeEventos
 from tests.fakes.fake_canal import FakeCanal
@@ -66,10 +67,6 @@ class CanalFora(FakeCanal):
         return Err(ErroCanal(codigo="canal.fora", mensagem="fora"))
 
 
-async def _criar_nota(usuario_id: UsuarioId, texto: str) -> Resultado[None, list[Erro]]:
-    raise AssertionError
-
-
 async def _concluir_onboarding(
     usuario_id: UsuarioId, nome: str, horario: time, agora: datetime
 ) -> Resultado[None, list[Erro]]:
@@ -107,7 +104,8 @@ def _montar(sessao: Sessao, canal: FakeCanal, config: dict[str, str]) -> Portas:
         relogio=FakeRelogio(AGORA),
         config=FakeConfiguracao(valores=config),
         textos=Textos.carregar(),
-        criar_nota=_criar_nota,
+        extrator=FakeExtrator(),
+        tarefas=FakeRepositorioTarefas(),
         ia=FakeIA(),
         concluir_onboarding=_concluir_onboarding,
         apagar_dados=_apagar_dados,
