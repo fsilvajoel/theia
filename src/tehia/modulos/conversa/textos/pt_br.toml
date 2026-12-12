@@ -52,3 +52,16 @@ APAGAR: apaga os seus dados.
 PAUSAR: pausa os lembretes.
 VOLTAR: volta com os lembretes.
 AJUDA: mostra esta lista."""
+
+[captura]
+confirmar = """Entendi assim:
+{resumo}
+O que eu faço?"""
+opcao_salvar = "Salvar"
+opcao_mudar = "Mudar"
+opcao_descartar = "Descartar"
+nao_entendi = "Não consegui entender isso agora. Pode escrever de outro jeito?"
+pedir_texto = "Tudo bem. Pode mandar de novo, do seu jeito."
+salvo = "Anotado! Deixei guardado aqui para você."
+descartado = "Tudo bem, não guardei nada."
+expirada = "Essa confirmação já passou e eu não guardei nada. Pode mandar de novo quando quiser."
