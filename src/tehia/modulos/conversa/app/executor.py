@@ -11,6 +11,7 @@ from tehia.shared.conversa.acoes import (
     Cancelar,
     ChaveTexto,
     EnviarTexto,
+    EsquecerUsuario,
     LimparEstado,
     Pausar,
     Perguntar,
@@ -54,6 +55,13 @@ class ExecutorTransacional:
     ) -> list[Acao]:
         """Executa as ações transacionais e devolve as ações da fase 2."""
         fase2: list[Acao] = []
+        # Depois do APAGAR (inclusive o ``rota.decidida`` do roteador), nada é gravado.
+        if any(isinstance(acao, EsquecerUsuario) for acao in acoes):
+            acoes = [
+                acao
+                for acao in acoes
+                if not isinstance(acao, RegistrarEvento | SalvarEstado | Perguntar)
+            ]
         for acao in acoes:
             if isinstance(acao, SalvarEstado):
                 await self._salvar_estado(usuario_id, acao, contexto)
