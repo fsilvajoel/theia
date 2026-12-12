@@ -1,6 +1,6 @@
 from collections.abc import Mapping, Sequence
 from dataclasses import replace
-from datetime import datetime, timedelta
+from datetime import UTC, datetime, timedelta
 from typing import ClassVar, Final, Protocol
 from zoneinfo import ZoneInfo
 
@@ -28,11 +28,12 @@ class ExtratorTarefas(Protocol):
     """Porta de extração (satisfeita por ``ExtrairTarefas``)."""
 
     async def executar(
-        self, usuario_id: UsuarioId, texto: str
+        self, usuario_id: UsuarioId, texto: str, agora: datetime | None = None
     ) -> Resultado[list[TarefaExtraida], Erro]: ...
 
 
 _CONFIRMAR = ChaveTexto("captura.confirmar")
+_CONFIRMAR_ENCAMINHADA = ChaveTexto("captura.encaminhada.confirmar")
 _OPCAO_SALVAR = ChaveTexto("captura.opcao_salvar")
 _OPCAO_MUDAR = ChaveTexto("captura.opcao_mudar")
 _OPCAO_DESCARTAR = ChaveTexto("captura.opcao_descartar")
@@ -71,10 +72,19 @@ class FluxoCaptura(FluxoPorPassos):
         return Ok(await self._extrair(entrada, contexto))
 
     async def _extrair(self, entrada: MensagemRecebida, contexto: Contexto) -> list[Acao]:
-        resultado = await self._extrator.executar(contexto.usuario.id, entrada.texto)
+        if entrada.encaminhada:
+            # Encaminhada: "agora" do prompt é quando foi recebida, não o
+            # processamento. Texto e áudio seguem com a referência padrão.
+            referencia = _instante_recebimento(entrada.recebida_em, contexto.agora)
+            resultado = await self._extrator.executar(
+                contexto.usuario.id, entrada.texto, referencia
+            )
+            origem = Origem.ENCAMINHADA
+        else:
+            resultado = await self._extrator.executar(contexto.usuario.id, entrada.texto)
+            origem = Origem.AUDIO if entrada.tipo == "audio" else Origem.TEXTO
         if isinstance(resultado, Err) or not resultado.valor:
             return [EnviarTexto(_NAO_ENTENDI), LimparEstado()]
-        origem = Origem.AUDIO if entrada.tipo == "audio" else Origem.TEXTO
         return self._confirmar(resultado.valor, origem, contexto)
 
     def _confirmar(
@@ -82,8 +92,10 @@ class FluxoCaptura(FluxoPorPassos):
     ) -> list[Acao]:
         expira_em = contexto.agora + _VALIDADE
         resumo = _resumo(tarefas, contexto.usuario.fuso)
+        # Encaminhada sempre confirma, mesmo com uma só tarefa (como as demais).
+        chave = _CONFIRMAR_ENCAMINHADA if origem is Origem.ENCAMINHADA else _CONFIRMAR
         pergunta = self.perguntar(
-            _CONFIRMAR,
+            chave,
             (_OPCAO_SALVAR, _OPCAO_MUDAR, _OPCAO_DESCARTAR),
             contexto,
             _VALIDADE,
@@ -133,6 +145,41 @@ class FluxoCaptura(FluxoPorPassos):
             if tarefa.quando is not None
         ]
         return [*acoes, EnviarTexto(_SALVO), LimparEstado()]
+
+
+def _instante_epoch(texto: str) -> datetime | None:
+    """Converte segundos (ou milissegundos) desde a época em instante UTC."""
+    try:
+        numero = float(texto)
+    except ValueError:
+        return None
+    segundos = numero / 1000 if numero >= 100_000_000_000 else numero
+    try:
+        return datetime.fromtimestamp(segundos, tz=UTC)
+    except (OverflowError, OSError, ValueError):
+        return None
+
+
+def _instante_recebimento(valor: str, alternativa: datetime) -> datetime:
+    """Lê ``recebida_em`` como instante; sem leitura válida, usa a alternativa.
+
+    Aceita ISO 8601 com fuso (ex.: ``2026-12-12T12:00:00Z``) e o carimbo em
+    segundos da Evolution. ISO sem fuso ganha o fuso da alternativa.
+    """
+    texto = valor.strip()
+    if not texto:
+        return alternativa
+    if texto.lstrip("+-").isdigit():
+        convertido_epoch = _instante_epoch(texto)
+        return convertido_epoch if convertido_epoch is not None else alternativa
+    normalizado = texto[:-1] + "+00:00" if texto.endswith(("Z", "z")) else texto
+    try:
+        convertido = datetime.fromisoformat(normalizado)
+    except ValueError:
+        return alternativa
+    if convertido.tzinfo is None or convertido.utcoffset() is None:
+        return convertido.replace(tzinfo=alternativa.tzinfo or UTC)
+    return convertido
 
 
 def _resumo(tarefas: Sequence[TarefaExtraida], fuso: str) -> str:

@@ -4,6 +4,7 @@ import threading
 from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 from uuid import uuid4
+from zoneinfo import ZoneInfo
 
 from procrastinate import App
 from procrastinate.testing import InMemoryConnector
@@ -134,11 +135,13 @@ async def test_enfileirar_leva_o_lock_do_remetente() -> None:
 class _IAQueAnotaThread:
     def __init__(self) -> None:
         self.threads: list[int] = []
+        self.prompts: list[str] = []
 
     def completar(
         self, prompt: str, schema: dict[str, object]
     ) -> Resultado[dict[str, object], ErroIA]:
         self.threads.append(threading.get_ident())
+        self.prompts.append(prompt)
         return Ok({"tarefas": [{"descricao": "comprar pão", "peso": 1}]})
 
     def classificar_intencao(self, texto: str, intencoes: object) -> Resultado[str, ErroIA]:
@@ -157,6 +160,19 @@ async def test_extracao_roda_em_outra_thread_e_grava_eventos_na_sessao_do_job() 
     assert ia.threads
     assert threading.get_ident() not in ia.threads
     assert [e.tipo for e in eventos.registrados] == ["captura.ia_chamada"]
+
+
+async def test_extracao_em_thread_repassa_a_referencia_de_tempo_da_encaminhada() -> None:
+    ia = _IAQueAnotaThread()
+    base = ExtrairTarefas(ia, FakeConfiguracao(), EventosEmBuffer(), FakeRelogio(AGORA))
+    recebida = AGORA - timedelta(days=5)
+
+    resultado = await ExtratorEmThread(base, FakeEventos()).executar(
+        UsuarioId(uuid4()), "comprar pão", recebida
+    )
+
+    assert isinstance(resultado, Ok)
+    assert recebida.astimezone(ZoneInfo("America/Sao_Paulo")).isoformat() in ia.prompts[0]
 
 
 async def test_extracao_sem_ia_configurada_vira_erro() -> None:

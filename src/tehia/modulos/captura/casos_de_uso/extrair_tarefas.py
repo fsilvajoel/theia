@@ -83,15 +83,27 @@ class ExtrairTarefas:
         )
 
     async def executar(
-        self, usuario_id: UsuarioId, texto: str
+        self, usuario_id: UsuarioId, texto: str, agora: datetime | None = None
     ) -> Resultado[list[TarefaExtraida], Erro]:
-        agora = self._relogio.agora().astimezone(ZoneInfo(self._fuso))
-        chave = (usuario_id, agora.date())
+        """Extrai tarefas; ``agora`` é a referência de tempo do prompt.
+
+        Sem ``agora``, a referência é o relógio do processamento. Mensagem
+        encaminhada passa a sua ``recebida_em``: assim "amanhã" vale para o
+        momento em que o texto chegou, não para o de processar. Limite diário
+        e eventos seguem o relógio do processamento.
+        """
+        zona = ZoneInfo(self._fuso)
+        processamento = self._relogio.agora().astimezone(zona)
+        referencia = processamento if agora is None else agora
+        if referencia.tzinfo is None or referencia.utcoffset() is None:
+            referencia = referencia.replace(tzinfo=zona)
+        referencia = referencia.astimezone(zona)
+        chave = (usuario_id, processamento.date())
         if self._usos.get(chave, 0) >= self._limite():
-            await self._evento(_EVENTO_LIMITE, usuario_id, agora, 0, False)
+            await self._evento(_EVENTO_LIMITE, usuario_id, processamento, 0, False)
             return Err(Erro("captura.limite_diario", "Limite diário de extrações atingido."))
 
-        prompt = renderizar_prompt(texto, agora, self._fuso)
+        prompt = renderizar_prompt(texto, referencia, self._fuso)
         self._usos[chave] = self._usos.get(chave, 0) + 1
         tentativas = 0
         resultado: Resultado[list[TarefaExtraida], Erro] = Err(
@@ -107,5 +119,7 @@ class ExtrairTarefas:
             if tarefas:
                 resultado = Ok(tarefas)
                 break
-        await self._evento(_EVENTO_CUSTO, usuario_id, agora, tentativas, isinstance(resultado, Ok))
+        await self._evento(
+            _EVENTO_CUSTO, usuario_id, processamento, tentativas, isinstance(resultado, Ok)
+        )
         return resultado

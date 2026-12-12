@@ -66,6 +66,11 @@ salvo = "Anotado! Deixei guardado aqui para você."
 descartado = "Tudo bem, não guardei nada."
 expirada = "Essa confirmação já passou e eu não guardei nada. Pode mandar de novo quando quiser."
 
+[captura.encaminhada]
+confirmar = """Chegou um texto encaminhado. Entendi assim:
+{resumo}
+O que eu faço?"""
+
 [pontuacao]
 resgate_concluido = "Sua sequência voltou. Que bom ver você seguindo!"
 
