@@ -78,14 +78,22 @@ def test_cada_acao_do_contrato() -> None:
         Pausar,
         AlertarOperador,
     ]
+    assert isinstance(acoes[0], EnviarTexto)
     assert acoes[0].chave == ChaveTexto("geral.ola")
+    assert isinstance(acoes[1], Perguntar)
     assert acoes[1].pergunta_id == pergunta_id
     assert acoes[1].opcoes == (ChaveTexto("sim"), ChaveTexto("nao"))
+    assert isinstance(acoes[2], SalvarEstado)
     assert acoes[2].dados == {"etapa": 1}
+    assert isinstance(acoes[4], Agendar)
     assert acoes[4].tipo == "lembrete.toque"
+    assert isinstance(acoes[5], Cancelar)
     assert acoes[5].chave == "lembrete:1"
+    assert isinstance(acoes[6], RegistrarEvento)
     assert acoes[6].dados == {"vez": 1, "ok": True}
+    assert isinstance(acoes[7], Pausar)
     assert acoes[7].motivo == "pedido"
+    assert isinstance(acoes[8], AlertarOperador)
     assert acoes[8].motivo == "crise"
 
 
