@@ -26,6 +26,8 @@ W0 e W1 são a base; W2 a W3 preparam o dia 1 do Desafio; P1 a P3 são entregas 
 | **P3** | até 13/01 | Oferta do dia 14 (15/01), planos (regras de acesso), card do dia 21 **(aprovado em 11/12/2026)** | Oferta enviada em 15/01 |
 | **F5. Transição** | 05–31/01 (paralelo) | Preparar a versão oficial | Meta Business verificado, parecer jurídico, núcleo em código, psicólogos para o piloto clínico |
 
+Os 10 cards técnicos de execução P0–P3, com DoR/DoD, aceite, dependências, testes e estratégia de paralelismo, estão em [`planejamento/cards-desafio-21-dias.md`](planejamento/cards-desafio-21-dias.md). Os cards complementares para conectar o webhook/worker e testar a integração com WhatsApp estão em [`planejamento/cards-integracao-whatsapp.md`](planejamento/cards-integracao-whatsapp.md).
+
 ## 2. W0 e W1, a base em 7 dias (dia a dia)
 
 **Stack da base** (homeserver com Coolify, Docker Compose):
