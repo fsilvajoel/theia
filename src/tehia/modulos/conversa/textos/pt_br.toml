@@ -14,3 +14,17 @@ opcao_nao = "Não"
 pedir_nota = "Pode mandar o texto da nota."
 nota_criada = "Anotei aqui para você."
 cancelado = "Tudo bem, fica para depois."
+
+[comandos.apagar]
+pergunta = "Você quer apagar os seus dados aqui da Tehia? Isso não dá para desfazer."
+opcao_apagar = "Apagar tudo"
+opcao_cancelar = "Cancelar"
+concluido = "Pronto, apaguei os seus dados daqui. Se quiser voltar, é só me chamar."
+cancelado = "Tudo bem, não apaguei nada."
+
+[comandos.ajuda]
+lista = """Estes são os comandos:
+APAGAR: apaga os seus dados.
+PAUSAR: pausa os lembretes.
+VOLTAR: volta com os lembretes.
+AJUDA: mostra esta lista."""
