@@ -104,7 +104,9 @@ def _registro(
 
 
 def _todos_fluxos() -> dict[str, FluxoFalso]:
-    return {n: FluxoFalso(n) for n in ("apagar", "pausar", "voltar", "ajuda", "captura", "lembrete")}
+    return {
+        n: FluxoFalso(n) for n in ("apagar", "pausar", "voltar", "ajuda", "captura", "lembrete")
+    }
 
 
 # ---------- etapa 2: comando ----------
@@ -138,9 +140,7 @@ async def test_comando_com_mensagem_inteira_inicia_o_fluxo(texto: str, fluxo: st
 
 
 async def test_comando_normaliza_acento_caixa_e_espacos() -> None:
-    registro = RegistroFluxos(
-        fluxos=[FluxoFalso("ajuda")], comandos={"ajuda": "ajuda"}, regras=[]
-    )
+    registro = RegistroFluxos(fluxos=[FluxoFalso("ajuda")], comandos={"ajuda": "ajuda"}, regras=[])
     etapa = EtapaComando(registro)
 
     decisao = await etapa.aplicar(_mensagem("  AJÚDA \n"), None, _contexto())
@@ -214,9 +214,7 @@ async def test_comando_com_fluxo_nao_registrado_responde_em_breve() -> None:
 
     decisao = await etapa.aplicar(_mensagem("apagar"), None, _contexto())
 
-    assert decisao == Decisao(
-        etapa="comando", acoes=[EnviarTexto(ChaveTexto("geral.em_breve"))]
-    )
+    assert decisao == Decisao(etapa="comando", acoes=[EnviarTexto(ChaveTexto("geral.em_breve"))])
 
 
 @pytest.mark.parametrize("modo", ["erro", "excecao"])
@@ -300,9 +298,7 @@ async def test_regra_com_fluxo_nao_registrado_responde_em_breve() -> None:
 
 
 async def test_falha_do_fluxo_da_regra_vira_erro_generico() -> None:
-    etapa = EtapaRegra(
-        _registro([FluxoFalso("lembrete", excecao=True)], [(r"lembra", "lembrete")])
-    )
+    etapa = EtapaRegra(_registro([FluxoFalso("lembrete", excecao=True)], [(r"lembra", "lembrete")]))
 
     decisao = await etapa.aplicar(_mensagem("me lembra"), None, _contexto())
 
