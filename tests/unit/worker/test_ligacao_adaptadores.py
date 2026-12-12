@@ -27,6 +27,7 @@ from tehia.apps.worker.composicao import (
     montar_processador,
     resolver_voto,
 )
+from tehia.apps.worker.fechamento import NOME_TAREFA_FECHAMENTO
 from tehia.apps.worker.processador import EntregaMotor, ProcessadorEco
 from tehia.apps.worker.tarefas import (
     NOME_TAREFA,
@@ -291,9 +292,10 @@ def test_criar_worker_registra_todas_as_tarefas_sem_tocar_a_rede() -> None:
         NOME_TAREFA,
         NOME_TAREFA_PROATIVA,
         NOME_TAREFA_LIMPEZA,
+        NOME_TAREFA_FECHAMENTO,
     } <= set(app.tasks)
     periodicas = [p.task.name for p in app.periodic_registry.periodic_tasks.values()]
-    assert periodicas == [NOME_TAREFA_LIMPEZA]
+    assert sorted(periodicas) == sorted([NOME_TAREFA_LIMPEZA, NOME_TAREFA_FECHAMENTO])
 
 
 # --- transcrição fora do loop ----------------------------------------------------

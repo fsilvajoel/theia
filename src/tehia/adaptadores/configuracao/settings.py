@@ -26,6 +26,7 @@ class ConfiguracaoSettings(LeituraConfiguracaoPort):
         leitores: dict[str, Callable[[], str | None]] = {
             "roteamento_ia_ativo": lambda: _booleano(settings.ROTEAMENTO_IA_ATIVO),
             "bateria_ativa": lambda: _booleano(settings.BATERIA_ATIVA),
+            "fechamento_ativo": lambda: _booleano(settings.FECHAMENTO_ATIVO),
             "numero_operador": lambda: _ou_nada(settings.NUMERO_OPERADOR),
             "captura.ia_limite_diario": lambda: str(settings.CAPTURA_IA_LIMITE_DIARIO),
             "fluxo_padrao": lambda: "captura",

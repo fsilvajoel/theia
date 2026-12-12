@@ -19,5 +19,6 @@ class Settings(BaseSettings):
     ENQUETE_ATIVA: bool = False
     ROTEAMENTO_IA_ATIVO: bool = False
     BATERIA_ATIVA: bool = False
+    FECHAMENTO_ATIVO: bool = False
     NUMERO_OPERADOR: str = ""
     CAPTURA_IA_LIMITE_DIARIO: int = 20

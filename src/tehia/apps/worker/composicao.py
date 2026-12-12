@@ -12,7 +12,7 @@ from contextvars import ContextVar
 from dataclasses import dataclass, field
 
 from procrastinate import App
-from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
+from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker
 
 from tehia.adaptadores.banco.eventos import EventosSQL
 from tehia.adaptadores.banco.mensagens_recebidas import MensagensRecebidasRepositorio
@@ -86,6 +86,8 @@ from tehia.shared.portas.transcricao import ErroTranscricao, TranscricaoPort
 from tehia.shared.resultado import Err, Ok, Resultado
 
 from .exclusao import montar_apagar_dados
+from .fechamento import CalendarioDesafioFixo, FechamentoNoturno, registrar_fechamento
+from .fechamento_sql import EscoposSQL, ParticipantesSQL
 from .processador import ConsumidorMensagens, EntregaMotor, ProcessadorEco, ProcessadorMensagem
 from .tarefas import (
     BaixadorAudio,
@@ -446,12 +448,17 @@ def criar_worker(
 
     Tarefas: a do webhook (``mensagem_id`` de ``mensagens_pendentes``), a
     ``processar_mensagem`` com a entrada serializada, a ``disparar_evento_proativo``
-    (usada por ``Agendar``) e a limpeza horária do estado expirado.
-    Com ``ECO_ATIVO``, o eco de teste controlado continua, depois da crise.
+    (usada por ``Agendar``), a limpeza horária do estado expirado e o
+    fechamento do dia (``fechar_dias``, inerte com a flag ``fechamento_ativo``
+    desligada). Com ``ECO_ATIVO``, o eco de teste controlado continua, depois da crise.
     """
     if sessoes is None:
-        engine = criar_engine(settings)
-        sessoes = async_sessionmaker(engine, class_=AsyncSession, expire_on_commit=False)
+        sessoes = async_sessionmaker(
+            criar_engine(settings), class_=AsyncSession, expire_on_commit=False
+        )
+    engine = sessoes.kw.get("bind")
+    if not isinstance(engine, AsyncEngine):
+        raise TypeError("sessoes precisa estar ligado a um AsyncEngine")
     partes = compartilhadas if compartilhadas is not None else criar_compartilhadas(settings)
     detector = detector_padrao()
     motor = MotorPorSessao(sessoes, partes, detector)
@@ -486,6 +493,18 @@ def criar_worker(
             return removidos
 
     registrar_limpeza_periodica(app, limpar)
+    registrar_fechamento(
+        app,
+        FechamentoNoturno(
+            participantes=ParticipantesSQL(engine),
+            abrir_escopo=EscoposSQL(engine, partes.relogio),
+            calendario=CalendarioDesafioFixo(partes.config),
+            canal=partes.canal,
+            textos=partes.textos,
+            relogio=partes.relogio,
+            config=partes.config,
+        ),
+    )
     return app
 
 
