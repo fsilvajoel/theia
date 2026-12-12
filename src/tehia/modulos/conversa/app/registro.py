@@ -42,5 +42,9 @@ class RegistroFluxos:
     def regras(self) -> Sequence[tuple[Pattern[str], str]]:
         return self._regras
 
+    @property
+    def nomes(self) -> tuple[str, ...]:
+        return tuple(self._fluxos)
+
     def obter(self, nome: str) -> Fluxo | None:
         return self._fluxos.get(nome)

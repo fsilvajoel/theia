@@ -4,6 +4,7 @@ from datetime import UTC, datetime
 from uuid import uuid4
 
 from tests.fakes.ia import FakeIA
+
 from tehia.modulos.conversa.app.etapa_ia import EtapaIA
 from tehia.modulos.conversa.app.registro import RegistroFluxos
 from tehia.shared.conversa.acoes import Acao, ChaveTexto, EnviarTexto, RegistrarEvento, TipoEvento
@@ -94,9 +95,7 @@ async def test_flag_desligada_nao_decide_nem_chama_a_ia() -> None:
 async def test_flag_ausente_nao_decide() -> None:
     ia = FakeIA(resposta="lembrete")
     etapa, _ = _montar(ia)
-    contexto = Contexto(
-        usuario=_contexto().usuario, agora=AGORA, id_entrada="e", flags={}
-    )
+    contexto = Contexto(usuario=_contexto().usuario, agora=AGORA, id_entrada="e", flags={})
 
     assert await etapa.aplicar(_mensagem(), None, contexto) is None
     assert ia.chamadas == []
@@ -105,9 +104,7 @@ async def test_flag_ausente_nao_decide() -> None:
 async def test_entrada_que_nao_e_mensagem_nao_decide() -> None:
     ia = FakeIA(resposta="lembrete")
     etapa, _ = _montar(ia)
-    resposta = RespostaOpcao(
-        canal="whatsapp", id_externo="m", remetente="d", pergunta_id="p", opcao="1"
-    )
+    resposta = RespostaOpcao(opcao_id="1", texto="um")
 
     assert await etapa.aplicar(resposta, None, _contexto()) is None
     assert ia.chamadas == []

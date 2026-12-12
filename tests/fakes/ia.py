@@ -21,9 +21,7 @@ class FakeIA:
     ) -> Resultado[dict[str, object], ErroIA]:
         return Err(ErroIA(codigo="ia.nao_usado", mensagem="nao usado"))
 
-    def classificar_intencao(
-        self, texto: str, intencoes: Sequence[str]
-    ) -> Resultado[str, ErroIA]:
+    def classificar_intencao(self, texto: str, intencoes: Sequence[str]) -> Resultado[str, ErroIA]:
         self.chamadas.append((texto, tuple(intencoes)))
         if self.atraso:
             time.sleep(self.atraso)
