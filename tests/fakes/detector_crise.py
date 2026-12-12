@@ -1,11 +1,18 @@
-from dataclasses import dataclass, field
+from collections.abc import Mapping
 
 from tehia.shared.portas.crise import DetectorCrisePort, SinalCrise
 
 
-@dataclass
 class FakeDetectorCrise(DetectorCrisePort):
-    sinais_por_texto: dict[str, SinalCrise] = field(default_factory=dict)
+    def __init__(self, termos: Mapping[str, SinalCrise] | None = None) -> None:
+        self.termos: dict[str, SinalCrise] = {}
+        if termos is not None:
+            for termo, sinal in termos.items():
+                self.termos[termo.lower()] = sinal
 
     def detectar(self, texto: str) -> SinalCrise | None:
-        return self.sinais_por_texto.get(texto)
+        texto_minusculo = texto.lower()
+        for termo, sinal in self.termos.items():
+            if termo and termo in texto_minusculo:
+                return sinal
+        return None

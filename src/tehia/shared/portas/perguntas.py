@@ -2,18 +2,8 @@ from dataclasses import dataclass
 from datetime import datetime
 from typing import Protocol
 
+from tehia.shared.conversa.acoes import Perguntar
 from tehia.shared.ids import PerguntaId, UsuarioId
-
-
-class PerguntaRegistravel(Protocol):
-    @property
-    def pergunta_id(self) -> PerguntaId: ...
-
-    @property
-    def fluxo(self) -> str: ...
-
-    @property
-    def expira_em(self) -> datetime: ...
 
 
 @dataclass(frozen=True, slots=True)
@@ -24,14 +14,14 @@ class PerguntaAberta:
     opcoes: tuple[str, ...]
     criada_em: datetime
     expira_em: datetime
-    respondida_em: datetime | None = None
+    respondida_em: datetime | None
 
 
 class PerguntasPort(Protocol):
     async def registrar(
         self,
         usuario_id: UsuarioId,
-        pergunta: PerguntaRegistravel,
+        pergunta: Perguntar,
         opcoes_renderizadas: tuple[str, ...],
         agora: datetime,
     ) -> None: ...

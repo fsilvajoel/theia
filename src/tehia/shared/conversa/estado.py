@@ -7,8 +7,8 @@ from tehia.shared.erros import Erro
 from tehia.shared.ids import UsuarioId
 from tehia.shared.resultado import Err, Ok, Resultado
 
-type ValorEstado = str | int | bool | None
-type DadosEstado = Mapping[str, ValorEstado]
+ValorEstado = str | int | bool | None
+DadosEstado = Mapping[str, ValorEstado]
 TTL_ESTADO: Final = timedelta(hours=24)
 
 
@@ -19,36 +19,61 @@ class EstadoConversa:
     passo: str
     dados: DadosEstado
     atualizado_em: datetime
-    expira_em: datetime
+    expira_em: datetime  # atualizado_em + TTL_ESTADO; renovado a cada SalvarEstado
 
     def expirado(self, agora: datetime) -> bool:
+        """Devolve True somente quando ``agora`` atinge ou passa ``expira_em``."""
         return agora >= self.expira_em
 
 
 def validar_dados(dados: DadosEstado) -> Resultado[DadosEstado, list[Erro]]:
+    """Reúne todos os erros de ``dados`` em uma única lista.
+
+    Regras: chave com no máximo 40 caracteres, texto com no máximo 200
+    caracteres e valor do tipo str, int, bool ou None. Nunca devolve
+    apenas o primeiro erro encontrado.
+    """
     erros: list[Erro] = []
 
-    for chave, valor in dados.items():
+    for chave_bruta, valor_bruto in dados.items():
+        chave: object = chave_bruta
+        valor: object = valor_bruto
+
         if not isinstance(chave, str):
-            erros.append(Erro("ESTADO_CHAVE_INVALIDA", "A chave do estado deve ser texto."))
+            erros.append(
+                Erro(
+                    codigo="estado.chave_invalida",
+                    mensagem="A chave do estado deve ser um texto.",
+                )
+            )
         elif len(chave) > 40:
             erros.append(
-                Erro("ESTADO_CHAVE_LONGA", "A chave do estado deve ter até 40 caracteres.")
+                Erro(
+                    codigo="estado.chave_muito_longa",
+                    mensagem=f"A chave '{chave}' passa de 40 caracteres.",
+                )
             )
 
         if isinstance(valor, str):
             if len(valor) > 200:
                 erros.append(
-                    Erro("ESTADO_TEXTO_LONGO", "O texto do estado deve ter até 200 caracteres.")
+                    Erro(
+                        codigo="estado.valor_muito_longo",
+                        mensagem="Um texto do estado passa de 200 caracteres.",
+                    )
                 )
-        elif not isinstance(valor, int | bool) and valor is not None:
+        elif valor is None or isinstance(valor, int):
+            # bool é subclasse de int e também é aceito.
+            pass
+        else:
             erros.append(
                 Erro(
-                    "ESTADO_TIPO_INVALIDO",
-                    "O valor do estado deve ser texto, inteiro, booleano ou nulo.",
+                    codigo="estado.tipo_invalido",
+                    mensagem="Um valor do estado tem um tipo não permitido.",
                 )
             )
 
     if erros:
         return Err(erros)
+
     return Ok(dados)

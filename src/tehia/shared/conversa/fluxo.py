@@ -13,14 +13,9 @@ class Fluxo(Protocol):
     def nome(self) -> str: ...
 
     async def iniciar(
-        self,
-        entrada: Entrada,
-        contexto: Contexto,
+        self, entrada: Entrada, contexto: Contexto
     ) -> Resultado[list[Acao], list[Erro]]: ...
 
     async def tratar(
-        self,
-        entrada: Entrada,
-        estado: EstadoConversa,
-        contexto: Contexto,
+        self, entrada: Entrada, estado: EstadoConversa, contexto: Contexto
     ) -> Resultado[list[Acao], list[Erro]]: ...

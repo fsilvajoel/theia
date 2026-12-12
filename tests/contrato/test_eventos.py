@@ -1,44 +1,38 @@
 from collections.abc import Callable
 from datetime import UTC, datetime
 from typing import cast
-from uuid import uuid4
+from uuid import UUID
 
 import pytest
 
+from tehia.shared.conversa.acoes import TipoEvento
 from tehia.shared.ids import UsuarioId
-from tehia.shared.portas.eventos import EventoDominio, EventosPort
+from tehia.shared.portas.eventos import EventoDominio
 from tests.fakes.eventos import FakeEventos
 
 
-@pytest.fixture(params=[FakeEventos], ids=["fake"])
-def eventos(request: pytest.FixtureRequest) -> EventosPort:
-    factory = cast(Callable[[], EventosPort], request.param)
-    return factory()
+@pytest.fixture(params=[FakeEventos])
+def eventos(request: pytest.FixtureRequest) -> FakeEventos:
+    fabrica = cast(Callable[[], FakeEventos], request.param)
+    return fabrica()
 
 
-async def test_registrar_evento(eventos: EventosPort) -> None:
-    evento = EventoDominio(
-        tipo="rota.decidida",
-        usuario_id=UsuarioId(uuid4()),
-        ocorrido_em=datetime(2026, 12, 11, 19, 0, tzinfo=UTC),
-        dados={"etapa": "padrao", "tentativa": 1, "processado": True},
+@pytest.mark.asyncio
+async def test_registrar_guarda_eventos_em_ordem(eventos: FakeEventos) -> None:
+    usuario_id = UsuarioId(UUID(int=100))
+    agora = datetime(2026, 12, 11, 19, 0, 0, tzinfo=UTC)
+    primeiro = EventoDominio(
+        tipo=TipoEvento("mensagem.recebida"),
+        usuario_id=usuario_id,
+        ocorrido_em=agora,
+        dados={"canal": "whatsapp"},
     )
-
-    await eventos.registrar(evento)
-
-    assert isinstance(eventos, FakeEventos)
-    assert eventos.eventos == [evento]
-
-
-async def test_registrar_evento_sem_usuario(eventos: EventosPort) -> None:
-    evento = EventoDominio(
-        tipo="evento.global",
+    segundo = EventoDominio(
+        tipo=TipoEvento("pergunta.registrada"),
         usuario_id=None,
-        ocorrido_em=datetime(2026, 12, 11, 19, 0, tzinfo=UTC),
-        dados={},
+        ocorrido_em=agora,
+        dados={"fluxo": "boas_vindas", "aberta": True},
     )
-
-    await eventos.registrar(evento)
-
-    assert isinstance(eventos, FakeEventos)
-    assert eventos.eventos == [evento]
+    await eventos.registrar(primeiro)
+    await eventos.registrar(segundo)
+    assert eventos.registrados == [primeiro, segundo]

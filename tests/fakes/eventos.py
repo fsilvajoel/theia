@@ -5,7 +5,7 @@ from tehia.shared.portas.eventos import EventoDominio, EventosPort
 
 @dataclass
 class FakeEventos(EventosPort):
-    eventos: list[EventoDominio] = field(default_factory=list)
+    registrados: list[EventoDominio] = field(default_factory=list)
 
     async def registrar(self, evento: EventoDominio) -> None:
-        self.eventos.append(evento)
+        self.registrados.append(evento)

@@ -1,4 +1,4 @@
-from .acoes import (
+from tehia.shared.conversa.acoes import (
     Acao,
     Agendar,
     AlertarOperador,
@@ -12,13 +12,21 @@ from .acoes import (
     SalvarEstado,
     TipoEvento,
     Variaveis,
+    criar_tipo_evento,
 )
-from .contexto import Contexto, StatusUsuario, UsuarioContexto
-from .entrada import Entrada, EventoProativo
-from .estado import TTL_ESTADO, DadosEstado, EstadoConversa, ValorEstado, validar_dados
-from .fluxo import Fluxo
+from tehia.shared.conversa.contexto import Contexto, StatusUsuario, UsuarioContexto
+from tehia.shared.conversa.entrada import Entrada, EventoProativo
+from tehia.shared.conversa.estado import (
+    TTL_ESTADO,
+    DadosEstado,
+    EstadoConversa,
+    ValorEstado,
+    validar_dados,
+)
+from tehia.shared.conversa.fluxo import Fluxo
 
 __all__ = [
+    "TTL_ESTADO",
     "Acao",
     "Agendar",
     "AlertarOperador",
@@ -26,8 +34,8 @@ __all__ = [
     "ChaveTexto",
     "Contexto",
     "DadosEstado",
-    "EnviarTexto",
     "Entrada",
+    "EnviarTexto",
     "EstadoConversa",
     "EventoProativo",
     "Fluxo",
@@ -37,10 +45,10 @@ __all__ = [
     "RegistrarEvento",
     "SalvarEstado",
     "StatusUsuario",
-    "TTL_ESTADO",
     "TipoEvento",
     "UsuarioContexto",
     "ValorEstado",
     "Variaveis",
+    "criar_tipo_evento",
     "validar_dados",
 ]

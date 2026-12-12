@@ -1,26 +1,13 @@
 from datetime import datetime
-from typing import Literal, Protocol
+from typing import Protocol
 
+from tehia.shared.conversa.contexto import UsuarioContexto
 from tehia.shared.ids import UsuarioId
-
-
-class UsuarioIdentidade(Protocol):
-    @property
-    def id(self) -> UsuarioId: ...
-
-    @property
-    def status(self) -> Literal["novo", "em_cadastro", "ativo", "pausado"]: ...
-
-    @property
-    def fuso(self) -> str: ...
-
-    @property
-    def destino(self) -> str: ...
 
 
 class IdentidadePort(Protocol):
     async def identificar(
         self, canal: str, remetente: str, agora: datetime
-    ) -> UsuarioIdentidade: ...
+    ) -> UsuarioContexto: ...
 
-    async def por_id(self, usuario_id: UsuarioId) -> UsuarioIdentidade | None: ...
+    async def por_id(self, usuario_id: UsuarioId) -> UsuarioContexto | None: ...

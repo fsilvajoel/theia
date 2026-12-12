@@ -7,6 +7,12 @@ CAMPOS_PERMITIDOS = {
     "tipo",
     "latencia_ms",
     "versao",
+    "fluxo",
+    "passo",
+    "etapa",
+    "acao",
+    "tipo_evento",
+    "id_entrada",
 }
 
 
