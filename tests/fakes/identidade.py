@@ -11,9 +11,7 @@ class FakeIdentidade(IdentidadePort):
         self._por_chave: dict[tuple[str, str], UsuarioContexto] = {}
         self._por_id: dict[UsuarioId, UsuarioContexto] = {}
 
-    async def identificar(
-        self, canal: str, remetente: str, agora: datetime
-    ) -> UsuarioContexto:
+    async def identificar(self, canal: str, remetente: str, agora: datetime) -> UsuarioContexto:
         existente = self._por_chave.get((canal, remetente))
         if existente is not None:
             return existente

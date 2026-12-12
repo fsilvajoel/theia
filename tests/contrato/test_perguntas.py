@@ -55,9 +55,7 @@ async def perguntas(request: pytest.FixtureRequest) -> AsyncIterator[PerguntasPo
     await engine.dispose()
 
 
-def _perguntar(
-    numero: int, criada_em: datetime, expira_em: datetime
-) -> Perguntar:
+def _perguntar(numero: int, criada_em: datetime, expira_em: datetime) -> Perguntar:
     return Perguntar(
         pergunta_id=PerguntaId(UUID(int=numero)),
         fluxo="boas_vindas",
@@ -136,9 +134,7 @@ async def test_aberta_mais_recente_ignora_expirada_e_respondida(
     await perguntas.registrar(
         usuario_id, respondida, ("Fiz", "Depois"), base + timedelta(minutes=1)
     )
-    await perguntas.marcar_respondida(
-        respondida.pergunta_id, 1, base + timedelta(minutes=2)
-    )
+    await perguntas.marcar_respondida(respondida.pergunta_id, 1, base + timedelta(minutes=2))
 
     aberta_antiga = _perguntar(12, base + timedelta(minutes=3), base + timedelta(hours=2))
     await perguntas.registrar(
