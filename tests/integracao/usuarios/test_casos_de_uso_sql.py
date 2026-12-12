@@ -58,7 +58,9 @@ async def _criar(fabrica: async_sessionmaker[AsyncSession], telefone: str) -> Us
     return contexto.id
 
 
-async def _buscar(fabrica: async_sessionmaker[AsyncSession], id_: UsuarioId) -> UsuarioModelo | None:
+async def _buscar(
+    fabrica: async_sessionmaker[AsyncSession], id_: UsuarioId
+) -> UsuarioModelo | None:
     async with fabrica() as sessao:
         resultado = await sessao.execute(select(UsuarioModelo).where(UsuarioModelo.id == id_))
         return resultado.scalar_one_or_none()
