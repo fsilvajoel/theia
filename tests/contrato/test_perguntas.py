@@ -1,20 +1,58 @@
-from collections.abc import Callable
+from collections.abc import AsyncIterator
 from datetime import UTC, datetime, timedelta
 from typing import cast
 from uuid import UUID
 
 import pytest
+from sqlalchemy import delete
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
+from tehia.adaptadores.banco.sessao import criar_engine
+from tehia.modulos.perguntas.pergunta.infra.modelo import PerguntaModelo
+from tehia.modulos.perguntas.pergunta.infra.repositorio import PerguntasSQL
+from tehia.settings import Settings
 from tehia.shared.conversa.acoes import ChaveTexto, Perguntar
 from tehia.shared.ids import PerguntaId, UsuarioId
 from tehia.shared.portas.perguntas import PerguntasPort
 from tests.fakes.perguntas import FakePerguntas
 
+USUARIOS_DE_TESTE = (UUID(int=100), UUID(int=101))
 
-@pytest.fixture(params=[FakePerguntas])
-def perguntas(request: pytest.FixtureRequest) -> PerguntasPort:
-    fabrica = cast(Callable[[], PerguntasPort], request.param)
-    return fabrica()
+
+def _settings() -> Settings:
+    return Settings(
+        DATABASE_URL="postgresql+psycopg://tehia:tehia@localhost:5433/tehia",
+        EVOLUTION_API_KEY="x",
+        WEBHOOK_APIKEY="x",
+        CHAVE_MESTRA="x",
+    )
+
+
+async def _apagar_perguntas_de_teste(sessao: AsyncSession) -> None:
+    await sessao.execute(
+        delete(PerguntaModelo).where(PerguntaModelo.usuario_id.in_(USUARIOS_DE_TESTE))
+    )
+    await sessao.commit()
+
+
+@pytest.fixture(
+    params=[
+        pytest.param("fake", id="fake"),
+        pytest.param("sql", id="sql", marks=pytest.mark.integracao),
+    ]
+)
+async def perguntas(request: pytest.FixtureRequest) -> AsyncIterator[PerguntasPort]:
+    if cast(str, request.param) == "fake":
+        yield FakePerguntas()
+        return
+
+    engine = criar_engine(_settings())
+    fabrica_sessao = async_sessionmaker(engine, class_=AsyncSession, expire_on_commit=False)
+    async with fabrica_sessao() as sessao:
+        await _apagar_perguntas_de_teste(sessao)
+        yield PerguntasSQL(sessao)
+        await _apagar_perguntas_de_teste(sessao)
+    await engine.dispose()
 
 
 def _perguntar(
