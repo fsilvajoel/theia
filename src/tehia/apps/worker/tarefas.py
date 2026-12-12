@@ -10,16 +10,20 @@ from procrastinate import App, RetryStrategy
 from tehia.modulos.conversa.app.executor import ExecutorEfeitos
 from tehia.modulos.conversa.app.processar_entrada import Origem, UnidadeTrabalhoPort
 from tehia.modulos.conversa.app.providers.registro_execucao import RegistroExecucao
-from tehia.shared.conversa.acoes import Acao
+from tehia.modulos.conversa.estado.providers.repositorio import RepositorioEstado
+from tehia.shared.conversa.acoes import Acao, TipoEvento
 from tehia.shared.conversa.contexto import Contexto
 from tehia.shared.conversa.entrada import Entrada
 from tehia.shared.erros import Erro
 from tehia.shared.portas.canal import MensagemRecebida, RespostaOpcao
+from tehia.shared.portas.eventos import EventoDominio, EventosPort
 from tehia.shared.portas.fila import JSONValue
 from tehia.shared.portas.relogio import RelogioPort
 from tehia.shared.resultado import Err, Ok, Resultado
 
 NOME_TAREFA = "processar_mensagem"
+NOME_TAREFA_LIMPEZA = "limpar_estados_expirados"
+CRON_LIMPEZA = "0 * * * *"
 
 
 class ProcessadorEntrada(Protocol):
@@ -219,3 +223,31 @@ def registrar_tarefas(app: App, processador: ProcessadorEntrada, baixador: Baixa
         if isinstance(resultado, Err):
             codigos = ",".join(erro.codigo for erro in resultado.erro)
             raise RuntimeError(f"processar_mensagem falhou: {codigos}")
+
+
+async def limpar_estados_expirados(
+    repositorio: RepositorioEstado, eventos: EventosPort, relogio: RelogioPort
+) -> int:
+    """Remove os estados vencidos e registra ``estado.expirado`` só com a contagem."""
+    agora = relogio.agora()
+    removidos = await repositorio.remover_expirados(agora)
+    await eventos.registrar(
+        EventoDominio(
+            tipo=TipoEvento("estado.expirado"),
+            usuario_id=None,
+            ocorrido_em=agora,
+            dados={"quantidade": removidos},
+        )
+    )
+    return removidos
+
+
+def registrar_limpeza_estados(
+    app: App, repositorio: RepositorioEstado, eventos: EventosPort, relogio: RelogioPort
+) -> None:
+    """Registra a limpeza do TTL do estado, de hora em hora (a leitura já ignora expirado)."""
+
+    @app.periodic(cron=CRON_LIMPEZA)
+    @app.task(name=NOME_TAREFA_LIMPEZA, queue="default")
+    async def limpar_estados(timestamp: int) -> None:
+        await limpar_estados_expirados(repositorio, eventos, relogio)
