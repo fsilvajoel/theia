@@ -1,4 +1,4 @@
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta, timezone
 from uuid import uuid4
@@ -35,6 +35,9 @@ class FakeIA(IAPort):
     ) -> Resultado[dict[str, object], ErroIA]:
         self.prompts.append(prompt)
         return self.respostas[min(len(self.prompts), len(self.respostas)) - 1]
+
+    def classificar_intencao(self, texto: str, intencoes: Sequence[str]) -> Resultado[str, ErroIA]:
+        return Ok(intencoes[0])
 
 
 def montar(
