@@ -93,6 +93,56 @@ def detector_crise(request: pytest.FixtureRequest) -> DetectorCrisePort:
     return cast(DetectorCrisePort, request.param)
 
 
+@pytest.fixture
+def pausa() -> FakePausa:
+    return FakePausa()
+
+
+@pytest.mark.asyncio
+async def test_pausar_guarda_motivo_e_instante(pausa: FakePausa) -> None:
+    usuario_id = UsuarioId(UUID(int=100))
+    agora = datetime(2026, 12, 11, 19, 0, 0, tzinfo=UTC)
+    await pausa.pausar(usuario_id, "crise", agora)
+    assert pausa.pausas == [(usuario_id, "crise", agora)]
+
+
+@pytest.mark.asyncio
+async def test_pausar_guarda_varios_motivos_em_ordem(pausa: FakePausa) -> None:
+    usuario_id = UsuarioId(UUID(int=100))
+    agora = datetime(2026, 12, 11, 19, 0, 0, tzinfo=UTC)
+    depois = datetime(2026, 12, 11, 20, 0, 0, tzinfo=UTC)
+    await pausa.pausar(usuario_id, "pedido", agora)
+    await pausa.pausar(usuario_id, "crise", depois)
+    assert pausa.pausas == [(usuario_id, "pedido", agora), (usuario_id, "crise", depois)]
+
+
+@pytest.mark.asyncio
+async def test_pausar_muda_status_para_pausado(cenario: Cenario) -> None:
+    await cenario.pausa.pausar(cenario.usuario_id, "pedido", AGORA)
+    assert await cenario.status() == "pausado"
+
+
+@pytest.mark.asyncio
+async def test_pausar_duas_vezes_e_idempotente(cenario: Cenario) -> None:
+    await cenario.pausa.pausar(cenario.usuario_id, "pedido", AGORA)
+    await cenario.pausa.pausar(cenario.usuario_id, "crise", DEPOIS)
+    assert await cenario.status() == "pausado"
+
+
+@pytest.mark.asyncio
+async def test_retomar_volta_para_ativo(cenario: Cenario) -> None:
+    await cenario.pausa.pausar(cenario.usuario_id, "pedido", AGORA)
+    await cenario.pausa.retomar(cenario.usuario_id, DEPOIS)
+    assert await cenario.status() == "ativo"
+
+
+@pytest.mark.asyncio
+async def test_retomar_sem_pausa_nao_altera_status(cenario: Cenario) -> None:
+    antes = await cenario.status()
+    await cenario.pausa.retomar(cenario.usuario_id, DEPOIS)
+    assert await cenario.status() == antes
+
+
 def test_detector_crise_sem_termo_devolve_none(detector_crise: DetectorCrisePort) -> None:
     assert detector_crise.detectar("bom dia, tudo bem?") is None
 
