@@ -3,6 +3,7 @@ recomecar = "Sem problema. Vamos de novo, um passo de cada vez."
 nao_entendi = "Não entendi agora. Pode tentar de outro jeito?"
 erro_generico = "Algo não saiu como esperado. Tenta de novo em instantes."
 em_breve = "Em breve eu te chamo aqui. Fica de olho."
+audio_falhou = "Não consegui ouvir esse áudio agora. Pode mandar de novo ou escrever?"
 
 [crise]
 resposta_fixa = "Sinto muito que você esteja passando por isso. Se precisar conversar agora, ligue 188 para o CVV. Em caso de emergência, ligue 192 para o SAMU. Estou aqui."

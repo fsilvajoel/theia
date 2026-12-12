@@ -1,0 +1,177 @@
+"""Caso de uso ProcessarEntrada: uma transação por mensagem, efeitos só depois do commit."""
+
+from dataclasses import dataclass, replace
+from datetime import datetime
+from typing import Final, Protocol
+
+from tehia.modulos.conversa.app.etapas import Decisao, Etapa
+from tehia.modulos.conversa.app.executor import ExecutorEfeitos, ExecutorTransacional
+from tehia.modulos.conversa.app.roteador import Roteador
+from tehia.modulos.conversa.estado.providers.repositorio import RepositorioEstado
+from tehia.shared.conversa.acoes import (
+    Acao,
+    ChaveTexto,
+    EnviarTexto,
+    RegistrarEvento,
+    TipoEvento,
+)
+from tehia.shared.conversa.contexto import Contexto, UsuarioContexto
+from tehia.shared.conversa.entrada import Entrada, EventoProativo
+from tehia.shared.erros import Erro
+from tehia.shared.portas.canal import MensagemRecebida, RespostaOpcao
+from tehia.shared.portas.identidade import IdentidadePort
+from tehia.shared.portas.leitura_configuracao import LeituraConfiguracaoPort
+from tehia.shared.portas.relogio import RelogioPort
+from tehia.shared.portas.transcricao import TranscricaoPort
+from tehia.shared.resultado import Err, Ok, Resultado
+
+FLAGS: Final = ("eco_ativo", "roteamento_ia_ativo", "bateria_ativa")
+_VERDADEIROS: Final = frozenset({"1", "true", "sim", "on"})
+
+
+class UnidadeTrabalhoPort(Protocol):
+    """Transação única da fase 1; a sessão do banco fica atrás desta porta."""
+
+    async def commit(self) -> None: ...
+
+    async def rollback(self) -> None: ...
+
+
+@dataclass(frozen=True, slots=True)
+class Origem:
+    """Canal e remetente de quem escreveu; só em memória, nunca em log."""
+
+    canal: str
+    remetente: str
+
+
+@dataclass(frozen=True, slots=True)
+class ProcessarEntrada:
+    """Identifica, transcreve, roteia, grava (fase 1), commita e só então executa os efeitos.
+
+    O áudio vive apenas em uma variável local: é transcrito e descartado,
+    nunca entra no contexto, nas ações, nos eventos nem no estado.
+    Falha na fase 1 desfaz a transação e relança; falha na fase 2 relança
+    ``ErroEfeito`` para o chamador repetir (os efeitos já feitos são pulados).
+    """
+
+    identidade: IdentidadePort
+    transcricao: TranscricaoPort
+    repositorio_estado: RepositorioEstado
+    roteador: Roteador
+    etapa_crise: Etapa
+    transacional: ExecutorTransacional
+    efeitos: ExecutorEfeitos
+    unidade_trabalho: UnidadeTrabalhoPort
+    relogio: RelogioPort
+    config: LeituraConfiguracaoPort
+
+    async def executar(
+        self,
+        entrada: Entrada,
+        *,
+        audio: bytes | None = None,
+        origem: Origem | None = None,
+    ) -> Resultado[None, list[Erro]]:
+        agora = self.relogio.agora()
+        usuario = await self._identificar(entrada, origem, agora)
+        if isinstance(usuario, Err):
+            return usuario
+        flags = {chave: self._flag(chave) for chave in FLAGS}
+        contexto = Contexto(
+            usuario=usuario.valor,
+            agora=agora,
+            id_entrada=_id_entrada(entrada),
+            flags=flags,
+        )
+
+        if isinstance(entrada, MensagemRecebida) and entrada.tipo == "audio":
+            transcrito = self._transcrever(audio)
+            audio = None  # descartado: nunca é guardado nem repassado
+            if transcrito is None:
+                await self.efeitos.fase2([EnviarTexto(ChaveTexto("geral.audio_falhou"))], contexto)
+                return Ok(None)
+            entrada = replace(entrada, tipo="texto", texto=transcrito)
+
+        if flags["eco_ativo"]:
+            return await self._eco(entrada, contexto)
+        return await self._rotear(entrada, contexto)
+
+    async def _identificar(
+        self, entrada: Entrada, origem: Origem | None, agora: datetime
+    ) -> Resultado[UsuarioContexto, list[Erro]]:
+        if isinstance(entrada, EventoProativo):
+            encontrado = await self.identidade.por_id(entrada.usuario_id)
+            if encontrado is None:
+                return Err([Erro("usuario.nao_encontrado", "Usuário do evento não existe.")])
+            return Ok(encontrado)
+        if isinstance(entrada, MensagemRecebida):
+            canal, remetente = entrada.canal, entrada.remetente
+        elif origem is not None:
+            canal, remetente = origem.canal, origem.remetente
+        else:
+            return Err([Erro("entrada.sem_origem", "Resposta de opção sem canal e remetente.")])
+        return Ok(await self.identidade.identificar(canal, remetente, agora))
+
+    def _transcrever(self, audio: bytes | None) -> str | None:
+        if audio is None:
+            return None
+        resultado = self.transcricao.transcrever(audio)
+        if isinstance(resultado, Err) or not resultado.valor.strip():
+            return None
+        return resultado.valor
+
+    async def _eco(self, entrada: Entrada, contexto: Contexto) -> Resultado[None, list[Erro]]:
+        """Só a etapa 0 (crise) roda; sem crise, devolve o texto ao usuário."""
+        decisao = await self.etapa_crise.aplicar(entrada, None, contexto)
+        if decisao is not None:
+            await self._persistir_e_executar(_com_rota(decisao), contexto)
+            return Ok(None)
+        if not isinstance(entrada, MensagemRecebida) or not entrada.texto:
+            return Ok(None)
+        chave = f"{contexto.id_entrada}:eco"
+        if not await self.efeitos.registro.marcar(chave, contexto.agora):
+            return Ok(None)
+        envio = self.efeitos.canal.enviar_texto(contexto.usuario.destino, entrada.texto)
+        if isinstance(envio, Err):
+            await self.efeitos.registro.desmarcar(chave)
+            return Err([Erro(envio.erro.codigo, envio.erro.mensagem)])
+        return Ok(None)
+
+    async def _rotear(self, entrada: Entrada, contexto: Contexto) -> Resultado[None, list[Erro]]:
+        try:
+            estado = await self.repositorio_estado.obter(contexto.usuario.id, contexto.agora)
+            acoes = await self.roteador.handle(entrada, estado, contexto)
+        except Exception:
+            await self.unidade_trabalho.rollback()
+            raise
+        await self._persistir_e_executar(acoes, contexto)
+        return Ok(None)
+
+    async def _persistir_e_executar(self, acoes: list[Acao], contexto: Contexto) -> None:
+        try:
+            fase2 = await self.transacional.fase1(contexto.usuario.id, acoes, contexto)
+            await self.unidade_trabalho.commit()
+        except Exception:
+            await self.unidade_trabalho.rollback()
+            raise
+        await self.efeitos.fase2(fase2, contexto)
+
+    def _flag(self, chave: str) -> bool:
+        valor = self.config.get(chave)
+        return valor is not None and valor.strip().lower() in _VERDADEIROS
+
+
+def _com_rota(decisao: Decisao) -> list[Acao]:
+    return [
+        *decisao.acoes,
+        RegistrarEvento(TipoEvento("rota.decidida"), {"etapa": decisao.etapa}),
+    ]
+
+
+def _id_entrada(entrada: Entrada) -> str:
+    if isinstance(entrada, MensagemRecebida):
+        return entrada.id_externo
+    if isinstance(entrada, RespostaOpcao):
+        return entrada.opcao_id
+    return entrada.id_evento
