@@ -6,8 +6,6 @@ from uuid import uuid4
 import pytest
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
-from tests.fakes.pausa import FakePausa
-from tests.fakes.perguntas import FakePerguntas
 
 from tehia.adaptadores.banco.eventos import EventosSQL
 from tehia.adaptadores.banco.sessao import criar_engine
@@ -19,6 +17,8 @@ from tehia.settings import Settings
 from tehia.shared.conversa.acoes import Acao, RegistrarEvento, SalvarEstado, TipoEvento
 from tehia.shared.conversa.contexto import Contexto, UsuarioContexto
 from tehia.shared.ids import UsuarioId
+from tests.fakes.pausa import FakePausa
+from tests.fakes.perguntas import FakePerguntas
 
 pytestmark = pytest.mark.integracao
 
@@ -86,10 +86,10 @@ async def cenario() -> AsyncIterator[Cenario]:
         yield Cenario(executor, UnidadeTrabalho(escrita), leitura, usuario_id, contexto, commits)
         await leitura.rollback()
         await escrita.rollback()
-        for tabela in ("estado_conversa", "eventos"):
-            await leitura.execute(
-                text(f"DELETE FROM {tabela} WHERE usuario_id = :u"), {"u": usuario_id}
-            )
+        await leitura.execute(
+            text("DELETE FROM estado_conversa WHERE usuario_id = :u"), {"u": usuario_id}
+        )
+        await leitura.execute(text("DELETE FROM eventos WHERE usuario_id = :u"), {"u": usuario_id})
         await leitura.commit()
     await engine.dispose()
 
@@ -102,17 +102,20 @@ def _acoes(evento_valido: bool) -> list[Acao]:
     ]
 
 
+async def _fase1_com_uow(cenario: Cenario, acoes: list[Acao]) -> None:
+    """Mesmo padrão do ProcessarEntrada: fase 1, commit; rollback se falhar."""
+    try:
+        await cenario.executor.fase1(cenario.usuario_id, acoes, cenario.contexto)
+        await cenario.unidade.commit()
+    except Exception:
+        await cenario.unidade.rollback()
+        raise
+
+
 @pytest.mark.asyncio
 async def test_fase1_com_falha_no_meio_nao_persiste_estado_nem_evento(cenario: Cenario) -> None:
     with pytest.raises(ValueError, match="evento.dado_longo"):
-        try:
-            await cenario.executor.fase1(
-                cenario.usuario_id, _acoes(evento_valido=False), cenario.contexto
-            )
-            await cenario.unidade.commit()
-        except Exception:
-            await cenario.unidade.rollback()
-            raise
+        await _fase1_com_uow(cenario, _acoes(evento_valido=False))
 
     assert await _contar(cenario.leitura, cenario.usuario_id) == (0, 0)
     assert cenario.commits == []
