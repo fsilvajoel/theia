@@ -30,8 +30,8 @@ class EventoModelo(_Base):
 class EventosSQL(EventosPort):
     """Registro de eventos do motor sobre uma ``AsyncSession`` do Postgres.
 
-    Cada registro faz commit ao final, para a gravação não depender de
-    quem chamou fechar a transação. Valores de ``dados`` em texto com
+    O registro só faz flush na sessão recebida: o commit e o rollback
+    ficam com a unidade de trabalho de quem chamou. Valores de ``dados`` em texto com
     mais de 64 caracteres são recusados antes de qualquer escrita.
     """
 
@@ -49,4 +49,4 @@ class EventosSQL(EventosPort):
             ocorrido_em=evento.ocorrido_em,
         )
         await self._sessao.execute(instrucao)
-        await self._sessao.commit()
+        await self._sessao.flush()

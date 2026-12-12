@@ -24,8 +24,8 @@ class AcaoExecutadaModelo(Base):
 class RegistroExecucaoSQL(RegistroExecucao):
     """Registro idempotente das ações sobre uma ``AsyncSession`` do Postgres.
 
-    Cada escrita faz commit ao final, para a gravação não depender de
-    quem chamou fechar a transação.
+    As escritas só fazem flush na sessão recebida: o commit e o rollback
+    ficam com a unidade de trabalho de quem chamou.
     """
 
     def __init__(self, sessao: AsyncSession) -> None:
@@ -43,11 +43,11 @@ class RegistroExecucaoSQL(RegistroExecucao):
         )
         resultado = await self._sessao.execute(instrucao)
         nova = resultado.scalar_one_or_none() is not None
-        await self._sessao.commit()
+        await self._sessao.flush()
         return nova
 
     async def desmarcar(self, chave: str) -> None:
         await self._sessao.execute(
             delete(AcaoExecutadaModelo).where(AcaoExecutadaModelo.chave == chave)
         )
-        await self._sessao.commit()
+        await self._sessao.flush()
