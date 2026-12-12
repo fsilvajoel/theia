@@ -1,4 +1,5 @@
 from dataclasses import dataclass
+from datetime import UTC, datetime
 
 from tehia.shared.portas.canal import (
     Ignorada,
@@ -53,8 +54,80 @@ def _normalizar_voto(dados: dict[str, object]) -> RespostaOpcao | Ignorada:
     return RespostaOpcao(opcao_id=str(indice), texto="")
 
 
-def normalizar(payload: dict[str, object]) -> MensagemRecebida | RespostaOpcao | Ignorada:
+def normalizar(payload: object) -> MensagemRecebida | RespostaOpcao | Ignorada:
     """Normaliza um payload da Evolution para o modelo de domínio."""
+    if not isinstance(payload, dict):
+        return Ignorada(motivo="payload invalido")
+
+    if "event" in payload:
+        return _normalizar_evento_evolution(payload)
+
+    return _normalizar_payload_legado(payload)
+
+
+def _normalizar_evento_evolution(
+    payload: dict[str, object],
+) -> MensagemRecebida | Ignorada:
+    evento_obj = payload.get("event", "")
+    evento = str(evento_obj).replace("_", ".").lower()
+    if evento != "messages.upsert":
+        return Ignorada(motivo="evento nao suportado")
+
+    dados_obj = payload.get("data", {})
+    dados = dados_obj if isinstance(dados_obj, dict) else {}
+    chave_obj = dados.get("key", {})
+    chave = chave_obj if isinstance(chave_obj, dict) else {}
+    if chave.get("fromMe") is True:
+        return Ignorada(motivo="mensagem enviada pela instancia")
+
+    remetente = _texto(chave.get("remoteJid"))
+    id_externo = _texto(chave.get("id"))
+    tipo_mensagem = _texto(dados.get("messageType"))
+    mensagem_obj = dados.get("message", {})
+    mensagem = mensagem_obj if isinstance(mensagem_obj, dict) else {}
+
+    if tipo_mensagem == "conversation":
+        tipo = "text"
+        texto = _texto(mensagem.get("conversation"))
+    elif tipo_mensagem == "extendedTextMessage":
+        tipo = "text"
+        texto_obj = mensagem.get("extendedTextMessage", {})
+        texto_dados = texto_obj if isinstance(texto_obj, dict) else {}
+        texto = _texto(texto_dados.get("text"))
+    elif tipo_mensagem == "audioMessage":
+        tipo = "audio"
+        texto = ""
+    else:
+        return Ignorada(motivo="tipo nao suportado")
+
+    if not remetente or len(remetente) > 255 or not id_externo or len(id_externo) > 255:
+        return Ignorada(motivo="identificadores ausentes ou invalidos")
+    if tipo == "text" and (not texto or len(texto) > 4096):
+        return Ignorada(motivo="texto vazio ou longo demais")
+
+    timestamp_obj = dados.get("messageTimestamp", "")
+    if isinstance(timestamp_obj, int | float):
+        try:
+            recebida_em = datetime.fromtimestamp(timestamp_obj, UTC).isoformat()
+        except (OverflowError, OSError, ValueError):
+            return Ignorada(motivo="timestamp invalido")
+    else:
+        recebida_em = _texto(timestamp_obj)
+
+    return MensagemRecebida(
+        canal="evolution",
+        id_externo=id_externo,
+        remetente=remetente,
+        tipo=_tipo_dominio(tipo),
+        texto=texto,
+        encaminhada=_detectar_encaminhada(dados, mensagem),
+        recebida_em=recebida_em,
+    )
+
+
+def _normalizar_payload_legado(
+    payload: dict[str, object],
+) -> MensagemRecebida | RespostaOpcao | Ignorada:
     tipo_obj = payload.get("type", "")
     tipo = str(tipo_obj) if tipo_obj is not None else ""
     dados_obj = payload.get("data", {})
@@ -64,24 +137,39 @@ def normalizar(payload: dict[str, object]) -> MensagemRecebida | RespostaOpcao |
     if tipo not in ("text", "audio"):
         return Ignorada(motivo=f"tipo nao suportado: {tipo}")
 
-    remetente_obj = dados.get("remoteJid", "")
-    remetente = str(remetente_obj) if remetente_obj is not None else ""
+    remetente = _texto(dados.get("remoteJid"))
     mensagem_obj = dados.get("message", {})
     mensagem = mensagem_obj if isinstance(mensagem_obj, dict) else {}
-    texto_obj = mensagem.get("conversation", "")
-    texto = str(texto_obj) if texto_obj is not None else ""
-    id_externo_obj = dados.get("id", "")
-    id_externo = str(id_externo_obj) if id_externo_obj is not None else ""
+    texto = _texto(mensagem.get("conversation"))
+    id_externo = _texto(dados.get("id"))
     encaminhada = _detectar_encaminhada(dados, mensagem)
-    recebida_em_obj = dados.get("messageTimestamp", "")
-    recebida_em = str(recebida_em_obj) if recebida_em_obj is not None else ""
+    recebida_em_obj = dados.get("messageTimestamp")
+    recebida_em = (
+        str(recebida_em_obj)
+        if isinstance(recebida_em_obj, int) and not isinstance(recebida_em_obj, bool)
+        else _texto(recebida_em_obj)
+    )
+
+    if not remetente or len(remetente) > 255 or not id_externo or len(id_externo) > 255:
+        return Ignorada(motivo="identificadores ausentes ou invalidos")
+    if tipo == "text" and (not texto or len(texto) > 4096):
+        return Ignorada(motivo="texto vazio ou longo demais")
 
     return MensagemRecebida(
         canal="evolution",
         id_externo=id_externo,
         remetente=remetente,
-        tipo=tipo,
+        tipo=_tipo_dominio(tipo),
         texto=texto,
         encaminhada=encaminhada,
         recebida_em=recebida_em,
     )
+
+
+def _tipo_dominio(tipo: str) -> str:
+    """O canal fala "text"; o domínio (``MensagemRecebida.tipo``) usa "texto" | "audio"."""
+    return "texto" if tipo == "text" else tipo
+
+
+def _texto(valor: object) -> str:
+    return valor if isinstance(valor, str) else ""

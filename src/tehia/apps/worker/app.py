@@ -1,8 +1,5 @@
-from procrastinate import App, PsycopgConnector
-
 from tehia.settings import Settings
 
+from .composicao import criar_worker
 
-def criar_app(settings: Settings) -> App:
-    conninfo = settings.DATABASE_URL.replace("postgresql+psycopg://", "postgresql://", 1)
-    return App(connector=PsycopgConnector(conninfo=conninfo))
+app = criar_worker(Settings())

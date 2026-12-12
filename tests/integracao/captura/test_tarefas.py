@@ -144,7 +144,18 @@ async def test_nada_do_original_de_encaminhada_nem_audio_e_gravado(
         )
     ).all()
     nomes = {c[0] for c in colunas}
-    assert nomes == {"id", "usuario_id", "texto", "origem", "status", "peso", "quando", "criada_em"}
+    # ``concluida_em`` (0007_pontuacao) é só o momento da conclusão, nada do original.
+    assert nomes == {
+        "id",
+        "usuario_id",
+        "texto",
+        "origem",
+        "status",
+        "peso",
+        "quando",
+        "criada_em",
+        "concluida_em",
+    }
     assert not {c[1] for c in colunas} & {"bytea", "json", "jsonb"}
 
     linhas = (

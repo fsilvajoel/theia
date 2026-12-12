@@ -4,6 +4,10 @@ from dataclasses import dataclass
 
 from procrastinate import App
 
+from tehia.adaptadores.banco.mensagens_recebidas import MensagensRecebidasRepositorio
+from tehia.adaptadores.banco.sessao import criar_engine
+from tehia.adaptadores.evolution.cliente import EvolutionCliente
+from tehia.adaptadores.procrastinate.app import criar_app
 from tehia.modulos._referencia.fluxo_exemplo.fluxo import CriarNota, FluxoNotaRapida
 from tehia.modulos.comandos.fluxos.ajuda import FluxoAjuda
 from tehia.modulos.comandos.fluxos.apagar import ApagarDadosUsuario, FluxoApagar
@@ -33,12 +37,19 @@ from tehia.shared.portas.fila import FilaPort
 from tehia.shared.portas.ia import IAPort
 from tehia.shared.portas.identidade import IdentidadePort
 from tehia.shared.portas.leitura_configuracao import LeituraConfiguracaoPort
+from tehia.shared.portas.mensagens import MensagensRecebidasPort
 from tehia.shared.portas.pausa import PausaPort
 from tehia.shared.portas.perguntas import PerguntasPort
 from tehia.shared.portas.relogio import RelogioPort
 from tehia.shared.portas.transcricao import TranscricaoPort
 
-from .app import criar_app
+from .processador import (
+    ConsumidorMensagens,
+    EntregaMotor,
+    ProcessadorEco,
+    ProcessadorMensagem,
+)
+from .processador import ProcessadorEntrada as EntradaConsumidor
 from .tarefas import (
     BaixadorAudio,
     EfeitosLembrados,
@@ -156,9 +167,35 @@ def criar_worker(
     processador: ProcessadorEntrada | None = None,
     baixador: BaixadorAudio | None = None,
     relogio: RelogioPort | None = None,
+    *,
+    mensagens: MensagensRecebidasPort | None = None,
+    canal: CanalPort | None = None,
+    consumidor: ProcessadorMensagem | None = None,
 ) -> App:
-    """Cria o app do worker; as tarefas só são registradas com o motor montado."""
-    app = criar_app(settings)
+    """Cria o app do worker.
+
+    A tarefa do webhook (``mensagem_id`` deduplicado em ``mensagens_pendentes``)
+    sempre é registrada. Com o motor montado (``processador`` e ``baixador``),
+    ela entrega a mensagem ao motor e as tarefas do motor também são
+    registradas; sem eles, segue o caminho atual: o eco controlado.
+    """
+    if consumidor is None:
+        repositorio: MensagensRecebidasPort = (
+            mensagens
+            if mensagens is not None
+            else MensagensRecebidasRepositorio(criar_engine(settings))
+        )
+        entrada: EntradaConsumidor
+        if processador is not None and baixador is not None:
+            entrada = EntregaMotor(processador, baixador)
+        else:
+            entrada = ProcessadorEco(
+                canal=canal if canal is not None else EvolutionCliente(settings),
+                eco_ativo=settings.ECO_ATIVO,
+                destino_teste=settings.ECO_DESTINO_TESTE,
+            )
+        consumidor = ConsumidorMensagens(repositorio, entrada)
+    app = criar_app(settings, consumidor)
     if processador is not None and baixador is not None:
         registrar_tarefas(app, processador, baixador)
         registrar_tarefa_proativa(app, processador, relogio)

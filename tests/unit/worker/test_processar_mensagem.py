@@ -191,11 +191,11 @@ class CanalQueFalhaUmaVez(FakeCanal):
         super().__init__()
         self.falhas = falhas
 
-    def enviar_texto(self, destino: str, texto: str) -> Resultado[ReciboEnvio, ErroCanal]:
+    async def enviar_texto(self, destino: str, texto: str) -> Resultado[ReciboEnvio, ErroCanal]:
         if self.falhas > 0:
             self.falhas -= 1
             return Err(ErroCanal(codigo="canal.fora", mensagem="fora do ar"))
-        return super().enviar_texto(destino, texto)
+        return await super().enviar_texto(destino, texto)
 
 
 class FakeUnidadeTrabalho:

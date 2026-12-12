@@ -132,7 +132,7 @@ class ProcessarEntrada:
         chave = f"{contexto.id_entrada}:eco"
         if not await self.efeitos.registro.marcar(chave, contexto.agora):
             return Ok(None)
-        envio = self.efeitos.canal.enviar_texto(contexto.usuario.destino, entrada.texto)
+        envio = await self.efeitos.canal.enviar_texto(contexto.usuario.destino, entrada.texto)
         if isinstance(envio, Err):
             await self.efeitos.registro.desmarcar(chave)
             return Err([Erro(envio.erro.codigo, envio.erro.mensagem)])

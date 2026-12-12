@@ -62,7 +62,7 @@ class _Transcricao:
 
 
 class CanalFora(FakeCanal):
-    def enviar_texto(self, destino: str, texto: str) -> Resultado[ReciboEnvio, ErroCanal]:
+    async def enviar_texto(self, destino: str, texto: str) -> Resultado[ReciboEnvio, ErroCanal]:
         return Err(ErroCanal(codigo="canal.fora", mensagem="fora"))
 
 

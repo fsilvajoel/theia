@@ -190,13 +190,13 @@ class ExecutorEfeitos:
     ) -> None:
         if isinstance(acao, EnviarTexto):
             texto = self._renderizar(acao.chave, acao.variaveis)
-            envio = self.canal.enviar_texto(contexto.usuario.destino, texto)
+            envio = await self.canal.enviar_texto(contexto.usuario.destino, texto)
             if isinstance(envio, Err):
                 raise ErroEfeito(codigo=envio.erro.codigo, mensagem=envio.erro.mensagem)
         elif isinstance(acao, Perguntar):
             texto = self._renderizar(acao.chave, acao.variaveis)
             opcoes = tuple(self._renderizar(opcao, acao.variaveis) for opcao in acao.opcoes)
-            pergunta = self.canal.perguntar(
+            pergunta = await self.canal.perguntar(
                 contexto.usuario.destino, str(acao.pergunta_id), texto, opcoes
             )
             if isinstance(pergunta, Err):
@@ -229,7 +229,7 @@ class ExecutorEfeitos:
                     mensagem="O número do operador não está configurado.",
                 )
             texto = self._renderizar(ChaveTexto("operador.alerta_crise"), {})
-            alerta = self.canal.enviar_texto(numero, texto)
+            alerta = await self.canal.enviar_texto(numero, texto)
             if isinstance(alerta, Err):
                 raise ErroEfeito(codigo=alerta.erro.codigo, mensagem=alerta.erro.mensagem)
 

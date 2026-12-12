@@ -14,7 +14,7 @@ def test_normalizar_texto() -> None:
     assert resultado.canal == "evolution"
     assert resultado.id_externo == "msg_123"
     assert resultado.remetente == "5511999999999@s.whatsapp.net"
-    assert resultado.tipo == "text"
+    assert resultado.tipo == "texto"
     assert resultado.texto == "oi"
     assert resultado.encaminhada is False
 
@@ -35,5 +35,30 @@ def test_normalizar_encaminhada() -> None:
 
 def test_normalizar_ignorar_presenca() -> None:
     payload = json.loads((FIXTURES / "evento_ignorar.json").read_text())
+    resultado = normalizar(payload)
+    assert isinstance(resultado, Ignorada)
+
+
+def test_normalizar_evento_real_da_evolution() -> None:
+    payload = json.loads((FIXTURES / "mensagem_evolution_v2.json").read_text())
+    resultado = normalizar(payload)
+    assert isinstance(resultado, MensagemRecebida)
+    assert resultado.canal == "evolution"
+    assert resultado.id_externo == "evt-wa-001"
+    assert resultado.remetente == "remetente-teste@s.whatsapp.net"
+    assert resultado.tipo == "texto"
+    assert resultado.texto == "teste-wa-abc123"
+    assert resultado.recebida_em == "2026-12-11T22:40:00+00:00"
+
+
+def test_normalizar_ignora_mensagens_enviadas_pela_instancia() -> None:
+    payload = {
+        "event": "messages.upsert",
+        "data": {
+            "key": {"remoteJid": "remetente-teste@s.whatsapp.net", "fromMe": True, "id": "out-1"},
+            "message": {"conversation": "teste-wa-abc123"},
+            "messageType": "conversation",
+        },
+    }
     resultado = normalizar(payload)
     assert isinstance(resultado, Ignorada)

@@ -36,7 +36,7 @@ NUMERO_OPERADOR = "+5511999999999"
 
 
 class CanalQueFalha(FakeCanal):
-    def enviar_texto(self, destino: str, texto: str) -> Resultado[ReciboEnvio, ErroCanal]:
+    async def enviar_texto(self, destino: str, texto: str) -> Resultado[ReciboEnvio, ErroCanal]:
         self.mensagens_enviadas.append((destino, texto))
         return Err(ErroCanal(codigo="canal.indisponivel", mensagem="O canal falhou."))
 
