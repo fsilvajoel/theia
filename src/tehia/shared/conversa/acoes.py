@@ -60,6 +60,11 @@ class LimparEstado:
 
 
 @dataclass(frozen=True, slots=True)
+class EsquecerUsuario:
+    """Os dados do usuário foram apagados: nada deste lote pode voltar a ser gravado."""
+
+
+@dataclass(frozen=True, slots=True)
 class Agendar:
     chave: str
     quando: datetime
@@ -99,6 +104,7 @@ Acao = (
     | Perguntar
     | SalvarEstado
     | LimparEstado
+    | EsquecerUsuario
     | Agendar
     | Cancelar
     | RegistrarEvento

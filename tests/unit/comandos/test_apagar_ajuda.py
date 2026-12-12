@@ -10,6 +10,7 @@ from tehia.shared.conversa.acoes import (
     Acao,
     ChaveTexto,
     EnviarTexto,
+    EsquecerUsuario,
     LimparEstado,
     Perguntar,
     SalvarEstado,
@@ -108,6 +109,7 @@ async def test_um_apaga_e_limpa_estado(entrada: MensagemRecebida) -> None:
     acoes = _acoes(await FluxoApagar(apagar).tratar(entrada, _estado(), _contexto()))
     assert apagar.chamadas == [USUARIO_ID]
     assert LimparEstado() in acoes
+    assert EsquecerUsuario() in acoes
     assert _chaves(acoes) == ["comandos.apagar.concluido"]
 
 

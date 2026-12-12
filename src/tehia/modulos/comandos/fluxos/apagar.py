@@ -6,6 +6,7 @@ from tehia.shared.conversa.acoes import (
     Acao,
     ChaveTexto,
     EnviarTexto,
+    EsquecerUsuario,
     LimparEstado,
 )
 from tehia.shared.conversa.contexto import Contexto
@@ -31,7 +32,7 @@ class FluxoApagar(FluxoPorPassos):
     """APAGAR: pede confirmação e, só com "1", apaga os dados do usuário.
 
     A exclusão das linhas é um caso de uso do módulo de usuários, injetado;
-    aqui só se limpa também o estado da conversa.
+    aqui só se avisa o motor para não gravar mais nada desta pessoa.
     """
 
     nome: ClassVar[str] = "apagar"
@@ -62,7 +63,7 @@ class FluxoApagar(FluxoPorPassos):
         resultado = await self._apagar(contexto.usuario.id)
         if isinstance(resultado, Err):
             return resultado
-        return Ok([LimparEstado(), EnviarTexto(_CONCLUIDO)])
+        return Ok([EsquecerUsuario(), LimparEstado(), EnviarTexto(_CONCLUIDO)])
 
 
 def _escolha(entrada: Entrada) -> str | None:

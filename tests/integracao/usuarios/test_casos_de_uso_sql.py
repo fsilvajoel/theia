@@ -7,10 +7,8 @@ from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from tehia.adaptadores.banco.sessao import criar_engine
-from tehia.modulos.usuarios.usuario.infra.casos_de_uso import (
-    ApagarDadosUsuario,
-    ConcluirOnboarding,
-)
+from tehia.apps.worker.exclusao import montar_apagar_dados
+from tehia.modulos.usuarios.usuario.infra.casos_de_uso import ConcluirOnboarding
 from tehia.modulos.usuarios.usuario.infra.identidade import IdentidadeSQL
 from tehia.modulos.usuarios.usuario.infra.modelo import UsuarioModelo
 from tehia.settings import Settings
@@ -120,7 +118,7 @@ async def test_apagar_remove_so_as_linhas_do_usuario(
     id_a = await _criar(fabrica, TELEFONE_A)
     id_b = await _criar(fabrica, TELEFONE_B)
     async with fabrica() as sessao:
-        resultado = await ApagarDadosUsuario(sessao)(id_a)
+        resultado = await montar_apagar_dados(sessao)(id_a)
 
     assert resultado == Ok(None)
     assert await _buscar(fabrica, id_a) is None
@@ -132,6 +130,6 @@ async def test_apagar_e_idempotente_com_usuario_inexistente(
     fabrica: async_sessionmaker[AsyncSession],
 ) -> None:
     async with fabrica() as sessao:
-        resultado = await ApagarDadosUsuario(sessao)(UsuarioId(uuid4()))
+        resultado = await montar_apagar_dados(sessao)(UsuarioId(uuid4()))
 
     assert resultado == Ok(None)
