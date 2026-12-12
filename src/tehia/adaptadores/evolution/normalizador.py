@@ -7,6 +7,24 @@ from tehia.shared.portas.canal import (
 )
 
 
+def _pontuacao_encaminha(contexto_obj: object) -> bool:
+    if not isinstance(contexto_obj, dict):
+        return False
+    pontuacao = contexto_obj.get("forwardingScore")
+    return isinstance(pontuacao, int) and not isinstance(pontuacao, bool) and pontuacao > 0
+
+
+def _detectar_encaminhada(dados: dict[str, object], mensagem: dict[str, object]) -> bool:
+    if dados.get("isForwarded") is True:
+        return True
+    if _pontuacao_encaminha(dados.get("contextInfo")):
+        return True
+    estendida_obj = mensagem.get("extendedTextMessage")
+    if isinstance(estendida_obj, dict) and _pontuacao_encaminha(estendida_obj.get("contextInfo")):
+        return True
+    return False
+
+
 @dataclass(frozen=True, slots=True)
 class MensagemEvolution:
     tipo: str
@@ -34,8 +52,7 @@ def normalizar(payload: dict[str, object]) -> MensagemRecebida | RespostaOpcao |
     texto = str(texto_obj) if texto_obj is not None else ""
     id_externo_obj = dados.get("id", "")
     id_externo = str(id_externo_obj) if id_externo_obj is not None else ""
-    encaminhada_obj = dados.get("isForwarded", False)
-    encaminhada = bool(encaminhada_obj)
+    encaminhada = _detectar_encaminhada(dados, mensagem)
     recebida_em_obj = dados.get("messageTimestamp", "")
     recebida_em = str(recebida_em_obj) if recebida_em_obj is not None else ""
 
