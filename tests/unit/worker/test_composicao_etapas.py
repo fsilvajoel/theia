@@ -157,7 +157,8 @@ async def test_voto_de_enquete_vai_ao_fluxo_dono() -> None:
     c = _Cenario()
     await c.enviar("apagar", "m1")
     aberta = await c.perguntas.aberta_mais_recente(c.usuario.id, AGORA)
-    assert aberta is not None and aberta.fluxo == "apagar"
+    assert aberta is not None
+    assert aberta.fluxo == "apagar"
     await c.processador.executar(
         RespostaOpcao(opcao_id=str(aberta.pergunta_id), texto=aberta.opcoes[0]),
         origem=_origem(),

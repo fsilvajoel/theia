@@ -5,6 +5,14 @@ from dataclasses import dataclass
 from procrastinate import App
 
 from tehia.modulos._referencia.fluxo_exemplo.fluxo import CriarNota, FluxoNotaRapida
+from tehia.modulos.comandos.fluxos.ajuda import FluxoAjuda
+from tehia.modulos.comandos.fluxos.apagar import ApagarDadosUsuario, FluxoApagar
+from tehia.modulos.comandos.fluxos.pausar import FluxoPausar
+from tehia.modulos.comandos.fluxos.voltar import FluxoVoltar
+from tehia.modulos.conversa.app.etapa_comando import COMANDOS_PADRAO, EtapaComando
+from tehia.modulos.conversa.app.etapa_ia import EtapaIA
+from tehia.modulos.conversa.app.etapa_opcao import EtapaOpcao
+from tehia.modulos.conversa.app.etapa_regra import EtapaRegra
 from tehia.modulos.conversa.app.etapas import EtapaCadastro, EtapaFluxoAtivo, EtapaPadrao
 from tehia.modulos.conversa.app.executor import ExecutorTransacional
 from tehia.modulos.conversa.app.guarda_crise import EtapaCrise
@@ -15,11 +23,13 @@ from tehia.modulos.conversa.app.roteador import Roteador
 from tehia.modulos.conversa.estado.providers.repositorio import RepositorioEstado
 from tehia.modulos.conversa.textos.carregador import Textos
 from tehia.modulos.crise.deteccao.dominio.detector import DetectorCrise
+from tehia.modulos.usuarios.fluxos.onboarding import ConcluirOnboarding, FluxoOnboarding
 from tehia.settings import Settings
 from tehia.shared.portas.canal import CanalPort
 from tehia.shared.portas.crise import DetectorCrisePort, SinalCrise
 from tehia.shared.portas.eventos import EventosPort
 from tehia.shared.portas.fila import FilaPort
+from tehia.shared.portas.ia import IAPort
 from tehia.shared.portas.identidade import IdentidadePort
 from tehia.shared.portas.leitura_configuracao import LeituraConfiguracaoPort
 from tehia.shared.portas.pausa import PausaPort
@@ -55,6 +65,9 @@ class Portas:
     config: LeituraConfiguracaoPort
     textos: Textos
     criar_nota: CriarNota
+    ia: IAPort
+    concluir_onboarding: ConcluirOnboarding
+    apagar_dados: ApagarDadosUsuario
 
 
 class _DetectorCriseAdaptado:
@@ -70,27 +83,45 @@ class _DetectorCriseAdaptado:
         return SinalCrise(termo_id=sinal.termo_id, versao_lista=sinal.versao_lista)
 
 
-def montar_processador(
-    portas: Portas, detector: DetectorCrisePort | None = None
-) -> ProcessadorIdempotente:
-    """Monta ``ProcessarEntrada`` com a ordem de etapas e o registro de fluxos.
+def montar_roteador(portas: Portas, detector: DetectorCrisePort | None = None) -> Roteador:
+    """Monta o roteador com o registro de fluxos e as etapas na ordem final.
 
-    Etapas hoje: crise (0), fluxo ativo, cadastro e padrão. Opção, comando,
-    regra e IA (flag) entram em card seguinte, na ordem: crise, opção,
-    comando, fluxo ativo, cadastro, regra, ia, padrão.
+    Ordem: crise, opção, comando, fluxo ativo, cadastro, regra, ia (atrás da
+    flag ``roteamento_ia_ativo``) e padrão.
     """
-    fluxos = RegistroFluxos([FluxoNotaRapida(portas.criar_nota)])
-    etapa_crise = EtapaCrise(detector or _DetectorCriseAdaptado(DetectorCrise.padrao()))
-    roteador = Roteador(
+    fluxos = RegistroFluxos(
+        [
+            FluxoOnboarding(portas.concluir_onboarding),
+            FluxoPausar(),
+            FluxoVoltar(),
+            FluxoApagar(portas.apagar_dados),
+            FluxoAjuda(),
+            FluxoNotaRapida(portas.criar_nota),
+        ],
+        comandos=COMANDOS_PADRAO,
+    )
+    return Roteador(
         fluxos,
         portas.config,
         etapas=[
-            etapa_crise,
+            EtapaCrise(detector or _DetectorCriseAdaptado(DetectorCrise.padrao())),
+            EtapaOpcao(fluxos, portas.perguntas),
+            EtapaComando(fluxos),
             EtapaFluxoAtivo(fluxos),
             EtapaCadastro(fluxos, portas.config),
+            EtapaRegra(fluxos),
+            EtapaIA(fluxos, portas.config, portas.ia),
             EtapaPadrao(fluxos, portas.config),
         ],
     )
+
+
+def montar_processador(
+    portas: Portas, detector: DetectorCrisePort | None = None
+) -> ProcessadorIdempotente:
+    """Monta ``ProcessarEntrada`` sobre o roteador de ``montar_roteador``."""
+    roteador = montar_roteador(portas, detector)
+    etapa_crise = roteador.etapas[0]
     efeitos = EfeitosLembrados(
         portas.canal, portas.fila, portas.textos, portas.registro, portas.config
     )
