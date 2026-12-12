@@ -8,7 +8,11 @@ from tehia.modulos.captura.tarefa.infra.modelo import TarefaModelo
 from tehia.modulos.conversa.app.infra.registro_execucao import AcaoExecutadaModelo
 from tehia.modulos.conversa.estado.infra.modelo import EstadoConversaModelo
 from tehia.modulos.perguntas.pergunta.infra.modelo import PerguntaModelo
-from tehia.modulos.pontuacao.infra.modelo import PontoEventoModelo
+from tehia.modulos.pontuacao.infra.modelo import (
+    DiaModelo,
+    PontoEventoModelo,
+    SequenciaModelo,
+)
 from tehia.modulos.usuarios.usuario.infra.modelo import UsuarioModelo
 
 config = context.config
@@ -18,14 +22,17 @@ if config.config_file_name is not None:
 
 MODELOS = (
     AcaoExecutadaModelo,
+    DiaModelo,
     EstadoConversaModelo,
     EventoModelo,
     PerguntaModelo,
     PontoEventoModelo,
+    SequenciaModelo,
     TarefaModelo,
     UsuarioModelo,
 )
-target_metadata = [modelo.metadata for modelo in MODELOS]
+# Modelos da mesma Base compartilham o metadata: entra uma vez só.
+target_metadata = list(dict.fromkeys(modelo.metadata for modelo in MODELOS))
 TABELAS = {modelo.__tablename__ for modelo in MODELOS}
 
 

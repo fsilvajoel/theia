@@ -65,3 +65,18 @@ pedir_texto = "Tudo bem. Pode mandar de novo, do seu jeito."
 salvo = "Anotado! Deixei guardado aqui para você."
 descartado = "Tudo bem, não guardei nada."
 expirada = "Essa confirmação já passou e eu não guardei nada. Pode mandar de novo quando quiser."
+
+[pontuacao]
+resgate_concluido = "Sua sequência voltou. Que bom ver você seguindo!"
+
+[pontuacao.resumo]
+pontos = "Hoje: {pontos} de {meta} pontos."
+na_meta = "Meta feita!"
+coringa = "Usei o coringa da semana e sua sequência segue."
+resgate = "Amanhã, uma tarefa média ou crítica recupera sua sequência."
+recomeco = "Amanhã é um bom recomeço."
+resgatada = "Sua sequência voltou!"
+para_amanha = "Fica para amanhã: {tarefas}."
+para_amanha_mais = "Fica para amanhã: {tarefas} e mais {quantidade}."
+nada_pendente = "Nada ficou para amanhã."
+dia_desafio = "Dia {dia} de 21 do desafio."

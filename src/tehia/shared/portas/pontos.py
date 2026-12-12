@@ -21,6 +21,7 @@ class LancamentoPontos:
 class SaldoDia:
     pontos_do_dia: int
     lancamento_novo: bool
+    sequencia_restaurada: bool = False
 
 
 class LivroPontosPort(Protocol):
