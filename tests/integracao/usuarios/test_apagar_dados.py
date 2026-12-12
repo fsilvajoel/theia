@@ -23,6 +23,7 @@ from tehia.shared.conversa.contexto import Contexto
 from tehia.shared.conversa.estado import EstadoConversa
 from tehia.shared.ids import UsuarioId
 from tehia.shared.portas.canal import RespostaOpcao
+from tehia.shared.portas.fila import chave_lock_conversa
 from tehia.shared.resultado import Ok
 from tests.fakes.pausa import FakePausa
 from tests.fakes.perguntas import FakePerguntas
@@ -51,7 +52,15 @@ CONTAGENS = {
         "SELECT count(*) FROM procrastinate_jobs WHERE strpos(args::text, CAST(:u AS text)) > 0 "
         "OR strpos(args::text, :t) > 0"
     ),
+    # Jobs do webhook: args só com mensagem_id; o titular aparece no lock da conversa.
+    "procrastinate_jobs_lock": "SELECT count(*) FROM procrastinate_jobs WHERE lock = :l",
 }
+
+_INSERIR_JOB_WEBHOOK = (
+    "INSERT INTO procrastinate_jobs (queue_name, task_name, args, status, lock) "
+    "VALUES ('teste_apagar', 'webhook', jsonb_build_object('mensagem_id', "
+    "CAST(:msg AS text) || '-{status}'), '{status}', :l)"
+)
 
 _INSERIR_JOB = (
     "INSERT INTO procrastinate_jobs (queue_name, task_name, args, status) "
@@ -79,6 +88,7 @@ async def _semear(sessao: AsyncSession, telefone: str, criados: list[UsuarioId])
         "id1": uuid4(),
         "id2": uuid4(),
         "msg": f"apagar-{uuid4()}",
+        "l": chave_lock_conversa(CANAL, telefone),
     }
     instrucoes = (
         "INSERT INTO tarefas (id, usuario_id, texto, origem, peso, criada_em) "
@@ -115,6 +125,7 @@ async def _semear(sessao: AsyncSession, telefone: str, criados: list[UsuarioId])
             await sessao.execute(
                 text(_INSERIR_JOB.format(tarefa=chave, args=args, status=status)), parametros
             )
+        await sessao.execute(text(_INSERIR_JOB_WEBHOOK.format(status=status)), parametros)
     await sessao.commit()
     return usuario.id
 
@@ -122,7 +133,8 @@ async def _semear(sessao: AsyncSession, telefone: str, criados: list[UsuarioId])
 async def _contar(sessao: AsyncSession, usuario_id: UsuarioId, telefone: str) -> dict[str, int]:
     totais: dict[str, int] = {}
     for tabela, consulta in CONTAGENS.items():
-        resultado = await sessao.execute(text(consulta), {"u": usuario_id, "t": telefone})
+        parametros = {"u": usuario_id, "t": telefone, "l": chave_lock_conversa(CANAL, telefone)}
+        resultado = await sessao.execute(text(consulta), parametros)
         totais[tabela] = int(resultado.scalar_one())
     await sessao.commit()
     return totais
@@ -182,7 +194,7 @@ async def test_apagar_nao_deixa_nada_e_preserva_o_outro_usuario(
                 "WHERE queue_name = 'teste_apagar' AND status = 'doing'"
             )
         )
-        assert em_execucao.scalar_one() == 4
+        assert em_execucao.scalar_one() == 6
         # Idempotente.
         assert await montar_apagar_dados(sessao)(id_a) == Ok(None)
 
