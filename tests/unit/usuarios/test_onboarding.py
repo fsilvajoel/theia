@@ -113,7 +113,7 @@ async def test_sem_consentimento_encerra_sem_gravar_nada() -> None:
     lista = acoes(await fluxo.tratar(msg("2"), estado("consentimento"), contexto()))
     assert chaves(lista) == ["onboarding.encerrado_sem_consentimento"]
     assert any(isinstance(a, LimparEstado) for a in lista)
-    assert not any(isinstance(a, (SalvarEstado, RegistrarEvento)) for a in lista)
+    assert not any(isinstance(a, SalvarEstado | RegistrarEvento) for a in lista)
     assert concluir.chamadas == []
 
 
