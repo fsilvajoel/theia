@@ -2,8 +2,10 @@
 
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
+from datetime import UTC, datetime
 from hashlib import sha256
 from typing import Protocol
+from uuid import UUID
 
 from procrastinate import App, RetryStrategy
 
@@ -13,8 +15,10 @@ from tehia.modulos.conversa.app.providers.registro_execucao import RegistroExecu
 from tehia.modulos.conversa.estado.providers.repositorio import RepositorioEstado
 from tehia.shared.conversa.acoes import Acao, TipoEvento
 from tehia.shared.conversa.contexto import Contexto
-from tehia.shared.conversa.entrada import Entrada
+from tehia.shared.conversa.entrada import Entrada, EventoProativo
+from tehia.shared.conversa.estado import DadosEstado, ValorEstado
 from tehia.shared.erros import Erro
+from tehia.shared.ids import UsuarioId
 from tehia.shared.portas.canal import MensagemRecebida, RespostaOpcao
 from tehia.shared.portas.eventos import EventoDominio, EventosPort
 from tehia.shared.portas.fila import JSONValue
@@ -251,3 +255,75 @@ def registrar_limpeza_estados(
     @app.task(name=NOME_TAREFA_LIMPEZA, queue="default")
     async def limpar_estados(timestamp: int) -> None:
         await limpar_estados_expirados(repositorio, eventos, relogio)
+
+
+NOME_TAREFA_PROATIVA = "disparar_evento_proativo"
+
+
+def desserializar_evento_proativo(
+    carga: Mapping[str, JSONValue], disparado_em: datetime
+) -> EventoProativo:
+    """Reconstrói o evento a partir dos kwargs do job; valores inválidos são recusados."""
+
+    def texto(chave: str) -> str:
+        valor = carga.get(chave)
+        if not isinstance(valor, str):
+            raise ValueError(f"evento.invalido:{chave}")
+        return valor
+
+    bruto = carga.get("dados")
+    if not isinstance(bruto, dict):
+        raise ValueError("evento.invalido:dados")
+    dados: dict[str, ValorEstado] = {}
+    for chave, valor in bruto.items():
+        if valor is not None and not isinstance(valor, str | int | bool):
+            raise ValueError("evento.invalido:dados")
+        dados[chave] = valor
+    try:
+        usuario_id = UsuarioId(UUID(texto("usuario_id")))
+    except ValueError:
+        raise ValueError("evento.invalido:usuario_id") from None
+    estado: DadosEstado = dados
+    return EventoProativo(
+        id_evento=texto("id_evento"),
+        usuario_id=usuario_id,
+        fluxo=texto("fluxo"),
+        tipo=texto("tipo"),
+        dados=estado,
+        disparado_em=disparado_em,
+    )
+
+
+def registrar_tarefa_proativa(
+    app: App, processador: ProcessadorEntrada, relogio: RelogioPort | None = None
+) -> None:
+    """Registra ``disparar_evento_proativo``; a idempotência por ``id_evento`` é do processador."""
+
+    @app.task(
+        name=NOME_TAREFA_PROATIVA,
+        queue="default",
+        retry=RetryStrategy(max_attempts=3, wait=30),
+    )
+    async def disparar_evento_proativo(
+        id_evento: str,
+        usuario_id: str,
+        fluxo: str,
+        tipo: str,
+        dados: dict[str, JSONValue],
+    ) -> None:
+        """Dispara o evento agendado no motor, direto no fluxo do evento."""
+        agora = relogio.agora() if relogio is not None else datetime.now(UTC)
+        evento = desserializar_evento_proativo(
+            {
+                "id_evento": id_evento,
+                "usuario_id": usuario_id,
+                "fluxo": fluxo,
+                "tipo": tipo,
+                "dados": dados,
+            },
+            agora,
+        )
+        resultado = await processador.executar(evento)
+        if isinstance(resultado, Err):
+            codigos = ",".join(erro.codigo for erro in resultado.erro)
+            raise RuntimeError(f"disparar_evento_proativo falhou: {codigos}")
