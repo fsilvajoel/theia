@@ -93,6 +93,7 @@ source_modules = [
     "tehia.modulos.captura",
     "tehia.modulos.lembretes",
     "tehia.modulos.conversa",
+    "tehia.modulos.perguntas",
 ]
 ignored_modules = [
     "tehia.modulos._referencia",
@@ -100,6 +101,8 @@ ignored_modules = [
 ignore_imports = [
     "tehia.modulos.conversa.estado.infra.modelo -> sqlalchemy",
     "tehia.modulos.conversa.estado.infra.repositorio -> sqlalchemy",
+    "tehia.modulos.perguntas.pergunta.infra.modelo -> sqlalchemy",
+    "tehia.modulos.perguntas.pergunta.infra.repositorio -> sqlalchemy",
     "tehia.modulos.usuarios.usuario.infra.identidade -> sqlalchemy",
     "tehia.modulos.usuarios.usuario.infra.modelo -> sqlalchemy",
     "tehia.modulos.usuarios.usuario.infra.repositorio -> sqlalchemy",

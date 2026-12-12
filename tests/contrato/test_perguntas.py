@@ -16,7 +16,6 @@ from tehia.shared.ids import PerguntaId, UsuarioId
 from tehia.shared.portas.perguntas import PerguntasPort
 from tests.fakes.perguntas import FakePerguntas
 
-
 USUARIOS_DE_TESTE = (UUID(int=100), UUID(int=101))
 
 
