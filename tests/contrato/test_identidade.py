@@ -1,19 +1,58 @@
-from collections.abc import Callable
+from collections.abc import AsyncIterator
 from datetime import UTC, datetime
 from typing import cast
 from uuid import uuid4
 
 import pytest
+from sqlalchemy import delete
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
+from tehia.adaptadores.banco.sessao import criar_engine
+from tehia.modulos.usuarios.usuario.infra.identidade import IdentidadeSQL
+from tehia.modulos.usuarios.usuario.infra.modelo import UsuarioModelo
+from tehia.settings import Settings
 from tehia.shared.ids import UsuarioId
 from tehia.shared.portas.identidade import IdentidadePort
 from tests.fakes.identidade import FakeIdentidade
 
+TELEFONES_DE_TESTE = ("+5511999999999", "+5511888888888")
 
-@pytest.fixture(params=[FakeIdentidade])
-def identidade(request: pytest.FixtureRequest) -> IdentidadePort:
-    fabrica = cast(Callable[[], IdentidadePort], request.param)
-    return fabrica()
+
+def _settings() -> Settings:
+    return Settings(
+        DATABASE_URL="postgresql+psycopg://tehia:tehia@localhost:5433/tehia",
+        EVOLUTION_API_KEY="x",
+        WEBHOOK_APIKEY="x",
+        CHAVE_MESTRA="x",
+    )
+
+
+async def _apagar_usuarios_de_teste(sessao: AsyncSession) -> None:
+    await sessao.execute(
+        delete(UsuarioModelo).where(UsuarioModelo.telefone.in_(TELEFONES_DE_TESTE))
+    )
+    await sessao.commit()
+
+
+@pytest.fixture(
+    params=[
+        pytest.param("fake", id="fake"),
+        pytest.param("sql", id="sql", marks=pytest.mark.integracao),
+    ]
+)
+async def identidade(request: pytest.FixtureRequest) -> AsyncIterator[IdentidadePort]:
+    parametro = cast(str, request.param)
+    if parametro == "fake":
+        yield FakeIdentidade()
+        return
+
+    engine = criar_engine(_settings())
+    fabrica_sessao = async_sessionmaker(engine, class_=AsyncSession, expire_on_commit=False)
+    async with fabrica_sessao() as sessao:
+        await _apagar_usuarios_de_teste(sessao)
+        yield IdentidadeSQL(sessao)
+        await _apagar_usuarios_de_teste(sessao)
+    await engine.dispose()
 
 
 @pytest.mark.asyncio

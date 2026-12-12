@@ -1,0 +1,33 @@
+from datetime import datetime, time
+from uuid import UUID
+
+from sqlalchemy import CheckConstraint, DateTime, Text, Time, UniqueConstraint
+from sqlalchemy.dialects.postgresql import UUID as PGUUID
+from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
+
+
+class Base(DeclarativeBase):
+    pass
+
+
+class UsuarioModelo(Base):
+    """Espelho da tabela ``usuarios`` da migração 0004."""
+
+    __tablename__ = "usuarios"
+    __table_args__ = (
+        UniqueConstraint("canal", "telefone", name="uq_usuarios_canal_telefone"),
+        CheckConstraint(
+            "status IN ('novo', 'em_cadastro', 'ativo', 'pausado')",
+            name="ck_usuarios_status",
+        ),
+    )
+
+    id: Mapped[UUID] = mapped_column(PGUUID(as_uuid=True), primary_key=True)
+    canal: Mapped[str] = mapped_column(Text, nullable=False)
+    telefone: Mapped[str] = mapped_column(Text, nullable=False)
+    nome: Mapped[str | None] = mapped_column(Text, nullable=True)
+    fuso: Mapped[str] = mapped_column(Text, nullable=False, default="America/Sao_Paulo")
+    horario_checkin: Mapped[time | None] = mapped_column(Time, nullable=True)
+    status: Mapped[str] = mapped_column(Text, nullable=False, default="novo")
+    consentiu_em: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    criado_em: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
