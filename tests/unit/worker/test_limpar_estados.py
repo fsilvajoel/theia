@@ -3,6 +3,7 @@
 from datetime import UTC, datetime, timedelta
 from uuid import uuid4
 
+import pytest
 from procrastinate import App
 from procrastinate.testing import InMemoryConnector
 from tests.fakes.estado_conversa import FakeRepositorioEstado
@@ -19,6 +20,7 @@ from tehia.shared.conversa.estado import TTL_ESTADO
 from tehia.shared.ids import UsuarioId
 
 AGORA = datetime(2026, 12, 12, 12, 0, tzinfo=UTC)
+INICIO_DA_HORA = AGORA.timestamp()
 
 
 def _usuario() -> UsuarioId:
@@ -77,8 +79,16 @@ def test_tarefa_periodica_roda_de_hora_em_hora() -> None:
     assert periodicas[0].cron == "0 * * * *"
 
 
-async def test_tarefa_executada_pelo_worker_limpa_e_registra() -> None:
+async def test_tarefa_executada_pelo_worker_limpa_e_registra(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    # Pior caso do relógio real: 1 min depois da hora cheia, o deferrer periódico
+    # do worker enfileiraria uma segunda limpeza (dentro do max_delay).
+    monkeypatch.setattr("procrastinate.periodic.time.time", lambda: INICIO_DA_HORA + 60)
     app, repo, eventos = _app()
+    # O agendamento é coberto por test_tarefa_periodica_roda_de_hora_em_hora; aqui
+    # o worker roda só o job enfileirado, sem o deferrer periódico.
+    app.periodic_registry.periodic_tasks.clear()
     await _semear(repo, AGORA - TTL_ESTADO - timedelta(hours=2))
     async with app.open_async():
         await app.tasks[NOME_TAREFA_LIMPEZA].defer_async(timestamp=0)
