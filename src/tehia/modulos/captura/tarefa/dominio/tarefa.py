@@ -5,6 +5,7 @@ from typing import NewType
 from uuid import UUID
 
 from tehia.shared.ids import UsuarioId
+from tehia.shared.peso_tarefa import PesoTarefa
 
 TarefaId = NewType("TarefaId", UUID)
 
@@ -41,3 +42,12 @@ class Tarefa:
     peso: int
     quando: datetime | None
     criada_em: datetime
+    concluida_em: datetime | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class Conclusao:
+    """``agora_concluida`` é falso quando a tarefa já estava feita."""
+
+    peso: PesoTarefa
+    agora_concluida: bool

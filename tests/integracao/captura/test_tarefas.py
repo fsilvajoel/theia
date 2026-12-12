@@ -77,12 +77,14 @@ async def test_quando_pode_ser_nulo(sessao: AsyncSession) -> None:
 async def test_marcar_status_so_do_proprio_usuario(sessao: AsyncSession) -> None:
     repo = RepositorioTarefasSQL(sessao)
     [t] = await repo.criar(USUARIO, [_nova()], AGORA)
-    assert await repo.marcar_status(OUTRO, t.id, StatusTarefa.FEITA) is False
-    assert await repo.marcar_status(USUARIO, t.id, StatusTarefa.FEITA) is True
+    with pytest.raises(ValueError, match="use_concluir_tarefa"):
+        await repo.marcar_status(USUARIO, t.id, StatusTarefa.FEITA)
+    assert await repo.marcar_status(OUTRO, t.id, StatusTarefa.DESCARTADA) is False
+    assert await repo.marcar_status(USUARIO, t.id, StatusTarefa.DESCARTADA) is True
     assert await repo.listar_pendentes(USUARIO) == []
     achada = await repo.por_id(t.id)
     assert achada is not None
-    assert achada.status is StatusTarefa.FEITA
+    assert achada.status is StatusTarefa.DESCARTADA
 
 
 @pytest.mark.asyncio
@@ -98,8 +100,10 @@ async def test_banco_recusa_texto_vazio_ou_maior_que_120(sessao: AsyncSession) -
     repo = RepositorioTarefasSQL(sessao)
     with pytest.raises(DBAPIError):
         await repo.criar(USUARIO, [_nova("")], AGORA)
+    await sessao.rollback()
     with pytest.raises(DBAPIError):
         await repo.criar(USUARIO, [_nova("x" * 121)], AGORA)
+    await sessao.rollback()
     [ok] = await repo.criar(USUARIO, [_nova("x" * 120)], AGORA)
     assert len(ok.texto) == 120
 

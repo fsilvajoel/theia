@@ -100,7 +100,6 @@ ignored_modules = [
     "tehia.modulos._referencia",
 ]
 ignore_imports = [
-    "tehia.modulos.captura.infra.repositorio -> sqlalchemy",
     "tehia.modulos.captura.tarefa.infra.modelo -> sqlalchemy",
     "tehia.modulos.captura.tarefa.infra.repositorio -> sqlalchemy",
     "tehia.modulos.conversa.estado.infra.modelo -> sqlalchemy",
@@ -108,6 +107,7 @@ ignore_imports = [
     "tehia.modulos.conversa.app.infra.registro_execucao -> sqlalchemy",
     "tehia.modulos.perguntas.pergunta.infra.modelo -> sqlalchemy",
     "tehia.modulos.perguntas.pergunta.infra.repositorio -> sqlalchemy",
+    "tehia.modulos.pontuacao.infra.modelo -> sqlalchemy",
     "tehia.modulos.pontuacao.infra.repositorio -> sqlalchemy",
     "tehia.modulos.usuarios.usuario.infra.casos_de_uso -> sqlalchemy",
     "tehia.modulos.usuarios.usuario.infra.identidade -> sqlalchemy",
