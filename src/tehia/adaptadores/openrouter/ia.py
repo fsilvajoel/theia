@@ -1,4 +1,5 @@
 import json
+from collections.abc import Sequence
 
 import httpx
 
@@ -51,7 +52,7 @@ class OpenRouterIA:
             )
         return Ok(objeto)
 
-    def classificar_intencao(self, texto: str, intencoes: list[str]) -> Resultado[str, ErroIA]:
+    def classificar_intencao(self, texto: str, intencoes: Sequence[str]) -> Resultado[str, ErroIA]:
         if not texto.strip() or not intencoes:
             return Err(
                 ErroIA(
@@ -185,7 +186,7 @@ class OpenRouterIA:
         return objeto
 
     @staticmethod
-    def _extrair_intencao(conteudo: str, intencoes: list[str]) -> str | None:
+    def _extrair_intencao(conteudo: str, intencoes: Sequence[str]) -> str | None:
         candidato = conteudo.strip().casefold()
         for intencao in intencoes:
             if intencao.casefold() == candidato:
