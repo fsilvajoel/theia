@@ -35,15 +35,35 @@ class MensagemEvolution:
     recebida_em: str
 
 
+def _normalizar_voto(dados: dict[str, object]) -> RespostaOpcao | Ignorada:
+    atualizacoes = dados.get("pollUpdates")
+    if not isinstance(atualizacoes, list) or len(atualizacoes) != 1:
+        return Ignorada(motivo="voto sem atualizacao unica")
+    atualizacao = atualizacoes[0]
+    voto = atualizacao.get("vote") if isinstance(atualizacao, dict) else None
+    escolhidas = voto.get("selectedOptions") if isinstance(voto, dict) else None
+    if not isinstance(escolhidas, list) or not escolhidas:
+        return Ignorada(motivo="voto retirado")
+    if len(escolhidas) != 1:
+        return Ignorada(motivo="voto trocado")
+    opcao = escolhidas[0]
+    indice = opcao.get("index") if isinstance(opcao, dict) else None
+    if not isinstance(indice, int) or isinstance(indice, bool) or indice < 1:
+        return Ignorada(motivo="voto com indice invalido")
+    return RespostaOpcao(opcao_id=str(indice), texto="")
+
+
 def normalizar(payload: dict[str, object]) -> MensagemRecebida | RespostaOpcao | Ignorada:
     """Normaliza um payload da Evolution para o modelo de domínio."""
     tipo_obj = payload.get("type", "")
     tipo = str(tipo_obj) if tipo_obj is not None else ""
+    dados_obj = payload.get("data", {})
+    dados = dados_obj if isinstance(dados_obj, dict) else {}
+    if tipo == "poll_vote":
+        return _normalizar_voto(dados)
     if tipo not in ("text", "audio"):
         return Ignorada(motivo=f"tipo nao suportado: {tipo}")
 
-    dados_obj = payload.get("data", {})
-    dados = dados_obj if isinstance(dados_obj, dict) else {}
     remetente_obj = dados.get("remoteJid", "")
     remetente = str(remetente_obj) if remetente_obj is not None else ""
     mensagem_obj = dados.get("message", {})
