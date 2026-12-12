@@ -120,13 +120,16 @@ async def test_mensagens_do_webhook_passam_pelo_motor_ate_salvar_a_tarefa(
     await receber("1")
     assert canal.mensagens_enviadas[-1][1] == textos["captura.salvo"]
 
+    # RepositorioTarefasSQL só faz flush (TD-01): a tarefa só persiste se a
+    # unidade de trabalho do job fizer o commit. Lê numa sessão nova.
     async with sessoes() as sessao:
         linhas = await sessao.execute(
             text(
-                "SELECT t.texto FROM tarefas t JOIN usuarios u ON u.id = t.usuario_id "
+                "SELECT t.texto, t.peso, t.status FROM tarefas t "
+                "JOIN usuarios u ON u.id = t.usuario_id "
                 "WHERE u.nome = :nome AND u.status = 'ativo'"
             ),
             {"nome": nome},
         )
-        assert linhas.scalars().all() == ["comprar pão"]
+        assert [tuple(linha) for linha in linhas.all()] == [("comprar pão", 1, "pendente")]
     assert mensagens.pendentes == {}
