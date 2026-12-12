@@ -100,6 +100,7 @@ ignored_modules = [
 ignore_imports = [
     "tehia.modulos.conversa.estado.infra.modelo -> sqlalchemy",
     "tehia.modulos.conversa.estado.infra.repositorio -> sqlalchemy",
+    "tehia.modulos.conversa.app.infra.registro_execucao -> sqlalchemy",
 ]
 forbidden_modules = [
     "fastapi",
