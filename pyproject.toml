@@ -121,3 +121,54 @@ forbidden_modules = [
     "structlog",
 ]
 ignore_overlap = true
+
+[[tool.importlinter.contracts]]
+name = "shared.conversa sem I/O nem frameworks"
+type = "forbidden"
+source_modules = [
+    "tehia.shared.conversa",
+]
+forbidden_modules = [
+    "fastapi",
+    "procrastinate",
+    "httpx",
+    "sqlalchemy",
+    "pydantic",
+    "structlog",
+    "asyncpg",
+    "psycopg",
+    "tehia.modulos",
+]
+
+[[tool.importlinter.contracts]]
+name = "Modulos independentes entre si"
+type = "independence"
+modules = [
+    "tehia.modulos.usuarios",
+    "tehia.modulos.crise",
+    "tehia.modulos.comandos",
+    "tehia.modulos.captura",
+    "tehia.modulos.lembretes",
+    "tehia.modulos.conversa",
+    "tehia.modulos.perguntas",
+]
+
+[[tool.importlinter.contracts]]
+name = "So apps importa modulos.conversa.app"
+type = "forbidden"
+source_modules = [
+    "tehia.shared",
+    "tehia.observabilidade",
+    "tehia.modulos._referencia",
+    "tehia.modulos.usuarios",
+    "tehia.modulos.crise",
+    "tehia.modulos.comandos",
+    "tehia.modulos.captura",
+    "tehia.modulos.lembretes",
+    "tehia.modulos.perguntas",
+    "tehia.modulos.conversa.estado",
+    "tehia.modulos.conversa.textos",
+]
+forbidden_modules = [
+    "tehia.modulos.conversa.app",
+]
