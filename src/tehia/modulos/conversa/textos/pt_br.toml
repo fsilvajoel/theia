@@ -37,3 +37,17 @@ sem_cadastro = "Primeiro vamos terminar a sua configuração. Depois você pode 
 [comandos.voltar]
 confirmacao = "Que bom te ver de volta. Os lembretes voltam a funcionar."
 ja_ativo = "Está tudo ativo por aqui."
+
+[comandos.apagar]
+pergunta = "Você quer apagar os seus dados aqui da Tehia? Isso não dá para desfazer."
+opcao_apagar = "Apagar tudo"
+opcao_cancelar = "Cancelar"
+concluido = "Pronto, apaguei os seus dados daqui. Se quiser voltar, é só me chamar."
+cancelado = "Tudo bem, não apaguei nada."
+
+[comandos.ajuda]
+lista = """Estes são os comandos:
+APAGAR: apaga os seus dados.
+PAUSAR: pausa os lembretes.
+VOLTAR: volta com os lembretes.
+AJUDA: mostra esta lista."""
