@@ -1,6 +1,6 @@
 """MC-17: a composição monta o motor com crise antes de tudo e só o fluxo de referência."""
 
-from datetime import UTC, datetime
+from datetime import UTC, datetime, time
 
 from tests.fakes.estado_conversa import FakeRepositorioEstado
 from tests.fakes.eventos import FakeEventos
@@ -8,6 +8,7 @@ from tests.fakes.fake_canal import FakeCanal
 from tests.fakes.fake_configuracao import FakeConfiguracao
 from tests.fakes.fake_fila import FakeFila
 from tests.fakes.fake_relogio import FakeRelogio
+from tests.fakes.ia import FakeIA
 from tests.fakes.identidade import FakeIdentidade
 from tests.fakes.pausa import FakePausa
 from tests.fakes.perguntas import FakePerguntas
@@ -37,6 +38,16 @@ class _Transcricao:
 
 
 async def _criar_nota(usuario_id: UsuarioId, texto: str) -> Resultado[None, list[Erro]]:
+    raise AssertionError("não deve ser chamado")
+
+
+async def _concluir_onboarding(
+    usuario_id: UsuarioId, nome: str, horario: time, agora: datetime
+) -> Resultado[None, list[Erro]]:
+    raise AssertionError("não deve ser chamado")
+
+
+async def _apagar_dados(usuario_id: UsuarioId) -> Resultado[None, list[Erro]]:
     raise AssertionError("não deve ser chamado")
 
 
@@ -71,6 +82,9 @@ def _portas() -> tuple[Portas, FakeCanal, FakePausa, FakeEventos]:
         config=FakeConfiguracao(valores={"numero_operador": "+5511999999999"}),
         textos=Textos.carregar(),
         criar_nota=_criar_nota,
+        ia=FakeIA(),
+        concluir_onboarding=_concluir_onboarding,
+        apagar_dados=_apagar_dados,
     )
     return portas, canal, pausa, eventos
 
