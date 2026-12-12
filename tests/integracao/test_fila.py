@@ -1,3 +1,5 @@
+import uuid
+
 import pytest
 
 from tehia.adaptadores.procrastinate.fila import FilaProcrastinate
@@ -26,9 +28,9 @@ async def test_fila_enfileirar_e_agendar() -> None:
         2026, 12, 11, 19, 0, 0, tzinfo=__import__("datetime").timezone.utc
     )
     resultado2 = await fila.agendar(
-        "lembrete:2:toque:1",
+        f"lembrete:{uuid.uuid4()}:toque:1",
         quando,
         "tehia.adaptadores.procrastinate.tarefas.processar_mensagem",
-        {"id": 2},
+        {"mensagem_id": "msg-2"},
     )
     assert isinstance(resultado2, Ok)
