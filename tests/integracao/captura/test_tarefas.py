@@ -59,7 +59,8 @@ async def test_cria_e_lista_pendentes_do_usuario(sessao: AsyncSession) -> None:
     lista = await repo.listar_pendentes(USUARIO)
     assert [t.texto for t in lista] == ["a", "b"]
     assert all(t.status is StatusTarefa.PENDENTE and t.usuario_id == USUARIO for t in lista)
-    assert lista[1].peso == 5 and lista[0].quando == QUANDO
+    assert lista[1].peso == 5
+    assert lista[0].quando == QUANDO
 
 
 @pytest.mark.asyncio
@@ -68,7 +69,8 @@ async def test_quando_pode_ser_nulo(sessao: AsyncSession) -> None:
     [t] = await repo.criar(USUARIO, [NovaTarefa("sem data", Origem.AUDIO, 1, None)], AGORA)
     assert (await repo.por_id(t.id)) is not None
     assert (await repo.por_id(t.id)) == t
-    assert t.quando is None and t.origem is Origem.AUDIO
+    assert t.quando is None
+    assert t.origem is Origem.AUDIO
 
 
 @pytest.mark.asyncio
@@ -79,7 +81,8 @@ async def test_marcar_status_so_do_proprio_usuario(sessao: AsyncSession) -> None
     assert await repo.marcar_status(USUARIO, t.id, StatusTarefa.FEITA) is True
     assert await repo.listar_pendentes(USUARIO) == []
     achada = await repo.por_id(t.id)
-    assert achada is not None and achada.status is StatusTarefa.FEITA
+    assert achada is not None
+    assert achada.status is StatusTarefa.FEITA
 
 
 @pytest.mark.asyncio
@@ -155,5 +158,5 @@ async def test_nada_do_original_de_encaminhada_nem_audio_e_gravado(
     )
     assert len(linhas) == 2
     for linha in linhas:
-        assert "4455" not in linha and "9911" not in linha and "Fwd" not in linha
+        assert not any(marca in linha for marca in ("4455", "9911", "Fwd"))
     assert original  # texto original existiu so no teste

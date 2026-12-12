@@ -99,6 +99,8 @@ ignored_modules = [
     "tehia.modulos._referencia",
 ]
 ignore_imports = [
+    "tehia.modulos.captura.tarefa.infra.modelo -> sqlalchemy",
+    "tehia.modulos.captura.tarefa.infra.repositorio -> sqlalchemy",
     "tehia.modulos.conversa.estado.infra.modelo -> sqlalchemy",
     "tehia.modulos.conversa.estado.infra.repositorio -> sqlalchemy",
     "tehia.modulos.perguntas.pergunta.infra.modelo -> sqlalchemy",
