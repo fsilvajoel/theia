@@ -97,6 +97,10 @@ source_modules = [
 ignored_modules = [
     "tehia.modulos._referencia",
 ]
+ignore_imports = [
+    "tehia.modulos.conversa.estado.infra.modelo -> sqlalchemy",
+    "tehia.modulos.conversa.estado.infra.repositorio -> sqlalchemy",
+]
 forbidden_modules = [
     "fastapi",
     "procrastinate",
