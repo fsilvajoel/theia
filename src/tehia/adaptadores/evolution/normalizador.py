@@ -173,3 +173,20 @@ def _tipo_dominio(tipo: str) -> str:
 
 def _texto(valor: object) -> str:
     return valor if isinstance(valor, str) else ""
+
+
+def origem_voto(payload: object) -> tuple[str, str] | None:
+    """Remetente e id do voto de enquete (``remoteJid``, ``id``), para a fila e a dedupe.
+
+    O ``RespostaOpcao`` do domínio não leva o remetente; o webhook usa este par
+    para identificar quem votou. ``None`` se faltar algum dos dois.
+    """
+    if not isinstance(payload, dict) or payload.get("type") != "poll_vote":
+        return None
+    dados_obj = payload.get("data", {})
+    dados = dados_obj if isinstance(dados_obj, dict) else {}
+    remetente = _texto(dados.get("remoteJid"))
+    id_externo = _texto(dados.get("id"))
+    if not remetente or len(remetente) > 255 or not id_externo or len(id_externo) > 255:
+        return None
+    return remetente, id_externo

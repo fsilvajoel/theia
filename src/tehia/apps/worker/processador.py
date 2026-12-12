@@ -2,6 +2,7 @@ import re
 from typing import Protocol
 
 from tehia.shared.portas.canal import CanalPort, MensagemRecebida
+from tehia.shared.portas.crise import DetectorCrisePort
 from tehia.shared.portas.mensagens import MensagensRecebidasPort
 from tehia.shared.resultado import Err
 
@@ -45,16 +46,20 @@ class ProcessadorEco:
         self._eco_ativo = eco_ativo
         self._destino_teste = destino_teste
 
-    async def executar(self, mensagem: MensagemRecebida) -> None:
+    def e_teste(self, mensagem: MensagemRecebida) -> bool:
+        """Eco ligado, remetente autorizado e texto ``teste-wa-<nonce>``."""
         texto_de_teste = re.fullmatch(r"teste-wa-[A-Za-z0-9-]{1,48}", mensagem.texto) is not None
-        if (
+        return (
             self._eco_ativo
             and mensagem.tipo == "texto"
             and mensagem.remetente == self._destino_teste
             and mensagem.remetente.endswith("@s.whatsapp.net")
             and not mensagem.encaminhada
             and texto_de_teste
-        ):
+        )
+
+    async def executar(self, mensagem: MensagemRecebida) -> None:
+        if self.e_teste(mensagem):
             resultado = await self._canal.enviar_texto(mensagem.remetente, mensagem.texto)
             if isinstance(resultado, Err):
                 raise RuntimeError(resultado.erro.codigo)
@@ -64,14 +69,29 @@ class EntregaMotor:
     """Entrega a mensagem pendente ao motor de conversa (``ProcessarEntrada``).
 
     Áudio é baixado só para a transcrição e nunca guardado. Erro do motor vira
-    exceção para a fila tentar de novo.
+    exceção para a fila tentar de novo. Com ``eco`` (``ECO_ATIVO``), a mensagem
+    de teste controlado do remetente autorizado volta como eco, mas só depois
+    da guarda de crise (sem IA): texto com sinal de crise vai ao motor.
     """
 
-    def __init__(self, motor: MotorConversa, baixador: BaixadorAudio) -> None:
+    def __init__(
+        self,
+        motor: MotorConversa,
+        baixador: BaixadorAudio,
+        eco: ProcessadorEco | None = None,
+        detector: DetectorCrisePort | None = None,
+    ) -> None:
         self._motor = motor
         self._baixador = baixador
+        self._eco = eco
+        self._detector = detector
 
     async def executar(self, mensagem: MensagemRecebida) -> None:
+        if self._eco is not None and self._eco.e_teste(mensagem):
+            sem_crise = self._detector is None or self._detector.detectar(mensagem.texto) is None
+            if sem_crise:
+                await self._eco.executar(mensagem)
+                return
         audio = await self._baixador.baixar(mensagem) if mensagem.tipo == "audio" else None
         resultado = await self._motor.executar(mensagem, audio=audio)
         if isinstance(resultado, Err):

@@ -1,9 +1,8 @@
 """Tarefas do worker: a fila entrega a entrada ao motor de conversa (``ProcessarEntrada``)."""
 
-from collections.abc import Mapping, Sequence
+from collections.abc import Awaitable, Callable, Mapping, Sequence
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
-from hashlib import sha256
 from typing import Protocol
 from uuid import UUID
 
@@ -21,7 +20,7 @@ from tehia.shared.erros import Erro
 from tehia.shared.ids import UsuarioId
 from tehia.shared.portas.canal import MensagemRecebida, RespostaOpcao
 from tehia.shared.portas.eventos import EventoDominio, EventosPort
-from tehia.shared.portas.fila import JSONValue
+from tehia.shared.portas.fila import JSONValue, chave_lock_conversa
 from tehia.shared.portas.relogio import RelogioPort
 from tehia.shared.resultado import Err, Ok, Resultado
 
@@ -49,12 +48,8 @@ class BaixadorAudio(Protocol):
 
 
 def chave_lock(canal: str, remetente: str) -> str:
-    """Lock da fila por remetente: mensagens da mesma pessoa rodam em série.
-
-    Usa um resumo, para o telefone não aparecer na tabela de jobs.
-    """
-    resumo = sha256(f"{canal}:{remetente}".encode()).hexdigest()[:32]
-    return f"conversa:{resumo}"
+    """Lock da fila por remetente (mesma chave do caminho do webhook)."""
+    return chave_lock_conversa(canal, remetente)
 
 
 def serializar_entrada(
@@ -251,10 +246,19 @@ def registrar_limpeza_estados(
 ) -> None:
     """Registra a limpeza do TTL do estado, de hora em hora (a leitura já ignora expirado)."""
 
+    async def limpar() -> int:
+        return await limpar_estados_expirados(repositorio, eventos, relogio)
+
+    registrar_limpeza_periodica(app, limpar)
+
+
+def registrar_limpeza_periodica(app: App, limpar: Callable[[], Awaitable[int]]) -> None:
+    """Registra a tarefa periódica de limpeza; ``limpar`` abre e fecha a própria sessão."""
+
     @app.periodic(cron=CRON_LIMPEZA)
     @app.task(name=NOME_TAREFA_LIMPEZA, queue="default")
     async def limpar_estados(timestamp: int) -> None:
-        await limpar_estados_expirados(repositorio, eventos, relogio)
+        await limpar()
 
 
 NOME_TAREFA_PROATIVA = "disparar_evento_proativo"

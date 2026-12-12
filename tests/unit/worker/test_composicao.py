@@ -2,6 +2,7 @@
 
 from datetime import UTC, datetime, time
 
+from tests.fakes.captura import FakeExtrator, FakeRepositorioTarefas
 from tests.fakes.estado_conversa import FakeRepositorioEstado
 from tests.fakes.eventos import FakeEventos
 from tests.fakes.fake_canal import FakeCanal
@@ -35,10 +36,6 @@ class _Uow:
 class _Transcricao:
     def transcrever(self, audio_bytes: bytes) -> Resultado[str, ErroTranscricao]:
         return Err(ErroTranscricao(codigo="transcricao.falhou", mensagem="sem"))
-
-
-async def _criar_nota(usuario_id: UsuarioId, texto: str) -> Resultado[None, list[Erro]]:
-    raise AssertionError("não deve ser chamado")
 
 
 async def _concluir_onboarding(
@@ -81,7 +78,8 @@ def _portas() -> tuple[Portas, FakeCanal, FakePausa, FakeEventos]:
         relogio=FakeRelogio(AGORA),
         config=FakeConfiguracao(valores={"numero_operador": "+5511999999999"}),
         textos=Textos.carregar(),
-        criar_nota=_criar_nota,
+        extrator=FakeExtrator(),
+        tarefas=FakeRepositorioTarefas(),
         ia=FakeIA(),
         concluir_onboarding=_concluir_onboarding,
         apagar_dados=_apagar_dados,

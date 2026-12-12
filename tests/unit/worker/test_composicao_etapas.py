@@ -3,6 +3,7 @@
 from datetime import UTC, datetime, time
 from uuid import uuid4
 
+from tests.fakes.captura import FakeExtrator, FakeRepositorioTarefas
 from tests.fakes.estado_conversa import FakeRepositorioEstado
 from tests.fakes.eventos import FakeEventos
 from tests.fakes.fake_canal import FakeCanal
@@ -40,10 +41,6 @@ class _Transcricao:
         raise AssertionError
 
 
-async def _criar_nota(usuario_id: UsuarioId, texto: str) -> Resultado[None, list[Erro]]:
-    return Ok(None)
-
-
 async def _concluir(
     usuario_id: UsuarioId, nome: str, horario: time, agora: datetime
 ) -> Resultado[None, list[Erro]]:
@@ -61,7 +58,7 @@ class _Cenario:
         self.eventos = FakeEventos()
         self.perguntas = FakePerguntas()
         self.estado = FakeRepositorioEstado()
-        self.ia = FakeIA(resposta="nota_rapida")
+        self.ia = FakeIA(resposta="captura")
         self.identidade = FakeIdentidade()
         self.usuario = UsuarioContexto(
             id=UsuarioId(uuid4()),
@@ -86,7 +83,8 @@ class _Cenario:
                 valores={"numero_operador": "+5511999999999", **(config or {})}
             ),
             textos=Textos.carregar(),
-            criar_nota=_criar_nota,
+            extrator=FakeExtrator(),
+            tarefas=FakeRepositorioTarefas(),
             ia=self.ia,
             concluir_onboarding=_concluir,
             apagar_dados=_apagar,
@@ -130,8 +128,9 @@ def test_ordem_das_etapas_e_registro_dos_fluxos() -> None:
         "voltar",
         "apagar",
         "ajuda",
-        "nota_rapida",
+        "captura",
     }
+    assert "nota_rapida" not in roteador.fluxos.nomes
     assert roteador.fluxos.comandos["pausar"] == "pausar"
 
 

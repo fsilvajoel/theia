@@ -1,5 +1,6 @@
 """Caso de uso ProcessarEntrada: uma transação por mensagem, efeitos só depois do commit."""
 
+import asyncio
 from dataclasses import dataclass, replace
 from datetime import datetime
 from typing import Final, Protocol
@@ -86,7 +87,7 @@ class ProcessarEntrada:
         )
 
         if isinstance(entrada, MensagemRecebida) and entrada.tipo == "audio":
-            transcrito = self._transcrever(audio)
+            transcrito = await self._transcrever(audio)
             audio = None  # descartado: nunca é guardado nem repassado
             if transcrito is None:
                 await self.efeitos.fase2([EnviarTexto(ChaveTexto("geral.audio_falhou"))], contexto)
@@ -113,10 +114,11 @@ class ProcessarEntrada:
             return Err([Erro("entrada.sem_origem", "Resposta de opção sem canal e remetente.")])
         return Ok(await self.identidade.identificar(canal, remetente, agora))
 
-    def _transcrever(self, audio: bytes | None) -> str | None:
+    async def _transcrever(self, audio: bytes | None) -> str | None:
+        """A porta é síncrona (HTTP bloqueante): roda numa thread para não travar o loop."""
         if audio is None:
             return None
-        resultado = self.transcricao.transcrever(audio)
+        resultado = await asyncio.to_thread(self.transcricao.transcrever, audio)
         if isinstance(resultado, Err) or not resultado.valor.strip():
             return None
         return resultado.valor

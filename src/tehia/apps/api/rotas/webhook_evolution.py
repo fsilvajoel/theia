@@ -4,8 +4,10 @@ from typing import Annotated
 
 from fastapi import APIRouter, Header, HTTPException, Request
 
-from tehia.adaptadores.evolution.normalizador import normalizar
-from tehia.shared.portas.canal import Ignorada, MensagemRecebida
+from tehia.adaptadores.evolution.normalizador import normalizar, origem_voto
+from tehia.shared.portas.canal import Ignorada, MensagemRecebida, RespostaOpcao
+from tehia.shared.portas.fila import chave_lock_conversa
+from tehia.shared.portas.mensagens import TIPO_VOTO
 from tehia.shared.resultado import Err
 
 router = APIRouter()
@@ -27,10 +29,8 @@ async def webhook_evolution(
     except (json.JSONDecodeError, UnicodeDecodeError) as erro:
         raise HTTPException(status_code=400, detail="json invalido") from erro
 
-    mensagem = normalizar(payload)
-    if isinstance(mensagem, Ignorada):
-        return {"recebido": True, "ignorado": True}
-    if not isinstance(mensagem, MensagemRecebida) or mensagem.tipo != "texto":
+    mensagem = _entrada(payload)
+    if mensagem is None:
         return {"recebido": True, "ignorado": True}
 
     mensagens = request.app.state.mensagens
@@ -42,6 +42,7 @@ async def webhook_evolution(
         NOME_TAREFA,
         {"mensagem_id": mensagem.id_externo},
         queueing_lock=f"evolution:{mensagem.id_externo}",
+        lock=chave_lock_conversa(mensagem.canal, mensagem.remetente),
     )
     if isinstance(resultado, Err):
         if resultado.erro.codigo == "fila.ja_enfileirado":
@@ -49,3 +50,27 @@ async def webhook_evolution(
         raise HTTPException(status_code=503, detail="falha ao enfileirar mensagem")
 
     return {"recebido": True, "enfileirado": True}
+
+
+def _entrada(payload: object) -> MensagemRecebida | None:
+    """Texto, áudio (baixado só no worker) ou voto de enquete; o resto é ignorado."""
+    normalizada = normalizar(payload)
+    if isinstance(normalizada, Ignorada):
+        return None
+    if isinstance(normalizada, RespostaOpcao):
+        origem = origem_voto(payload)
+        if origem is None:
+            return None
+        remetente, id_externo = origem
+        return MensagemRecebida(
+            canal="evolution",
+            id_externo=id_externo,
+            remetente=remetente,
+            tipo=TIPO_VOTO,
+            texto=normalizada.opcao_id,
+            encaminhada=False,
+            recebida_em="",
+        )
+    if normalizada.tipo not in ("texto", "audio"):
+        return None
+    return normalizada
