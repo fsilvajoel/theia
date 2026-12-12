@@ -121,5 +121,6 @@ async def test_desmarcar_apos_falha_de_efeito_tambem_e_commitado() -> None:
     with pytest.raises(ErroEfeito):
         await proc.executar(_msg())
     assert "m1:0" not in sessao.visiveis
-    assert not sessao.pendentes_add and not sessao.pendentes_del
+    assert not sessao.pendentes_add
+    assert not sessao.pendentes_del
     assert "m1:entrada" in sessao.visiveis  # fase 1 já commitada: o retry não a refaz
