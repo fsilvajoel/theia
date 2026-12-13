@@ -1,0 +1,263 @@
+"""Fechamento do dia e resumo noturno de até três linhas.
+
+Módulo próprio: a composição do worker registra com ``registrar_fechamento``.
+
+O job roda a cada poucos minutos e, para cada pessoa ativa, fecha o dia cujo
+corte (23h55 no fuso dela) já passou. A chave de idempotência é pessoa + dia
+local: o fechamento é gravado uma vez, e o resumo é reservado no banco antes do
+envio (no máximo um envio; se o canal recusar, a reserva é desfeita).
+"""
+
+from collections.abc import Sequence
+from contextlib import AbstractAsyncContextManager
+from dataclasses import dataclass
+from datetime import date, datetime, time, timedelta
+from typing import Final, Protocol
+from zoneinfo import ZoneInfo
+
+import structlog
+from procrastinate import App
+
+from tehia.modulos.conversa.app.processar_entrada import UnidadeTrabalhoPort
+from tehia.modulos.conversa.textos.carregador import Textos
+from tehia.modulos.pontuacao.casos_de_uso.fechar_dia import FecharDiaCasoDeUso, FecharDiaIn
+from tehia.modulos.pontuacao.dominio.dia import Dia
+from tehia.modulos.pontuacao.dominio.sequencia import Situacao
+from tehia.modulos.pontuacao.providers.fechamento import RepositorioDias
+from tehia.shared.conversa.acoes import TipoEvento
+from tehia.shared.ids import UsuarioId
+from tehia.shared.portas.canal import CanalPort
+from tehia.shared.portas.eventos import EventoDominio, EventosPort
+from tehia.shared.portas.leitura_configuracao import LeituraConfiguracaoPort
+from tehia.shared.portas.relogio import RelogioPort
+from tehia.shared.resultado import Err
+from tehia.shared.tempo import dia_local
+
+NOME_TAREFA_FECHAMENTO: Final = "fechar_dias"
+CRON_FECHAMENTO: Final = "*/5 * * * *"
+CORTE_PADRAO: Final = time(23, 55)
+JANELA_ENVIO: Final = timedelta(hours=2)
+"""Depois disso o dia ainda fecha, mas o resumo não sai (nada de mensagem de manhã)."""
+
+FLAG_FECHAMENTO: Final = "fechamento_ativo"
+CHAVE_INICIO_DESAFIO: Final = "desafio_inicio"
+INICIO_DESAFIO_PADRAO: Final = date(2027, 1, 2)
+DIAS_DO_DESAFIO: Final = 21
+_MAX_TAREFAS: Final = 3
+_MAX_DESCRICAO: Final = 40
+
+_NOTAS: Final[dict[Situacao, str]] = {
+    Situacao.NA_META: "pontuacao.resumo.na_meta",
+    Situacao.CORINGA: "pontuacao.resumo.coringa",
+    Situacao.QUEBROU_COM_RESGATE: "pontuacao.resumo.resgate",
+    Situacao.QUEBROU_SEM_RESGATE: "pontuacao.resumo.recomeco",
+    Situacao.RESGATADA: "pontuacao.resumo.resgatada",
+}
+
+
+@dataclass(frozen=True, slots=True)
+class Participante:
+    id: UsuarioId
+    fuso: str
+    destino: str
+    """Só em memória: nunca vai para log, evento nem ``repr``."""
+    criado_em: datetime
+
+    def __repr__(self) -> str:
+        return f"Participante(id={self.id}, fuso={self.fuso!r})"
+
+
+class ParticipantesPort(Protocol):
+    async def listar_ativos(self) -> list[Participante]:
+        """Pessoas com cadastro concluído e sem pausa."""
+        ...
+
+
+class PendenciasPort(Protocol):
+    async def para_depois(self, usuario_id: UsuarioId, ate: date, fuso: str) -> list[str]:
+        """Descrições pendentes sem data ou com data local até ``ate``."""
+        ...
+
+
+class CalendarioDesafioPort(Protocol):
+    async def dia_do_desafio(self, usuario_id: UsuarioId, dia: date) -> int | None:
+        """De 1 a 21, ou ``None`` fora do desafio."""
+        ...
+
+
+class CalendarioDesafioFixo(CalendarioDesafioPort):
+    """Turma única, com início por configuração, até o TD-04 entregar as turmas."""
+
+    def __init__(self, config: LeituraConfiguracaoPort) -> None:
+        self._config = config
+
+    async def dia_do_desafio(self, usuario_id: UsuarioId, dia: date) -> int | None:
+        valor = self._config.get(CHAVE_INICIO_DESAFIO)
+        inicio = date.fromisoformat(valor) if valor else INICIO_DESAFIO_PADRAO
+        numero = (dia - inicio).days + 1
+        return numero if 1 <= numero <= DIAS_DO_DESAFIO else None
+
+
+@dataclass(frozen=True, slots=True)
+class EscopoFechamento:
+    """O que é preciso por pessoa, sobre uma mesma transação."""
+
+    fechar: FecharDiaCasoDeUso
+    dias: RepositorioDias
+    pendencias: PendenciasPort
+    eventos: EventosPort
+    unidade_trabalho: UnidadeTrabalhoPort
+
+
+class AbrirEscopo(Protocol):
+    def __call__(self) -> AbstractAsyncContextManager[EscopoFechamento]: ...
+
+
+@dataclass(frozen=True, slots=True)
+class RelatorioFechamento:
+    enviados: int = 0
+    falhas: int = 0
+
+
+def dia_a_fechar(agora: datetime, fuso: str, corte: time = CORTE_PADRAO) -> tuple[date, bool]:
+    """Último dia local cujo corte passou, e se ainda está na janela de envio.
+
+    Compara horas de relógio locais: hora repetida ou inexistente na virada de
+    fuso no máximo repete a mesma chave (pessoa, dia), que é idempotente.
+    """
+    local = agora.astimezone(ZoneInfo(fuso)).replace(tzinfo=None)
+    dia = local.date() if local.time() >= corte else local.date() - timedelta(days=1)
+    return dia, local - datetime.combine(dia, corte) <= JANELA_ENVIO
+
+
+def _curta(descricao: str) -> str:
+    limpa = " ".join(descricao.split()).rstrip(".;,")
+    if len(limpa) <= _MAX_DESCRICAO:
+        return limpa
+    return limpa[: _MAX_DESCRICAO - 1].rstrip() + "…"
+
+
+def _texto(textos: Textos, chave: str, **variaveis: str) -> str:
+    resultado = textos.renderizar(chave, variaveis)
+    if isinstance(resultado, Err):
+        raise RuntimeError(resultado.erro.codigo)
+    return resultado.valor
+
+
+def montar_resumo(
+    textos: Textos, dia: Dia, pendentes: Sequence[str], dia_desafio: int | None
+) -> str:
+    """Até três linhas: pontos e meta, o que fica para amanhã e o dia do desafio."""
+    primeira = _texto(textos, "pontuacao.resumo.pontos", pontos=str(dia.pontos), meta=str(dia.meta))
+    nota = None if dia.situacao is None else _NOTAS.get(dia.situacao)
+    if nota is not None:
+        primeira = f"{primeira} {_texto(textos, nota)}"
+
+    lista = "; ".join(_curta(descricao) for descricao in pendentes[:_MAX_TAREFAS])
+    restantes = len(pendentes) - _MAX_TAREFAS
+    if not pendentes:
+        segunda = _texto(textos, "pontuacao.resumo.nada_pendente")
+    elif restantes > 0:
+        segunda = _texto(
+            textos,
+            "pontuacao.resumo.para_amanha_mais",
+            tarefas=lista,
+            quantidade=str(restantes),
+        )
+    else:
+        segunda = _texto(textos, "pontuacao.resumo.para_amanha", tarefas=lista)
+
+    linhas = [primeira, segunda]
+    if dia_desafio is not None:
+        linhas.append(_texto(textos, "pontuacao.resumo.dia_desafio", dia=str(dia_desafio)))
+    return "\n".join(linhas)
+
+
+@dataclass(frozen=True, slots=True)
+class FechamentoNoturno:
+    participantes: ParticipantesPort
+    abrir_escopo: AbrirEscopo
+    calendario: CalendarioDesafioPort
+    canal: CanalPort
+    textos: Textos
+    relogio: RelogioPort
+    config: LeituraConfiguracaoPort
+    corte: time = CORTE_PADRAO
+
+    def _ativo(self) -> bool:
+        valor = self.config.get(FLAG_FECHAMENTO)
+        return valor is not None and valor.strip().lower() in {"1", "true", "sim"}
+
+    async def executar(self) -> RelatorioFechamento:
+        """A falha de uma pessoa não impede as demais; a próxima rodada tenta de novo."""
+        if not self._ativo():
+            return RelatorioFechamento()
+        agora = self.relogio.agora()
+        enviados = falhas = 0
+        for pessoa in await self.participantes.listar_ativos():
+            try:
+                dia, na_janela = dia_a_fechar(agora, pessoa.fuso, self.corte)
+                if date.fromisoformat(dia_local(pessoa.criado_em, pessoa.fuso)) > dia:
+                    continue
+                enviados += await self._fechar_pessoa(pessoa, dia, na_janela, agora)
+            except Exception as erro:  # isolamento por pessoa: a contagem vira erro do job
+                falhas += 1
+                structlog.get_logger().error(
+                    "fechamento", evento="fechamento.falha", tipo=type(erro).__name__
+                )
+        return RelatorioFechamento(enviados, falhas)
+
+    async def _fechar_pessoa(
+        self, pessoa: Participante, dia: date, na_janela: bool, agora: datetime
+    ) -> bool:
+        async with self.abrir_escopo() as escopo:
+            fechado = await escopo.fechar.executar(FecharDiaIn(pessoa.id, dia))
+            await escopo.unidade_trabalho.commit()
+            if not na_janela or fechado.resumo_enviado_em is not None:
+                return False
+            texto = montar_resumo(
+                self.textos,
+                fechado,
+                await escopo.pendencias.para_depois(pessoa.id, dia + timedelta(1), pessoa.fuso),
+                await self.calendario.dia_do_desafio(pessoa.id, dia),
+            )
+            if not await escopo.dias.reservar_resumo(pessoa.id, dia, agora):
+                return False
+            await escopo.unidade_trabalho.commit()
+            envio = await self.canal.enviar_texto(pessoa.destino, texto)
+            if isinstance(envio, Err):
+                await escopo.dias.liberar_resumo(pessoa.id, dia)
+                await escopo.unidade_trabalho.commit()
+                raise RuntimeError(envio.erro.codigo)
+            await escopo.eventos.registrar(
+                EventoDominio(
+                    tipo=TipoEvento("resumo.enviado"),
+                    usuario_id=pessoa.id,
+                    ocorrido_em=agora,
+                    dados={
+                        "pontos": fechado.pontos,
+                        "meta": fechado.meta,
+                        "na_meta": fechado.na_meta,
+                    },
+                )
+            )
+            await escopo.unidade_trabalho.commit()
+            return True
+
+
+def registrar_fechamento(
+    app: App, fechamento: FechamentoNoturno, cron: str = CRON_FECHAMENTO
+) -> None:
+    """Registra o periódico; ``queueing_lock`` evita rodadas empilhadas."""
+
+    @app.periodic(cron=cron)
+    @app.task(
+        name=NOME_TAREFA_FECHAMENTO,
+        queue="default",
+        queueing_lock=NOME_TAREFA_FECHAMENTO,
+        lock=NOME_TAREFA_FECHAMENTO,
+    )
+    async def fechar_dias(timestamp: int) -> None:
+        relatorio = await fechamento.executar()
+        if relatorio.falhas:
+            raise RuntimeError(f"fechar_dias: {relatorio.falhas} falha(s)")

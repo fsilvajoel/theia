@@ -21,17 +21,13 @@ USUARIO_ID = UsuarioId(uuid4())
 
 
 class CriarNotaFake:
-    def __init__(
-        self, resultado: Resultado[None, list[Erro]] | None = None
-    ) -> None:
+    def __init__(self, resultado: Resultado[None, list[Erro]] | None = None) -> None:
         self._resultado: Resultado[None, list[Erro]] = (
             resultado if resultado is not None else Ok(None)
         )
         self.chamadas: list[tuple[UsuarioId, str]] = []
 
-    async def __call__(
-        self, usuario_id: UsuarioId, texto: str
-    ) -> Resultado[None, list[Erro]]:
+    async def __call__(self, usuario_id: UsuarioId, texto: str) -> Resultado[None, list[Erro]]:
         self.chamadas.append((usuario_id, texto))
         return self._resultado
 
@@ -88,9 +84,7 @@ async def test_iniciar_pergunta_sim_ou_nao_e_salva_passo_escolha() -> None:
         ChaveTexto("referencia.opcao_sim"),
         ChaveTexto("referencia.opcao_nao"),
     )
-    assert resultado.valor[1] == SalvarEstado(
-        fluxo="nota_rapida", passo="escolha", dados={}
-    )
+    assert resultado.valor[1] == SalvarEstado(fluxo="nota_rapida", passo="escolha", dados={})
     assert fake.chamadas == []
 
 
@@ -168,9 +162,7 @@ async def test_outra_resposta_repete_a_pergunta() -> None:
 
     assert isinstance(resultado, Ok)
     assert isinstance(resultado.valor[0], Perguntar)
-    assert resultado.valor[1] == SalvarEstado(
-        fluxo="nota_rapida", passo="escolha", dados={}
-    )
+    assert resultado.valor[1] == SalvarEstado(fluxo="nota_rapida", passo="escolha", dados={})
     assert fake.chamadas == []
 
 
@@ -191,9 +183,7 @@ async def test_nota_vazia_nao_chama_criar_nota_e_pede_de_novo() -> None:
     fake = CriarNotaFake()
     fluxo = FluxoNotaRapida(fake)
 
-    resultado = await fluxo.tratar(
-        criar_mensagem("   "), criar_estado("nota"), criar_contexto()
-    )
+    resultado = await fluxo.tratar(criar_mensagem("   "), criar_estado("nota"), criar_contexto())
 
     assert resultado == Ok(
         [

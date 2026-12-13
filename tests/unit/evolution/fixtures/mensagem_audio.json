@@ -3,7 +3,9 @@
   "data": {
     "remoteJid": "5511999999999@s.whatsapp.net",
     "message": {
-      "conversation": ""
+      "audioMessage": {
+        "mimetype": "audio/ogg"
+      }
     },
     "id": "msg_124",
     "isForwarded": false,

@@ -25,7 +25,7 @@ async def test_mensagem_pendente_e_deduplicada_e_removida_apos_processamento() -
         canal="evolution",
         id_externo=id_externo,
         remetente="remetente-teste@s.whatsapp.net",
-        tipo="text",
+        tipo="texto",
         texto="teste-wa-abc123",
         encaminhada=False,
         recebida_em="2026-12-11T19:00:00Z",

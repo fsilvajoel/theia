@@ -1,0 +1,28 @@
+"""Composição do APAGAR: junta o apagador de cada dono de dados do usuário."""
+
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from tehia.adaptadores.banco.exclusao import ApagadorBancoSQL
+from tehia.adaptadores.procrastinate.exclusao import ApagadorFilaSQL
+from tehia.modulos.captura.tarefa.infra.exclusao import ApagadorTarefasSQL
+from tehia.modulos.conversa.app.infra.exclusao import ApagadorAcoesExecutadasSQL
+from tehia.modulos.conversa.estado.infra.exclusao import ApagadorEstadoSQL
+from tehia.modulos.perguntas.pergunta.infra.exclusao import ApagadorPerguntasSQL
+from tehia.modulos.pontuacao.infra.exclusao import ApagadorPontuacaoSQL
+from tehia.modulos.usuarios.usuario.infra.casos_de_uso import ApagarDadosUsuario
+
+
+def montar_apagar_dados(sessao: AsyncSession) -> ApagarDadosUsuario:
+    """Toda tabela nova com dado de usuário precisa de um apagador nesta lista."""
+    return ApagarDadosUsuario(
+        sessao,
+        (
+            ApagadorTarefasSQL(sessao),
+            ApagadorPontuacaoSQL(sessao),
+            ApagadorPerguntasSQL(sessao),
+            ApagadorEstadoSQL(sessao),
+            ApagadorAcoesExecutadasSQL(sessao),
+            ApagadorBancoSQL(sessao),
+            ApagadorFilaSQL(sessao),
+        ),
+    )

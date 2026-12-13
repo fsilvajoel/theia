@@ -96,17 +96,13 @@ async def test_tratar_com_passo_desconhecido_limpa_e_pede_recomecar() -> None:
         criar_entrada(), criar_estado("passo_que_nao_existe"), criar_contexto()
     )
 
-    assert resultado == Ok(
-        [LimparEstado(), EnviarTexto(ChaveTexto("geral.recomecar"))]
-    )
+    assert resultado == Ok([LimparEstado(), EnviarTexto(ChaveTexto("geral.recomecar"))])
 
 
 async def test_tratar_despacha_para_o_metodo_do_passo() -> None:
     fluxo = FluxoDeTeste()
 
-    resultado = await fluxo.tratar(
-        criar_entrada(), criar_estado("inicio"), criar_contexto()
-    )
+    resultado = await fluxo.tratar(criar_entrada(), criar_estado("inicio"), criar_contexto())
 
     assert resultado == Ok([EnviarTexto(ChaveTexto("geral.ola"))])
 

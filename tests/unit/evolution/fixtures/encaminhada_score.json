@@ -1,0 +1,17 @@
+{
+  "type": "text",
+  "data": {
+    "remoteJid": "5511999999999@s.whatsapp.net",
+    "message": {
+      "conversation": "oi",
+      "extendedTextMessage": {
+        "text": "oi",
+        "contextInfo": {
+          "forwardingScore": 2
+        }
+      }
+    },
+    "id": "msg_127",
+    "messageTimestamp": "2026-12-11T19:04:00Z"
+  }
+}

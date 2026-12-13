@@ -1,6 +1,7 @@
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 
+from tehia.modulos.conversa.app.providers.registro_execucao import RegistroExecucao
 from tehia.modulos.conversa.estado.providers.repositorio import RepositorioEstado
 from tehia.modulos.conversa.textos.carregador import Textos
 from tehia.shared.conversa.acoes import (
@@ -8,18 +9,25 @@ from tehia.shared.conversa.acoes import (
     Agendar,
     AlertarOperador,
     Cancelar,
+    ChaveTexto,
     EnviarTexto,
+    EsquecerUsuario,
     LimparEstado,
     Pausar,
     Perguntar,
     RegistrarEvento,
+    Retomar,
     SalvarEstado,
     TipoEvento,
 )
 from tehia.shared.conversa.contexto import Contexto
 from tehia.shared.conversa.estado import validar_dados
+from tehia.shared.erros import Erro
 from tehia.shared.ids import UsuarioId
+from tehia.shared.portas.canal import CanalPort
 from tehia.shared.portas.eventos import EventoDominio, EventosPort
+from tehia.shared.portas.fila import FilaPort, JSONValue
+from tehia.shared.portas.leitura_configuracao import LeituraConfiguracaoPort
 from tehia.shared.portas.pausa import PausaPort
 from tehia.shared.portas.perguntas import PerguntasPort
 from tehia.shared.resultado import Err
@@ -47,6 +55,13 @@ class ExecutorTransacional:
     ) -> list[Acao]:
         """Executa as ações transacionais e devolve as ações da fase 2."""
         fase2: list[Acao] = []
+        # Depois do APAGAR (inclusive o ``rota.decidida`` do roteador), nada é gravado.
+        if any(isinstance(acao, EsquecerUsuario) for acao in acoes):
+            acoes = [
+                acao
+                for acao in acoes
+                if not isinstance(acao, RegistrarEvento | SalvarEstado | Perguntar)
+            ]
         for acao in acoes:
             if isinstance(acao, SalvarEstado):
                 await self._salvar_estado(usuario_id, acao, contexto)
@@ -63,6 +78,8 @@ class ExecutorTransacional:
                 )
             elif isinstance(acao, Pausar):
                 await self.pausa.pausar(usuario_id, acao.motivo, contexto.agora)
+            elif isinstance(acao, Retomar):
+                await self.pausa.retomar(usuario_id, contexto.agora)
             elif isinstance(acao, Perguntar):
                 if await self._registrar_pergunta(usuario_id, acao, contexto):
                     fase2.append(acao)
@@ -119,3 +136,118 @@ class ExecutorTransacional:
                 dados=dados,
             )
         )
+
+
+@dataclass(frozen=True, slots=True)
+class ErroEfeito(Exception):
+    """Falha de um efeito da fase 2, com o código do erro que a causou.
+
+    Levantada para o chamador poder repetir a fase 2 inteira: a chave
+    idempotente do efeito que falhou já foi desmarcada, então a nova
+    tentativa executa esse efeito de novo (sem repetir os anteriores).
+    """
+
+    codigo: str
+    mensagem: str = ""
+
+    @property
+    def erro(self) -> Erro:
+        return Erro(codigo=self.codigo, mensagem=self.mensagem or self.codigo)
+
+
+@dataclass(frozen=True, slots=True)
+class ExecutorEfeitos:
+    """Executa a fase 2 das ações do motor, em ordem, de forma idempotente.
+
+    Só executa ``EnviarTexto``, ``Perguntar``, ``Agendar``, ``Cancelar``
+    e ``AlertarOperador``; ações de fase 1 recebidas por engano são
+    ignoradas. Antes de cada efeito, a chave ``id_entrada:indice`` é
+    marcada no registro: se já estava marcada, o efeito é pulado, então
+    rodar a fase 2 duas vezes com o mesmo ``id_entrada`` envia uma vez
+    só. Se o efeito falhar, a chave é desmarcada e um ``ErroEfeito`` com
+    o código do erro é levantado para a nova tentativa.
+    """
+
+    canal: CanalPort
+    fila: FilaPort
+    textos: Textos
+    registro: RegistroExecucao
+    config: LeituraConfiguracaoPort
+
+    async def fase2(self, acoes: Sequence[Acao], contexto: Contexto) -> None:
+        """Executa os efeitos das ações, na ordem recebida, uma vez cada."""
+        for indice, acao in enumerate(acoes):
+            if not isinstance(acao, EnviarTexto | Perguntar | Agendar | Cancelar | AlertarOperador):
+                continue
+            chave = f"{contexto.id_entrada}:{indice}"
+            if not await self.registro.marcar(chave, contexto.agora):
+                continue
+            try:
+                await self._executar(acao, contexto)
+            except ErroEfeito:
+                await self.registro.desmarcar(chave)
+                raise
+            except Exception:
+                await self.registro.desmarcar(chave)
+                raise
+
+    async def _executar(
+        self,
+        acao: EnviarTexto | Perguntar | Agendar | Cancelar | AlertarOperador,
+        contexto: Contexto,
+    ) -> None:
+        if isinstance(acao, EnviarTexto):
+            texto = self._renderizar(acao.chave, acao.variaveis)
+            envio = await self.canal.enviar_texto(contexto.usuario.destino, texto)
+            if isinstance(envio, Err):
+                raise ErroEfeito(codigo=envio.erro.codigo, mensagem=envio.erro.mensagem)
+        elif isinstance(acao, Perguntar):
+            texto = self._renderizar(acao.chave, acao.variaveis)
+            opcoes = tuple(self._renderizar(opcao, acao.variaveis) for opcao in acao.opcoes)
+            pergunta = await self.canal.perguntar(
+                contexto.usuario.destino, str(acao.pergunta_id), texto, opcoes
+            )
+            if isinstance(pergunta, Err):
+                raise ErroEfeito(codigo=pergunta.erro.codigo, mensagem=pergunta.erro.mensagem)
+        elif isinstance(acao, Agendar):
+            dados: dict[str, JSONValue] = {chave: valor for chave, valor in acao.dados.items()}
+            kwargs: dict[str, JSONValue] = {
+                "usuario_id": str(contexto.usuario.id),
+                "fluxo": acao.fluxo,
+                "tipo": acao.tipo,
+                "id_evento": acao.chave,
+                "dados": dados,
+            }
+            scheduled_job = await self.fila.agendar(
+                acao.chave, acao.quando, "disparar_evento_proativo", kwargs
+            )
+            if (
+                isinstance(scheduled_job, Err)
+                and scheduled_job.erro.codigo != "fila.ja_enfileirado"
+            ):
+                raise ErroEfeito(
+                    codigo=scheduled_job.erro.codigo, mensagem=scheduled_job.erro.mensagem
+                )
+        elif isinstance(acao, Cancelar):
+            cancelamento = await self.fila.cancelar(acao.chave)
+            if isinstance(cancelamento, Err):
+                raise ErroEfeito(
+                    codigo=cancelamento.erro.codigo, mensagem=cancelamento.erro.mensagem
+                )
+        else:  # AlertarOperador: texto fixo, sem nenhum conteúdo do usuário.
+            numero = self.config.get("numero_operador")
+            if not numero:
+                raise ErroEfeito(
+                    codigo="operador.sem_numero",
+                    mensagem="O número do operador não está configurado.",
+                )
+            texto = self._renderizar(ChaveTexto("operador.alerta_crise"), {})
+            alerta = await self.canal.enviar_texto(numero, texto)
+            if isinstance(alerta, Err):
+                raise ErroEfeito(codigo=alerta.erro.codigo, mensagem=alerta.erro.mensagem)
+
+    def _renderizar(self, chave: ChaveTexto, variaveis: Mapping[str, str]) -> str:
+        resultado = self.textos.renderizar(chave, variaveis)
+        if isinstance(resultado, Err):
+            raise ErroEfeito(codigo=resultado.erro.codigo, mensagem=resultado.erro.mensagem)
+        return resultado.valor

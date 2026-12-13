@@ -13,8 +13,8 @@ from tehia.shared.ids import UsuarioId
 class RepositorioEstadoSQL(RepositorioEstado):
     """Repositório do estado da conversa sobre uma ``AsyncSession`` do Postgres.
 
-    Cada escrita faz commit ao final, para a gravação não depender de
-    quem chamou fechar a transação.
+    As escritas só fazem flush na sessão recebida: o commit e o rollback
+    ficam com a unidade de trabalho de quem chamou.
     """
 
     def __init__(self, sessao: AsyncSession) -> None:
@@ -64,7 +64,7 @@ class RepositorioEstadoSQL(RepositorioEstado):
             )
         )
         await self._sessao.execute(instrucao)
-        await self._sessao.commit()
+        await self._sessao.flush()
         return EstadoConversa(
             usuario_id=usuario_id,
             fluxo=fluxo,
@@ -78,7 +78,7 @@ class RepositorioEstadoSQL(RepositorioEstado):
         await self._sessao.execute(
             delete(EstadoConversaModelo).where(EstadoConversaModelo.usuario_id == usuario_id)
         )
-        await self._sessao.commit()
+        await self._sessao.flush()
 
     async def remover_expirados(self, agora: datetime) -> int:
         resultado = await self._sessao.execute(
@@ -87,7 +87,7 @@ class RepositorioEstadoSQL(RepositorioEstado):
             .returning(EstadoConversaModelo.usuario_id)
         )
         apagados = resultado.scalars().all()
-        await self._sessao.commit()
+        await self._sessao.flush()
         return len(apagados)
 
     @staticmethod

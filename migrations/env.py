@@ -1,20 +1,56 @@
+import os
 from logging.config import fileConfig
 
 from alembic import context
 from sqlalchemy import engine_from_config, pool
+
+from tehia.adaptadores.banco.eventos import EventoModelo
+from tehia.adaptadores.banco.url_migracao import url_para_alembic
+from tehia.modulos.captura.tarefa.infra.modelo import TarefaModelo
+from tehia.modulos.conversa.app.infra.registro_execucao import AcaoExecutadaModelo
+from tehia.modulos.conversa.estado.infra.modelo import EstadoConversaModelo
+from tehia.modulos.perguntas.pergunta.infra.modelo import PerguntaModelo
+from tehia.modulos.pontuacao.infra.modelo import (
+    DiaModelo,
+    PontoEventoModelo,
+    SequenciaModelo,
+)
+from tehia.modulos.usuarios.usuario.infra.modelo import UsuarioModelo
 
 config = context.config
 
 if config.config_file_name is not None:
     fileConfig(config.config_file_name)
 
-target_metadata = None
+# DATABASE_URL (a mesma da aplicação, ex.: serviço ``migrar`` do compose) manda;
+# o sqlalchemy.url do alembic.ini é só a reserva do desenvolvimento local.
+# ``%`` dobrado: o configparser do Alembic interpola o valor.
+config.set_main_option(
+    "sqlalchemy.url",
+    url_para_alembic(
+        os.environ.get("DATABASE_URL"), config.get_main_option("sqlalchemy.url")
+    ).replace("%", "%%"),
+)
+
+MODELOS = (
+    AcaoExecutadaModelo,
+    DiaModelo,
+    EstadoConversaModelo,
+    EventoModelo,
+    PerguntaModelo,
+    PontoEventoModelo,
+    SequenciaModelo,
+    TarefaModelo,
+    UsuarioModelo,
+)
+# Modelos da mesma Base compartilham o metadata: entra uma vez só.
+target_metadata = list(dict.fromkeys(modelo.metadata for modelo in MODELOS))
+TABELAS = {modelo.__tablename__ for modelo in MODELOS}
 
 
-def include_name(object, name, type_, parent_names, **kw):
-    if type_ == "table" and name.startswith("procrastinate_"):
-        return False
-    return True
+def include_name(name: str | None, type_: str, parent_names: object) -> bool:
+    # Só tabelas com modelo ORM entram no autogenerate; as demais existem apenas em SQL.
+    return type_ != "table" or name in TABELAS
 
 
 def run_migrations_offline() -> None:

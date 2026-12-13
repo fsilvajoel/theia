@@ -1,0 +1,261 @@
+"""Job de fechamento: corte no fuso, idempotência, falhas e texto do resumo."""
+
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+from dataclasses import dataclass, field
+from datetime import UTC, date, datetime, time, timedelta
+from uuid import uuid4
+
+import pytest
+from procrastinate import App
+from procrastinate.testing import InMemoryConnector
+from tests.fakes.eventos import FakeEventos
+from tests.fakes.fake_canal import FakeCanal
+from tests.fakes.fake_configuracao import FakeConfiguracao
+from tests.fakes.fake_relogio import FakeRelogio
+from tests.fakes.fechamento import FakeDias, FakeSequencias
+from tests.fakes.pontos import FakePontuacao
+
+from tehia.apps.worker.fechamento import (
+    CRON_FECHAMENTO,
+    NOME_TAREFA_FECHAMENTO,
+    CalendarioDesafioFixo,
+    EscopoFechamento,
+    FechamentoNoturno,
+    Participante,
+    RelatorioFechamento,
+    dia_a_fechar,
+    montar_resumo,
+    registrar_fechamento,
+)
+from tehia.modulos.conversa.textos.carregador import Textos
+from tehia.modulos.pontuacao.casos_de_uso.fechar_dia import FecharDiaCasoDeUso
+from tehia.modulos.pontuacao.dominio.dia import Dia
+from tehia.modulos.pontuacao.dominio.sequencia import Situacao
+from tehia.shared.ids import UsuarioId
+from tehia.shared.portas.canal import ErroCanal, ReciboEnvio
+from tehia.shared.resultado import Err, Resultado
+
+FUSO = "America/Sao_Paulo"
+# 23h55 de 04/01/2027 em São Paulo (UTC-3).
+CORTE = datetime(2027, 1, 5, 2, 55, tzinfo=UTC)
+DIA = date(2027, 1, 4)
+
+
+class CanalInstavel(FakeCanal):
+    recusas: int = 1
+
+    async def enviar_texto(self, destino: str, texto: str) -> Resultado[ReciboEnvio, ErroCanal]:
+        if self.recusas:
+            self.recusas -= 1
+            return Err(ErroCanal("CANAL_INDISPONIVEL", "indisponível"))
+        return await super().enviar_texto(destino, texto)
+
+
+class UnidadeFalsa:
+    async def commit(self) -> None:
+        return None
+
+    async def rollback(self) -> None:
+        return None
+
+
+@dataclass
+class Mundo:
+    pessoas: list[Participante] = field(default_factory=list)
+    pendentes: list[str] = field(default_factory=list)
+    dias: FakeDias = field(default_factory=FakeDias)
+    sequencias: FakeSequencias = field(default_factory=FakeSequencias)
+    livro: FakePontuacao = field(default_factory=FakePontuacao)
+    eventos: FakeEventos = field(default_factory=FakeEventos)
+    canal: FakeCanal = field(default_factory=FakeCanal)
+    quebrados: set[UsuarioId] = field(default_factory=set)
+
+    async def listar_ativos(self) -> list[Participante]:
+        return self.pessoas
+
+    async def para_depois(self, usuario_id: UsuarioId, ate: date, fuso: str) -> list[str]:
+        if usuario_id in self.quebrados:
+            raise RuntimeError("banco fora")
+        return self.pendentes
+
+    def pessoa(self, criado_em: datetime = datetime(2026, 12, 1, tzinfo=UTC)) -> Participante:
+        pessoa = Participante(UsuarioId(uuid4()), FUSO, f"destino-{len(self.pessoas)}", criado_em)
+        self.pessoas.append(pessoa)
+        return pessoa
+
+    def job(self, agora: datetime, flag: str | None = "true") -> FechamentoNoturno:
+        relogio = FakeRelogio(agora)
+        valores = {} if flag is None else {"fechamento_ativo": flag}
+        config = FakeConfiguracao(valores)
+
+        @asynccontextmanager
+        async def abrir() -> AsyncIterator[EscopoFechamento]:
+            yield EscopoFechamento(
+                fechar=FecharDiaCasoDeUso(
+                    self.dias, self.sequencias, self.livro, self.livro, relogio
+                ),
+                dias=self.dias,
+                pendencias=self,
+                eventos=self.eventos,
+                unidade_trabalho=UnidadeFalsa(),
+            )
+
+        return FechamentoNoturno(
+            participantes=self,
+            abrir_escopo=abrir,
+            calendario=CalendarioDesafioFixo(config),
+            canal=self.canal,
+            textos=Textos.carregar(),
+            relogio=relogio,
+            config=config,
+        )
+
+
+@pytest.mark.parametrize(
+    ("instante", "fuso", "dia", "envia"),
+    [
+        (CORTE - timedelta(seconds=1), FUSO, DIA - timedelta(days=1), False),
+        (CORTE, FUSO, DIA, True),
+        (CORTE + timedelta(hours=2), FUSO, DIA, True),
+        (CORTE + timedelta(hours=2, minutes=1), FUSO, DIA, False),
+        (datetime(2027, 1, 4, 14, 55, tzinfo=UTC), "Asia/Tokyo", DIA, True),
+        # Santiago, 03/04/2027: 24h volta para 23h e o corte acontece duas vezes.
+        (datetime(2027, 4, 4, 2, 55, tzinfo=UTC), "America/Santiago", date(2027, 4, 3), True),
+        (datetime(2027, 4, 4, 3, 55, tzinfo=UTC), "America/Santiago", date(2027, 4, 3), True),
+        # Santiago, 04/09/2027: 24h salta para 1h.
+        (datetime(2027, 9, 5, 4, 0, tzinfo=UTC), "America/Santiago", date(2027, 9, 4), True),
+    ],
+)
+def test_dia_a_fechar_no_fuso(instante: datetime, fuso: str, dia: date, envia: bool) -> None:
+    fechado, na_janela = dia_a_fechar(instante, fuso)
+
+    assert fechado == dia
+    assert na_janela is envia
+
+
+async def test_envia_uma_vez_so_mesmo_reexecutando() -> None:
+    mundo = Mundo(pendentes=["Pagar boleto"])
+    pessoa = mundo.pessoa()
+
+    primeiro = await mundo.job(CORTE).executar()
+    segundo = await mundo.job(CORTE + timedelta(minutes=5)).executar()
+
+    assert (primeiro, segundo) == (RelatorioFechamento(1, 0), RelatorioFechamento(0, 0))
+    assert mundo.canal.mensagens_enviadas == [
+        (
+            pessoa.destino,
+            "Hoje: 0 de 10 pontos.\nFica para amanhã: Pagar boleto.\nDia 3 de 21 do desafio.",
+        )
+    ]
+    assert [(e.tipo, dict(e.dados)) for e in mundo.eventos.registrados] == [
+        ("resumo.enviado", {"pontos": 0, "meta": 10, "na_meta": False})
+    ]
+
+
+async def test_hora_repetida_nao_processa_duas_vezes() -> None:
+    mundo = Mundo()
+    mundo.pessoas.append(
+        Participante(UsuarioId(uuid4()), "America/Santiago", "d", datetime(2027, 1, 1, tzinfo=UTC))
+    )
+
+    await mundo.job(datetime(2027, 4, 4, 2, 55, tzinfo=UTC)).executar()
+    await mundo.job(datetime(2027, 4, 4, 3, 55, tzinfo=UTC)).executar()
+
+    assert len(mundo.canal.mensagens_enviadas) == 1
+
+
+@pytest.mark.parametrize("flag", [None, "false", ""])
+async def test_desligado_nao_fecha_nem_envia(flag: str | None) -> None:
+    mundo = Mundo()
+    mundo.pessoa()
+
+    await mundo.job(CORTE, flag).executar()
+
+    assert mundo.dias.dias == {}
+    assert mundo.canal.mensagens_enviadas == []
+
+
+async def test_fora_da_janela_fecha_sem_enviar() -> None:
+    mundo = Mundo()
+    pessoa = mundo.pessoa()
+
+    await mundo.job(CORTE + timedelta(hours=9)).executar()
+
+    assert mundo.dias.dias[(pessoa.id, DIA)].fechado_em is not None
+    assert mundo.canal.mensagens_enviadas == []
+
+
+async def test_quem_entrou_depois_do_dia_nao_e_fechado() -> None:
+    mundo = Mundo()
+    mundo.pessoa(criado_em=datetime(2027, 1, 5, 12, 0, tzinfo=UTC))
+
+    await mundo.job(CORTE + timedelta(hours=9)).executar()
+
+    assert mundo.dias.dias == {}
+
+
+async def test_recusa_do_canal_tenta_de_novo_sem_consumir_outro_coringa() -> None:
+    mundo = Mundo(canal=CanalInstavel())
+    pessoa = mundo.pessoa()
+
+    primeiro = await mundo.job(CORTE).executar()
+    estado = mundo.sequencias.estados[pessoa.id]
+    segundo = await mundo.job(CORTE + timedelta(minutes=5)).executar()
+
+    assert (primeiro, segundo) == (RelatorioFechamento(0, 1), RelatorioFechamento(1, 0))
+    assert mundo.sequencias.estados[pessoa.id] == estado
+    assert len(mundo.canal.mensagens_enviadas) == 1
+
+
+async def test_falha_de_uma_pessoa_nao_impede_as_outras() -> None:
+    mundo = Mundo()
+    quebrada, boa = mundo.pessoa(), mundo.pessoa()
+    mundo.quebrados.add(quebrada.id)
+
+    relatorio = await mundo.job(CORTE).executar()
+
+    assert relatorio == RelatorioFechamento(1, 1)
+    assert [destino for destino, _ in mundo.canal.mensagens_enviadas] == [boa.destino]
+
+
+@pytest.mark.parametrize("situacao", list(Situacao))
+def test_resumo_tem_no_maximo_tres_linhas(situacao: Situacao) -> None:
+    pendentes = ["Ligar\npara o banco", "x" * 200, "Comprar pão.", "quarta", "quinta"]
+
+    texto = montar_resumo(
+        Textos.carregar(), Dia(uuid4(), DIA, 10, 4, situacao=situacao), pendentes, 21
+    )
+
+    linhas = texto.split("\n")
+    assert len(linhas) == 3
+    assert linhas[0].startswith("Hoje: 4 de 10 pontos.")
+    assert linhas[1].startswith("Fica para amanhã: Ligar para o banco; ")
+    assert linhas[1].endswith("; Comprar pão e mais 2.")
+    assert linhas[2] == "Dia 21 de 21 do desafio."
+
+
+@pytest.mark.parametrize(
+    ("dia", "numero"),
+    [
+        (date(2027, 1, 1), None),
+        (date(2027, 1, 2), 1),
+        (date(2027, 1, 22), 21),
+        (date(2027, 1, 23), None),
+    ],
+)
+async def test_calendario_do_desafio(dia: date, numero: int | None) -> None:
+    calendario = CalendarioDesafioFixo(FakeConfiguracao({}))
+
+    assert await calendario.dia_do_desafio(UsuarioId(uuid4()), dia) == numero
+
+
+def test_periodica_roda_a_cada_cinco_minutos() -> None:
+    app = App(connector=InMemoryConnector())
+
+    registrar_fechamento(app, Mundo().job(CORTE))
+
+    [periodica] = app.periodic_registry.periodic_tasks.values()
+    assert (periodica.task.name, periodica.cron) == (NOME_TAREFA_FECHAMENTO, CRON_FECHAMENTO)
+    assert periodica.task.queueing_lock == NOME_TAREFA_FECHAMENTO
+    assert time(23, 55) == Mundo().job(CORTE).corte

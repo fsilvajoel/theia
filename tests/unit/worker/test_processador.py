@@ -28,7 +28,7 @@ async def test_eco_nao_responde_fora_do_remetente_e_texto_de_teste(
         canal="evolution",
         id_externo="evento-1",
         remetente=remetente,
-        tipo="text",
+        tipo="texto",
         texto=texto,
         encaminhada=encaminhada,
         recebida_em="2026-12-11T19:00:00Z",

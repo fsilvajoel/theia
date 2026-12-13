@@ -1,61 +1,57 @@
+from datetime import UTC, datetime
 from uuid import uuid4
 
-from tehia.modulos.captura.casos_de_uso.alterar_peso import (
+import pytest
+from tests.fakes.tarefas import FakeTarefas
+
+from tehia.modulos.captura.tarefa.casos_de_uso.alterar_peso import (
     TAREFA_INDISPONIVEL,
     AlterarPesoCasoDeUso,
     AlterarPesoIn,
 )
-from tehia.modulos.captura.dominio.peso import PESO_INVALIDO
-from tehia.modulos.captura.providers.repositorio import TarefaRepositorio
-from tehia.shared.peso_tarefa import PesoTarefa
+from tehia.modulos.captura.tarefa.dominio.peso import PESO_INVALIDO
+from tehia.modulos.captura.tarefa.dominio.tarefa import Origem, StatusTarefa, Tarefa, TarefaId
+from tehia.shared.ids import UsuarioId
 from tehia.shared.resultado import Err, Ok
 
-
-class TarefaRepositorioFake(TarefaRepositorio):
-    def __init__(self, encontrada: bool = True) -> None:
-        self.encontrada = encontrada
-        self.pesos_alterados: list[PesoTarefa] = []
-
-    def alterar_peso(
-        self,
-        usuario_id: object,
-        tarefa_id: object,
-        peso: PesoTarefa,
-    ) -> bool:
-        if self.encontrada:
-            self.pesos_alterados.append(peso)
-        return self.encontrada
-
-    def concluir(self, usuario_id: object, tarefa_id: object) -> PesoTarefa | None:
-        return None
+USUARIO = UsuarioId(uuid4())
 
 
-def test_alterar_peso_aceita_apenas_pesos_definidos() -> None:
-    repositorio = TarefaRepositorioFake()
-    caso = AlterarPesoCasoDeUso(repositorio)
+def _tarefa() -> Tarefa:
+    agora = datetime(2026, 12, 11, 12, tzinfo=UTC)
+    return Tarefa(
+        TarefaId(uuid4()), USUARIO, "x", Origem.TEXTO, StatusTarefa.PENDENTE, 1, None, agora
+    )
 
-    resultado = caso.executar(AlterarPesoIn(usuario_id=uuid4(), tarefa_id=uuid4(), peso=3))
+
+async def test_altera_para_peso_da_escala() -> None:
+    tarefa = _tarefa()
+    repo = FakeTarefas(tarefa)
+
+    resultado = await AlterarPesoCasoDeUso(repo).executar(AlterarPesoIn(USUARIO, tarefa.id, 3))
 
     assert isinstance(resultado, Ok)
-    assert repositorio.pesos_alterados == [PesoTarefa.MEDIA]
+    assert repo.tarefas[tarefa.id].peso == 3
 
 
-def test_alterar_peso_recusa_valor_invalido_sem_chamar_repositorio() -> None:
-    repositorio = TarefaRepositorioFake()
-    caso = AlterarPesoCasoDeUso(repositorio)
+@pytest.mark.parametrize("peso", [0, 2, 10])
+async def test_recusa_valor_fora_da_escala_sem_alterar(peso: int) -> None:
+    tarefa = _tarefa()
+    repo = FakeTarefas(tarefa)
 
-    resultado = caso.executar(AlterarPesoIn(usuario_id=uuid4(), tarefa_id=uuid4(), peso=10))
+    resultado = await AlterarPesoCasoDeUso(repo).executar(AlterarPesoIn(USUARIO, tarefa.id, peso))
 
-    assert isinstance(resultado, Err)
-    assert resultado.erro == PESO_INVALIDO
-    assert repositorio.pesos_alterados == []
+    assert resultado == Err(PESO_INVALIDO)
+    assert repo.tarefas[tarefa.id].peso == 1
 
 
-def test_alterar_peso_nao_expoe_tarefa_de_outra_pessoa() -> None:
-    repositorio = TarefaRepositorioFake(encontrada=False)
-    caso = AlterarPesoCasoDeUso(repositorio)
+async def test_nao_altera_tarefa_de_outra_pessoa() -> None:
+    tarefa = _tarefa()
+    repo = FakeTarefas(tarefa)
 
-    resultado = caso.executar(AlterarPesoIn(usuario_id=uuid4(), tarefa_id=uuid4(), peso=1))
+    resultado = await AlterarPesoCasoDeUso(repo).executar(
+        AlterarPesoIn(UsuarioId(uuid4()), tarefa.id, 5)
+    )
 
-    assert isinstance(resultado, Err)
-    assert resultado.erro == TAREFA_INDISPONIVEL
+    assert resultado == Err(TAREFA_INDISPONIVEL)
+    assert repo.tarefas[tarefa.id].peso == 1

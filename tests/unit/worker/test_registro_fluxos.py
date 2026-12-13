@@ -1,0 +1,193 @@
+"""FL-19: registro dos fluxos de produção no worker."""
+
+from datetime import UTC, datetime, time
+from uuid import uuid4
+
+from tests.fakes.captura import FakeExtrator, FakeRepositorioTarefas
+from tests.fakes.estado_conversa import FakeRepositorioEstado
+from tests.fakes.eventos import FakeEventos
+from tests.fakes.fake_canal import FakeCanal
+from tests.fakes.fake_fila import FakeFila
+from tests.fakes.fake_relogio import FakeRelogio
+from tests.fakes.ia import FakeIA
+from tests.fakes.identidade import FakeIdentidade
+from tests.fakes.pausa import FakePausa
+from tests.fakes.perguntas import FakePerguntas
+from tests.fakes.registro_execucao import FakeRegistroExecucao
+
+from tehia.adaptadores.configuracao.settings import ConfiguracaoSettings
+from tehia.apps.worker.composicao import (
+    Portas,
+    montar_processador,
+    montar_roteador,
+    registro_de_fluxos,
+)
+from tehia.modulos.captura.dominio.schema_extracao import TarefaExtraida
+from tehia.modulos.conversa.textos.carregador import Textos
+from tehia.settings import Settings
+from tehia.shared.conversa.contexto import UsuarioContexto
+from tehia.shared.conversa.entrada import EventoProativo
+from tehia.shared.erros import Erro
+from tehia.shared.ids import UsuarioId
+from tehia.shared.portas.canal import MensagemRecebida
+from tehia.shared.portas.transcricao import ErroTranscricao
+from tehia.shared.resultado import Ok, Resultado
+
+AGORA = datetime(2026, 12, 12, 12, 0, tzinfo=UTC)
+FONE = "5511988887777@s.whatsapp.net"
+FLUXOS_DE_PRODUCAO = {"onboarding", "captura", "apagar", "pausar", "voltar", "ajuda"}
+
+
+class _Uow:
+    async def commit(self) -> None: ...
+
+    async def rollback(self) -> None: ...
+
+
+class _Transcricao:
+    def transcrever(self, audio_bytes: bytes) -> Resultado[str, ErroTranscricao]:
+        raise AssertionError("não deve transcrever")
+
+
+async def _concluir(
+    usuario_id: UsuarioId, nome: str, horario: time, agora: datetime
+) -> Resultado[None, list[Erro]]:
+    return Ok(None)
+
+
+async def _apagar(usuario_id: UsuarioId) -> Resultado[None, list[Erro]]:
+    return Ok(None)
+
+
+def _settings() -> Settings:
+    return Settings(
+        DATABASE_URL="postgresql+psycopg://localhost:5432/tehia",
+        EVOLUTION_API_KEY="x",
+        WEBHOOK_APIKEY="x",
+        CHAVE_MESTRA="x",
+        NUMERO_OPERADOR="5511999999999",
+    )
+
+
+class _Cenario:
+    def __init__(self, extrator: FakeExtrator | None = None) -> None:
+        self.canal = FakeCanal()
+        self.eventos = FakeEventos()
+        self.perguntas = FakePerguntas()
+        self.extrator = extrator or FakeExtrator()
+        self.identidade = FakeIdentidade()
+        self.usuario = UsuarioContexto(
+            id=UsuarioId(uuid4()), status="ativo", fuso="America/Sao_Paulo", destino=FONE
+        )
+        self.identidade._por_chave[("evolution", FONE)] = self.usuario  # noqa: SLF001
+        self.identidade._por_id[self.usuario.id] = self.usuario  # noqa: SLF001
+        self.portas = Portas(
+            identidade=self.identidade,
+            transcricao=_Transcricao(),
+            repositorio_estado=FakeRepositorioEstado(),
+            eventos=self.eventos,
+            pausa=FakePausa(),
+            perguntas=self.perguntas,
+            canal=self.canal,
+            fila=FakeFila(),
+            registro=FakeRegistroExecucao(),
+            unidade_trabalho=_Uow(),
+            relogio=FakeRelogio(AGORA),
+            config=ConfiguracaoSettings(_settings()),
+            textos=Textos.carregar(),
+            extrator=self.extrator,
+            tarefas=FakeRepositorioTarefas(),
+            ia=FakeIA(),
+            concluir_onboarding=_concluir,
+            apagar_dados=_apagar,
+        )
+        self.processador = montar_processador(self.portas)
+
+
+def _msg(texto: str, id_externo: str = "m1") -> MensagemRecebida:
+    return MensagemRecebida(
+        canal="evolution",
+        id_externo=id_externo,
+        remetente=FONE,
+        tipo="texto",
+        texto=texto,
+        encaminhada=False,
+        recebida_em="2026-12-12T12:00:00Z",
+    )
+
+
+def test_registro_tem_exatamente_os_fluxos_de_producao() -> None:
+    registro = registro_de_fluxos(_Cenario().portas)
+    assert set(registro.nomes) == FLUXOS_DE_PRODUCAO
+    for nome in FLUXOS_DE_PRODUCAO:
+        fluxo = registro.obter(nome)
+        assert fluxo is not None
+        assert fluxo.nome == nome
+
+
+def test_fluxo_de_referencia_nao_vai_para_producao() -> None:
+    registro = registro_de_fluxos(_Cenario().portas)
+    assert registro.obter("nota_rapida") is None
+
+
+def test_todo_comando_e_toda_regra_apontam_para_fluxo_registrado() -> None:
+    registro = registro_de_fluxos(_Cenario().portas)
+    assert set(registro.comandos) >= {"apagar", "pausar", "parar", "voltar", "ajuda"}
+    for destino in registro.comandos.values():
+        assert registro.obter(destino) is not None
+    for _padrao, destino in registro.regras:
+        assert registro.obter(destino) is not None
+
+
+def test_fluxo_padrao_e_de_cadastro_da_configuracao_estao_registrados() -> None:
+    config = ConfiguracaoSettings(_settings())
+    registro = registro_de_fluxos(_Cenario().portas)
+    padrao = config.get("fluxo_padrao")
+    cadastro = config.get("fluxo_cadastro")
+    assert padrao == "captura"
+    assert cadastro == "onboarding"
+    assert registro.obter(padrao) is not None
+    assert registro.obter(cadastro) is not None
+
+
+def test_roteador_usa_o_mesmo_registro() -> None:
+    roteador = montar_roteador(_Cenario().portas)
+    assert set(roteador.fluxos.nomes) == FLUXOS_DE_PRODUCAO
+    assert roteador.etapas[0].nome == "crise"
+
+
+async def test_texto_livre_vai_para_a_captura_e_pergunta_confirmacao() -> None:
+    tarefa = TarefaExtraida(descricao="comprar pão", quando=None, peso=1)
+    c = _Cenario(FakeExtrator(Ok([tarefa])))
+    await c.processador.executar(_msg("comprar pão amanhã"))
+    assert c.extrator.chamadas == [(c.usuario.id, "comprar pão amanhã")]
+    aberta = await c.perguntas.aberta_mais_recente(c.usuario.id, AGORA)
+    assert aberta is not None
+    assert aberta.fluxo == "captura"
+    assert len(c.canal.perguntas_feitas) == 1
+
+
+async def test_evento_de_fluxo_nao_registrado_e_suprimido_sem_derrubar() -> None:
+    c = _Cenario()
+    evento = EventoProativo(
+        id_evento="lembrete.x.1",
+        usuario_id=c.usuario.id,
+        fluxo="lembrete",
+        tipo="lembrete.toque",
+        dados={"toque": 1},
+        disparado_em=AGORA,
+    )
+    resultado = await c.processador.executar(evento)
+    assert isinstance(resultado, Ok)
+    assert "proativo.suprimido" in [e.tipo for e in c.eventos.registrados]
+    assert c.canal.mensagens_enviadas == []
+
+
+def test_configuracao_le_flags_e_operador_das_settings() -> None:
+    config = ConfiguracaoSettings(_settings())
+    assert config.get("roteamento_ia_ativo") == "false"
+    assert config.get("bateria_ativa") == "false"
+    assert config.get("numero_operador") == "5511999999999"
+    assert config.get("captura.ia_limite_diario") == "20"
+    assert config.get("eco_ativo") is None
+    assert config.get("desconhecida") is None

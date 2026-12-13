@@ -1,3 +1,5 @@
+from string import Formatter
+
 import pytest
 
 from tehia.modulos.conversa.textos import Textos
@@ -24,6 +26,11 @@ def achar_proibidas(texto: str) -> list[str]:
     return [palavra for palavra in PALAVRAS_PROIBIDAS if palavra.lower() in texto_minusculo]
 
 
+def _variaveis_de_exemplo(modelo: str) -> dict[str, str]:
+    """Preenche cada marcador {nome} do texto com um valor neutro."""
+    return {campo: "exemplo" for _l, campo, _e, _c in Formatter().parse(modelo) if campo}
+
+
 def test_detecta_voce_falhou() -> None:
     encontradas = achar_proibidas("você falhou")
     assert encontradas == ["falhou"]
@@ -38,7 +45,7 @@ def test_textos_do_pt_br_sem_palavras_proibidas() -> None:
     textos = Textos.carregar()
     problemas: list[str] = []
     for chave in sorted(textos.chaves()):
-        resultado = textos.renderizar(chave)
+        resultado = textos.renderizar(chave, _variaveis_de_exemplo(textos.textos[chave]))
         assert isinstance(resultado, Ok)
         encontradas = achar_proibidas(resultado.valor)
         if encontradas:

@@ -1,4 +1,4 @@
-from pydantic import SecretStr
+from pydantic import Field, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -9,6 +9,7 @@ class Settings(BaseSettings):
     EVOLUTION_API_KEY: SecretStr
     EVOLUTION_URL: str = "http://evolution:8080"
     EVOLUTION_INSTANCE: str = "tehia"
+    EVOLUTION_AUDIO_MAX_BYTES: int = Field(default=16 * 1024 * 1024, gt=0)
     WEBHOOK_APIKEY: SecretStr
     CHAVE_MESTRA: SecretStr
     ECO_DESTINO_TESTE: str = ""
@@ -16,3 +17,9 @@ class Settings(BaseSettings):
     OPENROUTER_API_KEY: SecretStr | None = None
     GROQ_API_KEY: SecretStr | None = None
     ECO_ATIVO: bool = False
+    ENQUETE_ATIVA: bool = False
+    ROTEAMENTO_IA_ATIVO: bool = False
+    BATERIA_ATIVA: bool = False
+    FECHAMENTO_ATIVO: bool = False
+    NUMERO_OPERADOR: str = ""
+    CAPTURA_IA_LIMITE_DIARIO: int = 20

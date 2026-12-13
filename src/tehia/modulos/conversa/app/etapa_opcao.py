@@ -1,0 +1,128 @@
+"""Etapa 1 do roteador: interpreta, por código, a resposta a uma pergunta com opções."""
+
+import unicodedata
+from dataclasses import dataclass
+from typing import ClassVar
+from uuid import UUID
+
+from tehia.modulos.conversa.app.etapas import Decisao, _iniciar, _tratar
+from tehia.modulos.conversa.app.registro import RegistroFluxos
+from tehia.shared.conversa.acoes import (
+    ChaveTexto,
+    EnviarTexto,
+    LimparEstado,
+    RegistrarEvento,
+    TipoEvento,
+)
+from tehia.shared.conversa.contexto import Contexto
+from tehia.shared.conversa.entrada import Entrada
+from tehia.shared.conversa.estado import EstadoConversa
+from tehia.shared.ids import PerguntaId
+from tehia.shared.portas.canal import MensagemRecebida, RespostaOpcao
+from tehia.shared.portas.perguntas import PerguntaAberta, PerguntasPort
+
+_MAX_OPCOES = 4
+
+
+def _normalizar(texto: str) -> str:
+    """Minúsculas, sem acento e com espaços colapsados."""
+    decomposto = unicodedata.normalize("NFD", texto.casefold())
+    sem_acento = "".join(c for c in decomposto if unicodedata.category(c) != "Mn")
+    return " ".join(sem_acento.split())
+
+
+def _indice_da_opcao(texto: str, opcoes: tuple[str, ...]) -> int | None:
+    """Número de 1 a 4 ou rótulo exato (sem acento nem caixa); None se não bate."""
+    limpo = texto.strip()
+    if limpo.isascii() and limpo.isdigit():
+        numero = int(limpo)
+        if 1 <= numero <= min(len(opcoes), _MAX_OPCOES):
+            return numero - 1
+        return None
+    alvo = _normalizar(limpo)
+    if not alvo:
+        return None
+    for indice, opcao in enumerate(opcoes):
+        if _normalizar(opcao) == alvo:
+            return indice
+    return None
+
+
+def _ignorada(motivo: str) -> Decisao:
+    return Decisao(
+        etapa="opcao",
+        acoes=[RegistrarEvento(TipoEvento("opcao.ignorada"), {"motivo": motivo})],
+    )
+
+
+@dataclass(frozen=True, slots=True)
+class EtapaOpcao:
+    """Registra a primeira resposta válida e entrega a opção ao fluxo dono da pergunta."""
+
+    nome: ClassVar[str] = "opcao"
+
+    registro: RegistroFluxos
+    perguntas: PerguntasPort
+
+    async def aplicar(
+        self, entrada: Entrada, estado: EstadoConversa | None, contexto: Contexto
+    ) -> Decisao | None:
+        if isinstance(entrada, RespostaOpcao):
+            return await self._voto(entrada, estado, contexto)
+        if isinstance(entrada, MensagemRecebida) and entrada.tipo == "texto":
+            return await self._texto(entrada, estado, contexto)
+        return None
+
+    async def _voto(
+        self, entrada: RespostaOpcao, estado: EstadoConversa | None, contexto: Contexto
+    ) -> Decisao:
+        try:
+            pergunta_id = PerguntaId(UUID(entrada.opcao_id.strip()))
+        except ValueError:
+            return _ignorada("desconhecida")
+        pergunta = await self.perguntas.por_id(pergunta_id)
+        if pergunta is None or pergunta.usuario_id != contexto.usuario.id:
+            return _ignorada("desconhecida")
+        if pergunta.respondida_em is not None:
+            return _ignorada("ja_respondida")
+        if pergunta.expira_em <= contexto.agora:
+            return _ignorada("expirada")
+        indice = _indice_da_opcao(entrada.texto, pergunta.opcoes)
+        if indice is None:
+            return _ignorada("opcao_invalida")
+        return await self._responder(pergunta, indice, estado, contexto)
+
+    async def _texto(
+        self, entrada: MensagemRecebida, estado: EstadoConversa | None, contexto: Contexto
+    ) -> Decisao | None:
+        pergunta = await self.perguntas.aberta_mais_recente(contexto.usuario.id, contexto.agora)
+        if pergunta is None:
+            return None
+        indice = _indice_da_opcao(entrada.texto, pergunta.opcoes)
+        if indice is None:
+            return None
+        return await self._responder(pergunta, indice, estado, contexto)
+
+    async def _responder(
+        self,
+        pergunta: PerguntaAberta,
+        indice: int,
+        estado: EstadoConversa | None,
+        contexto: Contexto,
+    ) -> Decisao:
+        registrada = await self.perguntas.marcar_respondida(
+            pergunta.pergunta_id, indice, contexto.agora
+        )
+        if not registrada:
+            return _ignorada("ja_respondida")
+        nome = pergunta.fluxo
+        fluxo = self.registro.obter(nome)
+        if fluxo is None:
+            return Decisao(
+                etapa="opcao",
+                acoes=[EnviarTexto(ChaveTexto("geral.em_breve")), LimparEstado()],
+            )
+        escolha = RespostaOpcao(opcao_id=str(indice + 1), texto=pergunta.opcoes[indice])
+        if estado is not None and estado.fluxo == nome:
+            return await _tratar(fluxo, escolha, estado, contexto, "opcao", nome)
+        return await _iniciar(fluxo, escolha, contexto, "opcao", nome)

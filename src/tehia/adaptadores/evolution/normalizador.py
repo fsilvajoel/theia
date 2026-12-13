@@ -8,6 +8,24 @@ from tehia.shared.portas.canal import (
 )
 
 
+def _pontuacao_encaminha(contexto_obj: object) -> bool:
+    if not isinstance(contexto_obj, dict):
+        return False
+    pontuacao = contexto_obj.get("forwardingScore")
+    return isinstance(pontuacao, int) and not isinstance(pontuacao, bool) and pontuacao > 0
+
+
+def _detectar_encaminhada(dados: dict[str, object], mensagem: dict[str, object]) -> bool:
+    if dados.get("isForwarded") is True:
+        return True
+    if _pontuacao_encaminha(dados.get("contextInfo")):
+        return True
+    estendida_obj = mensagem.get("extendedTextMessage")
+    if isinstance(estendida_obj, dict) and _pontuacao_encaminha(estendida_obj.get("contextInfo")):
+        return True
+    return False
+
+
 @dataclass(frozen=True, slots=True)
 class MensagemEvolution:
     tipo: str
@@ -16,6 +34,24 @@ class MensagemEvolution:
     id_externo: str
     encaminhada: bool
     recebida_em: str
+
+
+def _normalizar_voto(dados: dict[str, object]) -> RespostaOpcao | Ignorada:
+    atualizacoes = dados.get("pollUpdates")
+    if not isinstance(atualizacoes, list) or len(atualizacoes) != 1:
+        return Ignorada(motivo="voto sem atualizacao unica")
+    atualizacao = atualizacoes[0]
+    voto = atualizacao.get("vote") if isinstance(atualizacao, dict) else None
+    escolhidas = voto.get("selectedOptions") if isinstance(voto, dict) else None
+    if not isinstance(escolhidas, list) or not escolhidas:
+        return Ignorada(motivo="voto retirado")
+    if len(escolhidas) != 1:
+        return Ignorada(motivo="voto trocado")
+    opcao = escolhidas[0]
+    indice = opcao.get("index") if isinstance(opcao, dict) else None
+    if not isinstance(indice, int) or isinstance(indice, bool) or indice < 1:
+        return Ignorada(motivo="voto com indice invalido")
+    return RespostaOpcao(opcao_id=str(indice), texto="")
 
 
 def normalizar(payload: object) -> MensagemRecebida | RespostaOpcao | Ignorada:
@@ -59,6 +95,9 @@ def _normalizar_evento_evolution(
         texto_dados = texto_obj if isinstance(texto_obj, dict) else {}
         texto = _texto(texto_dados.get("text"))
     elif tipo_mensagem == "audioMessage":
+        audio_obj = mensagem.get("audioMessage")
+        if not isinstance(audio_obj, dict):
+            return Ignorada(motivo="conteudo de audio invalido")
         tipo = "audio"
         texto = ""
     else:
@@ -66,6 +105,8 @@ def _normalizar_evento_evolution(
 
     if not remetente or len(remetente) > 255 or not id_externo or len(id_externo) > 255:
         return Ignorada(motivo="identificadores ausentes ou invalidos")
+    if remetente.endswith("@g.us"):
+        return Ignorada(motivo="conversas em grupo nao suportadas")
     if tipo == "text" and (not texto or len(texto) > 4096):
         return Ignorada(motivo="texto vazio ou longo demais")
 
@@ -78,55 +119,83 @@ def _normalizar_evento_evolution(
     else:
         recebida_em = _texto(timestamp_obj)
 
-    texto_dados = mensagem.get("extendedTextMessage", {})
-    texto_mensagem = texto_dados if isinstance(texto_dados, dict) else {}
-    contexto_obj = texto_mensagem.get("contextInfo", {})
-    contexto = contexto_obj if isinstance(contexto_obj, dict) else {}
-
     return MensagemRecebida(
         canal="evolution",
         id_externo=id_externo,
         remetente=remetente,
-        tipo=tipo,
+        tipo=_tipo_dominio(tipo),
         texto=texto,
-        encaminhada=contexto.get("isForwarded") is True,
+        encaminhada=_detectar_encaminhada(dados, mensagem),
         recebida_em=recebida_em,
     )
 
 
 def _normalizar_payload_legado(
     payload: dict[str, object],
-) -> MensagemRecebida | Ignorada:
+) -> MensagemRecebida | RespostaOpcao | Ignorada:
     tipo_obj = payload.get("type", "")
     tipo = str(tipo_obj) if tipo_obj is not None else ""
+    dados_obj = payload.get("data", {})
+    dados = dados_obj if isinstance(dados_obj, dict) else {}
+    if tipo == "poll_vote":
+        return _normalizar_voto(dados)
     if tipo not in ("text", "audio"):
         return Ignorada(motivo=f"tipo nao suportado: {tipo}")
 
-    dados_obj = payload.get("data", {})
-    dados = dados_obj if isinstance(dados_obj, dict) else {}
     remetente = _texto(dados.get("remoteJid"))
     mensagem_obj = dados.get("message", {})
     mensagem = mensagem_obj if isinstance(mensagem_obj, dict) else {}
     texto = _texto(mensagem.get("conversation"))
     id_externo = _texto(dados.get("id"))
-    encaminhada = dados.get("isForwarded") is True
-    recebida_em = _texto(dados.get("messageTimestamp"))
+    encaminhada = _detectar_encaminhada(dados, mensagem)
+    recebida_em_obj = dados.get("messageTimestamp")
+    recebida_em = (
+        str(recebida_em_obj)
+        if isinstance(recebida_em_obj, int) and not isinstance(recebida_em_obj, bool)
+        else _texto(recebida_em_obj)
+    )
 
     if not remetente or len(remetente) > 255 or not id_externo or len(id_externo) > 255:
         return Ignorada(motivo="identificadores ausentes ou invalidos")
+    if remetente.endswith("@g.us"):
+        return Ignorada(motivo="conversas em grupo nao suportadas")
     if tipo == "text" and (not texto or len(texto) > 4096):
         return Ignorada(motivo="texto vazio ou longo demais")
+    if tipo == "audio" and not isinstance(mensagem.get("audioMessage"), dict):
+        return Ignorada(motivo="conteudo de audio invalido")
 
     return MensagemRecebida(
         canal="evolution",
         id_externo=id_externo,
         remetente=remetente,
-        tipo=tipo,
+        tipo=_tipo_dominio(tipo),
         texto=texto,
         encaminhada=encaminhada,
         recebida_em=recebida_em,
     )
 
 
+def _tipo_dominio(tipo: str) -> str:
+    """O canal fala "text"; o domínio (``MensagemRecebida.tipo``) usa "texto" | "audio"."""
+    return "texto" if tipo == "text" else tipo
+
+
 def _texto(valor: object) -> str:
     return valor if isinstance(valor, str) else ""
+
+
+def origem_voto(payload: object) -> tuple[str, str] | None:
+    """Remetente e id do voto de enquete (``remoteJid``, ``id``), para a fila e a dedupe.
+
+    O ``RespostaOpcao`` do domínio não leva o remetente; o webhook usa este par
+    para identificar quem votou. ``None`` se faltar algum dos dois.
+    """
+    if not isinstance(payload, dict) or payload.get("type") != "poll_vote":
+        return None
+    dados_obj = payload.get("data", {})
+    dados = dados_obj if isinstance(dados_obj, dict) else {}
+    remetente = _texto(dados.get("remoteJid"))
+    id_externo = _texto(dados.get("id"))
+    if not remetente or len(remetente) > 255 or not id_externo or len(id_externo) > 255:
+        return None
+    return remetente, id_externo
