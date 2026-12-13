@@ -1,30 +1,43 @@
 # Handoff
 
-## Contexto
+## Contexto atual
 
-Branch `feat/canal-whatsapp`, worktree `/home/debian/code/theia-wt-canal-whatsapp`, baseada em `integracao/leva3` no commit `c429d75`. Os commits da feature foram promovidos por fast-forward para `integracao/leva3`, atualmente em `f0957a2`. A worktree original `/home/debian/code/theia-wt-plano` tem alterações pendentes independentes; não tocar nelas.
+O canal WhatsApp foi integrado à `main` local a partir de `integracao/leva3`. A branch inclui o rollup validado do canal e os ADRs 0025–0027. Ao concluir a sincronização, `main`, `integracao/leva3` e `feat/canal-whatsapp` devem apontar para o mesmo commit publicado em `origin`.
+
+O histórico predecessor `integracao/leva2` permanece em `c429d75`; não foi reescrito. A worktree do card WhatsApp deve ser removida após confirmar a publicação e manter a branch `feat/canal-whatsapp`.
 
 ## Feito
 
-- Fila Procrastinate com `lock`, agendamento de tarefa não registrada e cancelamento idempotente.
-- Webhook Evolution com lock pseudonimizado por remetente, dedupe por mensagem, entrada de texto/áudio e voto de enquete preservado.
-- Baixador de áudio continua em memória e rejeita payload inválido/acima do limite configurável `EVOLUTION_AUDIO_MAX_BYTES`.
-- Executor trata `fila.ja_enfileirado` como sucesso idempotente para ações de agendamento.
-- OpenSpec e status de projeto atualizados.
+- Fila Procrastinate com lock separado da deduplicação, agendamento de tarefas não registradas e cancelamento idempotente.
+- Webhook Evolution com dedupe, lock pseudonimizado, entrada de texto/áudio e voto de enquete preservado.
+- Áudio validado em memória por base64 e limite configurável `EVOLUTION_AUDIO_MAX_BYTES`; bytes não são persistidos.
+- Agendamento duplicado tratado como sucesso idempotente pelo executor de efeitos.
+- ADRs 0025 (enquete com resposta numerada), 0026 (pseudonimização para LLM) e 0027 (captura de encaminhadas sem guardar o original) integrados.
+- Convenção registrada: identificadores em inglês; comentários e docstrings em pt-BR.
 
 ## Verificações
 
-- `alembic upgrade heads`: passou no PostgreSQL isolado de testes em `localhost:5433`.
-- `tests/integracao/test_fila.py` e `tests/integracao/conversa/test_ligacao_worker.py`: 2 passaram.
-- `uv run pytest -q`: 814 passaram; um aviso de depreciação do Starlette/AnyIO.
-- Ruff e formatação passaram no teste de integração ajustado; Ruff, format, mypy, `lint-imports` e `openspec validate canal-whatsapp-ponta-a-ponta` passaram na validação anterior.
-- Revisão de privacidade confirmou que o job recebe só o id externo da mensagem e o lock guarda um resumo SHA-256, não o telefone.
-- A porta do Postgres em `compose.dev.yml` está limitada a loopback (`127.0.0.1:5433`).
-- O teste e a configuração foram commitados em `f0957a2`; `feat/canal-whatsapp` e `integracao/leva3` apontam para esse commit.
+- `uv run --group dev pytest -q tests`: 814 passaram; um aviso de depreciação Starlette/AnyIO.
+- Ruff check e formatação: passaram; 339 arquivos já formatados.
+- Mypy: sem problemas nos 339 arquivos fonte.
+- `openspec validate canal-whatsapp-ponta-a-ponta`: válido.
+- `alembic upgrade heads` passou no PostgreSQL isolado em `localhost:5433`.
+- Revisão de privacidade confirmou que o job recebe somente o id externo da mensagem e que o lock usa um resumo SHA-256, não o telefone.
+- A configuração do PostgreSQL de desenvolvimento limita a porta a `127.0.0.1:5433`.
 
-## Próximo passo
+## Pendente e riscos
 
-Reconciliar as entregas acumuladas antes de promover a `main`: a comparação atual inclui 196 arquivos e 10.576 inserções além de `main`. A worktree da feature foi mantida porque o merge em `main` ainda não foi confirmado. O smoke test com Evolution real e o limite de duração do áudio continuam pendentes.
+- Fazer smoke test da Evolution com número de teste e configuração aprovada.
+- O roadmap WAI-05 também cita limite de duração do áudio; esta entrega aplica limite de bytes, mas não valida duração.
+- Outras worktrees com alterações locais foram preservadas e não fazem parte deste rollup. Verifique o status antes de trabalhar nelas; não descarte nem force a remoção.
+- A publicação da `main` pode acionar o deploy automático configurado no Coolify; o smoke test real não foi executado.
+
+## Próximas ações
+
+1. Confirmar o resultado dos pushes e que `main`, `integracao/leva3` e `feat/canal-whatsapp` apontam para o mesmo commit remoto.
+2. Executar smoke test Evolution apenas com número de teste e configuração aprovada.
+3. Decidir e especificar a validação de duração de áudio do WAI-05.
+4. Tratar separadamente as alterações pendentes nas demais worktrees.
 
 ## Arquivos para ler primeiro
 

@@ -8,7 +8,7 @@ Progresso geral: Não apurado; os planos não compartilham um denominador único
 
 ## Foco atual
 
-Fechar o canal de conversação WhatsApp ponta a ponta: webhook, fila, worker, motor de conversa e Evolution. A implementação foi promovida por fast-forward para `integracao/leva3` (`f0957a2`), a partir de `feat/canal-whatsapp`.
+Canal de conversação WhatsApp ponta a ponta integrado à `main` a partir de `integracao/leva3`, incluindo os ADRs 0025–0027. A publicação das branches `main`, `integracao/leva3` e `feat/canal-whatsapp` deve ser confirmada após o push.
 
 ## Concluído nesta tarefa
 
@@ -22,19 +22,18 @@ Fechar o canal de conversação WhatsApp ponta a ponta: webhook, fila, worker, m
 
 - `alembic upgrade heads` executado com sucesso no PostgreSQL isolado de testes em `localhost:5433`.
 - `tests/integracao/test_fila.py` e `tests/integracao/conversa/test_ligacao_worker.py`: 2 aprovados.
-- Suíte completa (`uv run pytest -q`): 814 aprovados; há apenas um aviso de depreciação do Starlette/AnyIO.
-- Ruff e formatação passaram para o teste de integração ajustado.
-- Ruff, formatação, mypy, contratos de importação e OpenSpec `canal-whatsapp-ponta-a-ponta` também passaram na validação anterior da entrega.
+- Suíte do projeto (`uv run --group dev pytest -q tests`): 814 aprovados; há apenas um aviso de depreciação do Starlette/AnyIO.
+- Ruff check, formatação (339 arquivos), mypy (339 arquivos fonte) e OpenSpec `canal-whatsapp-ponta-a-ponta` passaram nesta promoção.
 - Revisão de privacidade: o payload do job contém apenas o id externo da mensagem; o lock de conversa armazena um resumo SHA-256, não o telefone.
 - `compose.dev.yml` limita a porta do PostgreSQL a `127.0.0.1:5433`.
-- A branch `feat/canal-whatsapp` está commitada e sincronizada com `integracao/leva3` (`f0957a2`).
+- O rollup local `main` inclui o conteúdo de `integracao/leva3` e os ADRs 0025–0027; confirmar o push e o alinhamento das branches no remoto.
 
 ## Pendente e riscos
 
 - Fazer smoke test da Evolution com número de teste e configuração aprovada; não foi feito neste ambiente.
 - O roadmap WAI-05 também menciona limite de duração do áudio; esta entrega configura o limite de bytes, mas não transporta/valida duração.
-- `main` não foi atualizado: `integracao/leva3` contém 196 arquivos e 10.576 inserções além da base de `main`, incluindo outras entregas. Reconciliar essas dependências antes de promover para `main`.
+- O smoke test Evolution não foi executado. A publicação da `main` pode acionar o deploy automático Coolify; validar a implantação com cautela.
 
 ## Próxima ação
 
-Reconciliar a integração acumulada antes do merge em `main`; fazer o smoke test da Evolution somente com número de teste e configuração aprovada.
+Confirmar a sincronização remota das branches; depois fazer o smoke test da Evolution somente com número de teste e configuração aprovada.
