@@ -8,7 +8,7 @@ Progresso geral: Não apurado; os planos não compartilham um denominador único
 
 ## Foco atual
 
-Fechar o canal de conversação WhatsApp ponta a ponta: webhook, fila, worker, motor de conversa e Evolution. A implementação está na branch `feat/canal-whatsapp`, criada sobre `integracao/leva3` (`c429d75`).
+Fechar o canal de conversação WhatsApp ponta a ponta: webhook, fila, worker, motor de conversa e Evolution. A implementação foi promovida por fast-forward para `integracao/leva3` (`f0957a2`), a partir de `feat/canal-whatsapp`.
 
 ## Concluído nesta tarefa
 
@@ -27,13 +27,14 @@ Fechar o canal de conversação WhatsApp ponta a ponta: webhook, fila, worker, m
 - Ruff, formatação, mypy, contratos de importação e OpenSpec `canal-whatsapp-ponta-a-ponta` também passaram na validação anterior da entrega.
 - Revisão de privacidade: o payload do job contém apenas o id externo da mensagem; o lock de conversa armazena um resumo SHA-256, não o telefone.
 - `compose.dev.yml` limita a porta do PostgreSQL a `127.0.0.1:5433`.
+- A branch `feat/canal-whatsapp` está commitada e sincronizada com `integracao/leva3` (`f0957a2`).
 
 ## Pendente e riscos
 
 - Fazer smoke test da Evolution com número de teste e configuração aprovada; não foi feito neste ambiente.
 - O roadmap WAI-05 também menciona limite de duração do áudio; esta entrega configura o limite de bytes, mas não transporta/valida duração.
-- A worktree foi baseada em `integracao/leva3`, que contém entregas anteriores além deste card; não mesclar em `main` sem reconciliar essas dependências.
+- `main` não foi atualizado: `integracao/leva3` contém 196 arquivos e 10.576 inserções além da base de `main`, incluindo outras entregas. Reconciliar essas dependências antes de promover para `main`.
 
 ## Próxima ação
 
-Promover a branch testada para `integracao/leva3`; antes de qualquer merge em `main`, reconciliar as entregas anteriores dessa branch. Fazer o smoke test da Evolution somente com número de teste e configuração aprovada.
+Reconciliar a integração acumulada antes do merge em `main`; fazer o smoke test da Evolution somente com número de teste e configuração aprovada.

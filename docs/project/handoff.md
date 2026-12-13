@@ -2,7 +2,7 @@
 
 ## Contexto
 
-Branch `feat/canal-whatsapp`, worktree `/home/debian/code/theia-wt-canal-whatsapp`, baseada em `integracao/leva3` no commit `c429d75`. A worktree original `/home/debian/code/theia-wt-plano` tem alterações pendentes independentes; não tocar nelas.
+Branch `feat/canal-whatsapp`, worktree `/home/debian/code/theia-wt-canal-whatsapp`, baseada em `integracao/leva3` no commit `c429d75`. Os commits da feature foram promovidos por fast-forward para `integracao/leva3`, atualmente em `f0957a2`. A worktree original `/home/debian/code/theia-wt-plano` tem alterações pendentes independentes; não tocar nelas.
 
 ## Feito
 
@@ -20,10 +20,11 @@ Branch `feat/canal-whatsapp`, worktree `/home/debian/code/theia-wt-canal-whatsap
 - Ruff e formatação passaram no teste de integração ajustado; Ruff, format, mypy, `lint-imports` e `openspec validate canal-whatsapp-ponta-a-ponta` passaram na validação anterior.
 - Revisão de privacidade confirmou que o job recebe só o id externo da mensagem e o lock guarda um resumo SHA-256, não o telefone.
 - A porta do Postgres em `compose.dev.yml` está limitada a loopback (`127.0.0.1:5433`).
+- O teste e a configuração foram commitados em `f0957a2`; `feat/canal-whatsapp` e `integracao/leva3` apontam para esse commit.
 
 ## Próximo passo
 
-Registrar as correções de teste e configuração, depois promover a branch para `integracao/leva3`. Não mesclar diretamente em `main`: essa base contém entregas anteriores que precisam ser reconciliadas. O smoke test com Evolution real e o limite de duração do áudio continuam pendentes.
+Reconciliar as entregas acumuladas antes de promover a `main`: a comparação atual inclui 196 arquivos e 10.576 inserções além de `main`. A worktree da feature foi mantida porque o merge em `main` ainda não foi confirmado. O smoke test com Evolution real e o limite de duração do áudio continuam pendentes.
 
 ## Arquivos para ler primeiro
 
