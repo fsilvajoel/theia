@@ -5,6 +5,7 @@ from typing import ClassVar
 
 from tehia.modulos.conversa.app.etapas import Decisao
 from tehia.shared.conversa.acoes import (
+    Acao,
     AlertarOperador,
     ChaveTexto,
     EnviarTexto,
@@ -39,16 +40,21 @@ class EtapaCrise:
         sinal = self.detector.detectar(entrada.texto)
         if sinal is None:
             return None
-        return Decisao(
-            etapa="crise",
-            acoes=[
-                LimparEstado(),
-                Pausar("crise"),
+        # Usuários sem consentimento concluído não são pausados.
+        actions: list[Acao] = [LimparEstado()]
+        if contexto.usuario.status not in ("novo", "em_cadastro"):
+            actions.append(Pausar("crise"))
+        actions.extend(
+            [
                 EnviarTexto(ChaveTexto("crise.resposta_fixa")),
                 AlertarOperador("crise"),
                 RegistrarEvento(
                     TipoEvento("crise.detectada"),
                     {"termo_id": sinal.termo_id, "versao": sinal.versao_lista},
                 ),
-            ],
+            ]
+        )
+        return Decisao(
+            etapa="crise",
+            acoes=actions,
         )

@@ -45,6 +45,13 @@ ACOES_CRISE: list[Acao] = [
     RegistrarEvento(TipoEvento("crise.detectada"), {"termo_id": "t1", "versao": "v1"}),
 ]
 
+CRISIS_ACTIONS_WITHOUT_PAUSE: list[Acao] = [
+    LimparEstado(),
+    EnviarTexto(ChaveTexto("crise.resposta_fixa")),
+    AlertarOperador("crise"),
+    RegistrarEvento(TipoEvento("crise.detectada"), {"termo_id": "t1", "versao": "v1"}),
+]
+
 
 class FakeIA:
     """IA que só conta chamadas: a guarda de crise nunca deve usá-la."""
@@ -185,7 +192,7 @@ async def test_roda_antes_do_fluxo_ativo_e_limpa_o_estado() -> None:
 async def test_roda_antes_do_cadastro(status: StatusUsuario) -> None:
     fluxo = FluxoSentinela("onboarding")
     acoes = await _roteador([fluxo]).handle(_mensagem(), None, _contexto(status))
-    assert _sem_rota(acoes) == ACOES_CRISE
+    assert _sem_rota(acoes) == CRISIS_ACTIONS_WITHOUT_PAUSE
     assert fluxo.chamadas == 0
 
 
