@@ -1,21 +1,69 @@
-# Progresso
+# Histórico de progresso
 
-## 2026-12-13 — Canal WhatsApp ponta a ponta
+Registre aqui cada tarefa concluída, em ordem cronológica. Não transforme hipóteses ou tarefas não verificadas em conclusão.
 
-- Implementados lock de conversa e fila de produção, entrada de texto/áudio e validação em memória com limite configurável `EVOLUTION_AUDIO_MAX_BYTES`.
-- Preservado o fluxo existente de voto de enquete; uma regressão detectada na suíte foi corrigida.
-- Atualizado `CLAUDE.md` e `openspec/config.yaml` com a convenção de identificadores em inglês e comentários/docstrings em pt-BR.
-- Criada a mudança OpenSpec `canal-whatsapp-ponta-a-ponta`.
-- Validação: 710 testes não integrados passaram; Ruff, formatação, mypy, lint de importações e OpenSpec passaram.
-- Pendência: os dois testes de integração selecionados não conectaram ao PostgreSQL em `localhost:5433` (conexão recusada).
-- O limite de duração de áudio mencionado no roadmap WAI-05 ainda não é aplicado; só o teto de bytes está configurável.
-- Arquivos do código e testes: `src/tehia/adaptadores/procrastinate/fila.py`, `src/tehia/adaptadores/evolution/{audio,normalizador}.py`, `src/tehia/apps/api/rotas/webhook_evolution.py`, `src/tehia/modulos/conversa/app/executor.py`, `tests/`.
+## 2026-12-13 - Implementar Project Memory e continuidade de sessão
 
-## 2026-12-13 — Promover e sincronizar o rollup WhatsApp
+Concluído:
+- Criada uma fonte central para o estado do projeto, distinguindo fatos documentados de itens que precisam de confirmação.
+- Preparadas as instruções de handoff, histórico e métricas.
+- Integradas as regras de persistência ao `CLAUDE.md` e os critérios de tarefa ao OpenSpec.
 
-- Integrados à `integracao/leva3` os ADRs 0025–0027 da branch `docs/alinhamento`.
-- Promovido o rollup por fast-forward à `main`; `integracao/leva2` foi preservada como predecessor.
-- Validação no diretório do projeto: 814 testes passaram; Ruff, formatação, mypy e OpenSpec passaram.
-- Sincronizados e publicados `main`, `integracao/leva3` e `feat/canal-whatsapp` no mesmo commit.
-- Removida a worktree concluída do card WhatsApp, preservando a branch. Outras worktrees com mudanças locais permaneceram intactas.
-- Pendências: confirmar implantação, executar smoke test Evolution com número de teste e decidir o limite de duração do áudio do WAI-05.
+Arquivos alterados:
+- `CLAUDE.md`
+- `openspec/config.yaml`
+- `docs/project/project-status.md`
+- `docs/project/progress.md`
+- `docs/project/handoff.md`
+- `docs/project/metrics.md`
+- `.claude/skills/session-steward/SKILL.md`
+
+Testes:
+- Não aplicável: alterações exclusivamente documentais.
+- Conferência manual da estrutura existente e dos documentos de planejamento.
+
+Notas:
+- Decisões arquiteturais continuam em `docs/adrs/`; mudanças de produto continuam no OpenSpec.
+- O percentual geral não foi estimado porque os planos atuais não fornecem um denominador consolidado.
+
+## 2026-12-13 - Padronizar encerramento de cards com worktrees
+
+Concluído:
+- Definido que todo card de desenvolvimento deve terminar com commit e merge na `main`.
+- Definida a remoção da worktree após confirmar o merge e a ausência de alterações pendentes, sem apagar a branch.
+
+Arquivos alterados:
+- `CLAUDE.md`
+- `.claude/skills/session-steward/SKILL.md`
+- `openspec/config.yaml`
+- `docs/project/project-status.md`
+- `docs/project/progress.md`
+- `docs/project/handoff.md`
+
+Testes:
+- Validação de sintaxe YAML e revisão de diff.
+
+Notas:
+- A remoção não deve ser forçada; alterações pendentes ou falha no merge devem ser resolvidas antes do encerramento.
+
+## 2026-12-13 - Corrigir crise antes do cadastro
+
+Concluído:
+- Ajustada a guarda de crise para não emitir `Pausar` quando o usuário ainda está `novo` ou `em_cadastro`.
+- O protocolo de crise mantém limpeza do estado, resposta fixa, alerta ao operador e evento de detecção.
+- Ajustada a retomada SQL: usuários pausados sem consentimento voltam para `em_cadastro`; usuários com consentimento voltam para `ativo`.
+
+Arquivos alterados:
+- `src/tehia/modulos/conversa/app/guarda_crise.py`
+- `src/tehia/modulos/usuarios/usuario/infra/pausa.py`
+- `tests/unit/conversa/test_guarda_crise.py`
+- `docs/project/project-status.md`
+- `docs/project/progress.md`
+- `docs/project/handoff.md`
+
+Testes:
+- `27 passed` nos testes unitários focados de crise e PAUSAR/VOLTAR.
+- Contratos SQL não puderam executar porque PostgreSQL em `localhost:5433` estava indisponível.
+
+Notas:
+- Esta correção fecha o bloqueio P1 da crise antes do cadastro registrado em `docs/planejamento/testes-manuais-locais.md`.

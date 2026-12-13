@@ -1,47 +1,41 @@
-# Handoff
+# Handoff da sessão
 
 ## Contexto atual
 
-O canal WhatsApp foi integrado à `main` a partir de `integracao/leva3`. O rollup validado e os ADRs 0025–0027 estão publicados; `origin/main`, `origin/integracao/leva3` e `origin/feat/canal-whatsapp` apontam para o mesmo commit.
+O estado persistente da Tehia está em `docs/project/project-status.md`. O repositório já usa OpenSpec para especificações e tarefas, e `docs/adrs/` para decisões arquiteturais. Não duplique esses registros.
 
-O histórico predecessor `integracao/leva2` permanece em `c429d75`; não foi reescrito. A worktree do card WhatsApp foi removida após confirmar a publicação; a branch `feat/canal-whatsapp` foi preservada.
+Os documentos de planejamento consultados são de 2026-12-12. O relatório de testes manuais descreve 695 testes automatizados aprovados e registra um possível bug grave de crise antes do cadastro; confirme o estado atual antes de tratar esse bug ou os itens de go-live como abertos ou resolvidos.
 
-## Feito
+## Concluído nesta sessão
 
-- Fila Procrastinate com lock separado da deduplicação, agendamento de tarefas não registradas e cancelamento idempotente.
-- Webhook Evolution com dedupe, lock pseudonimizado, entrada de texto/áudio e voto de enquete preservado.
-- Áudio validado em memória por base64 e limite configurável `EVOLUTION_AUDIO_MAX_BYTES`; bytes não são persistidos.
-- Agendamento duplicado tratado como sucesso idempotente pelo executor de efeitos.
-- ADRs 0025 (enquete com resposta numerada), 0026 (pseudonimização para LLM) e 0027 (captura de encaminhadas sem guardar o original) integrados.
-- Convenção registrada: identificadores em inglês; comentários e docstrings em pt-BR.
+- Criada a estrutura Project Memory e a skill `session-steward`.
+- Atualizado `CLAUDE.md` para apontar ao estado central e manter regras de persistência.
+- Atualizado `openspec/config.yaml` com critérios explícitos de objetivo, aceite e status.
+- Padronizado que cards de desenvolvimento terminam em commit e merge na `main`, seguidos pela remoção segura da worktree; a branch é preservada.
 
-## Verificações
+## Em andamento
 
-- `uv run --group dev pytest -q tests`: 814 passaram; um aviso de depreciação Starlette/AnyIO.
-- Ruff check e formatação: passaram; 339 arquivos já formatados.
-- Mypy: sem problemas nos 339 arquivos fonte.
-- `openspec validate canal-whatsapp-ponta-a-ponta`: válido.
-- `alembic upgrade heads` passou no PostgreSQL isolado em `localhost:5433`.
-- Revisão de privacidade confirmou que o job recebe somente o id externo da mensagem e que o lock usa um resumo SHA-256, não o telefone.
-- A configuração do PostgreSQL de desenvolvimento limita a porta a `127.0.0.1:5433`.
+- Avanço dos P0 do roadmap; iniciar pela correção da crise ficou concluída nesta sessão.
 
-## Pendente e riscos
+## Próximo passo
 
-- Fazer smoke test da Evolution com número de teste e configuração aprovada.
-- O roadmap WAI-05 também cita limite de duração do áudio; esta entrega aplica limite de bytes, mas não valida duração.
-- Outras worktrees com alterações locais foram preservadas e não fazem parte deste rollup. Verifique o status antes de trabalhar nelas; não descarte nem force a remoção.
-- A publicação da `main` pode acionar o deploy automático configurado no Coolify; o smoke test real não foi executado.
+1. Leia `docs/project/project-status.md`.
+2. Avançar o próximo P0 do caminho crítico em `docs/planejamento/proximos-10-itens.md`; o próximo item sem dependência externa confirmada é MC-22 (fila de produção).
+3. Confirmar antes da implementação se a ligação dos adaptadores reais já alterou `src/tehia/adaptadores/procrastinate/fila.py`.
+4. Atualizar o status e este handoff após commit/merge da próxima worktree.
 
-## Próximas ações
+## Decisões importantes
 
-1. Executar smoke test Evolution apenas com número de teste e configuração aprovada.
-2. Decidir e especificar a validação de duração de áudio do WAI-05.
-3. Tratar separadamente as alterações pendentes nas demais worktrees.
+- O estado geral do projeto tem uma fonte central: `docs/project/project-status.md`.
+- Cards de desenvolvimento só terminam após commit/merge verificados e remoção segura da worktree, sem apagar a branch.
+- Decisões arquiteturais continuam registradas em `docs/adrs/`.
+- OpenSpec continua sendo o fluxo SDD; não criar uma segunda árvore de specs.
+- Não calcular progresso geral sem tarefas e denominador consolidados.
 
 ## Arquivos para ler primeiro
 
-- `openspec/changes/canal-whatsapp-ponta-a-ponta/tasks.md`
-- `src/tehia/adaptadores/procrastinate/fila.py`
-- `src/tehia/apps/api/rotas/webhook_evolution.py`
-- `src/tehia/adaptadores/evolution/audio.py`
-- `tests/contrato/test_fila.py`
+- `CLAUDE.md`
+- `docs/project/project-status.md`
+- `docs/planejamento/testes-manuais-locais.md`
+- `docs/planejamento/proximos-10-itens.md`
+- `openspec/config.yaml`
