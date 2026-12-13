@@ -5,6 +5,4 @@
 - [x] 2.1 Enfileirar texto, áudio e votos já suportados no webhook, com deduplicação por mensagem e lock pseudonimizado por remetente; testes de webhook passam.
 - [x] 2.2 Validar o processamento de áudio em memória e envio pelo adaptador Evolution; testes do adaptador, do worker e do pipeline passam sem banco.
 - [x] 3.1 Rodar testes focados e a suíte sem integração; 710 testes passaram.
-- [ ] 3.2 Executar os testes de integração do pipeline ponta a ponta e revisar privacidade com Postgres disponível.
-
-Nota: 3.2 permanece pendente porque os testes de integração não conseguiram conectar ao Postgres em `localhost:5433` (conexão recusada). O lock da conversa usa SHA-256 truncado e o payload do job contém apenas o id da mensagem.
+- [x] 3.2 Executar os testes de integração do pipeline ponta a ponta e revisar privacidade com Postgres disponível; migrações aplicadas, os dois testes focados passaram e a suíte completa teve 814 aprovações. O job contém apenas o id externo da mensagem e o lock usa SHA-256 truncado, sem persistir o telefone.

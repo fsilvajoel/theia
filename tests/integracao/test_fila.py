@@ -26,7 +26,8 @@ async def test_fila_enfileirar_e_agendar() -> None:
         lock="conversa:remetente",
     )
     assert isinstance(resultado, Ok)
-    [job] = await fila._app.job_manager.list_jobs_async(queueing_lock=queueing_lock)
+    async with fila._app.open_async():
+        [job] = await fila._app.job_manager.list_jobs_async(queueing_lock=queueing_lock)
     assert job.lock == "conversa:remetente"
     assert isinstance(await fila.cancelar(queueing_lock), Ok)
 

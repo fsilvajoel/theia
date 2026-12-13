@@ -14,15 +14,16 @@ Branch `feat/canal-whatsapp`, worktree `/home/debian/code/theia-wt-canal-whatsap
 
 ## Verificações
 
-- `uv run pytest -q -m 'not integracao'`: 710 passaram.
-- Ruff, format, mypy e `lint-imports`: passaram.
-- `openspec validate canal-whatsapp-ponta-a-ponta`: válido.
-- `tests/integracao/test_fila.py` e `tests/integracao/conversa/test_ligacao_worker.py`: bloqueados por conexão recusada em `localhost:5433`.
-- O limite de duração de áudio mencionado no roadmap WAI-05 ainda não é aplicado; só o teto de bytes está configurável.
+- `alembic upgrade heads`: passou no PostgreSQL isolado de testes em `localhost:5433`.
+- `tests/integracao/test_fila.py` e `tests/integracao/conversa/test_ligacao_worker.py`: 2 passaram.
+- `uv run pytest -q`: 814 passaram; um aviso de depreciação do Starlette/AnyIO.
+- Ruff e formatação passaram no teste de integração ajustado; Ruff, format, mypy, `lint-imports` e `openspec validate canal-whatsapp-ponta-a-ponta` passaram na validação anterior.
+- Revisão de privacidade confirmou que o job recebe só o id externo da mensagem e o lock guarda um resumo SHA-256, não o telefone.
+- A porta do Postgres em `compose.dev.yml` está limitada a loopback (`127.0.0.1:5433`).
 
 ## Próximo passo
 
-Subir ou disponibilizar o PostgreSQL de integração e repetir os dois testes acima. Depois revisar o diff e integrar na branch de destino sem importar outras entregas de `integracao/leva3` por acidente.
+Registrar as correções de teste e configuração, depois promover a branch para `integracao/leva3`. Não mesclar diretamente em `main`: essa base contém entregas anteriores que precisam ser reconciliadas. O smoke test com Evolution real e o limite de duração do áudio continuam pendentes.
 
 ## Arquivos para ler primeiro
 
