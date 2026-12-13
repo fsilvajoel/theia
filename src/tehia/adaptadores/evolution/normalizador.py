@@ -95,6 +95,9 @@ def _normalizar_evento_evolution(
         texto_dados = texto_obj if isinstance(texto_obj, dict) else {}
         texto = _texto(texto_dados.get("text"))
     elif tipo_mensagem == "audioMessage":
+        audio_obj = mensagem.get("audioMessage")
+        if not isinstance(audio_obj, dict):
+            return Ignorada(motivo="conteudo de audio invalido")
         tipo = "audio"
         texto = ""
     else:
@@ -102,6 +105,8 @@ def _normalizar_evento_evolution(
 
     if not remetente or len(remetente) > 255 or not id_externo or len(id_externo) > 255:
         return Ignorada(motivo="identificadores ausentes ou invalidos")
+    if remetente.endswith("@g.us"):
+        return Ignorada(motivo="conversas em grupo nao suportadas")
     if tipo == "text" and (not texto or len(texto) > 4096):
         return Ignorada(motivo="texto vazio ou longo demais")
 
@@ -152,8 +157,12 @@ def _normalizar_payload_legado(
 
     if not remetente or len(remetente) > 255 or not id_externo or len(id_externo) > 255:
         return Ignorada(motivo="identificadores ausentes ou invalidos")
+    if remetente.endswith("@g.us"):
+        return Ignorada(motivo="conversas em grupo nao suportadas")
     if tipo == "text" and (not texto or len(texto) > 4096):
         return Ignorada(motivo="texto vazio ou longo demais")
+    if tipo == "audio" and not isinstance(mensagem.get("audioMessage"), dict):
+        return Ignorada(motivo="conteudo de audio invalido")
 
     return MensagemRecebida(
         canal="evolution",

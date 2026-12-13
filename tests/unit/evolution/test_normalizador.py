@@ -24,6 +24,50 @@ def test_normalizar_audio() -> None:
     resultado = normalizar(payload)
     assert isinstance(resultado, MensagemRecebida)
     assert resultado.tipo == "audio"
+    assert resultado.texto == ""
+
+
+def test_normalize_evolution_audio_event() -> None:
+    audio_payload = {
+        "event": "messages.upsert",
+        "data": {
+            "key": {"remoteJid": "sender@s.whatsapp.net", "id": "audio-1", "fromMe": False},
+            "messageType": "audioMessage",
+            "message": {"audioMessage": {"mimetype": "audio/ogg"}},
+        },
+    }
+
+    result = normalizar(audio_payload)
+
+    assert isinstance(result, MensagemRecebida)
+    assert result.tipo == "audio"
+    assert result.texto == ""
+
+
+def test_normalize_rejects_audio_event_without_audio_payload() -> None:
+    audio_payload = {
+        "event": "messages.upsert",
+        "data": {
+            "key": {"remoteJid": "sender@s.whatsapp.net", "id": "audio-2", "fromMe": False},
+            "messageType": "audioMessage",
+            "message": {},
+        },
+    }
+
+    assert isinstance(normalizar(audio_payload), Ignorada)
+
+
+def test_normalize_ignores_group_messages() -> None:
+    group_payload = {
+        "event": "messages.upsert",
+        "data": {
+            "key": {"remoteJid": "group@g.us", "id": "group-message", "fromMe": False},
+            "messageType": "conversation",
+            "message": {"conversation": "Hello"},
+        },
+    }
+
+    assert isinstance(normalizar(group_payload), Ignorada)
 
 
 def test_normalizar_encaminhada() -> None:

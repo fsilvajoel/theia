@@ -405,6 +405,7 @@ async def test_ids_diferentes_enviam_cada_um() -> None:
     await c.proc.executar(_evento("ev1"))
     await c.proc.executar(_evento("ev2"))
     assert len(c.canal.mensagens_enviadas) == 2
+    assert len(c.fila.agendadas) == 1
 
 
 async def test_usuario_pausado_nao_recebe_e_registra_suprimido() -> None:

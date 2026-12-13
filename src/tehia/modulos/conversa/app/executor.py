@@ -218,11 +218,16 @@ class ExecutorEfeitos:
                 "id_evento": acao.chave,
                 "dados": dados,
             }
-            agendamento = await self.fila.agendar(
+            scheduled_job = await self.fila.agendar(
                 acao.chave, acao.quando, "disparar_evento_proativo", kwargs
             )
-            if isinstance(agendamento, Err):
-                raise ErroEfeito(codigo=agendamento.erro.codigo, mensagem=agendamento.erro.mensagem)
+            if (
+                isinstance(scheduled_job, Err)
+                and scheduled_job.erro.codigo != "fila.ja_enfileirado"
+            ):
+                raise ErroEfeito(
+                    codigo=scheduled_job.erro.codigo, mensagem=scheduled_job.erro.mensagem
+                )
         elif isinstance(acao, Cancelar):
             cancelamento = await self.fila.cancelar(acao.chave)
             if isinstance(cancelamento, Err):

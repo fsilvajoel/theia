@@ -68,7 +68,12 @@ class FilaProcrastinate(FilaPort):
         kwargs: dict[str, JSONValue],
     ) -> Resultado[str, ErroFila]:
         async with self._trava, self._app.open_async():
-            tarefa = self._app.configure_task(nome_tarefa, queueing_lock=chave, schedule_at=quando)
+            tarefa = self._app.configure_task(
+                nome_tarefa,
+                allow_unknown=True,
+                queueing_lock=chave,
+                schedule_at=quando,
+            )
             try:
                 job_id = await tarefa.defer_async(**kwargs)
             except AlreadyEnqueued:

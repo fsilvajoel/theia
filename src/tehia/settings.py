@@ -1,4 +1,4 @@
-from pydantic import SecretStr
+from pydantic import Field, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -9,6 +9,7 @@ class Settings(BaseSettings):
     EVOLUTION_API_KEY: SecretStr
     EVOLUTION_URL: str = "http://evolution:8080"
     EVOLUTION_INSTANCE: str = "tehia"
+    EVOLUTION_AUDIO_MAX_BYTES: int = Field(default=16 * 1024 * 1024, gt=0)
     WEBHOOK_APIKEY: SecretStr
     CHAVE_MESTRA: SecretStr
     ECO_DESTINO_TESTE: str = ""

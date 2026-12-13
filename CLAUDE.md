@@ -16,6 +16,11 @@ Secretária digital no WhatsApp para adultos com TDAH no Brasil. Fundador: Joel 
 - Teto inteligente: 2 lembretes sem resposta seguidos → reduzir ritmo.
 - Tom: acolhedor, sem culpa, frases curtas. Exemplos de conversa em `docs/etapa3_planoMVP.md` seção 3.3 e telas em `docs/telas/`.
 
+## Convenções de código
+
+- Escreva identificadores de código — variáveis, parâmetros, funções, métodos e classes — em inglês. Em Python, use `snake_case` para variáveis e funções, `PascalCase` para classes e `UPPER_SNAKE_CASE` para constantes.
+- Escreva comentários e docstrings em pt-BR.
+
 ## Mapa dos documentos
 - `docs/projetoTDH.md`: pesquisa, modelo de negócio, concorrentes, BeConfident e go-to-market.
 - `docs/etapa3_planoMVP.md`: plano do MVP, riscos, checklist jurídico, ajustes (seção 13).
