@@ -8,7 +8,7 @@ Progresso geral: Não apurado; os planos não compartilham um denominador único
 
 ## Foco atual
 
-Canal de conversação WhatsApp ponta a ponta integrado à `main` a partir de `integracao/leva3`, incluindo os ADRs 0025–0027. A publicação das branches `main`, `integracao/leva3` e `feat/canal-whatsapp` deve ser confirmada após o push.
+Canal de conversação WhatsApp ponta a ponta integrado e publicado na `main` a partir de `integracao/leva3`, incluindo os ADRs 0025–0027. As branches remotas `main`, `integracao/leva3` e `feat/canal-whatsapp` estão sincronizadas.
 
 ## Concluído nesta tarefa
 
@@ -26,7 +26,7 @@ Canal de conversação WhatsApp ponta a ponta integrado à `main` a partir de `i
 - Ruff check, formatação (339 arquivos), mypy (339 arquivos fonte) e OpenSpec `canal-whatsapp-ponta-a-ponta` passaram nesta promoção.
 - Revisão de privacidade: o payload do job contém apenas o id externo da mensagem; o lock de conversa armazena um resumo SHA-256, não o telefone.
 - `compose.dev.yml` limita a porta do PostgreSQL a `127.0.0.1:5433`.
-- O rollup local `main` inclui o conteúdo de `integracao/leva3` e os ADRs 0025–0027; confirmar o push e o alinhamento das branches no remoto.
+- `origin/main`, `origin/integracao/leva3` e `origin/feat/canal-whatsapp` apontam para o mesmo commit.
 
 ## Pendente e riscos
 
@@ -36,4 +36,4 @@ Canal de conversação WhatsApp ponta a ponta integrado à `main` a partir de `i
 
 ## Próxima ação
 
-Confirmar a sincronização remota das branches; depois fazer o smoke test da Evolution somente com número de teste e configuração aprovada.
+Fazer o smoke test da Evolution somente com número de teste e configuração aprovada.

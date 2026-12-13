@@ -2,9 +2,9 @@
 
 ## Contexto atual
 
-O canal WhatsApp foi integrado à `main` local a partir de `integracao/leva3`. A branch inclui o rollup validado do canal e os ADRs 0025–0027. Ao concluir a sincronização, `main`, `integracao/leva3` e `feat/canal-whatsapp` devem apontar para o mesmo commit publicado em `origin`.
+O canal WhatsApp foi integrado à `main` a partir de `integracao/leva3`. O rollup validado e os ADRs 0025–0027 estão publicados; `origin/main`, `origin/integracao/leva3` e `origin/feat/canal-whatsapp` apontam para o mesmo commit.
 
-O histórico predecessor `integracao/leva2` permanece em `c429d75`; não foi reescrito. A worktree do card WhatsApp deve ser removida após confirmar a publicação e manter a branch `feat/canal-whatsapp`.
+O histórico predecessor `integracao/leva2` permanece em `c429d75`; não foi reescrito. A worktree do card WhatsApp foi removida após confirmar a publicação; a branch `feat/canal-whatsapp` foi preservada.
 
 ## Feito
 
@@ -34,10 +34,9 @@ O histórico predecessor `integracao/leva2` permanece em `c429d75`; não foi ree
 
 ## Próximas ações
 
-1. Confirmar o resultado dos pushes e que `main`, `integracao/leva3` e `feat/canal-whatsapp` apontam para o mesmo commit remoto.
-2. Executar smoke test Evolution apenas com número de teste e configuração aprovada.
-3. Decidir e especificar a validação de duração de áudio do WAI-05.
-4. Tratar separadamente as alterações pendentes nas demais worktrees.
+1. Executar smoke test Evolution apenas com número de teste e configuração aprovada.
+2. Decidir e especificar a validação de duração de áudio do WAI-05.
+3. Tratar separadamente as alterações pendentes nas demais worktrees.
 
 ## Arquivos para ler primeiro
 
