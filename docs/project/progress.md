@@ -269,3 +269,7 @@ Testes:
 ## 2026-12-17 - desafio 5.1
 
 - Integração verde no fim da onda 1.
+
+## 2026-12-17 - desafio 5.2
+
+- Integração verde no fim da onda 1.
