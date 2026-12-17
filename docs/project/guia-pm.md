@@ -1,6 +1,6 @@
 # Guia do PM: produto, status e mapa da documentação
 
-Escrito em 16/12/2026 para quem chega agora ao projeto. Base: [project-status.md](project-status.md) (atualizado em 17/12 na branch `integracao/mvp-features`). Este guia aponta para os documentos; não os substitui. Se algo aqui divergir do status, vale o status.
+Escrito em 16/12/2026 para quem chega agora ao projeto. Base: [project-status.md](project-status.md) (atualizado em 17/12 na `main`, após o PR #8). Este guia aponta para os documentos; não os substitui. Se algo aqui divergir do status, vale o status.
 
 ## 1. O produto em poucas linhas
 
@@ -42,7 +42,7 @@ Escrito em 16/12/2026 para quem chega agora ao projeto. Base: [project-status.md
 | Se cadastrar com consentimento e entrar na turma | Sim, em teste |
 | Mandar tarefa por texto, áudio ou mensagem encaminhada | Sim, em teste (depende de chaves de IA e transcrição) |
 | Usar APAGAR, PAUSAR, VOLTAR, AJUDA e corrigir o peso | Sim, em teste |
-| Receber o lembrete de 3 toques | Sim, em teste; teto e recuperação ainda não publicados no GitHub |
+| Receber o lembrete de 3 toques | Sim, em teste; com teto de ritmo e recuperação |
 | Responder por enquete do WhatsApp | Não: desligada até testar um voto real |
 | Ganhar pontos no "Fiz" | Ainda não |
 | Convite, card, bateria do dia, guildas, ranking, portal web | Não (o `portal/` é só protótipo com dados fictícios) |

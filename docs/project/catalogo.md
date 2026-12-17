@@ -1,4 +1,4 @@
-# Catálogo de avanço (17/12, `main` local, ainda sem push)
+# Catálogo de avanço (17/12, `main`, após o PR #8)
 
 "Feito" = checkbox marcado no `tasks.md`: código e teste. Nada roda em deploy.
 

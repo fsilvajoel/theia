@@ -285,3 +285,8 @@ Testes:
 - Reprodução local do CI verde (873 unitários, 120 de integração).
 - `main` avançada por fast-forward até `integracao/mvp-features`. Sem push.
 - `router/b-turma-fila` tem 5 arquivos sem commit (código reprovado, substituído): ficaram fora.
+
+## 2026-12-17 - Onda 1 publicada
+
+- PR #8 mesclado na `main` (`6a34779`), CI verde.
+- 14 worktrees já incorporadas removidas.
