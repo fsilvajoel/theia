@@ -3,7 +3,7 @@
 ## 1. Flag e consentimento do TD-03
 
 - [x] 1.1 Confirmar default desligado e gate cumulativo `bateria_ativa` + consentimento de um toque, sem duplicar a implementação de TD-03; verificar com testes unitários de flag desligada, consentimento ausente, aceito e retirado
-- [ ] 1.2 Confirmar que a resposta só altera a sugestão de meta e não aparece em logs/eventos identificáveis; verificar com testes de caso de uso usando bateria falsa e captura de logs
+- [x] 1.2 Confirmar que a resposta só altera a sugestão de meta e não aparece em logs/eventos identificáveis; verificar com testes de caso de uso usando bateria falsa e captura de logs
 
 ## 2. Apagamento ao fim da fase
 
