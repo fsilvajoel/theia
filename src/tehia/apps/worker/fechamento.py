@@ -134,9 +134,7 @@ def _texto(textos: Textos, chave: str, **variaveis: str) -> str:
     return resultado.valor
 
 
-def montar_resumo(
-    textos: Textos, pendentes: Sequence[str], dia_desafio: int | None
-) -> str:
+def montar_resumo(textos: Textos, pendentes: Sequence[str], dia_desafio: int | None) -> str:
     """O que fica para amanhã e o dia do desafio; pontos estão fora do preview."""
     lista = "; ".join(_curta(descricao) for descricao in pendentes[:_MAX_TAREFAS])
     restantes = len(pendentes) - _MAX_TAREFAS
