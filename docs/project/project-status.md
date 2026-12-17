@@ -1,10 +1,10 @@
 # Estado do projeto
 
-Última atualização: 2026-12-17 · `integracao/mvp-features` mesclada na `main` local; `origin/main` ainda em `bbfd626` (sem push)
+Última atualização: 2026-12-17 · onda 1 publicada na `main` pelo [PR #8](https://github.com/fsilvajoel/theia/pull/8), com CI verde
 
 ## Em uma frase
 
-Lembrete com teto de ritmo e recuperação, turmas com fila e limite diário e correção de peso estão prontos na `main` local, com testes unitários e de integração verdes; **falta publicar no GitHub, e nada está no ar**.
+Lembrete com teto de ritmo e recuperação, turmas com fila e limite diário e correção de peso estão na `main`, com testes unitários e de integração verdes; **nada está no ar**.
 
 ## Onde estamos
 
@@ -55,7 +55,8 @@ Lembrete com teto de ritmo e recuperação, turmas com fila e limite diário e c
 - [PR #5](https://github.com/fsilvajoel/theia/pull/5): status de 16/12 (16/12).
 - [PR #6](https://github.com/fsilvajoel/theia/pull/6): lembrete de 3 toques (17/12).
 - [PR #7](https://github.com/fsilvajoel/theia/pull/7): check-in da manhã e resumo (17/12).
-- CI verde após os PRs #3 e #4. **Não verificado após #6 e #7.**
+- [PR #8](https://github.com/fsilvajoel/theia/pull/8): onda 1 (lembrete com teto e recuperação, turmas, correção de peso) (17/12).
+- CI verde na `main` após o PR #8.
 - WhatsApp pareado e testado localmente (informado pelo Joel em 17/12; sem log ou roteiro no repositório).
 - Sem deploy: adiado para o futuro por decisão do Joel.
 
@@ -64,7 +65,7 @@ Lembrete com teto de ritmo e recuperação, turmas com fila e limite diário e c
 1. ~~`Dockerfile` quebrado~~: corrigido no PR #4. Build local testado; sem deploy.
 2. ~~Teste local com WhatsApp (WAI-03)~~: feito pelo Joel (informado em 17/12).
 3. Deploy no Coolify: adiado; a Evolution ainda não foi validada no servidor.
-4. ~~Teto de ritmo e recuperação de lembretes atrasados~~: feitos (lembrete 3.1 a 3.3); falta publicar a `main`.
+4. ~~Teto de ritmo e recuperação de lembretes atrasados~~: feitos (lembrete 3.1 a 3.3).
 5. Métrica de sucesso sem definição (ver decisões pendentes).
 
 ## Decisões pendentes (Joel)
