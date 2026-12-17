@@ -1,5 +1,24 @@
 # Guia do PM: produto, status e mapa da documentação
 
+## Comece pelos slides
+
+**[Apresentação para investidores (PDF, 10 slides)](../apresentacao/tehia-investidores.pdf)**: abre direto no navegador, pelo GitHub. Versão de 17/12.
+
+| Slide | Assunto |
+|---|---|
+| 1 | O que é a Tehia |
+| 2 | O problema |
+| 3 | A conversa no WhatsApp |
+| 4 | O ciclo diário |
+| 5 | Como a pessoa volta depois de falhar |
+| 6 | Guildas e convite |
+| 7 | Desafio 21 dias |
+| 8 | Planos e custo |
+| 9 | O que está pronto e o que falta |
+| 10 | Metas do piloto e riscos |
+
+As telas de conversa e o ranking dos slides são ilustrativos. Custos são estimativa, e as metas ainda não foram medidas.
+
 Escrito em 16/12/2026 para quem chega agora ao projeto. Base: [project-status.md](project-status.md) (atualizado em 17/12 na `main`, após o PR #8). Este guia aponta para os documentos; não os substitui. Se algo aqui divergir do status, vale o status.
 
 ## 1. O produto em poucas linhas
