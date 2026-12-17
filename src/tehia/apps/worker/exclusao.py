@@ -7,6 +7,7 @@ from tehia.adaptadores.procrastinate.exclusao import ApagadorFilaSQL
 from tehia.modulos.captura.tarefa.infra.exclusao import ApagadorTarefasSQL
 from tehia.modulos.conversa.app.infra.exclusao import ApagadorAcoesExecutadasSQL
 from tehia.modulos.conversa.estado.infra.exclusao import ApagadorEstadoSQL
+from tehia.modulos.cutucada.infra.exclusao import ApagadorConvitesSQL
 from tehia.modulos.perguntas.pergunta.infra.exclusao import ApagadorPerguntasSQL
 from tehia.modulos.pontuacao.infra.exclusao import ApagadorPontuacaoSQL
 from tehia.modulos.turmas.infra.exclusao import ApagadorTurmasSQL
@@ -22,6 +23,7 @@ def montar_apagar_dados(sessao: AsyncSession) -> ApagarDadosUsuario:
             ApagadorPontuacaoSQL(sessao),
             ApagadorPerguntasSQL(sessao),
             ApagadorTurmasSQL(sessao),
+            ApagadorConvitesSQL(sessao),
             ApagadorEstadoSQL(sessao),
             ApagadorAcoesExecutadasSQL(sessao),
             ApagadorBancoSQL(sessao),

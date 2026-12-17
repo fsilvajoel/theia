@@ -96,6 +96,7 @@ confirmar = """Chegou um texto encaminhado. Entendi assim:
 O que eu faço?"""
 
 [pontuacao]
+progresso = "Feito! Hoje você está com {pontos} de {meta} pontos."
 resgate_concluido = "Sua sequência voltou. Que bom ver você seguindo!"
 
 [pontuacao.resumo]
@@ -122,3 +123,8 @@ adiado = "Combinado. Te lembro de novo em 15 minutos."
 sem_mais_toques = "Esse foi o último lembrete de hoje. A tarefa continua anotada aqui."
 hoje_nao = "Tudo bem, hoje fica assim. A tarefa continua anotada."
 nada_pendente = "Esse lembrete já foi resolvido. Tudo certo por aqui."
+
+[cutucada]
+convite = "Bora começar 2027 comigo? Entrei no desafio da Tehia, uma secretária no WhatsApp que me lembra das tarefas. Toca aqui para entrar também: {link}"
+pronta = "Convite pronto:\n\n{convite}\n\nToque aqui, escolha o contato e envie:\n{link}"
+quem_envia = "Eu só escrevo para quem já fala comigo. Quem envia é você, e já deixei tudo pronto."

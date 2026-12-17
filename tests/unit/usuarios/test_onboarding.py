@@ -229,3 +229,37 @@ async def test_sem_vaga_avisa_e_encerra_o_cadastro(situacao: SituacaoVaga, chave
     assert any(isinstance(a, LimparEstado) for a in lista)
     assert not any(isinstance(a, SalvarEstado) for a in lista)
     assert chave in Textos.carregar().chaves()
+
+
+@pytest.mark.parametrize(
+    ("text", "code"),
+    [
+        ("ENTRAR abc234", "ABC234"),
+        ("entrar ABC234.", "ABC234"),
+        ("oi", None),
+        ("quero entrar ABC234", None),
+    ],
+)
+async def test_invite_code_is_kept_until_consent(text: str, code: str | None) -> None:
+    fluxo = FluxoOnboarding(ConcluirFake(), reservar_vaga_livre)
+    contexto = Contexto(
+        usuario=UsuarioContexto(USUARIO_ID, "novo", "America/Sao_Paulo", "5511999999999"),
+        agora=AGORA,
+        id_entrada="m1",
+        flags={},
+    )
+    entrada = MensagemRecebida(
+        canal="evolution",
+        id_externo="m1",
+        remetente="5511999999999",
+        tipo="texto",
+        texto=text,
+        encaminhada=False,
+        recebida_em="",
+    )
+
+    resultado = await fluxo.iniciar(entrada, contexto)
+
+    assert isinstance(resultado, Ok)
+    [salvar] = [acao for acao in resultado.valor if isinstance(acao, SalvarEstado)]
+    assert salvar.dados == ({} if code is None else {"convite": code})

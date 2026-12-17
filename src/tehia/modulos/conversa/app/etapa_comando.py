@@ -13,6 +13,7 @@ from tehia.shared.conversa.acoes import ChaveTexto, EnviarTexto
 from tehia.shared.conversa.contexto import Contexto
 from tehia.shared.conversa.entrada import Entrada
 from tehia.shared.conversa.estado import EstadoConversa
+from tehia.shared.conversa.nudge import is_send_for_me
 from tehia.shared.portas.canal import MensagemRecebida
 
 # Tabela padrão (palavra normalizada -> nome do fluxo) para a composição passar ao registro.
@@ -24,10 +25,15 @@ COMANDOS_PADRAO: Final[Mapping[str, str]] = MappingProxyType(
         "voltar": "voltar",
         "ajuda": "ajuda",
         "peso": "peso",
+        "cutucar": "cutucada",
+        "cutucar alguem": "cutucada",
+        "convidar": "cutucada",
+        "convidar alguem": "cutucada",
     }
 )
 
 _VOLTAR: Final = "voltar"
+_CUTUCADA: Final = "cutucada"
 _ESPACOS: Final = re.compile(r"\s+")
 _PONTUACAO_BORDA: Final = " .,!?;:¿¡"
 
@@ -54,13 +60,23 @@ class EtapaComando:
     registro: RegistroFluxos
     config: ConfiguracaoPort | None = None
 
+    def _nudge_enabled(self, contexto: Contexto) -> bool:
+        """Desligada ou antes do cadastro, a mensagem segue o caminho normal."""
+        if self.config is None or self.config.get("cutucada_ativa") != "true":
+            return False
+        return contexto.usuario.status not in ("novo", "em_cadastro")
+
     async def aplicar(
         self, entrada: Entrada, estado: EstadoConversa | None, contexto: Contexto
     ) -> Decisao | None:
         if not isinstance(entrada, MensagemRecebida):
             return None
         nome = self.registro.comandos.get(normalizar_comando(entrada.texto))
+        if nome is None and is_send_for_me(entrada.texto):
+            nome = _CUTUCADA
         if nome is None:
+            return None
+        if nome == _CUTUCADA and not self._nudge_enabled(contexto):
             return None
         if nome == _VOLTAR and contexto.usuario.status in ("novo", "em_cadastro"):
             # Sem cadastro não há o que retomar: VOLTAR (re)começa o cadastro.

@@ -25,6 +25,7 @@ from tehia.shared.portas.leitura_configuracao import LeituraConfiguracaoPort
 from tehia.shared.portas.lembretes import (
     TETO_SEM_RESPOSTA,
     TOQUES_MAXIMOS,
+    CompletionProgress,
     ConclusaoPorLembretePort,
     LembretesTarefasPort,
     PedidoConclusao,
@@ -109,6 +110,8 @@ _OPCAO_HOJE_NAO = "lembrete.opcao_hoje_nao"
 _TEXTO_ATRASADO = "lembrete.toque_atrasado"
 _TEXTO_NADA_PENDENTE = "lembrete.nada_pendente"
 _TEXTO_FIZ = "lembrete.fiz"
+_PROGRESS_TEXT = "pontuacao.progresso"
+_STREAK_RESTORED_TEXT = "pontuacao.resgate_concluido"
 _TEXTO_ADIADO = "lembrete.adiado"
 _TEXTO_SEM_MAIS_TOQUES = "lembrete.sem_mais_toques"
 _TEXTO_HOJE_NAO = "lembrete.hoje_nao"
@@ -137,15 +140,28 @@ def _cancelar_futuros(tarefa_id: UUID, toque: int) -> list[Cancelar]:
 
 
 class ConclusaoSemPontos:
-    """Padrão do ponto de integração TD-01: só conclui a tarefa."""
+    """Padrão sem pontuação (testes): só conclui a tarefa. A produção usa a versão com pontos."""
 
     def __init__(self, tarefas: LembretesTarefasPort) -> None:
         self._tarefas = tarefas
 
-    async def concluir(self, pedido: PedidoConclusao) -> bool:
-        return await self._tarefas.concluir_lembrada(
-            pedido.usuario_id, pedido.tarefa_id, pedido.agora
+    async def concluir(self, pedido: PedidoConclusao) -> CompletionProgress | None:
+        await self._tarefas.concluir_lembrada(pedido.usuario_id, pedido.tarefa_id, pedido.agora)
+        return None
+
+
+def _done_messages(progress: CompletionProgress | None) -> list[Acao]:
+    if progress is None:
+        return [EnviarTexto(ChaveTexto(_TEXTO_FIZ))]
+    messages: list[Acao] = [
+        EnviarTexto(
+            ChaveTexto(_PROGRESS_TEXT),
+            variaveis={"pontos": str(progress.day_points), "meta": str(progress.day_goal)},
         )
+    ]
+    if progress.streak_restored:
+        messages.append(EnviarTexto(ChaveTexto(_STREAK_RESTORED_TEXT)))
+    return messages
 
 
 @dataclass(frozen=True, slots=True)
@@ -367,7 +383,7 @@ class FluxoLembrete(FluxoPorPassos):
         # Registra a resposta para zerar a sequência sem resposta
         await self._tarefas.registrar_resposta(contexto.usuario.id, tarefa_id, agora)
         if escolha == "1":
-            await self._conclusao.concluir(
+            progress = await self._conclusao.concluir(
                 PedidoConclusao(
                     usuario_id=contexto.usuario.id,
                     tarefa_id=tarefa_id,
@@ -379,7 +395,7 @@ class FluxoLembrete(FluxoPorPassos):
             return Ok(
                 [
                     *cancelar,
-                    EnviarTexto(ChaveTexto(_TEXTO_FIZ)),
+                    *_done_messages(progress),
                     RegistrarEvento(
                         TipoEvento(_TIPO_RESPONDIDO), {"resposta": "fiz", "toque": toque}
                     ),

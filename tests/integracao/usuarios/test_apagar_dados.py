@@ -1,6 +1,7 @@
 """APAGAR não deixa nada do usuário no banco e não toca nos dados dos outros."""
 
 import os
+import secrets
 from collections.abc import AsyncIterator
 from datetime import UTC, datetime, timedelta
 from uuid import uuid4
@@ -16,6 +17,7 @@ from tehia.modulos.comandos.fluxos.apagar import FluxoApagar
 from tehia.modulos.conversa.app.executor import ExecutorTransacional
 from tehia.modulos.conversa.estado.infra.repositorio import RepositorioEstadoSQL
 from tehia.modulos.conversa.textos.carregador import Textos
+from tehia.modulos.cutucada.dominio.code import CODE_ALPHABET
 from tehia.modulos.usuarios.usuario.infra.identidade import IdentidadeSQL
 from tehia.settings import Settings
 from tehia.shared.conversa.acoes import RegistrarEvento, TipoEvento
@@ -47,6 +49,10 @@ CONTAGENS = {
         "SELECT count(*) FROM acoes_executadas WHERE strpos(chave, CAST(:u AS text)) > 0"
     ),
     "agendamentos": "SELECT count(*) FROM agendamentos WHERE strpos(chave, CAST(:u AS text)) > 0",
+    "convites": "SELECT count(*) FROM convites WHERE usuario_id = :u",
+    "entradas_convite": (
+        "SELECT count(*) FROM entradas_convite WHERE convidado_id = :u OR convidante_id = :u"
+    ),
     "mensagens_pendentes": "SELECT count(*) FROM mensagens_pendentes WHERE remetente = :t",
     "procrastinate_jobs": (
         "SELECT count(*) FROM procrastinate_jobs WHERE strpos(args::text, CAST(:u AS text)) > 0 "
@@ -85,6 +91,7 @@ async def _semear(sessao: AsyncSession, telefone: str, criados: list[UsuarioId])
         "c": CANAL,
         "agora": AGORA,
         "tarefa": uuid4(),
+        "codigo": "".join(secrets.choice(CODE_ALPHABET) for _ in range(6)),
         "id1": uuid4(),
         "id2": uuid4(),
         "msg": f"apagar-{uuid4()}",
@@ -102,6 +109,10 @@ async def _semear(sessao: AsyncSession, telefone: str, criados: list[UsuarioId])
         "INSERT INTO estado_conversa (usuario_id, fluxo, passo, atualizado_em, expira_em) "
         "VALUES (:u, 'apagar', 'confirmacao', :agora, :agora)",
         "INSERT INTO eventos (usuario_id, tipo, ocorrido_em) VALUES (:u, 'rota.decidida', :agora)",
+        "INSERT INTO convites (codigo, usuario_id, criado_em) VALUES (:codigo, :u, :agora)",
+        # O outro lado é um id solto: o APAGAR do outro usuário do teste não pode tocar aqui.
+        "INSERT INTO entradas_convite (convidado_id, convidante_id, entrou_em) "
+        "VALUES (:u, :id1, :agora)",
         "INSERT INTO acoes_executadas (chave) VALUES ('lembrete:' || :us || '\\:1\\:entrada')",
         "INSERT INTO agendamentos (chave, job_id) VALUES ('lembrete:' || :us || '\\:1', '1')",
         "INSERT INTO mensagens_recebidas (canal, id_externo) VALUES (:c, :msg)",

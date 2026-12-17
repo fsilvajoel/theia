@@ -12,6 +12,7 @@ from tests.fakes.fake_fila import FakeFila
 from tests.fakes.fake_relogio import FakeRelogio
 from tests.fakes.ia import FakeIA
 from tests.fakes.identidade import FakeIdentidade
+from tests.fakes.invites import FakeInviteRepository
 from tests.fakes.pausa import FakePausa
 from tests.fakes.perguntas import FakePerguntas
 from tests.fakes.registro_execucao import FakeRegistroExecucao
@@ -27,6 +28,8 @@ from tehia.apps.worker.composicao import (
 from tehia.modulos.captura.dominio.schema_extracao import TarefaExtraida
 from tehia.modulos.captura.tarefa.dominio.tarefa import NovaTarefa, Origem, StatusTarefa
 from tehia.modulos.conversa.textos.carregador import Textos
+from tehia.modulos.cutucada.casos_de_uso.invites import InviteService
+from tehia.modulos.lembretes.fluxos.lembrete import ConclusaoSemPontos
 from tehia.settings import Settings
 from tehia.shared.conversa.contexto import UsuarioContexto
 from tehia.shared.conversa.entrada import EventoProativo
@@ -46,6 +49,7 @@ FLUXOS_DE_PRODUCAO = {
     "pausar",
     "voltar",
     "ajuda",
+    "cutucada",
     "peso",
 }
 
@@ -116,6 +120,8 @@ class _Cenario:
             ia=FakeIA(),
             concluir_onboarding=_concluir,
             reservar_vaga=reservar_vaga_livre,
+            reminder_completion=ConclusaoSemPontos(self.tarefas),
+            invites=InviteService(FakeInviteRepository()),
             apagar_dados=_apagar,
         )
         self.processador = montar_processador(self.portas)
