@@ -171,3 +171,11 @@ Concluído:
 
 Testes:
 - make verificar verde.
+
+## 2026-12-17 - desafio 4.2 com defeito, em correção
+
+Concluído:
+- router/b-peso-editavel (Nemotron Ultra) passou nos testes, mas a pergunta "qual tarefa" falharia ao renderizar. Não mesclada. Próxima ação: router/b-peso-correcao (lote b-onda1-3) sobre ela.
+
+Testes:
+- make verificar verde, sem cobrir o caso.
