@@ -25,7 +25,8 @@ WhatsApp pareado e testado localmente pelo Joel (informado em 17/12). Deploy adi
 
 | Feature | Tarefa | Branch | Lote |
 |---|---|---|---|
-| lembrete-tres-toques | 3.1 | router/a-teto-ritmo | a-onda1-2 |
+| lembrete-tres-toques | 3.1 (correção) | router/a-teto-ritmo (com defeito) e router/a-ritmo-correcao | a-onda1-3 |
+| desafio-ano-novo-2027 | 5.1 | router/b-turma-fila | b-onda1-4 |
 
 Pulado por depender do Joel: desafio 2.1 e 10.1. A 2.4 depende do formato real do voto (2.1): envio, fallback numérico e voto simulado já existem e têm teste; fica sem marcar.
 Contexto7 indisponível neste lote.
