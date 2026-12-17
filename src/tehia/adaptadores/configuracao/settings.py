@@ -2,6 +2,7 @@ from collections.abc import Callable, Mapping
 from datetime import UTC, date, datetime
 from types import MappingProxyType
 
+from tehia.modulos.pontuacao.dominio.bateria import parse_closing_date
 from tehia.settings import Settings
 from tehia.shared.portas.leitura_configuracao import LeituraConfiguracaoPort
 
@@ -19,25 +20,10 @@ def _hoje_utc() -> date:
     return datetime.now(UTC).date()
 
 
-def _data_encerramento_valida(encerramento: str, hoje: date) -> bool:
-    """Verifica se a data de encerramento é válida e posterior a hoje."""
-    try:
-        data_fim = date.fromisoformat(encerramento.strip())
-    except ValueError:
-        return False
-    return data_fim > hoje
-
-
 def _normaliza_data_encerramento(encerramento: str) -> str | None:
     """Normaliza a data de encerramento para ISO ou devolve None se inválida/vazia."""
-    limpo = encerramento.strip()
-    if not limpo:
-        return None
-    try:
-        date.fromisoformat(limpo)
-        return limpo
-    except ValueError:
-        return None
+    data_fim = parse_closing_date(encerramento)
+    return data_fim.isoformat() if data_fim is not None else None
 
 
 class ConfiguracaoSettings(LeituraConfiguracaoPort):
@@ -68,8 +54,8 @@ class ConfiguracaoSettings(LeituraConfiguracaoPort):
         """Devolve 'true' apenas se a flag estiver ligada e a data de encerramento for válida."""
         if not self._settings.BATERIA_ATIVA:
             return "false"
-        hoje = _hoje_utc()
-        if not _data_encerramento_valida(self._settings.BATERIA_ENCERRAMENTO, hoje):
+        data_fim = parse_closing_date(self._settings.BATERIA_ENCERRAMENTO)
+        if data_fim is None or data_fim <= _hoje_utc():
             return "false"
         return "true"
 
