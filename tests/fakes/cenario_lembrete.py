@@ -10,10 +10,11 @@ from procrastinate.types import JSONValue
 from tehia.apps.worker.composicao import Portas, montar_processador
 from tehia.apps.worker.tarefas import NOME_TAREFA_PROATIVA, registrar_tarefa_proativa
 from tehia.modulos.captura.tarefa.dominio.tarefa import NovaTarefa, Origem
+from tehia.modulos.conversa.app.processar_entrada import Origem as EntryOrigin
 from tehia.modulos.conversa.textos.carregador import Textos
 from tehia.shared.erros import Erro
 from tehia.shared.ids import UsuarioId
-from tehia.shared.portas.canal import MensagemRecebida
+from tehia.shared.portas.canal import MensagemRecebida, RespostaOpcao
 from tehia.shared.portas.transcricao import ErroTranscricao
 from tehia.shared.resultado import Ok, Resultado
 from tests.fakes.captura import FakeAlteracaoPeso, FakeExtrator, FakeRepositorioTarefas
@@ -160,6 +161,14 @@ class CenarioLembrete:
                 encaminhada=False,
                 recebida_em=self.relogio.agora().isoformat(),
             )
+        )
+
+    async def vote(self, option: str) -> None:
+        """Voto de enquete na última pergunta, como a composição entrega ao motor."""
+        question_id = self.canal.perguntas_feitas[-1][1]
+        await self._processador.executar(
+            RespostaOpcao(opcao_id=question_id, texto=option),
+            origem=EntryOrigin(canal=_CANAL, remetente=_FONE),
         )
 
     def quando_agendado(self, chave: str) -> datetime:
