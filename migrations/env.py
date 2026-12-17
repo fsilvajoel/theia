@@ -15,6 +15,11 @@ from tehia.modulos.pontuacao.infra.modelo import (
     PontoEventoModelo,
     SequenciaModelo,
 )
+from tehia.modulos.turmas.infra.modelo import (
+    FilaEsperaModelo,
+    InscricaoModelo,
+    TurmaModelo,
+)
 from tehia.modulos.usuarios.usuario.infra.modelo import UsuarioModelo
 
 config = context.config
@@ -37,10 +42,13 @@ MODELOS = (
     DiaModelo,
     EstadoConversaModelo,
     EventoModelo,
+    FilaEsperaModelo,
+    InscricaoModelo,
     PerguntaModelo,
     PontoEventoModelo,
     SequenciaModelo,
     TarefaModelo,
+    TurmaModelo,
     UsuarioModelo,
 )
 # Modelos da mesma Base compartilham o metadata: entra uma vez só.
