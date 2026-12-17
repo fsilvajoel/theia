@@ -36,7 +36,7 @@ Pré-requisito: base (W0–W1, `docs/etapa8_implementacaoMVP.md`) com webhook, p
 
 ## 5. Desafio e turmas (P0)
 
-- [ ] 5.1 Migrações de `turmas` e `fila_espera`, com a turma 1 em 02/01/2027 e 150 vagas; verificar com teste de lotação e fila de espera
+- [x] 5.1 Migrações de `turmas` e `fila_espera`, com a turma 1 em 02/01/2027 e 150 vagas; verificar com teste de lotação e fila de espera
 - [ ] 5.2 Limite diário de onboarding da turma; verificar com teste em que o 31º do dia fica para o dia seguinte
 - [x] 5.3 Dia do desafio ("dia N de 21") disponível para o resumo e os cards; verificar com teste de cálculo nas bordas (dia 1 e dia 21)
 
