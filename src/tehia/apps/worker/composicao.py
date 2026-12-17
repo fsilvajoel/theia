@@ -65,6 +65,8 @@ from tehia.modulos.crise.deteccao.dominio.detector import DetectorCrise
 from tehia.modulos.cutucada.fluxos.cutucada import FluxoCutucada, RenderText
 from tehia.modulos.lembretes.fluxos.lembrete import FluxoLembrete
 from tehia.modulos.perguntas.pergunta.infra.repositorio import PerguntasSQL
+from tehia.modulos.pontuacao.casos_de_uso.bateria import BateriaCasoDeUso
+from tehia.modulos.pontuacao.fluxos.bateria import FluxoBateria, FluxoConsentimentoBateria
 from tehia.modulos.usuarios.fluxos.onboarding import ConcluirOnboarding, FluxoOnboarding
 from tehia.modulos.usuarios.usuario.infra.casos_de_uso import (
     ConcluirOnboarding as ConcluirOnboardingSQL,
@@ -94,6 +96,7 @@ from tehia.shared.portas.transcricao import ErroTranscricao, TranscricaoPort
 from tehia.shared.portas.turmas import ReservarVaga
 from tehia.shared.resultado import Err, Ok, Resultado
 
+from .bateria import montar_bateria
 from .checkin import ConvidadosSQL, EnvioCheckin, EscoposCheckinSQL, registrar_checkin
 from .exclusao import montar_apagar_dados
 from .fechamento import CalendarioDesafioFixo, FechamentoNoturno, registrar_fechamento
@@ -142,6 +145,7 @@ class Portas:
     reservar_vaga: ReservarVaga
     reminder_completion: ConclusaoPorLembretePort
     invites: InvitesPort
+    bateria: BateriaCasoDeUso
 
 
 class _DetectorCriseAdaptado:
@@ -187,6 +191,8 @@ def registro_de_fluxos(portas: Portas) -> RegistroFluxos:
             FluxoCaptura(portas.extrator, portas.tarefas),
             FluxoLembrete(portas.lembretes, portas.config, portas.reminder_completion),
             FluxoCutucada(portas.invites, portas.config, _render_with(portas.textos)),
+            FluxoConsentimentoBateria(portas.bateria),
+            FluxoBateria(portas.bateria, portas.config),
         ],
         comandos=COMANDOS_PADRAO,
     )
@@ -392,6 +398,7 @@ def portas_da_sessao(sessao: AsyncSession, compartilhadas: Compartilhadas) -> Po
         reservar_vaga=montar_reservar_vaga(sessao, compartilhadas.relogio),
         reminder_completion=montar_reminder_completion(sessao, compartilhadas.relogio),
         invites=montar_invites(sessao),
+        bateria=montar_bateria(sessao),
     )
 
 
@@ -543,7 +550,7 @@ def criar_worker(
         app,
         EnvioCheckin(
             participantes=ConvidadosSQL(engine),
-            abrir_escopo=EscoposCheckinSQL(engine),
+            abrir_escopo=EscoposCheckinSQL(engine, partes.canal, partes.textos, partes.config),
             canal=partes.canal,
             textos=partes.textos,
             relogio=partes.relogio,

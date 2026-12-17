@@ -4,12 +4,14 @@ from dataclasses import replace
 from datetime import UTC, datetime, time, timedelta
 from uuid import uuid4
 
+from tests.fakes.bateria import FakeBateria
 from tests.fakes.captura import FakeAlteracaoPeso, FakeExtrator, FakeRepositorioTarefas
 from tests.fakes.estado_conversa import FakeRepositorioEstado
 from tests.fakes.eventos import FakeEventos
 from tests.fakes.fake_canal import FakeCanal
 from tests.fakes.fake_fila import FakeFila
 from tests.fakes.fake_relogio import FakeRelogio
+from tests.fakes.fechamento import FakeDias
 from tests.fakes.ia import FakeIA
 from tests.fakes.identidade import FakeIdentidade
 from tests.fakes.invites import FakeInviteRepository
@@ -30,6 +32,7 @@ from tehia.modulos.captura.tarefa.dominio.tarefa import NovaTarefa, Origem, Stat
 from tehia.modulos.conversa.textos.carregador import Textos
 from tehia.modulos.cutucada.casos_de_uso.invites import InviteService
 from tehia.modulos.lembretes.fluxos.lembrete import ConclusaoSemPontos
+from tehia.modulos.pontuacao.casos_de_uso.bateria import BateriaCasoDeUso
 from tehia.settings import Settings
 from tehia.shared.conversa.contexto import UsuarioContexto
 from tehia.shared.conversa.entrada import EventoProativo
@@ -50,6 +53,8 @@ FLUXOS_DE_PRODUCAO = {
     "voltar",
     "ajuda",
     "cutucada",
+    "bateria_consentimento",
+    "bateria",
     "peso",
 }
 
@@ -122,6 +127,7 @@ class _Cenario:
             reservar_vaga=reservar_vaga_livre,
             reminder_completion=ConclusaoSemPontos(self.tarefas),
             invites=InviteService(FakeInviteRepository()),
+            bateria=BateriaCasoDeUso(FakeBateria(), FakeDias()),
             apagar_dados=_apagar,
         )
         self.processador = montar_processador(self.portas)

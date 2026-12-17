@@ -5,10 +5,17 @@ from sqlalchemy import func, select, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from tehia.modulos.pontuacao.dominio.bateria import Bateria, ConsentimentoBateria
 from tehia.modulos.pontuacao.dominio.dia import Dia
 from tehia.modulos.pontuacao.dominio.ponto_evento import PontoEvento
 from tehia.modulos.pontuacao.dominio.sequencia import EstadoSequencia, Situacao
-from tehia.modulos.pontuacao.infra.modelo import DiaModelo, PontoEventoModelo, SequenciaModelo
+from tehia.modulos.pontuacao.infra.modelo import (
+    ConsentimentoBateriaModelo,
+    DiaModelo,
+    PontoEventoModelo,
+    SequenciaModelo,
+)
+from tehia.modulos.pontuacao.providers.bateria import RepositorioBateria
 from tehia.modulos.pontuacao.providers.fechamento import (
     ConsultaTarefasPesadas,
     RepositorioDias,
@@ -163,6 +170,74 @@ class RepositorioDiasSqlAlchemy(RepositorioDias):
             update(DiaModelo)
             .where(DiaModelo.usuario_id == usuario_id, DiaModelo.dia_local == dia.isoformat())
             .values(resumo_enviado_em=None)
+        )
+
+
+class RepositorioBateriaSqlAlchemy(RepositorioBateria):
+    """Só executa na sessão recebida: o commit é da unidade de trabalho."""
+
+    def __init__(self, sessao: AsyncSession) -> None:
+        self._sessao = sessao
+
+    async def consentimento(self, usuario_id: UUID) -> ConsentimentoBateria:
+        resultado = await self._sessao.execute(
+            select(ConsentimentoBateriaModelo.estado).where(
+                ConsentimentoBateriaModelo.usuario_id == usuario_id
+            )
+        )
+        estado = resultado.scalar_one_or_none()
+        return ConsentimentoBateria.AUSENTE if estado is None else ConsentimentoBateria(estado)
+
+    async def marcar_consentimento_pedido(self, usuario_id: UUID, agora: datetime) -> bool:
+        resultado = await self._sessao.execute(
+            insert(ConsentimentoBateriaModelo)
+            .values(
+                usuario_id=usuario_id,
+                estado=ConsentimentoBateria.AUSENTE.value,
+                atualizado_em=agora,
+            )
+            .on_conflict_do_nothing(index_elements=[ConsentimentoBateriaModelo.usuario_id])
+            .returning(ConsentimentoBateriaModelo.usuario_id)
+        )
+        return resultado.scalar_one_or_none() is not None
+
+    async def salvar_consentimento(
+        self, usuario_id: UUID, consentimento: ConsentimentoBateria, agora: datetime
+    ) -> None:
+        valores = {"estado": consentimento.value, "atualizado_em": agora}
+        await self._sessao.execute(
+            insert(ConsentimentoBateriaModelo)
+            .values(usuario_id=usuario_id, **valores)
+            .on_conflict_do_update(
+                index_elements=[ConsentimentoBateriaModelo.usuario_id], set_=valores
+            )
+        )
+
+    async def registrar_bateria(
+        self, usuario_id: UUID, dia: date, bateria: Bateria, meta_sugerida: int
+    ) -> int | None:
+        resultado = await self._sessao.execute(
+            insert(DiaModelo)
+            .values(
+                usuario_id=usuario_id,
+                dia_local=dia.isoformat(),
+                meta=meta_sugerida,
+                bateria=bateria.value,
+            )
+            .on_conflict_do_update(
+                index_elements=[DiaModelo.usuario_id, DiaModelo.dia_local],
+                set_={"bateria": bateria.value},
+                where=DiaModelo.fechado_em.is_(None),
+            )
+            .returning(DiaModelo.meta)
+        )
+        return resultado.scalar_one_or_none()
+
+    async def apagar_do_usuario(self, usuario_id: UUID) -> None:
+        await self._sessao.execute(
+            update(DiaModelo)
+            .where(DiaModelo.usuario_id == usuario_id, DiaModelo.bateria.is_not(None))
+            .values(bateria=None)
         )
 
 

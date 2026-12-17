@@ -1,7 +1,28 @@
 """Domínio da bateria do dia: consentimento e gate de coleta."""
 
 from datetime import date
-from enum import Enum
+from enum import Enum, StrEnum
+from typing import assert_never
+
+
+class Bateria(StrEnum):
+    """Bateria do dia informada pela pessoa; só calibra a meta sugerida."""
+
+    BAIXA = "baixa"
+    MEDIA = "media"
+    CHEIA = "cheia"
+
+    @property
+    def fator(self) -> float:
+        match self:
+            case Bateria.BAIXA:
+                return 0.6
+            case Bateria.MEDIA:
+                return 1.0
+            case Bateria.CHEIA:
+                return 1.1
+            case _:
+                assert_never(self)
 
 
 class ConsentimentoBateria(Enum):
@@ -13,9 +34,9 @@ class ConsentimentoBateria(Enum):
 
 
 # Único lugar em que o código grava o valor hoje (``tabela.coluna``); eventos, pontos e
-# estado da conversa não o copiam. A coleta ainda não está ligada: quando estiver, o texto
-# cru da resposta também passa por ``procrastinate_jobs.args`` e pelo banco da Evolution,
-# que o apagamento precisa tratar (tarefas 2.2 e 2.3).
+# estado da conversa não o copiam. O texto cru da resposta também passa por
+# ``procrastinate_jobs.args`` e pelo banco da Evolution, que o apagamento precisa tratar
+# (tarefas 2.2 e 2.3).
 ESCOPO_EXCLUSAO_BATERIA: tuple[str, ...] = ("dias.bateria",)
 
 

@@ -20,6 +20,7 @@ from tehia.apps.worker.checkin import (
     Convidado,
     EnvioCheckin,
     EscopoCheckin,
+    PerguntaBateriaPort,
     RelatorioCheckin,
     dia_do_checkin,
     montar_texto,
@@ -64,6 +65,7 @@ class Mundo:
     registro: FakeRegistroExecucao = field(default_factory=FakeRegistroExecucao)
     eventos: FakeEventos = field(default_factory=FakeEventos)
     canal: FakeCanal = field(default_factory=FakeCanal)
+    bateria: PerguntaBateriaPort | None = None
 
     async def listar_ativos(self) -> list[Convidado]:
         return self.convidados
@@ -98,6 +100,7 @@ class Mundo:
             pendencias=self,
             eventos=self.eventos,
             unidade_trabalho=UnidadeFalsa(),
+            bateria=self.bateria,
         )
 
     def job(self, agora: datetime) -> EnvioCheckin:
@@ -180,6 +183,25 @@ async def test_envia_no_horario() -> None:
     ]
     assert f"checkin:{pessoa.id}:{DIA.isoformat()}" in mundo.registro.chaves
     assert [(e.tipo, dict(e.dados)) for e in mundo.eventos.registrados] == [("checkin.enviado", {})]
+
+
+class BateriaQuebrada:
+    async def perguntar(
+        self, usuario_id: UsuarioId, destino: str, fuso: str, agora: datetime
+    ) -> None:
+        raise RuntimeError("canal fora")
+
+
+async def test_falha_na_pergunta_de_bateria_nao_desfaz_o_checkin() -> None:
+    mundo = Mundo(bateria=BateriaQuebrada())
+    mundo.convidado()
+
+    relatorio = await mundo.job(AGORA).executar()
+    repetido = await mundo.job(AGORA).executar()
+
+    assert relatorio == RelatorioCheckin(1, 0)
+    assert repetido == RelatorioCheckin(0, 0)
+    assert len(mundo.canal.mensagens_enviadas) == 1
 
 
 async def test_nao_envia_antes_do_horario() -> None:

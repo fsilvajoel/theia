@@ -15,12 +15,14 @@ from tehia.modulos.captura.tarefa.dominio.tarefa import NovaTarefa, Origem
 from tehia.modulos.conversa.app.processar_entrada import Origem as EntryOrigin
 from tehia.modulos.conversa.textos.carregador import Textos
 from tehia.modulos.cutucada.casos_de_uso.invites import InviteService
+from tehia.modulos.pontuacao.casos_de_uso.bateria import BateriaCasoDeUso
 from tehia.modulos.pontuacao.casos_de_uso.registrar_pontos import RegistrarPontosCasoDeUso
 from tehia.shared.erros import Erro
 from tehia.shared.ids import UsuarioId
 from tehia.shared.portas.canal import MensagemRecebida, RespostaOpcao
 from tehia.shared.portas.transcricao import ErroTranscricao
 from tehia.shared.resultado import Ok, Resultado
+from tests.fakes.bateria import FakeBateria
 from tests.fakes.captura import FakeAlteracaoPeso, FakeExtrator, FakeRepositorioTarefas
 from tests.fakes.estado_conversa import FakeRepositorioEstado
 from tests.fakes.eventos import FakeEventos
@@ -109,6 +111,7 @@ class CenarioLembrete:
                     self.days,
                 ),
                 invites=InviteService(FakeInviteRepository()),
+                bateria=BateriaCasoDeUso(FakeBateria(), FakeDias()),
             )
         )
         app = App(connector=InMemoryConnector())

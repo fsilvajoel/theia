@@ -110,6 +110,19 @@ sem_tarefas = "Oi! Chegou o seu check-in do dia. O que você quer lembrar hoje? 
 com_tarefas = "Oi! Chegou o seu check-in do dia. Para hoje: {tarefas}. Se surgir mais alguma coisa, é só mandar."
 com_tarefas_mais = "Oi! Chegou o seu check-in do dia. Para hoje: {tarefas} e mais {quantidade}. Se surgir mais alguma coisa, é só mandar."
 
+[checkin.bateria]
+pergunta_consentimento = "Posso perguntar no check-in como está sua bateria do dia (baixa, média ou cheia)? É opcional, uso só para sugerir sua meta de pontos e apago quando esta fase acabar. Você aceita?"
+opcao_aceito = "Aceito"
+opcao_nao_aceito = "Não aceito"
+consentimento_recusado = "Tudo bem, não vou perguntar."
+pergunta = "Como está sua bateria hoje? Se preferir, é só pular."
+opcao_baixa = "Baixa"
+opcao_media = "Média"
+opcao_cheia = "Cheia"
+opcao_pular = "Pular"
+sugestao = "Combinado. Que tal mirar em {meta} pontos hoje?"
+pulou = "Tudo bem, seguimos sem isso hoje."
+
 [lembrete]
 toque_1 = "Hora de: {tarefa}"
 toque_2 = "Lembrete rapidinho: {tarefa}"
