@@ -8,11 +8,11 @@ Ondas 1 e 2 na `main`. A onda 3 começa em uma branch nova a partir da `main`. P
 
 ## Rodando
 
-Onda 3, lote `b-onda3-1`: desafio 7.1 (gerador do card), branch `router/b-card-gerador`, base `integracao/onda3`. Depois vem 7.2.
+Onda 3, lote `b-onda3-2`: desafio 7.2 (envio do card no dia 7), branch `router/b-card-envio`, base `integracao/onda3`, subagente Sonnet (cota grátis esgotada).
 
 ## Próximo passo
 
-1. **Onda 3:** desafio 7.1 e 7.2.
+1. **Onda 3:** desafio 7.2. Quando houver coleta de apelido (guildas), recusar apelido só com números (pode ser telefone).
 2. **Parciais:** desafio 4.5 (comando para o usuário revogar o consentimento da bateria) e bateria 2.3 (a mensagem original fica no banco da Evolution e em `mensagens_pendentes`; falta definir retenção).
 3. Antes de ligar `bateria_ativa`: o Joel aprova os textos de `[checkin.bateria]`.
 

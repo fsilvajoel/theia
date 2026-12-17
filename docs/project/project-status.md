@@ -12,12 +12,12 @@ Lembrete com teto de ritmo e recuperação, turmas com fila e limite diário e c
 |---|---|
 | 1 | Fechada em 17/12 (873 unitários e todos os de integração verdes) |
 | 2 | Concluída em 17/12, com duas parciais (929 unitários e 126 de integração verdes) |
-| 3 | Não iniciada (card do dia 7) |
+| 3 | Em andamento na `integracao/onda3`: 7.1 pronta, 7.2 rodando (956 unitários verdes) |
 
 | Feature | Feito | Falta |
 |---|---|---|
 | Lembrete de 3 toques | 8 de 9 | 4.1 (a parte de crise está fora do escopo) |
-| Desafio de Ano Novo | 20 de 42 | 7; 2.4 e 4.5 parciais; detalhe no [catálogo](catalogo.md) |
+| Desafio de Ano Novo | 21 de 42 | 7.2; 2.4 e 4.5 parciais; detalhe no [catálogo](catalogo.md) |
 | Flag da bateria do dia | 1.1, 1.2, 2.1, 2.2, 3.1 | 2.3 parcial |
 
 - Dependem do Joel: desafio 2.1 (voto real de enquete), 10.1 (ensaio com 10 pessoas), revisão da 1.2.
