@@ -16,8 +16,10 @@ jobs:
           POSTGRES_USER: tehia
           POSTGRES_PASSWORD: tehia
           POSTGRES_DB: tehia
+        # Os testes de integração usam a 5433 (mesma do compose.dev.yml).
         ports:
           - 5432:5432
+          - 5433:5432
         options: >-
           --health-cmd "pg_isready -U tehia -d tehia"
           --health-interval 10s
@@ -51,6 +53,9 @@ jobs:
 
       - name: Testes unitários (sem integração)
         run: uv run pytest -m "not integracao"
+
+      - name: Migrações (alembic upgrade heads)
+        run: uv run alembic upgrade heads
 
       - name: Testes de integração (com Postgres)
         run: uv run pytest -m integracao

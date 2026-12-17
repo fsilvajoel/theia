@@ -91,7 +91,7 @@ async def test_crise_e_a_etapa_zero_com_detector_real() -> None:
     portas, canal, pausa, eventos = _portas()
     processador = montar_processador(portas)
     await processador.executar(_msg("eu quero me matar"))
-    assert [p[1] for p in pausa.pausas] == ["crise"]
+    assert pausa.pausas == []  # usuário novo, sem consentimento, não é pausado
     assert "crise.detectada" in [e.tipo for e in eventos.registrados]
     textos = Textos.carregar().textos
     assert (FONE, textos["crise.resposta_fixa"]) in canal.mensagens_enviadas
