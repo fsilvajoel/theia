@@ -160,7 +160,7 @@ async def test_extracao_roda_em_outra_thread_e_grava_eventos_na_sessao_do_job() 
     resultado = await ExtratorEmThread(base, eventos).executar(UsuarioId(uuid4()), "comprar pão")
 
     assert isinstance(resultado, Ok)
-    assert [t.descricao for t in resultado.valor] == ["comprar pão"]
+    assert [t.descricao for t in resultado.valor] == ["Comprar pão"]
     assert ia.threads
     assert threading.get_ident() not in ia.threads
     assert [e.tipo for e in eventos.registrados] == ["captura.ia_chamada"]

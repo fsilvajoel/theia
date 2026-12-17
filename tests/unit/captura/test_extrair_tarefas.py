@@ -56,7 +56,7 @@ async def test_extrai_tarefas_validas() -> None:
     caso, ia, eventos = montar([Ok(VALIDO)])
     r = await caso.executar(USUARIO, "amanha ligar para o dentista")
     assert isinstance(r, Ok)
-    assert [t.descricao for t in r.valor] == ["ligar para o dentista"]
+    assert [t.descricao for t in r.valor] == ["Ligar para o dentista"]
     assert len(ia.prompts) == 1
     assert len(eventos.registrados) == 1
 
