@@ -26,6 +26,6 @@ O fluxo de lembretes da base precisa ser confiável e não insistente, inclusive
 
 ## Impact
 
-- Depende da base de agendamento e processamento proativo e dos fluxos existentes descritos em `docs/planejamento/card-esqueleto-arquitetura.md`, `docs/planejamento/cards-motor-conversacao.md` e `docs/planejamento/cards-fluxos-conversacao.md`.
+- Depende da base de agendamento e processamento proativo e dos fluxos existentes.
 - Complementa TD-01/TD-02 em `docs/planejamento/cards-desafio-21-dias.md` para a conclusão “Fiz” e seu efeito sobre pontos, sem duplicar esses cards.
 - A configuração desses parâmetros é coberta por `gerenciamento-configuracoes-operacionais`, com S9 como base até o painel previsto na ADR 0014.

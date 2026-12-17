@@ -47,5 +47,5 @@ Consertar build, compose e CI; depois implementar `lembrete-tres-toques`.
 ## Regras deste diretório
 
 - Antes de auditar: `git fetch` e conferir que o branch não está atrás de `origin/main`.
-- Este é o único arquivo de status. `docs/statusNemotron.md` está **inválido** (auditou código 132 commits atrasado).
+- Este é o único arquivo de status.
 - Decisões em `docs/adrs/`; especificações e tarefas em `openspec/`.

@@ -2,7 +2,7 @@
 
 ## Why
 
-Os fluxos de captura podem receber dados ausentes ou ambíguos, mas os cards existentes definem expiração de perguntas e uma nova tentativa para JSON inválido sem estabelecer um limite para ciclos de esclarecimento com a pessoa. `docs/ia/theia-gap-analysis.md` identifica a ausência de contador por etapa; `docs/ia/theia-evolution-plan.md` P1-02 recomenda uma política finita, e `docs/planejamento/cards-fluxos-conversacao.md` FL-09 a FL-12 define o contexto de captura a complementar.
+Os fluxos de captura podem receber dados ausentes ou ambíguos, mas os cards existentes definem expiração de perguntas e uma nova tentativa para JSON inválido sem estabelecer um limite para ciclos de esclarecimento com a pessoa. Falta um contador por etapa e uma política finita; os cards FL-09 a FL-12 definem o contexto de captura a complementar.
 
 ## What Changes
 
@@ -25,6 +25,6 @@ Os fluxos de captura podem receber dados ausentes ou ambíguos, mas os cards exi
 
 ## Impact
 
-- Complementa `docs/planejamento/cards-motor-conversacao.md` MC-01/MC-04/MC-09/MC-12 e `docs/planejamento/cards-fluxos-conversacao.md` FL-09 a FL-12; não substitui esses cards.
-- A configuração administrativa depende de `gerenciamento-configuracoes-operacionais` e de `ConfiguracaoPort` previsto em `docs/planejamento/card-esqueleto-arquitetura.md` (S9).
+- Complementa os cards MC-01/MC-04/MC-09/MC-12 e FL-09 a FL-12; não substitui esses cards.
+- A configuração administrativa depende de `gerenciamento-configuracoes-operacionais` e de `ConfiguracaoPort`.
 - A proposta de limite operacional de uma a três tentativas é uma estimativa [I], não uma decisão de produto. O valor permitido e o limite máximo precisam ser confirmados pelo Joel antes da implementação.

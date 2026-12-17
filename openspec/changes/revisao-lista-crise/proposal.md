@@ -2,7 +2,7 @@
 
 ## Why
 
-A lista de termos de crise é hoje um rascunho técnico, e MC-10 exige revisão de psicólogo antes de ser considerada pronta. `docs/planejamento/cards-motor-conversacao.md` MC-10/MC-11 e `docs/etapa8_implementacaoMVP.md` §2 motivam um processo de aprovação, versionamento e critérios explícitos de aceite, mantendo o protocolo fixo e sem IA.
+A lista de termos de crise é hoje um rascunho técnico, e MC-10 exige revisão de psicólogo antes de ser considerada pronta. Os cards MC-10/MC-11 e `docs/etapa8_implementacaoMVP.md` §2 motivam um processo de aprovação, versionamento e critérios explícitos de aceite, mantendo o protocolo fixo e sem IA.
 
 ## What Changes
 
@@ -28,5 +28,5 @@ A lista de termos de crise é hoje um rascunho técnico, e MC-10 exige revisão 
 
 ## Impact
 
-- Gate de ativação de MC-10 e MC-11; requisitos operacionais descritos em `docs/planejamento/cards-motor-conversacao.md`.
+- Gate de ativação de MC-10 e MC-11.
 - A revisão é limitada à governança e não altera as regras do protocolo fixo documentadas em `CLAUDE.md` e `openspec/config.yaml`.

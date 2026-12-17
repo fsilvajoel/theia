@@ -26,7 +26,7 @@ W0 e W1 são a base; W2 a W3 preparam o dia 1 do Desafio; P1 a P3 são entregas 
 | **P3** | até 13/01 | Oferta do dia 14 (15/01), planos (regras de acesso), card do dia 21 **(aprovado em 11/12/2026)** | Oferta enviada em 15/01 |
 | **F5. Transição** | 05–31/01 (paralelo) | Preparar a versão oficial | Meta Business verificado, parecer jurídico, núcleo em código, psicólogos para o piloto clínico |
 
-Os 10 cards técnicos de execução P0–P3, com DoR/DoD, aceite, dependências, testes e estratégia de paralelismo, estão em [`planejamento/cards-desafio-21-dias.md`](planejamento/cards-desafio-21-dias.md). Os cards complementares para conectar o webhook/worker e testar a integração com WhatsApp estão em [`planejamento/cards-integracao-whatsapp.md`](planejamento/cards-integracao-whatsapp.md).
+Os 10 cards técnicos de execução P0–P3, com DoR/DoD, aceite, dependências, testes e estratégia de paralelismo, estão em [`planejamento/cards-desafio-21-dias.md`](planejamento/cards-desafio-21-dias.md).
 
 ## 2. W0 e W1, a base em 7 dias (dia a dia)
 
@@ -117,7 +117,7 @@ Servidor: o homeserver do Joel (sem mensalidade); nobreak ~R$500–900 se ainda 
 
 ## 9. Pendências de decisão do Joel
 - **Decididos pelo Joel em 11/12/2026:** (a) manter os dados após 22/01 **com consentimento** (substitui "apagar os dados da fase" da seção 5, que precisa ser reescrita, e o termo de uso deve refletir isso); (b) branches `router/portal-*` ficam congeladas; (c) o "indique um amigo" continua, como cutucada de convite; (d) o chip já está pronto, então o pareamento do QR segue o caminho crítico.
-- **Em aberto:** oferta A/B R$19,90 x R$29,90 desta etapa vs preço de fundador da proposta (dia 14 e card do dia 21); metas de 2027 do onboarding vs meta diária de pontos; banco da Evolution (ver `docs/planejamento/card-esqueleto-arquitetura.md` §7).
+- **Em aberto:** oferta A/B R$19,90 x R$29,90 desta etapa vs preço de fundador da proposta (dia 14 e card do dia 21); metas de 2027 do onboarding vs meta diária de pontos; banco da Evolution.
 - **Antigas pendências, já respondidas (manter só como histórico):**
 - **Dados após 22/01:** manter com consentimento? Isso contradiz "apagar os dados da fase" da seção 5, marcada **[a revisar]** (e o termo de uso, a escrever, precisa refletir a regra final).
 - **Metas de 2027 do onboarding vs meta diária de pontos** **(aprovado em 11/12/2026)**: o onboarding pede até 3 metas de 2027; a mudança acrescenta uma meta diária de pontos. São a mesma coisa, coexistem ou uma substitui a outra? Em aberto.

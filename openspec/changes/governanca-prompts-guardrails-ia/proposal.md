@@ -2,7 +2,7 @@
 
 ## Why
 
-O material de `docs/ia/` identifica práticas do `IclinicAgentAi` que podem ajudar a organizar prompts por capacidade, clarificações, validação e confirmação. Entretanto, esse projeto é voltado a agendamento clínico e seus prompts e guardrails não podem ser copiados sem revisão. `docs/ia/iclinic-patterns.md`, `docs/ia/theia-gap-analysis.md` e `docs/ia/theia-evolution-plan.md` motivam uma governança comum para inventariar, adaptar, testar e versionar essas instruções.
+A análise do `IclinicAgentAi` identifica práticas que podem ajudar a organizar prompts por capacidade, clarificações, validação e confirmação. Entretanto, esse projeto é voltado a agendamento clínico e seus prompts e guardrails não podem ser copiados sem revisão. Isso motiva uma governança comum para inventariar, adaptar, testar e versionar essas instruções.
 
 Os cards FL-09/FL-10 já tratam do schema e do prompt de extração; esta change cobre a política transversal e a avaliação dos guardrails, sem reespecificar a extração.
 
@@ -30,7 +30,6 @@ Os cards FL-09/FL-10 já tratam do schema e do prompt de extração; esta change
 
 ## Impact
 
-- É motivada por `docs/ia/iclinic-patterns.md`, `docs/ia/theia-gap-analysis.md` e `docs/ia/theia-evolution-plan.md`.
 - Complementa ADR 0011, MC-11/MC-14 e FL-09/FL-10/FL-11/FL-17; não substitui esses itens nem ativa IA.
 - Complementa `clarificacao-conversacional-limitada` no tratamento de ambiguidade, sem duplicar o contador por etapa nem seu limite configurável.
 - Reutiliza a arquitetura determinística, `IAPort`, saída tipada e os limites de privacidade da Tehia.

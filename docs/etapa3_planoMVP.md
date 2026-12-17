@@ -1,6 +1,6 @@
 # Projeto TDH: Etapa 3, plano de MVP
 
-_Somente planejamento: nada será desenvolvido nesta etapa. Base: etapas 1 e 2 (projetoTDH.md). Legenda: [premissa] = estimativa a validar; [verificar] = confirmar em fonte oficial antes de usar._
+_Somente planejamento: nada será desenvolvido nesta etapa. Base: etapas 1 e 2. Legenda: [premissa] = estimativa a validar; [verificar] = confirmar em fonte oficial antes de usar._
 
 ---
 
@@ -294,4 +294,4 @@ Avisar a hora de sair para um compromisso é dor central do TDAH. Atenção: o e
 Venda direta a R$29,90 tende a converter mal; com indicação do clínico, R$19,90 a R$29,90 é plausível ("parte do tratamento", ao lado de Venvanse R$200–400 e terapia R$400–1.000/mês). No piloto: **teste A/B R$19,90 x R$29,90** em grupos diferentes, plano anual parcelado (ex.: 12x R$16,90) e Pix. Avisar antes do fim do trial e permitir cancelar pelo próprio WhatsApp (cobrança pós-trial é a queixa nº 1 contra a Tiimo).
 
 ### 13.7 Desfechos clínicos do piloto (para virar "benefício comprovado")
-Medir antes e depois: adesão (check-ins de medicação, compromissos cumpridos), sintomas (ASRS), prejuízo funcional (WFIRS) e qualidade de vida (AAQoL), com licenças e validação brasileira a verificar. Depois, estudo com universidade aprovado por comitê de ética. Detalhes em [pesquisa/evidencias_clinicas.md](pesquisa/evidencias_clinicas.md).
+Medir antes e depois: adesão (check-ins de medicação, compromissos cumpridos), sintomas (ASRS), prejuízo funcional (WFIRS) e qualidade de vida (AAQoL), com licenças e validação brasileira a verificar. Depois, estudo com universidade aprovado por comitê de ética.

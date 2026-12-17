@@ -17,7 +17,7 @@ Validar o caminho Evolution → webhook autenticado → fila → worker → Evol
 
 ## Passos do smoke test
 
-1. Siga o procedimento manual em `cards-integracao-whatsapp.md`; no ambiente local use `docker-compose.yml` + `compose.dev.yml`.
+1. No ambiente local use `docker-compose.yml` + `compose.dev.yml`. O procedimento detalhado (instância, QR e webhook) está no histórico: `git show 77af55c:docs/planejamento/cards-integracao-whatsapp.md`.
 2. **Verificar health:** `curl -fsS http://localhost:8000/health` deve retornar `{"status": "ok"}`.
 3. Envie `teste-wa-<nonce>` do remetente configurado em `ECO_DESTINO_TESTE`.
 4. Confirme que a resposta repete o nonce e chega ao mesmo remetente. O eco só aceita essa mensagem sintética, não texto livre.

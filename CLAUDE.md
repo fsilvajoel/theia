@@ -3,7 +3,7 @@
 Secretária digital no WhatsApp para adultos com TDAH no Brasil. Fundador: Joel (prefere pt-BR). Responda sempre em pt-BR.
 
 ## Estado (11/12/2026)
-- Planejamento completo em `docs/`. Implementação do MVP em ondas (W0–W3, depois P1–P3 e F5), com go-live da base em 17/12, beta de 17 a 20/12 e congelamento em 20/12 só para o que entra no dia 1 do Desafio (02/01); o resto entra atrás de flag. Esqueleto de arquitetura em `docs/planejamento/card-esqueleto-arquitetura.md`.
+- Planejamento completo em `docs/`. Implementação do MVP em ondas (W0–W3, depois P1–P3 e F5), com go-live da base em 17/12, beta de 17 a 20/12 e congelamento em 20/12 só para o que entra no dia 1 do Desafio (02/01); o resto entra atrás de flag.
 - Decisão de stack (07/12): **base em Python**, não n8n. FastAPI (webhook) + Postgres (fila simples de lembretes) + Evolution API (WhatsApp não oficial, só nesta fase) + Docker Compose no homeserver do Joel, gerenciado pelo **Coolify** (deploy a cada push na `main`). Ver `docs/deploy_homeserver_coolify.md`: WhatsApp sem webhook público (rede interna), Cloudflare Tunnel só para landing/admin, backup a cada 6 h, plano B para queda de luz/internet (worker recupera lembretes atrasados até 2 h, sem rajada). O canal fica atrás de uma interface (porta) para trocar pela Meta Cloud API oficial em janeiro sem reescrever o domínio.
 - Conversão mínima do piloto: 10%.
 
@@ -22,12 +22,8 @@ Secretária digital no WhatsApp para adultos com TDAH no Brasil. Fundador: Joel 
 - Escreva comentários e docstrings em pt-BR.
 
 ## Mapa dos documentos
-- `docs/projetoTDH.md`: pesquisa, modelo de negócio, concorrentes, BeConfident e go-to-market.
 - `docs/etapa3_planoMVP.md`: plano do MVP, riscos, checklist jurídico, ajustes (seção 13).
 - `docs/etapa8_implementacaoMVP.md`: plano vigente da implementação, em ondas W0–W3, P1–P3 e F5.
-- `docs/planejamento/card-esqueleto-arquitetura.md`: card do esqueleto de arquitetura (decisões do Joel de 11/12 no topo).
-- `docs/arquitetura/motor_arquitetura.md`: arquitetura de referência (C4, ADRs). Escrita para TypeScript; a decisão de 07/12 trocou para Python, o resto vale.
-- `docs/pesquisa/`: evidências clínicas, vertente de psicólogos, síntese de decisão (`sintese_decisao.md`), riscos e oportunidades, Meu Assessor, acompanhamento TDAH.
 - `docs/deploy_homeserver_coolify.md`: deploy, exposição, backup e plano B.
 - `docs/marca/`: logo e personagem da Tehia.
 - `docs/custos_MVP_WhatsApp.xlsx`: custos e ponto de equilíbrio.
