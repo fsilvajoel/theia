@@ -85,6 +85,7 @@ class _Cenario:
             textos=Textos.carregar(),
             extrator=FakeExtrator(),
             tarefas=FakeRepositorioTarefas(),
+            lembretes=FakeRepositorioTarefas(),
             ia=self.ia,
             concluir_onboarding=_concluir,
             apagar_dados=_apagar,

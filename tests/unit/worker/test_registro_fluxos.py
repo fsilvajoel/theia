@@ -1,6 +1,7 @@
 """FL-19: registro dos fluxos de produção no worker."""
 
-from datetime import UTC, datetime, time
+from dataclasses import replace
+from datetime import UTC, datetime, time, timedelta
 from uuid import uuid4
 
 from tests.fakes.captura import FakeExtrator, FakeRepositorioTarefas
@@ -23,6 +24,7 @@ from tehia.apps.worker.composicao import (
     registro_de_fluxos,
 )
 from tehia.modulos.captura.dominio.schema_extracao import TarefaExtraida
+from tehia.modulos.captura.tarefa.dominio.tarefa import NovaTarefa, Origem, StatusTarefa
 from tehia.modulos.conversa.textos.carregador import Textos
 from tehia.settings import Settings
 from tehia.shared.conversa.contexto import UsuarioContexto
@@ -35,7 +37,15 @@ from tehia.shared.resultado import Ok, Resultado
 
 AGORA = datetime(2026, 12, 12, 12, 0, tzinfo=UTC)
 FONE = "5511988887777@s.whatsapp.net"
-FLUXOS_DE_PRODUCAO = {"onboarding", "captura", "apagar", "pausar", "voltar", "ajuda"}
+FLUXOS_DE_PRODUCAO = {
+    "onboarding",
+    "captura",
+    "lembrete",
+    "apagar",
+    "pausar",
+    "voltar",
+    "ajuda",
+}
 
 
 class _Uow:
@@ -76,6 +86,8 @@ class _Cenario:
         self.perguntas = FakePerguntas()
         self.extrator = extrator or FakeExtrator()
         self.identidade = FakeIdentidade()
+        self.tarefas = FakeRepositorioTarefas()
+        self.fila = FakeFila()
         self.usuario = UsuarioContexto(
             id=UsuarioId(uuid4()), status="ativo", fuso="America/Sao_Paulo", destino=FONE
         )
@@ -89,14 +101,15 @@ class _Cenario:
             pausa=FakePausa(),
             perguntas=self.perguntas,
             canal=self.canal,
-            fila=FakeFila(),
+            fila=self.fila,
             registro=FakeRegistroExecucao(),
             unidade_trabalho=_Uow(),
             relogio=FakeRelogio(AGORA),
             config=ConfiguracaoSettings(_settings()),
             textos=Textos.carregar(),
             extrator=self.extrator,
-            tarefas=FakeRepositorioTarefas(),
+            tarefas=self.tarefas,
+            lembretes=self.tarefas,
             ia=FakeIA(),
             concluir_onboarding=_concluir,
             apagar_dados=_apagar,
@@ -170,10 +183,10 @@ async def test_texto_livre_vai_para_a_captura_e_pergunta_confirmacao() -> None:
 async def test_evento_de_fluxo_nao_registrado_e_suprimido_sem_derrubar() -> None:
     c = _Cenario()
     evento = EventoProativo(
-        id_evento="lembrete.x.1",
+        id_evento="inexistente.x.1",
         usuario_id=c.usuario.id,
-        fluxo="lembrete",
-        tipo="lembrete.toque",
+        fluxo="inexistente",
+        tipo="inexistente.toque",
         dados={"toque": 1},
         disparado_em=AGORA,
     )
@@ -191,3 +204,63 @@ def test_configuracao_le_flags_e_operador_das_settings() -> None:
     assert config.get("captura.ia_limite_diario") == "20"
     assert config.get("eco_ativo") is None
     assert config.get("desconhecida") is None
+
+
+async def _tarefa_lembrada(c: _Cenario) -> tuple[str, EventoProativo]:
+    [tarefa] = await c.tarefas.criar(
+        c.usuario.id, [NovaTarefa("Pagar a luz", Origem.TEXTO, 1, AGORA)], AGORA
+    )
+    evento = EventoProativo(
+        id_evento=f"lembrete.{tarefa.id}.1",
+        usuario_id=c.usuario.id,
+        fluxo="lembrete",
+        tipo="lembrete.toque",
+        dados={"tarefa_id": str(tarefa.id), "toque": 1, "devido_em": AGORA.isoformat()},
+        disparado_em=AGORA,
+    )
+    return str(tarefa.id), evento
+
+
+async def test_toque_do_lembrete_pergunta_e_agenda_o_proximo_uma_vez_so() -> None:
+    c = _Cenario()
+    tarefa_id, evento = await _tarefa_lembrada(c)
+    assert isinstance(await c.processador.executar(evento), Ok)
+    assert isinstance(await c.processador.executar(evento), Ok)  # reentrega do job
+    assert len(c.canal.perguntas_feitas) == 1
+    _, _, texto, opcoes = c.canal.perguntas_feitas[0]
+    assert texto == "Hora de: Pagar a luz"
+    assert opcoes == ("Fiz", "Adiar 15 min", "Hoje não")
+    assert [a[0] for a in c.fila.agendadas] == [f"lembrete.{tarefa_id}.2"]
+
+
+async def test_fiz_em_texto_conclui_e_cancela_o_proximo_toque_sem_captura() -> None:
+    c = _Cenario()
+    tarefa_id, evento = await _tarefa_lembrada(c)
+    await c.processador.executar(evento)
+    await c.processador.executar(_msg("Fiz", "m-fiz"))
+    assert c.extrator.chamadas == []
+    assert c.tarefas.tarefas[0].status is StatusTarefa.FEITA
+    assert f"lembrete.{tarefa_id}.2" in c.fila.canceladas
+    assert c.canal.mensagens_enviadas[-1][1] == "Feito! Marquei aqui como concluída."
+
+
+async def test_adiar_por_numero_reagenda_em_15_minutos() -> None:
+    c = _Cenario()
+    tarefa_id, evento = await _tarefa_lembrada(c)
+    await c.processador.executar(evento)
+    await c.processador.executar(_msg("2", "m-adiar"))
+    chave, quando, _, _ = c.fila.agendadas[-1]
+    assert chave == f"lembrete.{tarefa_id}.2.adiado"
+    assert quando == AGORA + timedelta(minutes=15)
+    assert c.tarefas.tarefas[0].status is StatusTarefa.PENDENTE
+
+
+async def test_usuario_pausado_nao_recebe_lembrete() -> None:
+    c = _Cenario()
+    _, evento = await _tarefa_lembrada(c)
+    pausado = replace(c.usuario, status="pausado")
+    c.identidade._por_id[c.usuario.id] = pausado  # noqa: SLF001
+    await c.processador.executar(evento)
+    assert c.canal.perguntas_feitas == []
+    assert c.fila.agendadas == []
+    assert "proativo.suprimido" in [e.tipo for e in c.eventos.registrados]

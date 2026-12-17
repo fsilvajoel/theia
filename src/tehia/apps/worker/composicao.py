@@ -59,6 +59,7 @@ from tehia.modulos.conversa.estado.infra.repositorio import RepositorioEstadoSQL
 from tehia.modulos.conversa.estado.providers.repositorio import RepositorioEstado
 from tehia.modulos.conversa.textos.carregador import Textos
 from tehia.modulos.crise.deteccao.dominio.detector import DetectorCrise
+from tehia.modulos.lembretes.fluxos.lembrete import FluxoLembrete
 from tehia.modulos.perguntas.pergunta.infra.repositorio import PerguntasSQL
 from tehia.modulos.usuarios.fluxos.onboarding import ConcluirOnboarding, FluxoOnboarding
 from tehia.modulos.usuarios.usuario.infra.casos_de_uso import (
@@ -79,6 +80,7 @@ from tehia.shared.portas.fila import FilaPort
 from tehia.shared.portas.ia import CODIGO_IA_INDISPONIVEL, ErroIA, IAPort
 from tehia.shared.portas.identidade import IdentidadePort
 from tehia.shared.portas.leitura_configuracao import LeituraConfiguracaoPort
+from tehia.shared.portas.lembretes import LembretesTarefasPort
 from tehia.shared.portas.mensagens import TIPO_VOTO, MensagensRecebidasPort
 from tehia.shared.portas.pausa import PausaPort
 from tehia.shared.portas.perguntas import PerguntasPort
@@ -122,6 +124,7 @@ class Portas:
     textos: Textos
     extrator: ExtratorTarefas
     tarefas: RepositorioTarefas
+    lembretes: LembretesTarefasPort
     ia: IAPort
     concluir_onboarding: ConcluirOnboarding
     apagar_dados: ApagarDadosUsuario
@@ -146,11 +149,7 @@ def detector_padrao() -> DetectorCrisePort:
 
 
 def registro_de_fluxos(portas: Portas) -> RegistroFluxos:
-    """Fluxos de produção. O fluxo de referência (``nota_rapida``) fica de fora.
-
-    ``lembrete`` ainda não existe: evento proativo dele é descartado pela
-    etapa proativa com ``proativo.suprimido``.
-    """
+    """Fluxos de produção. O fluxo de referência (``nota_rapida``) fica de fora."""
     return RegistroFluxos(
         [
             FluxoOnboarding(portas.concluir_onboarding),
@@ -159,6 +158,7 @@ def registro_de_fluxos(portas: Portas) -> RegistroFluxos:
             FluxoApagar(portas.apagar_dados),
             FluxoAjuda(),
             FluxoCaptura(portas.extrator, portas.tarefas),
+            FluxoLembrete(portas.lembretes),
         ],
         comandos=COMANDOS_PADRAO,
     )
@@ -339,6 +339,7 @@ class Compartilhadas:
 def portas_da_sessao(sessao: AsyncSession, compartilhadas: Compartilhadas) -> Portas:
     """Portas de um job: adaptadores SQL sobre a mesma sessão, commit da unidade de trabalho."""
     eventos = EventosSQL(sessao)
+    tarefas = RepositorioTarefasSQL(sessao)
     return Portas(
         identidade=IdentidadeSQL(sessao),
         transcricao=compartilhadas.transcricao,
@@ -354,7 +355,8 @@ def portas_da_sessao(sessao: AsyncSession, compartilhadas: Compartilhadas) -> Po
         config=compartilhadas.config,
         textos=compartilhadas.textos,
         extrator=ExtratorEmThread(compartilhadas.extrator, eventos),
-        tarefas=RepositorioTarefasSQL(sessao),
+        tarefas=tarefas,
+        lembretes=tarefas,
         ia=compartilhadas.ia,
         concluir_onboarding=ConcluirOnboardingSQL(sessao),
         apagar_dados=montar_apagar_dados(sessao),
