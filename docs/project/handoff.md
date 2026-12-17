@@ -20,3 +20,15 @@ WhatsApp pareado e testado localmente pelo Joel (informado em 17/12). Deploy adi
 
 ## Ler primeiro
 `CLAUDE.md`, [project-status.md](project-status.md), [catalogo.md](catalogo.md), [parecer-2026-12-16.md](parecer-2026-12-16.md).
+
+## Tarefas rodando (integracao/mvp-features)
+
+| Feature | Tarefa | Branch | Lote |
+|---|---|---|---|
+| lembrete-tres-toques | 1.1, 1.2 (testes) | router/a-validacao-respostas | a-onda1-1 |
+| desafio-ano-novo-2027 | 3.4 | router/b-retencao-encaminhada | b-onda1-1 |
+| desafio-ano-novo-2027 | 4.7 | router/b-resgate-ligacao | b-onda1-1 |
+| flag-bateria-ativa | 1.1, 2.1 | router/c-flag-bateria | c-onda1-1 |
+
+Pulado por depender do Joel: desafio 2.1 e 10.1. A 2.4 depende do formato real do voto (2.1): envio, fallback numérico e voto simulado já existem e têm teste; fica sem marcar.
+Contexto7 indisponível neste lote.
