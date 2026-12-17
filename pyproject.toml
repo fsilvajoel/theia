@@ -104,6 +104,9 @@ ignored_modules = [
     "tehia.modulos._referencia",
 ]
 ignore_imports = [
+    "tehia.modulos.cards.infra.exclusao -> sqlalchemy",
+    "tehia.modulos.cards.infra.modelo -> sqlalchemy",
+    "tehia.modulos.cards.infra.repositorio -> sqlalchemy",
     "tehia.modulos.captura.tarefa.infra.exclusao -> sqlalchemy",
     "tehia.modulos.captura.tarefa.infra.modelo -> sqlalchemy",
     "tehia.modulos.cutucada.infra.exclusao -> sqlalchemy",

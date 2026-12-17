@@ -42,6 +42,7 @@ CONTAGENS = {
     "pontos_eventos": "SELECT count(*) FROM pontos_eventos WHERE usuario_id = :u",
     "dias": "SELECT count(*) FROM dias WHERE usuario_id = :u",
     "sequencias": "SELECT count(*) FROM sequencias WHERE usuario_id = :u",
+    "cards": "SELECT count(*) FROM cards WHERE user_id = :u",
     "consentimentos_bateria": "SELECT count(*) FROM consentimentos_bateria WHERE usuario_id = :u",
     "perguntas": "SELECT count(*) FROM perguntas WHERE usuario_id = :u",
     "estado_conversa": "SELECT count(*) FROM estado_conversa WHERE usuario_id = :u",
@@ -105,6 +106,8 @@ async def _semear(sessao: AsyncSession, telefone: str, criados: list[UsuarioId])
         "VALUES (:id1, :u, :tarefa, :msg, 3, '2026-12-12')",
         "INSERT INTO dias (usuario_id, dia_local, bateria) VALUES (:u, '2026-12-12', 'baixa')",
         "INSERT INTO sequencias (usuario_id, atual) VALUES (:u, 2)",
+        "INSERT INTO cards (user_id, challenge_day, tasks_done, days_on_goal, best_streak, "
+        "created_at) VALUES (:u, 7, 2, 1, 1, :agora)",
         "INSERT INTO consentimentos_bateria (usuario_id, estado, atualizado_em) "
         "VALUES (:u, 'aceito', :agora)",
         "INSERT INTO perguntas (id, usuario_id, fluxo, opcoes, criada_em, expira_em) "

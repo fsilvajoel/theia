@@ -1,0 +1,219 @@
+"""Card do dia 7, com o link de cutucada, para cada pessoa inscrita e ativa.
+
+Roda a cada poucos minutos e envia na janela depois do corte do dia 7 no fuso
+da pessoa. Os números são gravados e o envio é reservado antes de enviar (um
+card por pessoa; se o canal recusar, a reserva é desfeita). A imagem não é
+guardada. Precisa de ``cards_ativos`` e de ``fechamento_ativo``: sem os dias
+fechados, o card sairia com números errados.
+"""
+
+import asyncio
+from collections.abc import Mapping
+from contextlib import AbstractAsyncContextManager
+from dataclasses import dataclass
+from datetime import date, datetime, time, timedelta
+from typing import Final, Protocol
+
+import structlog
+from procrastinate import App
+
+from tehia.modulos.cards.dominio.numbers import CardNumbers
+from tehia.modulos.cards.fluxos.card import ShareLink, card_caption
+from tehia.modulos.cards.infra.renderer import render_card
+from tehia.modulos.cards.providers.repository import CardRepository
+from tehia.modulos.conversa.app.processar_entrada import UnidadeTrabalhoPort
+from tehia.modulos.conversa.textos.carregador import Textos
+from tehia.modulos.cutucada.dominio.links import entry_link, share_link
+from tehia.modulos.cutucada.fluxos.cutucada import RenderText
+from tehia.modulos.pontuacao.casos_de_uso.fechar_dia import FecharDiaCasoDeUso, FecharDiaIn
+from tehia.shared.conversa.acoes import ChaveTexto, TipoEvento
+from tehia.shared.ids import UsuarioId
+from tehia.shared.portas.canal import CanalPort
+from tehia.shared.portas.eventos import EventoDominio, EventosPort
+from tehia.shared.portas.invites import InvitesPort
+from tehia.shared.portas.leitura_configuracao import LeituraConfiguracaoPort
+from tehia.shared.portas.relogio import RelogioPort
+from tehia.shared.resultado import Err
+from tehia.shared.tempo import dia_local
+
+from .fechamento import (
+    CORTE_PADRAO,
+    FLAG_FECHAMENTO,
+    CalendarioDesafioPort,
+    Participante,
+    ParticipantesPort,
+    dia_a_fechar,
+)
+
+NOME_TAREFA_CARDS: Final = "enviar_cards"
+CRON_CARDS: Final = "*/5 * * * *"
+FLAG_CARDS: Final = "cards_ativos"
+CARD_DAY: Final = 7
+
+_INVITE = ChaveTexto("cutucada.convite")
+
+
+@dataclass(frozen=True, slots=True)
+class InviteShareLink:
+    """Link de cutucada anexo ao card (implementa ``ShareLink``).
+
+    Com a cutucada ligada, leva o código da pessoa; desligada, o convite aponta
+    só para o número da Tehia. Sem número configurado, não há link.
+    """
+
+    invites: InvitesPort
+    config: LeituraConfiguracaoPort
+    render: RenderText
+
+    async def __call__(self, user_id: UsuarioId, now: datetime) -> str | None:
+        number = self.config.get("numero_tehia")
+        if number is None:
+            return None
+        if self.config.get("cutucada_ativa") == "true":
+            target = entry_link(number, await self.invites.get_or_create_code(user_id, now))
+        else:
+            target = f"https://wa.me/{number}"
+        return share_link(self.render(_INVITE, {"link": target}))
+
+
+@dataclass(frozen=True, slots=True)
+class WeekTotals:
+    tasks_done: int
+    days_on_goal: int
+    best_streak: int
+
+
+class CardSourcePort(Protocol):
+    async def lock_active(self, user_id: UsuarioId) -> bool:
+        """Trava a pessoa até o commit; False se pausou ou apagou os dados."""
+        ...
+
+    async def totals(self, user_id: UsuarioId, first: date, last: date) -> WeekTotals: ...
+
+
+@dataclass(frozen=True, slots=True)
+class CardScope:
+    """Tudo de uma pessoa sobre a mesma transação."""
+
+    source: CardSourcePort
+    cards: CardRepository
+    close_day: FecharDiaCasoDeUso
+    share: ShareLink
+    eventos: EventosPort
+    unidade_trabalho: UnidadeTrabalhoPort
+
+
+class OpenCardScope(Protocol):
+    def __call__(self) -> AbstractAsyncContextManager[CardScope]: ...
+
+
+@dataclass(frozen=True, slots=True)
+class CardReport:
+    sent: int = 0
+    failures: int = 0
+
+
+@dataclass(frozen=True, slots=True)
+class DaySevenCards:
+    participants: ParticipantesPort
+    open_scope: OpenCardScope
+    calendar: CalendarioDesafioPort
+    canal: CanalPort
+    textos: Textos
+    relogio: RelogioPort
+    config: LeituraConfiguracaoPort
+    cutoff: time = CORTE_PADRAO
+
+    def _enabled(self, key: str) -> bool:
+        value = self.config.get(key)
+        return value is not None and value.strip().lower() in {"1", "true", "sim"}
+
+    async def run(self) -> CardReport:
+        """A falha de uma pessoa não impede as demais; a próxima rodada tenta de novo."""
+        if not (self._enabled(FLAG_CARDS) and self._enabled(FLAG_FECHAMENTO)):
+            return CardReport()
+        now = self.relogio.agora()
+        sent = failures = 0
+        for person in await self.participants.listar_ativos():
+            try:
+                day, in_window = dia_a_fechar(now, person.fuso, self.cutoff)
+                if not in_window:
+                    continue
+                if date.fromisoformat(dia_local(person.criado_em, person.fuso)) > day:
+                    continue
+                if await self.calendar.dia_do_desafio(person.id, day) != CARD_DAY:
+                    continue
+                sent += await self._send(person, day, now)
+            except Exception as error:  # isolamento por pessoa: a contagem vira erro do job
+                failures += 1
+                structlog.get_logger().error(
+                    "cards", evento="cards.falha", tipo=type(error).__name__
+                )
+        return CardReport(sent, failures)
+
+    async def _numbers(
+        self, scope: CardScope, user_id: UsuarioId, day: date, now: datetime
+    ) -> CardNumbers:
+        stored = await scope.cards.get(user_id)
+        if stored is not None:
+            return stored
+        await scope.close_day.executar(FecharDiaIn(user_id, day))
+        totals = await scope.source.totals(user_id, day - timedelta(days=CARD_DAY - 1), day)
+        numbers = CardNumbers(
+            challenge_day=CARD_DAY,
+            tasks_done=totals.tasks_done,
+            days_on_goal=totals.days_on_goal,
+            best_streak=totals.best_streak,
+        )
+        await scope.cards.save(user_id, numbers, now)
+        return numbers
+
+    async def _send(self, person: Participante, day: date, now: datetime) -> bool:
+        async with self.open_scope() as scope:
+            if not await scope.source.lock_active(person.id):
+                return False
+            numbers = await self._numbers(scope, person.id, day, now)
+            image = await asyncio.to_thread(render_card, numbers)
+            key, variables = card_caption(await scope.share(person.id, now))
+            caption = self._render(key, variables)
+            reserved = await scope.cards.reserve_send(person.id, now)
+            await scope.unidade_trabalho.commit()
+            if not reserved:
+                return False
+            delivery = await self.canal.enviar_imagem(person.destino, image, caption)
+            if isinstance(delivery, Err):
+                await scope.cards.release_send(person.id)
+                await scope.unidade_trabalho.commit()
+                raise RuntimeError(delivery.erro.codigo)
+            await scope.eventos.registrar(
+                EventoDominio(
+                    tipo=TipoEvento("card.enviado"),
+                    usuario_id=person.id,
+                    ocorrido_em=now,
+                    dados={"challenge_day": CARD_DAY},
+                )
+            )
+            await scope.unidade_trabalho.commit()
+            return True
+
+    def _render(self, key: ChaveTexto, variables: Mapping[str, str]) -> str:
+        result = self.textos.renderizar(key, variables)
+        if isinstance(result, Err):
+            raise RuntimeError(result.erro.codigo)
+        return result.valor
+
+
+def register_cards(app: App, job: DaySevenCards, cron: str = CRON_CARDS) -> None:
+    """Registra o periódico; ``queueing_lock`` evita rodadas empilhadas."""
+
+    @app.periodic(cron=cron)
+    @app.task(
+        name=NOME_TAREFA_CARDS,
+        queue="default",
+        queueing_lock=NOME_TAREFA_CARDS,
+        lock=NOME_TAREFA_CARDS,
+    )
+    async def enviar_cards(timestamp: int) -> None:
+        report = await job.run()
+        if report.failures:
+            raise RuntimeError(f"enviar_cards: {report.failures} falha(s)")

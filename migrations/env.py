@@ -7,6 +7,7 @@ from sqlalchemy import engine_from_config, pool
 from tehia.adaptadores.banco.eventos import EventoModelo
 from tehia.adaptadores.banco.url_migracao import url_para_alembic
 from tehia.modulos.captura.tarefa.infra.modelo import TarefaModelo
+from tehia.modulos.cards.infra.modelo import CardModel
 from tehia.modulos.conversa.app.infra.registro_execucao import AcaoExecutadaModelo
 from tehia.modulos.conversa.estado.infra.modelo import EstadoConversaModelo
 from tehia.modulos.perguntas.pergunta.infra.modelo import PerguntaModelo
@@ -39,6 +40,7 @@ config.set_main_option(
 
 MODELOS = (
     AcaoExecutadaModelo,
+    CardModel,
     DiaModelo,
     EstadoConversaModelo,
     EventoModelo,

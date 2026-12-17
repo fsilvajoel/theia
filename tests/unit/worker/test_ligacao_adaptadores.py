@@ -18,6 +18,7 @@ from tests.unit.worker.test_registro_fluxos import _Cenario
 
 from tehia.adaptadores.procrastinate.fila import FilaProcrastinate
 from tehia.apps.worker.bateria import NOME_TAREFA_APAGAR_BATERIA
+from tehia.apps.worker.cards import NOME_TAREFA_CARDS
 from tehia.apps.worker.checkin import NOME_TAREFA_CHECKIN
 from tehia.apps.worker.composicao import (
     Compartilhadas,
@@ -313,6 +314,7 @@ def test_criar_worker_registra_todas_as_tarefas_sem_tocar_a_rede() -> None:
         NOME_TAREFA_FECHAMENTO,
         NOME_TAREFA_CHECKIN,
         NOME_TAREFA_APAGAR_BATERIA,
+        NOME_TAREFA_CARDS,
     } <= set(app.tasks)
     periodicas = [p.task.name for p in app.periodic_registry.periodic_tasks.values()]
     assert sorted(periodicas) == sorted(
@@ -321,6 +323,7 @@ def test_criar_worker_registra_todas_as_tarefas_sem_tocar_a_rede() -> None:
             NOME_TAREFA_FECHAMENTO,
             NOME_TAREFA_CHECKIN,
             NOME_TAREFA_APAGAR_BATERIA,
+            NOME_TAREFA_CARDS,
         ]
     )
 

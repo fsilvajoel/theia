@@ -137,6 +137,11 @@ sem_mais_toques = "Esse foi o último lembrete de hoje. A tarefa continua anotad
 hoje_nao = "Tudo bem, hoje fica assim. A tarefa continua anotada."
 nada_pendente = "Esse lembrete já foi resolvido. Tudo certo por aqui."
 
+[cards]
+legenda = "Aqui está o card da sua primeira semana de desafio.\n\nQuer chamar alguém? Toque aqui, escolha o contato e envie:\n{link}\n\nPara ver de novo, mande CARD."
+legenda_sem_link = "Aqui está o card da sua primeira semana de desafio.\n\nPara ver de novo, mande CARD."
+indisponivel = "Ainda não tenho um card seu por aqui. Ele é feito no fim do dia 7 do desafio."
+
 [cutucada]
 convite = "Bora começar 2027 comigo? Entrei no desafio da Tehia, uma secretária no WhatsApp que me lembra das tarefas. Toca aqui para entrar também: {link}"
 pronta = "Convite pronto:\n\n{convite}\n\nToque aqui, escolha o contato e envie:\n{link}"

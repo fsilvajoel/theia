@@ -28,6 +28,7 @@ from tehia.apps.worker.pontos import montar_reminder_completion
 from tehia.apps.worker.tarefas import EfeitosLembrados
 from tehia.modulos._referencia.fluxo_exemplo.fluxo import FluxoNotaRapida
 from tehia.modulos.captura.tarefa.infra.repositorio import RepositorioTarefasSQL
+from tehia.modulos.cards.infra.repositorio import SqlCardRepository
 from tehia.modulos.conversa.app.etapa_comando import COMANDOS_PADRAO
 from tehia.modulos.conversa.app.infra.registro_execucao import RegistroExecucaoSQL
 from tehia.modulos.conversa.app.registro import RegistroFluxos
@@ -135,6 +136,7 @@ class Cenario:
                 reminder_completion=montar_reminder_completion(sessao, FakeRelogio(AGORA)),
                 invites=montar_invites(sessao),
                 bateria=montar_bateria(sessao),
+                cards=SqlCardRepository(sessao),
                 apagar_dados=montar_apagar_dados(sessao),
             )
             producao = registro_de_fluxos(portas)

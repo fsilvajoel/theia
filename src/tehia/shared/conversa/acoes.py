@@ -38,6 +38,15 @@ class EnviarTexto:
 
 
 @dataclass(frozen=True, slots=True)
+class EnviarImagem:
+    """Imagem PNG gerada na hora, com a legenda pela chave de texto."""
+
+    imagem: bytes = field(repr=False)
+    chave: ChaveTexto
+    variaveis: Variaveis = field(default_factory=dict)
+
+
+@dataclass(frozen=True, slots=True)
 class Perguntar:
     pergunta_id: PerguntaId
     fluxo: str
@@ -101,6 +110,7 @@ class AlertarOperador:
 
 Acao = (
     EnviarTexto
+    | EnviarImagem
     | Perguntar
     | SalvarEstado
     | LimparEstado

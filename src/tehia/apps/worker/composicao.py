@@ -37,6 +37,9 @@ from tehia.modulos.captura.tarefa.providers.repositorio import (
     AlteracaoPeso,
     RepositorioTarefas,
 )
+from tehia.modulos.cards.fluxos.card import FluxoCard
+from tehia.modulos.cards.infra.repositorio import SqlCardRepository
+from tehia.modulos.cards.providers.repository import CardRepository
 from tehia.modulos.comandos.fluxos.ajuda import FluxoAjuda
 from tehia.modulos.comandos.fluxos.apagar import ApagarDadosUsuario, FluxoApagar
 from tehia.modulos.comandos.fluxos.pausar import FluxoPausar
@@ -97,6 +100,8 @@ from tehia.shared.portas.turmas import ReservarVaga
 from tehia.shared.resultado import Err, Ok, Resultado
 
 from .bateria import montar_bateria, registrar_apagamento_bateria
+from .cards import DaySevenCards, InviteShareLink, register_cards
+from .cards_sql import CardScopesSQL, EnrolledSQL
 from .checkin import ConvidadosSQL, EnvioCheckin, EscoposCheckinSQL, registrar_checkin
 from .exclusao import montar_apagar_dados
 from .fechamento import CalendarioDesafioFixo, FechamentoNoturno, registrar_fechamento
@@ -115,7 +120,7 @@ from .tarefas import (
     registrar_tarefa_proativa,
     registrar_tarefas,
 )
-from .turmas import montar_reservar_vaga
+from .turmas import TURMA_ATUAL, montar_reservar_vaga
 
 
 @dataclass(frozen=True, slots=True)
@@ -146,6 +151,7 @@ class Portas:
     reminder_completion: ConclusaoPorLembretePort
     invites: InvitesPort
     bateria: BateriaCasoDeUso
+    cards: CardRepository
 
 
 class _DetectorCriseAdaptado:
@@ -191,6 +197,10 @@ def registro_de_fluxos(portas: Portas) -> RegistroFluxos:
             FluxoCaptura(portas.extrator, portas.tarefas),
             FluxoLembrete(portas.lembretes, portas.config, portas.reminder_completion),
             FluxoCutucada(portas.invites, portas.config, _render_with(portas.textos)),
+            FluxoCard(
+                portas.cards,
+                InviteShareLink(portas.invites, portas.config, _render_with(portas.textos)),
+            ),
             FluxoConsentimentoBateria(portas.bateria),
             FluxoBateria(portas.bateria, portas.config),
         ],
@@ -399,6 +409,7 @@ def portas_da_sessao(sessao: AsyncSession, compartilhadas: Compartilhadas) -> Po
         reminder_completion=montar_reminder_completion(sessao, compartilhadas.relogio),
         invites=montar_invites(sessao),
         bateria=montar_bateria(sessao),
+        cards=SqlCardRepository(sessao),
     )
 
 
@@ -501,8 +512,9 @@ def criar_worker(
     Tarefas: a do webhook (``mensagem_id`` de ``mensagens_pendentes``), a
     ``processar_mensagem`` com a entrada serializada, a ``disparar_evento_proativo``
     (usada por ``Agendar``), a limpeza horária do estado expirado, o check-in
-    da manhã (``enviar_checkins``) e o fechamento do dia (``fechar_dias``, inerte
-    com a flag ``fechamento_ativo`` desligada). Com ``ECO_ATIVO``, o eco de teste
+    da manhã (``enviar_checkins``) o fechamento do dia (``fechar_dias``, inerte
+    com a flag ``fechamento_ativo`` desligada) e o card do dia 7 (``enviar_cards``,
+    inerte com ``cards_ativos`` desligada). Com ``ECO_ATIVO``, o eco de teste
     controlado continua, depois da crise.
     """
     if sessoes is None:
@@ -563,6 +575,20 @@ def criar_worker(
             participantes=ParticipantesSQL(engine),
             abrir_escopo=EscoposSQL(engine, partes.relogio),
             calendario=CalendarioDesafioFixo(partes.config),
+            canal=partes.canal,
+            textos=partes.textos,
+            relogio=partes.relogio,
+            config=partes.config,
+        ),
+    )
+    register_cards(
+        app,
+        DaySevenCards(
+            participants=EnrolledSQL(engine, TURMA_ATUAL),
+            open_scope=CardScopesSQL(
+                engine, partes.relogio, partes.config, _render_with(partes.textos)
+            ),
+            calendar=CalendarioDesafioFixo(partes.config),
             canal=partes.canal,
             textos=partes.textos,
             relogio=partes.relogio,

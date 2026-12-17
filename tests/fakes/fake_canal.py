@@ -16,6 +16,7 @@ from tehia.shared.resultado import Ok, Resultado
 class FakeCanal(CanalPort):
     mensagens_enviadas: list[tuple[str, str]] = field(default_factory=list)
     perguntas_feitas: list[tuple[str, str, str, tuple[str, ...]]] = field(default_factory=list)
+    imagens_enviadas: list[tuple[str, bytes, str]] = field(default_factory=list)
     normalizar_retorno: MensagemRecebida | RespostaOpcao | Ignorada | None = None
     normalizar_side_effect: (
         Callable[[object], MensagemRecebida | RespostaOpcao | Ignorada] | None
@@ -26,6 +27,18 @@ class FakeCanal(CanalPort):
         return Ok(
             ReciboEnvio(
                 id_externo="fake-id",
+                destino=destino,
+                enviado_em="2026-12-11T00:00:00Z",
+            )
+        )
+
+    async def enviar_imagem(
+        self, destino: str, imagem: bytes, legenda: str
+    ) -> Resultado[ReciboEnvio, ErroCanal]:
+        self.imagens_enviadas.append((destino, imagem, legenda))
+        return Ok(
+            ReciboEnvio(
+                id_externo="fake-imagem-id",
                 destino=destino,
                 enviado_em="2026-12-11T00:00:00Z",
             )

@@ -29,11 +29,17 @@ COMANDOS_PADRAO: Final[Mapping[str, str]] = MappingProxyType(
         "cutucar alguem": "cutucada",
         "convidar": "cutucada",
         "convidar alguem": "cutucada",
+        "card": "card",
+        "meu card": "card",
     }
 )
 
 _VOLTAR: Final = "voltar"
 _CUTUCADA: Final = "cutucada"
+# Comandos que só existem com a chave ligada: nome do fluxo -> chave.
+_CHAVE_DO_COMANDO: Final[Mapping[str, str]] = MappingProxyType(
+    {_CUTUCADA: "cutucada_ativa", "card": "cards_ativos"}
+)
 _ESPACOS: Final = re.compile(r"\s+")
 _PONTUACAO_BORDA: Final = " .,!?;:¿¡"
 
@@ -60,9 +66,9 @@ class EtapaComando:
     registro: RegistroFluxos
     config: ConfiguracaoPort | None = None
 
-    def _nudge_enabled(self, contexto: Contexto) -> bool:
+    def _liberado(self, chave: str, contexto: Contexto) -> bool:
         """Desligada ou antes do cadastro, a mensagem segue o caminho normal."""
-        if self.config is None or self.config.get("cutucada_ativa") != "true":
+        if self.config is None or self.config.get(chave) != "true":
             return False
         return contexto.usuario.status not in ("novo", "em_cadastro")
 
@@ -76,7 +82,8 @@ class EtapaComando:
             nome = _CUTUCADA
         if nome is None:
             return None
-        if nome == _CUTUCADA and not self._nudge_enabled(contexto):
+        chave = _CHAVE_DO_COMANDO.get(nome)
+        if chave is not None and not self._liberado(chave, contexto):
             return None
         if nome == _VOLTAR and contexto.usuario.status in ("novo", "em_cadastro"):
             # Sem cadastro não há o que retomar: VOLTAR (re)começa o cadastro.
