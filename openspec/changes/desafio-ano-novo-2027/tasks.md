@@ -20,7 +20,7 @@ Pré-requisito: base (W0–W1, `docs/etapa8_implementacaoMVP.md`) com webhook, p
 - [ ] 3.1 Detectar mensagem encaminhada no adaptador (`isForwarded`/`forwardingScore`); verificar com testes usando payloads de exemplo
 - [ ] 3.2 Prompt e schema JSON de extração (descrição, quando em ISO, peso 1/3/5) com "agora" no contexto; verificar com testes de validação de schema e uma nova tentativa em caso de JSON inválido
 - [ ] 3.3 Confirmação Salvar / Mudar / Descartar com data absoluta e expiração em 12 h; verificar com testes de "descartar", "expirar" e "amanhã encaminhado"
-- [ ] 3.4 Garantir que o texto original da encaminhada nunca é persistido; verificar com um teste que inspeciona as tabelas depois da captura
+- [x] 3.4 Garantir que o texto original da encaminhada nunca é persistido; verificar com um teste que inspeciona as tabelas depois da captura
 - [ ] 3.5 Protocolo de crise antes da IA para texto, transcrição e encaminhada; verificar com um teste em que a IA simulada não é chamada
 
 ## 4. Pontuação (P0)
