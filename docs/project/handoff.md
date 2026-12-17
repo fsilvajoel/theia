@@ -27,6 +27,7 @@ WhatsApp pareado e testado localmente pelo Joel (informado em 17/12). Deploy adi
 |---|---|---|---|
 | A lembrete | 3.1 | router/a-ritmo-correcao | reparar.sh .router/a-ritmo-correcao.md |
 | B desafio | 5.1 | router/b-turma-fila | lote b-onda1-4 |
+| B desafio | 4.2 (peso depois de salvo) | router/b-peso-salvo | lote b-onda1-5 |
 
 ## Histórico: parado por cota (integracao/mvp-features, 17/12 ~02:30)
 
