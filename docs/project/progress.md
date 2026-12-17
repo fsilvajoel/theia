@@ -253,3 +253,7 @@ Testes:
 ## 2026-12-17 - Desafio 3.4 (subagente Sonnet, fallback de cota)
 
 - Teste já existia (tests/integracao/captura/test_captura_encaminhada_sql.py); falta rodar. O banco da Evolution guarda o texto original.
+
+## 2026-12-17 - lembrete 2.2
+
+- Integração verde no fim da onda 1.

@@ -8,7 +8,7 @@
 ## 2. Respostas e cancelamento
 
 - [x] 2.1 Implementar as transições “Fiz”, “Adiar 15 min” e “Hoje não” no fluxo de lembrete, sem IA; verificar com testes unitários de que só “Fiz” conclui, adiamento não excede três envios e “Hoje não” encerra o dia
-- [ ] 2.2 Integrar conclusão “Fiz” ao cancelamento das chaves pendentes e ao ponto de integração TD-01, sem somar pontos neste card; verificar com teste de integração que não sobra job e um retry não duplica o cancelamento
+- [x] 2.2 Integrar conclusão “Fiz” ao cancelamento das chaves pendentes e ao ponto de integração TD-01, sem somar pontos neste card; verificar com teste de integração que não sobra job e um retry não duplica o cancelamento
 
 ## 3. Teto de ritmo e recuperação
 
