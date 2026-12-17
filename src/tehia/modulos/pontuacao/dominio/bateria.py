@@ -33,10 +33,10 @@ class ConsentimentoBateria(Enum):
     RETIRADO = "retirado"
 
 
-# Único lugar em que o código grava o valor hoje (``tabela.coluna``); eventos, pontos e
-# estado da conversa não o copiam. O texto cru da resposta também passa por
-# ``procrastinate_jobs.args`` e pelo banco da Evolution, que o apagamento precisa tratar
-# (tarefas 2.2 e 2.3).
+# Único lugar em que o código grava o valor (``tabela.coluna``); eventos, pontos e estado da
+# conversa não o copiam. O texto cru da resposta fica em ``mensagens_pendentes`` só até o
+# processamento (ou o expurgo de 24h); o webhook enfileira apenas o id, não o texto. O banco
+# da Evolution guarda a mensagem recebida e está fora do alcance do apagamento da aplicação.
 ESCOPO_EXCLUSAO_BATERIA: tuple[str, ...] = ("dias.bateria",)
 
 

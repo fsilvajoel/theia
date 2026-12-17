@@ -314,3 +314,24 @@ async def test_resposta_de_bateria_so_muda_a_meta_e_nao_deixa_rastro(
     registrado += "".join(f"{e.tipo} {dict(e.dados)}" for e in c.eventos.registrados)
     assert "baixa" not in registrado.lower()
     assert c.extrator.chamadas == []
+
+
+async def test_reprocessar_resposta_depois_do_encerramento_nao_restaura_o_valor() -> None:
+    c = _Cenario()
+    repositorio = FakeBateria()
+    repositorio.consentimentos[c.usuario.id] = ConsentimentoBateria.ACEITO
+    encerrada = _settings().model_copy(
+        update={"BATERIA_ATIVA": True, "BATERIA_ENCERRAMENTO": "2026-01-01"}
+    )
+    portas = replace(
+        c.portas,
+        config=ConfiguracaoSettings(encerrada),
+        bateria=BateriaCasoDeUso(repositorio, repositorio.dias),
+    )
+    pergunta = pergunta_bateria(AGORA, c.usuario.fuso)
+    await c.perguntas.registrar(c.usuario.id, pergunta, ("Baixa", "Média", "Cheia", "Pular"), AGORA)
+
+    await montar_processador(portas).executar(_msg("1"))
+
+    assert repositorio.valores == {}
+    assert repositorio.dias.dias == {}

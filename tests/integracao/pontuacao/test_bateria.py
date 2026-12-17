@@ -5,12 +5,15 @@ from datetime import UTC, date, datetime
 from uuid import uuid4
 
 import pytest
-from sqlalchemy import delete, func, select
+from sqlalchemy import delete, func, select, text
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession
 
 from tehia.adaptadores.banco.eventos import EventosSQL
 from tehia.adaptadores.banco.sessao import criar_engine
-from tehia.modulos.pontuacao.casos_de_uso.bateria import ApagarBateriaEncerradaCasoDeUso
+from tehia.modulos.pontuacao.casos_de_uso.bateria import (
+    ApagarBateriaEncerradaCasoDeUso,
+    BateriaCasoDeUso,
+)
 from tehia.modulos.pontuacao.dominio.bateria import Bateria, ConsentimentoBateria
 from tehia.modulos.pontuacao.infra.modelo import ConsentimentoBateriaModelo, DiaModelo
 from tehia.modulos.pontuacao.infra.repositorio import (
@@ -88,3 +91,33 @@ async def test_apagamento_no_marco_antes_depois_e_repetido(engine: AsyncEngine) 
         dia = await RepositorioDiasSqlAlchemy(s).por_dia(USUARIO, HOJE)
         assert dia is not None
         assert dia.meta == 11
+
+
+async def _exportar(sessao: AsyncSession) -> str:
+    """Tudo o que um export ou uma cópia de recuperação levaria da pessoa e do job."""
+    consulta = text(
+        "SELECT row_to_json(d)::text FROM dias d WHERE usuario_id = :u "
+        "UNION ALL SELECT row_to_json(e)::text FROM eventos e "
+        "WHERE usuario_id = :u OR tipo = 'bateria.apagada'"
+    )
+    return " ".join((await sessao.execute(consulta, {"u": USUARIO})).scalars())
+
+
+async def test_export_e_reprocessamento_nao_trazem_o_valor_de_volta(engine: AsyncEngine) -> None:
+    async with AsyncSession(engine) as s:
+        repositorio = RepositorioBateriaSqlAlchemy(s)
+        dias = RepositorioDiasSqlAlchemy(s)
+        await repositorio.salvar_consentimento(USUARIO, ConsentimentoBateria.ACEITO, AGORA)
+        await repositorio.registrar_bateria(USUARIO, HOJE, Bateria.BAIXA, 6)
+        assert "baixa" in await _exportar(s)
+
+        await ApagarBateriaEncerradaCasoDeUso(repositorio, EventosSQL(s)).executar(
+            "2026-12-17", AGORA
+        )
+        await s.commit()
+        # A mesma resposta reprocessada depois do marco não é gravada.
+        caso = BateriaCasoDeUso(repositorio, dias)
+        assert await caso.registrar(USUARIO, HOJE, Bateria.BAIXA, True, "2026-12-17") is None
+        await s.commit()
+
+        assert "baixa" not in await _exportar(s)
