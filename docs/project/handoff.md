@@ -25,11 +25,14 @@ WhatsApp pareado e testado localmente pelo Joel (informado em 17/12). Deploy adi
 
 | Feature | Tarefa | Branch | Como |
 |---|---|---|---|
-| A lembrete | 3.1 | router/a-ritmo-correcao | reparar.sh .router/a-ritmo-correcao.md |
 
 **Desafio 5.1 falhou (17/12, lote b-onda1-4):** `make verificar` verde (804), revisor sem cota; revisão manual reprova: não há `inscricoes_turma`, contagens devolvem 0, ninguém é inscrito, só entra na fila. Código não commitado na worktree de router/b-turma-fila. Próxima ação: apagar essa worktree/branch e redespachar do zero com `.router/b-onda1-4.plano.md` (retomar em cima do parcial já falhou uma vez), quando houver cota. A 5.2 depende disso.
 
 **Desafio 4.2 parcial (peso depois de salvo): sem cota (17/12 ~09:07).** Todos os modelos de construtor esgotados; nada foi escrito. Próxima ação: redespachar `.router/b-onda1-5.plano.md` quando a cota voltar.
+
+**Lembrete 3.1: reparo parou por cota (17/12 ~09:10).** Restam 8 erros de ruff; código não commitado na worktree de router/a-ritmo-correcao. Próxima ação: `reparar.sh .router/a-ritmo-correcao.md` quando a cota voltar, commitar e mesclar.
+
+Nada rodando agora.
 
 ## Histórico: parado por cota (integracao/mvp-features, 17/12 ~02:30)
 

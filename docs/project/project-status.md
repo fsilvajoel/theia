@@ -8,7 +8,7 @@
 
 - **Pronto (unitários verdes):** lembrete 1.1, 1.2, 2.1; desafio 4.7; bateria 1.1.
 - **Parcial:** desafio 3.4 (falta rodar a integração), 4.2 (falta mudar o peso depois de salvo); bateria 2.1 (falta o job de eliminação).
-- **Incompleto, não mesclado:** lembrete 3.1 (correção com erros de lint) e desafio 5.1 (turma não inscreve ninguém; segunda tentativa também reprovada, revisor sem cota). Cota de construtor esgotada às ~09:07: 4.2 (peso salvo) não rodou.
+- **Incompleto, não mesclado:** lembrete 3.1 (correção com erros de lint) e desafio 5.1 (turma não inscreve ninguém; segunda tentativa também reprovada, revisor sem cota). Cota de construtor esgotada às ~09:07: 4.2 (peso salvo) não rodou; reparo da 3.1 parou com 8 erros de ruff.
 - **Parado:** cota diária dos modelos grátis. Retomada no [handoff.md](handoff.md).
 
 ## Em uma frase
