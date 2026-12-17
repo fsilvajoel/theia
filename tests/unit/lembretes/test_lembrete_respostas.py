@@ -28,10 +28,10 @@ from tehia.shared.ids import PerguntaId, UsuarioId
 from tehia.shared.portas.canal import MensagemRecebida, RespostaOpcao
 from tehia.shared.portas.leitura_configuracao import LeituraConfiguracaoPort
 from tehia.shared.portas.lembretes import (
-    TETO_SEM_RESPOSTA,
     TOQUES_MAXIMOS,
     LembreteAtivo,
-    ProximoToque,
+    OcorrenciaLembrada,
+    contar_ausencias,
 )
 from tehia.shared.portas.perguntas import PerguntaAberta
 from tehia.shared.resultado import Ok, Resultado
@@ -97,41 +97,16 @@ class _PortaFake:
                 break
         return True
 
-    async def contar_sem_resposta_consecutivas(self, usuario_id: UsuarioId) -> int:
-        toques_usuario = [
-            (tarefa_id, toque, lembrete_em, respondido_em)
-            for (u, tarefa_id, toque, lembrete_em, respondido_em) in self.historico_toques
-            if u == usuario_id
+    async def contar_sem_resposta_consecutivas(
+        self, usuario_id: UsuarioId, tarefa_id_atual: UUID | None, agora: datetime
+    ) -> int:
+        ocorrencias = [
+            OcorrenciaLembrada(toque, lembrete_em, respondido_em)
+            for u, tarefa_id, toque, lembrete_em, respondido_em in self.historico_toques
+            if u == usuario_id and tarefa_id != tarefa_id_atual
         ]
-        toques_usuario.sort(key=lambda x: x[2], reverse=True)
-        contador = 0
-        for _, _, _, respondido_em in toques_usuario:
-            if respondido_em is not None:
-                break
-            contador += 1
-        return contador
-
-    def calcular_proximo_toque(
-        self,
-        toque_atual: int,
-        sem_resposta_consecutivas: int,
-        intervalo_reduzido_minutos: int | None,
-    ) -> ProximoToque | None:
-        if toque_atual >= TOQUES_MAXIMOS:
-            return None
-        proximo_toque = toque_atual + 1
-        if (
-            sem_resposta_consecutivas >= TETO_SEM_RESPOSTA
-            and intervalo_reduzido_minutos is not None
-        ):
-            intervalo = intervalo_reduzido_minutos
-        else:
-            intervalo = 30
-        return ProximoToque(
-            toque=proximo_toque,
-            intervalo_minutos=intervalo,
-            devido_em=datetime.min.replace(tzinfo=UTC),
-        )
+        ocorrencias.sort(key=lambda o: o.lembrete_em, reverse=True)
+        return contar_ausencias(ocorrencias, agora)
 
 
 def _contexto(agora: datetime = AGORA) -> Contexto:

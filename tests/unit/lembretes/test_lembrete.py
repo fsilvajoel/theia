@@ -27,10 +27,10 @@ from tehia.shared.ids import UsuarioId
 from tehia.shared.portas.canal import MensagemRecebida, RespostaOpcao
 from tehia.shared.portas.leitura_configuracao import LeituraConfiguracaoPort
 from tehia.shared.portas.lembretes import (
-    TETO_SEM_RESPOSTA,
     TOQUES_MAXIMOS,
     LembreteAtivo,
-    ProximoToque,
+    OcorrenciaLembrada,
+    contar_ausencias,
 )
 from tehia.shared.resultado import Ok, Resultado
 
@@ -99,42 +99,16 @@ class _PortaFake:
                 break
         return True
 
-    async def contar_sem_resposta_consecutivas(self, usuario_id: UsuarioId) -> int:
-        # Filtra toques do usuário ordenados por lembrete_em decrescente
-        toques_usuario = [
-            (tarefa_id, toque, lembrete_em, respondido_em)
-            for (u, tarefa_id, toque, lembrete_em, respondido_em) in self.historico_toques
-            if u == usuario_id
+    async def contar_sem_resposta_consecutivas(
+        self, usuario_id: UsuarioId, tarefa_id_atual: UUID | None, agora: datetime
+    ) -> int:
+        ocorrencias = [
+            OcorrenciaLembrada(toque, lembrete_em, respondido_em)
+            for u, tarefa_id, toque, lembrete_em, respondido_em in self.historico_toques
+            if u == usuario_id and tarefa_id != tarefa_id_atual
         ]
-        toques_usuario.sort(key=lambda x: x[2], reverse=True)
-        contador = 0
-        for _, _, _, respondido_em in toques_usuario:
-            if respondido_em is not None:
-                break
-            contador += 1
-        return contador
-
-    def calcular_proximo_toque(
-        self,
-        toque_atual: int,
-        sem_resposta_consecutivas: int,
-        intervalo_reduzido_minutos: int | None,
-    ) -> ProximoToque | None:
-        if toque_atual >= TOQUES_MAXIMOS:
-            return None
-        proximo_toque = toque_atual + 1
-        if (
-            sem_resposta_consecutivas >= TETO_SEM_RESPOSTA
-            and intervalo_reduzido_minutos is not None
-        ):
-            intervalo = intervalo_reduzido_minutos
-        else:
-            intervalo = 30
-        return ProximoToque(
-            toque=proximo_toque,
-            intervalo_minutos=intervalo,
-            devido_em=datetime.min.replace(tzinfo=UTC),
-        )
+        ocorrencias.sort(key=lambda o: o.lembrete_em, reverse=True)
+        return contar_ausencias(ocorrencias, agora)
 
 
 def _contexto(agora: datetime = AGORA) -> Contexto:
@@ -460,18 +434,18 @@ def test_nome_e_passos_vazios() -> None:
 
 
 class TestTetoRitmo:
-    """Testes para o teto de ritmo: após 2 ocorrências sem resposta, usa intervalo reduzido."""
+    """Após 2 ocorrências sem resposta, usa o intervalo reduzido."""
 
     @pytest.mark.asyncio
     async def test_dois_sem_resposta_usa_intervalo_reduzido(self) -> None:
-        """Duas ocorrências consecutivas sem resposta ativam intervalo reduzido configurado."""
+        """Duas ocorrências consecutivas ENCERRADAS sem resposta ativam intervalo reduzido."""
         porta = _PortaFake()
-        # Simula histórico: duas tarefas com toque enviado mas sem resposta
+        # Simula histórico: duas tarefas com 3 toques (ocorrências encerradas) sem resposta
         tarefa_1 = UUID("22222222-2222-2222-2222-222222222222")
         tarefa_2 = UUID("33333333-3333-3333-3333-333333333333")
         porta.historico_toques = [
-            (USUARIO_ID, tarefa_1, 1, AGORA - timedelta(hours=2), None),
-            (USUARIO_ID, tarefa_2, 1, AGORA - timedelta(hours=1), None),
+            (USUARIO_ID, tarefa_1, 3, AGORA - timedelta(hours=3), None),  # toque 3 = encerrada
+            (USUARIO_ID, tarefa_2, 3, AGORA - timedelta(hours=2), None),  # toque 3 = encerrada
         ]
         porta.recente = LembreteAtivo(tarefa_id=TAREFA_ID, toque=1)
         # Config com intervalo reduzido de 60 min
@@ -491,13 +465,18 @@ class TestTetoRitmo:
         ritmo_eventos = [e for e in eventos if e.tipo == "lembrete.ritmo_reduzido"]
         assert len(ritmo_eventos) == 1
         assert ritmo_eventos[0].dados["intervalo_minutos"] == 60
-        # 2 anteriores + o toque atual sem resposta = 3
-        assert ritmo_eventos[0].dados["sem_resposta_consecutivas"] == 3
+        # 2 anteriores encerradas sem resposta (toque atual excluído) = 2
+        assert ritmo_eventos[0].dados["sem_resposta_consecutivas"] == 2
 
     @pytest.mark.asyncio
     async def test_um_sem_resposta_mantem_intervalo_normal(self) -> None:
-        """Uma única ocorrência sem resposta (o toque atual) não ativa ritmo reduzido."""
+        """Uma única ocorrência encerrada sem resposta não ativa ritmo reduzido."""
         porta = _PortaFake()
+        # Apenas uma ocorrência anterior encerrada sem resposta
+        tarefa_1 = UUID("22222222-2222-2222-2222-222222222222")
+        porta.historico_toques = [
+            (USUARIO_ID, tarefa_1, 3, AGORA - timedelta(hours=3), None),  # toque 3 = encerrada
+        ]
         porta.recente = LembreteAtivo(tarefa_id=TAREFA_ID, toque=1)
         fluxo = FluxoLembrete(porta, _ConfigFake(intervalo_reduzido=60))
         acoes = _acoes(
@@ -508,7 +487,7 @@ class TestTetoRitmo:
         )
         agendados = [a for a in acoes if isinstance(a, Agendar)]
         assert len(agendados) == 1
-        # Deve manter 30 min: apenas o toque atual está sem resposta (1 < 2)
+        # Deve manter 30 min: apenas 1 ocorrência encerrada sem resposta (< 2)
         assert agendados[0].quando == AGORA + timedelta(minutes=30)
         # Não deve registrar evento ritmo_reduzido
         eventos = [a for a in acoes if isinstance(a, RegistrarEvento)]
@@ -519,18 +498,18 @@ class TestTetoRitmo:
     async def test_resposta_zera_sequencia_sem_resposta(self) -> None:
         """Qualquer resposta (Fiz, Adiar, Hoje não) zera a sequência sem resposta."""
         porta = _PortaFake()
-        # Histórico com 2 sem resposta, mas a última teve resposta
+        # Histórico com 2 encerradas sem resposta, mas a mais recente teve resposta
         tarefa_1 = UUID("22222222-2222-2222-2222-222222222222")
         tarefa_2 = UUID("33333333-3333-3333-3333-333333333333")
         porta.historico_toques = [
-            (USUARIO_ID, tarefa_1, 1, AGORA - timedelta(hours=2), None),
+            (USUARIO_ID, tarefa_1, 3, AGORA - timedelta(hours=3), None),  # encerrada sem resposta
             (
                 USUARIO_ID,
                 tarefa_2,
-                1,
-                AGORA - timedelta(hours=1),
+                3,
+                AGORA - timedelta(hours=2),
                 AGORA - timedelta(minutes=30),
-            ),  # respondido
+            ),  # encerrada COM resposta
         ]
         porta.recente = LembreteAtivo(tarefa_id=TAREFA_ID, toque=1)
         fluxo = FluxoLembrete(porta, _ConfigFake(intervalo_reduzido=60))
@@ -555,8 +534,8 @@ class TestTetoRitmo:
         tarefa_1 = UUID("22222222-2222-2222-2222-222222222222")
         tarefa_2 = UUID("33333333-3333-3333-3333-333333333333")
         porta.historico_toques = [
-            (USUARIO_ID, tarefa_1, 1, AGORA - timedelta(hours=2), None),
-            (USUARIO_ID, tarefa_2, 1, AGORA - timedelta(hours=1), None),
+            (USUARIO_ID, tarefa_1, 3, AGORA - timedelta(hours=3), None),  # encerrada
+            (USUARIO_ID, tarefa_2, 3, AGORA - timedelta(hours=2), None),  # encerrada
         ]
         porta.recente = LembreteAtivo(tarefa_id=TAREFA_ID, toque=1)
         # Config SEM intervalo reduzido
@@ -574,8 +553,8 @@ class TestTetoRitmo:
         eventos = [a for a in acoes if isinstance(a, RegistrarEvento)]
         sem_param = [e for e in eventos if e.tipo == "lembrete.ritmo_sem_parametro"]
         assert len(sem_param) == 1
-        # 2 anteriores + o toque atual sem resposta = 3
-        assert sem_param[0].dados["sem_resposta_consecutivas"] == 3
+        # 2 anteriores encerradas sem resposta = 2
+        assert sem_param[0].dados["sem_resposta_consecutivas"] == 2
 
     @pytest.mark.asyncio
     async def test_parametro_invalido_menor_igual_30_mantem_30_e_registra_evento(self) -> None:
@@ -584,8 +563,8 @@ class TestTetoRitmo:
         tarefa_1 = UUID("22222222-2222-2222-2222-222222222222")
         tarefa_2 = UUID("33333333-3333-3333-3333-333333333333")
         porta.historico_toques = [
-            (USUARIO_ID, tarefa_1, 1, AGORA - timedelta(hours=2), None),
-            (USUARIO_ID, tarefa_2, 1, AGORA - timedelta(hours=1), None),
+            (USUARIO_ID, tarefa_1, 3, AGORA - timedelta(hours=3), None),  # encerrada
+            (USUARIO_ID, tarefa_2, 3, AGORA - timedelta(hours=2), None),  # encerrada
         ]
         porta.recente = LembreteAtivo(tarefa_id=TAREFA_ID, toque=1)
         # Config com intervalo reduzido inválido (30)
@@ -610,8 +589,8 @@ class TestTetoRitmo:
         tarefa_1 = UUID("22222222-2222-2222-2222-222222222222")
         tarefa_2 = UUID("33333333-3333-3333-3333-333333333333")
         porta.historico_toques = [
-            (USUARIO_ID, tarefa_1, 1, AGORA - timedelta(hours=2), None),
-            (USUARIO_ID, tarefa_2, 1, AGORA - timedelta(hours=1), None),
+            (USUARIO_ID, tarefa_1, 3, AGORA - timedelta(hours=3), None),  # encerrada
+            (USUARIO_ID, tarefa_2, 3, AGORA - timedelta(hours=2), None),  # encerrada
         ]
         porta.recente = LembreteAtivo(tarefa_id=TAREFA_ID, toque=3)
         fluxo = FluxoLembrete(porta, _ConfigFake(intervalo_reduzido=60))

@@ -1,7 +1,8 @@
 """Porta do lembrete sobre as tarefas: toques enviados e resposta ao último toque."""
 
+from collections.abc import Iterable
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import datetime, timedelta
 from typing import Final, Protocol
 from uuid import UUID
 
@@ -9,6 +10,38 @@ from tehia.shared.ids import UsuarioId
 
 TOQUES_MAXIMOS: Final = 3
 TETO_SEM_RESPOSTA: Final = 2  # ocorrências consecutivas sem resposta para reduzir ritmo
+# Tempo para responder antes de a ocorrência contar como ausência.
+_ESPERA_APOS_ULTIMO_TOQUE: Final = timedelta(minutes=30)
+_ESPERA_SEM_ULTIMO_TOQUE: Final = timedelta(hours=2)
+
+
+@dataclass(frozen=True, slots=True)
+class OcorrenciaLembrada:
+    """Situação do último toque de uma ocorrência, para contar ausências."""
+
+    toque: int
+    lembrete_em: datetime
+    respondido_em: datetime | None
+
+
+def contar_ausencias(ocorrencias: Iterable[OcorrenciaLembrada], agora: datetime) -> int:
+    """Ausências consecutivas, da ocorrência mais recente para a mais antiga.
+
+    A ocorrência ainda aberta (3º toque há menos de 30 min ou toque anterior há menos
+    de 2 h) não conta nem interrompe; a primeira respondida interrompe.
+    """
+    total = 0
+    for ocorrencia in ocorrencias:
+        if ocorrencia.respondido_em is not None:
+            break
+        espera = (
+            _ESPERA_APOS_ULTIMO_TOQUE
+            if ocorrencia.toque >= TOQUES_MAXIMOS
+            else _ESPERA_SEM_ULTIMO_TOQUE
+        )
+        if agora - ocorrencia.lembrete_em >= espera:
+            total += 1
+    return total
 
 
 @dataclass(frozen=True, slots=True)
@@ -17,15 +50,6 @@ class LembreteAtivo:
 
     tarefa_id: UUID
     toque: int  # último toque registrado, de 1 a ``TOQUES_MAXIMOS``
-
-
-@dataclass(frozen=True, slots=True)
-class ProximoToque:
-    """Informações para agendar o próximo toque."""
-
-    toque: int
-    intervalo_minutos: int
-    devido_em: datetime
 
 
 class LembretesTarefasPort(Protocol):
@@ -63,25 +87,11 @@ class LembretesTarefasPort(Protocol):
         """
         ...
 
-    async def contar_sem_resposta_consecutivas(self, usuario_id: UsuarioId) -> int:
-        """Conta ocorrências consecutivas de lembrete sem resposta do usuário.
+    async def contar_sem_resposta_consecutivas(
+        self, usuario_id: UsuarioId, tarefa_id_atual: UUID | None, agora: datetime
+    ) -> int:
+        """Aplica ``contar_ausencias`` às ocorrências da pessoa, de qualquer status.
 
-        Considera tarefas pendentes ordenadas por ``lembrete_em`` decrescente.
-        Para ao encontrar a primeira com ``lembrete_respondido_em`` não nulo.
-        """
-        ...
-
-    def calcular_proximo_toque(
-        self,
-        toque_atual: int,
-        sem_resposta_consecutivas: int,
-        intervalo_reduzido_minutos: int | None,
-    ) -> ProximoToque | None:
-        """Calcula quando e com qual intervalo agendar o próximo toque.
-
-        - Se ``toque_atual >= TOQUES_MAXIMOS``: devolve ``None`` (sem próximo toque).
-        - Se ``sem_resposta_consecutivas >= TETO_SEM_RESPOSTA`` e ``intervalo_reduzido_minutos``
-          for válido (> 30): usa o intervalo reduzido.
-        - Caso contrário: usa o intervalo normal de 30 minutos.
+        Exclui ``tarefa_id_atual`` (a ocorrência que está sendo enviada agora).
         """
         ...

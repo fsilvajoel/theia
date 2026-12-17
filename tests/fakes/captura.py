@@ -1,6 +1,6 @@
 from collections.abc import Sequence
 from dataclasses import replace
-from datetime import UTC, datetime
+from datetime import datetime
 from uuid import UUID, uuid4
 
 from tehia.modulos.captura.dominio.schema_extracao import TarefaExtraida
@@ -13,11 +13,11 @@ from tehia.modulos.captura.tarefa.dominio.tarefa import (
 from tehia.shared.erros import Erro
 from tehia.shared.ids import UsuarioId
 from tehia.shared.portas.lembretes import (
-    TETO_SEM_RESPOSTA,
     TOQUES_MAXIMOS,
     LembreteAtivo,
     LembretesTarefasPort,
-    ProximoToque,
+    OcorrenciaLembrada,
+    contar_ausencias,
 )
 from tehia.shared.resultado import Err, Resultado
 
@@ -44,6 +44,7 @@ class FakeRepositorioTarefas(LembretesTarefasPort):
     def __init__(self) -> None:
         self.tarefas: list[Tarefa] = []
         self._toques: dict[UUID, tuple[int, datetime]] = {}
+        self._respondido_em: dict[UUID, datetime] = {}
 
     async def criar(
         self, usuario_id: UsuarioId, tarefas: Sequence[NovaTarefa], agora: datetime
@@ -136,34 +137,16 @@ class FakeRepositorioTarefas(LembretesTarefasPort):
     async def registrar_resposta(
         self, usuario_id: UsuarioId, tarefa_id: UUID, agora: datetime
     ) -> bool:
-        # No fake, não armazenamos lembrete_respondido_em, mas precisamos
-        # atualizar o histórico para contar_sem_resposta_consecutivas funcionar.
-        # Como o fake não tem histórico persistente, apenas retornamos True.
+        self._respondido_em[tarefa_id] = agora
         return True
 
-    async def contar_sem_resposta_consecutivas(self, usuario_id: UsuarioId) -> int:
-        # No fake simplificado, não temos histórico persistente de respostas.
-        # Retornamos 0 para não ativar o ritmo reduzido por padrão.
-        return 0
-
-    def calcular_proximo_toque(
-        self,
-        toque_atual: int,
-        sem_resposta_consecutivas: int,
-        intervalo_reduzido_minutos: int | None,
-    ) -> ProximoToque | None:
-        if toque_atual >= TOQUES_MAXIMOS:
-            return None
-        proximo_toque = toque_atual + 1
-        if (
-            sem_resposta_consecutivas >= TETO_SEM_RESPOSTA
-            and intervalo_reduzido_minutos is not None
-        ):
-            intervalo = intervalo_reduzido_minutos
-        else:
-            intervalo = 30
-        return ProximoToque(
-            toque=proximo_toque,
-            intervalo_minutos=intervalo,
-            devido_em=datetime.min.replace(tzinfo=UTC),
-        )
+    async def contar_sem_resposta_consecutivas(
+        self, usuario_id: UsuarioId, tarefa_id_atual: UUID | None, agora: datetime
+    ) -> int:
+        ocorrencias = [
+            OcorrenciaLembrada(*self._toques[t.id], self._respondido_em.get(t.id))
+            for t in self.tarefas
+            if t.usuario_id == usuario_id and t.id != tarefa_id_atual and t.id in self._toques
+        ]
+        ocorrencias.sort(key=lambda o: o.lembrete_em, reverse=True)
+        return contar_ausencias(ocorrencias, agora)

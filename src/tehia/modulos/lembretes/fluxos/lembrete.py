@@ -1,6 +1,6 @@
 """Fluxo de lembrete: toque com respostas Fiz, Adiar 15 min e Hoje não."""
 
-from dataclasses import replace
+from dataclasses import dataclass, replace
 from datetime import UTC, datetime, timedelta
 from typing import ClassVar, Final
 from uuid import UUID
@@ -28,10 +28,45 @@ from tehia.shared.portas.lembretes import (
 )
 from tehia.shared.resultado import Ok, Resultado
 
-_INTERVALO_PROXIMO_TOQUE: Final = timedelta(minutes=30)
 _INTERVALO_ADIADO: Final = timedelta(minutes=15)
 _LIMITE_EXPIRACAO: Final = timedelta(hours=2)
 _VALIDADE_PERGUNTA: Final = timedelta(hours=12)
+_INTERVALO_NORMAL_MINUTOS: Final = 30
+
+
+@dataclass(frozen=True, slots=True)
+class ProximoToque:
+    """Informações para agendar o próximo toque (função pura, sem datetime.min)."""
+
+    toque: int
+    intervalo_minutos: int
+
+
+def calcular_proximo_toque(
+    toque_atual: int,
+    sem_resposta_consecutivas: int,
+    intervalo_reduzido_minutos: int | None,
+) -> ProximoToque | None:
+    """Calcula o próximo toque e intervalo (função pura, sem side effects).
+
+    - Se ``toque_atual >= TOQUES_MAXIMOS``: devolve ``None`` (sem próximo toque).
+    - Se ``sem_resposta_consecutivas >= TETO_SEM_RESPOSTA`` e ``intervalo_reduzido_minutos``
+      for válido (> 30): usa o intervalo reduzido.
+    - Caso contrário: usa o intervalo normal de 30 minutos.
+    """
+    if toque_atual >= TOQUES_MAXIMOS:
+        return None
+    proximo_toque = toque_atual + 1
+    if (
+        sem_resposta_consecutivas >= TETO_SEM_RESPOSTA
+        and intervalo_reduzido_minutos is not None
+        and intervalo_reduzido_minutos > _INTERVALO_NORMAL_MINUTOS
+    ):
+        intervalo = intervalo_reduzido_minutos
+    else:
+        intervalo = _INTERVALO_NORMAL_MINUTOS
+    return ProximoToque(toque=proximo_toque, intervalo_minutos=intervalo)
+
 
 _TIPO_TOQUE = "lembrete.toque"
 _TIPO_INVALIDO = "lembrete.invalido"
@@ -137,9 +172,10 @@ class FluxoLembrete(FluxoPorPassos):
         )
         if texto is None:
             return Ok([RegistrarEvento(TipoEvento(_TIPO_DESCARTADO), {"toque": toque})])
-        # Conta ocorrências consecutivas sem resposta DEPOIS de registrar o toque
-        # atual, para que ele entre na sequência sem resposta.
-        sem_resposta = await self._tarefas.contar_sem_resposta_consecutivas(contexto.usuario.id)
+        # Conta ocorrências consecutivas ENCERRADAS sem resposta, excluindo a tarefa atual
+        sem_resposta = await self._tarefas.contar_sem_resposta_consecutivas(
+            contexto.usuario.id, tarefa_id, contexto.agora
+        )
         # Lê o parâmetro de intervalo reduzido da configuração
         intervalo_reduzido_str = self._config.get("lembrete.intervalo_reduzido_minutos")
         intervalo_reduzido_minutos: int | None = None
@@ -164,36 +200,24 @@ class FluxoLembrete(FluxoPorPassos):
             RegistrarEvento(TipoEvento(_TIPO_ENVIADO), {"toque": toque}),
         ]
         if toque < TOQUES_MAXIMOS:
-            proximo = self._tarefas.calcular_proximo_toque(
+            proximo = calcular_proximo_toque(
                 toque_atual=toque,
                 sem_resposta_consecutivas=sem_resposta,
                 intervalo_reduzido_minutos=intervalo_reduzido_minutos,
             )
             if proximo is not None:
                 intervalo_minutos = proximo.intervalo_minutos
-                # Registra evento se o ritmo foi reduzido
+                # O evento deixa visível à operação a redução ou a falta do parâmetro.
                 if sem_resposta >= TETO_SEM_RESPOSTA:
-                    if intervalo_reduzido_minutos is not None and intervalo_reduzido_minutos > 30:
-                        acoes.append(
-                            RegistrarEvento(
-                                TipoEvento(_TIPO_RITMO_REDUZIDO),
-                                {
-                                    "toque": toque,
-                                    "sem_resposta_consecutivas": sem_resposta,
-                                    "intervalo_minutos": intervalo_reduzido_minutos,
-                                },
-                            )
-                        )
-                    else:
-                        acoes.append(
-                            RegistrarEvento(
-                                TipoEvento(_TIPO_RITMO_SEM_PARAMETRO),
-                                {
-                                    "toque": toque,
-                                    "sem_resposta_consecutivas": sem_resposta,
-                                },
-                            )
-                        )
+                    dados: dict[str, str | int | bool] = {
+                        "toque": toque,
+                        "sem_resposta_consecutivas": sem_resposta,
+                    }
+                    tipo = _TIPO_RITMO_SEM_PARAMETRO
+                    if intervalo_minutos > _INTERVALO_NORMAL_MINUTOS:
+                        tipo = _TIPO_RITMO_REDUZIDO
+                        dados["intervalo_minutos"] = intervalo_minutos
+                    acoes.append(RegistrarEvento(TipoEvento(tipo), dados))
                 quando = contexto.agora + timedelta(minutes=intervalo_minutos)
                 acoes.append(
                     Agendar(
