@@ -12,6 +12,7 @@ from tehia.modulos.captura.tarefa.dominio.tarefa import (
 )
 from tehia.shared.erros import Erro
 from tehia.shared.ids import UsuarioId
+from tehia.shared.peso_tarefa import PesoTarefa
 from tehia.shared.portas.lembretes import (
     TOQUES_MAXIMOS,
     LembreteAtivo,
@@ -172,3 +173,10 @@ class FakeRepositorioTarefas(LembretesTarefasPort):
         ]
         ocorrencias.sort(key=lambda o: o.lembrete_em, reverse=True)
         return contar_ausencias(ocorrencias, agora)
+
+
+class FakeAlteracaoPeso:
+    async def alterar_peso(
+        self, usuario_id: UsuarioId, tarefa_id: TarefaId, peso: PesoTarefa
+    ) -> bool:
+        return True

@@ -33,7 +33,10 @@ from tehia.modulos.captura.casos_de_uso.extrair_tarefas import ExtrairTarefas
 from tehia.modulos.captura.dominio.schema_extracao import TarefaExtraida
 from tehia.modulos.captura.fluxos.captura import ExtratorTarefas, FluxoCaptura
 from tehia.modulos.captura.tarefa.infra.repositorio import RepositorioTarefasSQL
-from tehia.modulos.captura.tarefa.providers.repositorio import RepositorioTarefas
+from tehia.modulos.captura.tarefa.providers.repositorio import (
+    AlteracaoPeso,
+    RepositorioTarefas,
+)
 from tehia.modulos.comandos.fluxos.ajuda import FluxoAjuda
 from tehia.modulos.comandos.fluxos.apagar import ApagarDadosUsuario, FluxoApagar
 from tehia.modulos.comandos.fluxos.pausar import FluxoPausar
@@ -93,6 +96,7 @@ from .checkin import ConvidadosSQL, EnvioCheckin, EscoposCheckinSQL, registrar_c
 from .exclusao import montar_apagar_dados
 from .fechamento import CalendarioDesafioFixo, FechamentoNoturno, registrar_fechamento
 from .fechamento_sql import EscoposSQL, ParticipantesSQL
+from .peso import montar_fluxo_peso
 from .processador import ConsumidorMensagens, EntregaMotor, ProcessadorEco, ProcessadorMensagem
 from .tarefas import (
     BaixadorAudio,
@@ -126,6 +130,7 @@ class Portas:
     textos: Textos
     extrator: ExtratorTarefas
     tarefas: RepositorioTarefas
+    alteracao_peso: AlteracaoPeso
     lembretes: LembretesTarefasPort
     ia: IAPort
     concluir_onboarding: ConcluirOnboarding
@@ -160,6 +165,7 @@ def registro_de_fluxos(portas: Portas) -> RegistroFluxos:
             FluxoVoltar(),
             FluxoApagar(portas.apagar_dados),
             FluxoAjuda(),
+            montar_fluxo_peso(portas.tarefas, portas.alteracao_peso),
             FluxoCaptura(portas.extrator, portas.tarefas),
             # TD-01: trocar a conclusão pela que também lança os pontos.
             FluxoLembrete(portas.lembretes, portas.config, ConclusaoSemPontos(portas.lembretes)),
@@ -360,6 +366,7 @@ def portas_da_sessao(sessao: AsyncSession, compartilhadas: Compartilhadas) -> Po
         textos=compartilhadas.textos,
         extrator=ExtratorEmThread(compartilhadas.extrator, eventos),
         tarefas=tarefas,
+        alteracao_peso=tarefas,
         lembretes=tarefas,
         ia=compartilhadas.ia,
         concluir_onboarding=ConcluirOnboardingSQL(sessao),

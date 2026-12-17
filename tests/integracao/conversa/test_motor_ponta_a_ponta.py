@@ -124,6 +124,7 @@ class Cenario:
                 textos=self.textos,
                 extrator=FakeExtrator(),
                 tarefas=RepositorioTarefasSQL(sessao),
+                alteracao_peso=RepositorioTarefasSQL(sessao),
                 lembretes=RepositorioTarefasSQL(sessao),
                 ia=FakeIA(resposta="nota_rapida"),
                 concluir_onboarding=_concluir_onboarding,

@@ -23,6 +23,7 @@ COMANDOS_PADRAO: Final[Mapping[str, str]] = MappingProxyType(
         "parar": "pausar",
         "voltar": "voltar",
         "ajuda": "ajuda",
+        "peso": "peso",
     }
 )
 

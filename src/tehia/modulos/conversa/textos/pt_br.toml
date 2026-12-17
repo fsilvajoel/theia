@@ -53,7 +53,18 @@ lista = """Estes são os comandos:
 APAGAR: apaga os seus dados.
 PAUSAR: pausa os lembretes.
 VOLTAR: volta com os lembretes.
+PESO: muda o peso de uma tarefa.
 AJUDA: mostra esta lista."""
+
+[comandos.peso]
+sem_tarefa = "Você não tem tarefa pendente agora."
+pergunta_tarefa = """Qual tarefa você quer ajustar?
+{resumo}
+Responda com o número, ou mande cancelar."""
+pergunta_peso = 'Qual o novo peso de "{tarefa}"? Responda 1 (leve), 3 (média) ou 5 (crítica).'
+confirmado = 'Peso de "{tarefa}" atualizado para {peso_label}.'
+cancelado = "Tudo bem, não mudei nada."
+indisponivel = "Não consegui mudar essa tarefa. Mande PESO para ver a lista de novo."
 
 [captura]
 confirmar = """Entendi assim:

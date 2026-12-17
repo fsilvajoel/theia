@@ -3,7 +3,7 @@
 from datetime import UTC, datetime, time
 
 import pytest
-from tests.fakes.captura import FakeExtrator, FakeRepositorioTarefas
+from tests.fakes.captura import FakeAlteracaoPeso, FakeExtrator, FakeRepositorioTarefas
 from tests.fakes.estado_conversa import FakeRepositorioEstado
 from tests.fakes.eventos import FakeEventos
 from tests.fakes.fake_canal import FakeCanal
@@ -107,6 +107,7 @@ def _montar(sessao: Sessao, canal: FakeCanal, config: dict[str, str]) -> Portas:
         textos=Textos.carregar(),
         extrator=FakeExtrator(),
         tarefas=FakeRepositorioTarefas(),
+        alteracao_peso=FakeAlteracaoPeso(),
         lembretes=FakeRepositorioTarefas(),
         ia=FakeIA(),
         concluir_onboarding=_concluir_onboarding,

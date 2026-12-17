@@ -16,7 +16,7 @@ from tehia.shared.ids import UsuarioId
 from tehia.shared.portas.canal import MensagemRecebida
 from tehia.shared.portas.transcricao import ErroTranscricao
 from tehia.shared.resultado import Ok, Resultado
-from tests.fakes.captura import FakeExtrator, FakeRepositorioTarefas
+from tests.fakes.captura import FakeAlteracaoPeso, FakeExtrator, FakeRepositorioTarefas
 from tests.fakes.estado_conversa import FakeRepositorioEstado
 from tests.fakes.eventos import FakeEventos
 from tests.fakes.fake_canal import FakeCanal
@@ -86,6 +86,7 @@ class CenarioLembrete:
                 textos=Textos.carregar(),
                 extrator=self.extrator,
                 tarefas=self.tarefas,
+                alteracao_peso=FakeAlteracaoPeso(),
                 lembretes=self.tarefas,
                 ia=self.ia,
                 concluir_onboarding=_concluir_onboarding,

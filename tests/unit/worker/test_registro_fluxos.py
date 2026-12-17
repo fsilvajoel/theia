@@ -4,7 +4,7 @@ from dataclasses import replace
 from datetime import UTC, datetime, time, timedelta
 from uuid import uuid4
 
-from tests.fakes.captura import FakeExtrator, FakeRepositorioTarefas
+from tests.fakes.captura import FakeAlteracaoPeso, FakeExtrator, FakeRepositorioTarefas
 from tests.fakes.estado_conversa import FakeRepositorioEstado
 from tests.fakes.eventos import FakeEventos
 from tests.fakes.fake_canal import FakeCanal
@@ -46,6 +46,7 @@ FLUXOS_DE_PRODUCAO = {
     "pausar",
     "voltar",
     "ajuda",
+    "peso",
 }
 
 
@@ -110,6 +111,7 @@ class _Cenario:
             textos=Textos.carregar(),
             extrator=self.extrator,
             tarefas=self.tarefas,
+            alteracao_peso=FakeAlteracaoPeso(),
             lembretes=self.tarefas,
             ia=FakeIA(),
             concluir_onboarding=_concluir,
