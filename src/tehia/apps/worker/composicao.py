@@ -86,6 +86,7 @@ from tehia.shared.portas.relogio import RelogioPort
 from tehia.shared.portas.transcricao import ErroTranscricao, TranscricaoPort
 from tehia.shared.resultado import Err, Ok, Resultado
 
+from .checkin import ConvidadosSQL, EnvioCheckin, EscoposCheckinSQL, registrar_checkin
 from .exclusao import montar_apagar_dados
 from .fechamento import CalendarioDesafioFixo, FechamentoNoturno, registrar_fechamento
 from .fechamento_sql import EscoposSQL, ParticipantesSQL
@@ -458,9 +459,10 @@ def criar_worker(
 
     Tarefas: a do webhook (``mensagem_id`` de ``mensagens_pendentes``), a
     ``processar_mensagem`` com a entrada serializada, a ``disparar_evento_proativo``
-    (usada por ``Agendar``), a limpeza horária do estado expirado e o
-    fechamento do dia (``fechar_dias``, inerte com a flag ``fechamento_ativo``
-    desligada). Com ``ECO_ATIVO``, o eco de teste controlado continua, depois da crise.
+    (usada por ``Agendar``), a limpeza horária do estado expirado, o check-in
+    da manhã (``enviar_checkins``) e o fechamento do dia (``fechar_dias``, inerte
+    com a flag ``fechamento_ativo`` desligada). Com ``ECO_ATIVO``, o eco de teste
+    controlado continua, depois da crise.
     """
     if sessoes is None:
         sessoes = async_sessionmaker(
@@ -503,6 +505,16 @@ def criar_worker(
             return removidos
 
     registrar_limpeza_periodica(app, limpar)
+    registrar_checkin(
+        app,
+        EnvioCheckin(
+            participantes=ConvidadosSQL(engine),
+            abrir_escopo=EscoposCheckinSQL(engine),
+            canal=partes.canal,
+            textos=partes.textos,
+            relogio=partes.relogio,
+        ),
+    )
     registrar_fechamento(
         app,
         FechamentoNoturno(

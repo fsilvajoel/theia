@@ -17,6 +17,7 @@ from tests.fakes.perguntas import FakePerguntas
 from tests.unit.worker.test_registro_fluxos import _Cenario
 
 from tehia.adaptadores.procrastinate.fila import FilaProcrastinate
+from tehia.apps.worker.checkin import NOME_TAREFA_CHECKIN
 from tehia.apps.worker.composicao import (
     Compartilhadas,
     EventosEmBuffer,
@@ -309,9 +310,12 @@ def test_criar_worker_registra_todas_as_tarefas_sem_tocar_a_rede() -> None:
         NOME_TAREFA_PROATIVA,
         NOME_TAREFA_LIMPEZA,
         NOME_TAREFA_FECHAMENTO,
+        NOME_TAREFA_CHECKIN,
     } <= set(app.tasks)
     periodicas = [p.task.name for p in app.periodic_registry.periodic_tasks.values()]
-    assert sorted(periodicas) == sorted([NOME_TAREFA_LIMPEZA, NOME_TAREFA_FECHAMENTO])
+    assert sorted(periodicas) == sorted(
+        [NOME_TAREFA_LIMPEZA, NOME_TAREFA_FECHAMENTO, NOME_TAREFA_CHECKIN]
+    )
 
 
 # --- transcrição fora do loop ----------------------------------------------------
