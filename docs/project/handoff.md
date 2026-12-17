@@ -10,14 +10,14 @@ Ondas 1 a 3 na `main` (PRs #8 a #11). A onda 4 é juntada em `integracao/onda4`.
 
 | Nº | Entra | Branch | Estado |
 |---|---|---|---|
-| 2 | Dados de exemplo e comando que dispara check-in, lembrete, resumo e card | `router/a-demo` | rodando (Sonnet) |
-| 7 | Guildas, só o essencial: apelido, criar, entrar, sair, limites, ranking, APAGAR | `router/b-guildas` | rodando (Sonnet) |
-| 8 | Página web do ranking | `router/b-guildas` | rodando (Sonnet) |
-| 1 | Roteiro de demonstração de 5 minutos | | depois de 2, 7 e 8 |
+| 2 | Dados de exemplo e comando que dispara check-in, lembrete, resumo e card | `router/a-demo` | feito em `integracao/onda4` |
+| 7 | Guildas, só o essencial: apelido, criar, entrar, sair, limites, ranking, APAGAR | `router/b-guildas` | feito, incluindo a fase 2 |
+| 8 | Página web do ranking | `router/b-guildas` | feito |
+| 1 | Roteiro de demonstração de 5 minutos | | escrito, sem ensaio |
 | 3 | Envio real do card no WhatsApp (precisa do número de teste do Joel) | | depois de 2 |
 | 5 | Slides da plataforma | | por último |
 
-**Guildas, fase 2 (não entra):** bloqueio até o dia 8 e aviso de liberação, ranking de domingo, cutucadas de guilda e de incentivo, entrada pelo link de quem ainda não é usuário.
+**Guildas, fase 2 (Joel pediu depois):** bloqueio e aviso do dia 8, ranking de domingo, cutucadas e entrada pelo link de quem não é usuário. Feita. Quem entra pelo link antes do dia 8 precisa reenviar o `ENTRAR` depois.
 
 **Sai desta onda (decisão do Joel):**
 - Calendário acelerado (1 dia = 1 hora).
@@ -30,7 +30,7 @@ Ondas 1 a 3 na `main` (PRs #8 a #11). A onda 4 é juntada em `integracao/onda4`.
 
 ## Antes de ligar
 
-- `GUILDAS_ATIVAS`: nova chave, desligada por padrão. Sem o bloqueio do dia 8, ligar libera as guildas para todos na hora.
+- `GUILDAS_ATIVAS`: nova chave, desligada por padrão. `GUILDAS_BLOQUEIO_DIA8` (padrão `true`) só abre no dia 8; para demonstrar antes, `false`.
 - `DEMO_ATIVA`: só no ambiente de demonstração; o comando grava dados falsos.
 - `CARDS_ATIVOS`: revisar os textos `[cards]` e testar um envio real.
 - `bateria_ativa`: o Joel aprova os textos de `[checkin.bateria]`.

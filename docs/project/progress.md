@@ -347,3 +347,9 @@ Testes:
 - PR #11 mesclado; onda 3 na `main`.
 - Entra: itens 1, 2, 3, 5, 7 e 8 (guildas só com o essencial). Sai: o restante, listado no handoff.
 - Em execução: demonstração e guildas, por subagentes Sonnet (cota grátis do OpenRouter esgotada).
+
+## 2026-12-17 - Onda 4: demonstração e guildas na integração
+
+- Comando de demonstração com colegas fictícios; guildas (essencial e fase 2); página do ranking; roteiro.
+- 1.046 unitários verdes. Integração: 127 no banco de desenvolvimento e 2 em banco temporário (no de desenvolvimento, o limite diário de cadastros já estava atingido). Um teste pulado.
+- Sem envio real de mensagem ou imagem. Sem push.

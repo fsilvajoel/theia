@@ -13,7 +13,7 @@ Lembrete com teto de ritmo e recuperação, turmas com fila e limite diário e c
 | 1 | Fechada em 17/12 (873 unitários e todos os de integração verdes) |
 | 2 | Concluída em 17/12, com duas parciais (929 unitários e 126 de integração verdes) |
 | 3 | Na `main` pelo [PR #11](https://github.com/fsilvajoel/theia/pull/11): card do dia 7 e envio (976 unitários e 128 de integração verdes) |
-| 4 | Em andamento: demonstração para investidores e guildas essenciais. O que entra e sai está no [handoff](handoff.md) |
+| 4 | Em `integracao/onda4`, fora da `main`: demonstração para investidores e guildas (1.046 unitários e 129 de integração verdes). O que entra e sai está no [handoff](handoff.md) |
 
 | Feature | Feito | Falta |
 |---|---|---|

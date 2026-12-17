@@ -7,6 +7,8 @@ Para quem apresenta. Ainda **não ensaiado** com WhatsApp de verdade.
 - Use um número só para a demonstração. O `preparar` apaga dias, sequência e meta dessa conta.
 - Use um banco limpo (`tehia_demo`). O banco de desenvolvimento tem usuários de teste ativos com números aleatórios: o worker poderia escrever para desconhecidos.
 - Ligue: `DEMO_ATIVA`, `GUILDAS_ATIVAS`, `CARDS_ATIVOS`, `FECHAMENTO_ATIVO`, `CUTUCADA_ATIVA`, `NUMERO_TEHIA` e `URL_PUBLICA`.
+- Desligue o bloqueio das guildas: `GUILDAS_BLOQUEIO_DIA8=false`.
+- O `preparar` cria a guilda de exemplo com 4 colegas fictícios e imprime o endereço da página.
 - `URL_PUBLICA` precisa ser um endereço que o celular alcance. Sem ela, o ranking não traz o link da web.
 - Ensaie uma vez inteiro no mesmo dia.
 
