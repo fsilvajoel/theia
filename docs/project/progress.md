@@ -257,3 +257,7 @@ Testes:
 ## 2026-12-17 - lembrete 2.2
 
 - Integração verde no fim da onda 1.
+
+## 2026-12-17 - lembrete 4.2
+
+- Integração verde no fim da onda 1.
