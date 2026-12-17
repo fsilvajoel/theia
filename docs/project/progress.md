@@ -188,3 +188,11 @@ Concluído:
 
 Testes:
 - make verificar verde na integração.
+
+## 2026-12-17 - desafio 5.1 reprovada na revisão
+
+Concluído:
+- Nada mesclado. router/b-turma-fila (Nemotron Ultra) não inscrevia ninguém: faltava a tabela de inscritos no plano e a posição na fila não tinha trava. Próxima ação: redespachado com o plano corrigido.
+
+Testes:
+- Gates unitários verdes; revisão cruzada reprovou.
