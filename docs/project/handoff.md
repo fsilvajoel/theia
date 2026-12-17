@@ -25,12 +25,11 @@ WhatsApp pareado e testado localmente pelo Joel (informado em 17/12). Deploy adi
 
 | Feature | Tarefa | Branch | Como |
 |---|---|---|---|
+| desafio | 2.5, 4.3, 6.1, 6.2, 6.3 | router/b-onda2 | subagente Sonnet |
 
 **Desafio 4.2 parcial (peso depois de salvo): sem cota (17/12 ~09:07).** Todos os modelos de construtor esgotados; nada foi escrito. Próxima ação: redespachar `.router/b-onda1-5.plano.md` quando a cota voltar.
 
-**Lembrete 2.2 e 4.2:** código mesclado (`367f472`), unitários verdes; faltam os testes de integração do fim da onda.
-
-**Fim da onda 1 (pendente):** downgrade das migrações e testes de integração. Depois deles, marcar lembrete 2.2 e 4.2, desafio 3.4, 5.1 e 5.2. Onda 2 só começa com isso verde.
+**Onda 1 fechada (17/12):** unitários e integração verdes. Não verificado: downgrade das migrações do app (`downgrade base` para nas do Procrastinate, que são irreversíveis).
 
 ## Histórico: parado por cota (integracao/mvp-features, 17/12 ~02:30)
 

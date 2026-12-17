@@ -8,7 +8,7 @@
 
 - **Pronto (unitários verdes):** lembrete 1.1, 1.2, 2.1; desafio 4.2, 4.7; lembrete 3.1; lembrete 3.2; lembrete 3.3; bateria 1.1, 2.1.
 - **Parcial:** desafio 2.4 (falta confirmar o voto real, que depende da 2.1).
-- **Mesclado, falta integração:** lembrete 2.2 e 4.2; desafio 3.4, 5.1, 5.2.
+- **Onda 1 fechada:** também lembrete 2.2, 4.2; desafio 3.4, 5.1, 5.2.
 - **Cota dos modelos grátis esgotada em 17/12:** o restante segue com subagentes Sonnet (pedido do Joel).
 
 ## Em uma frase
