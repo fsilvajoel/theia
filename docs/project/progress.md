@@ -210,3 +210,10 @@ Testes:
 - desafio 5.1 (17/12): falhou de novo; testes verdes, mas o código não inscreve ninguém na turma. Não mesclado.
 - desafio 4.2 (17/12): lote b-onda1-5 não rodou, cota de construtor esgotada; nenhum código.
 - lembrete 3.1 (17/12): reparo parou por cota com 8 erros de ruff. Não mesclado.
+
+## 2026-12-17 - Bateria 2.1: data de encerramento (subagente Sonnet, fallback de cota)
+
+- `parse_closing_date` e `can_delete_battery`; `BATERIA_ENCERRAMENTO` no `docker-compose.yml` e no `.env.example`.
+- Mesclado em `4d2f942`; validação da integração verde.
+- Para a 2.2/2.3: o texto cru da resposta também passa por `procrastinate_jobs.args` e pelo banco da Evolution.
+- O gate compara a data em UTC (vira às 21h de Brasília da véspera).

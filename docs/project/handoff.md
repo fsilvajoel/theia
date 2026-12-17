@@ -27,7 +27,6 @@ WhatsApp pareado e testado localmente pelo Joel (informado em 17/12). Deploy adi
 |---|---|---|---|
 | lembrete | 3.1, 3.2, 3.3, 2.2, 4.2 | router/a-ritmo-correcao | subagente Sonnet (fallback de cota, pedido do Joel) |
 | desafio | 5.1 | router/b-turma-fila-2 | subagente Sonnet |
-| bateria | 2.1 | router/c-encerramento | subagente Sonnet |
 
 **Desafio 5.1 falhou (17/12, lote b-onda1-4):** `make verificar` verde (804), revisor sem cota; revisão manual reprova: não há `inscricoes_turma`, contagens devolvem 0, ninguém é inscrito, só entra na fila. Código não commitado na worktree de router/b-turma-fila. Próxima ação: apagar essa worktree/branch e redespachar do zero com `.router/b-onda1-4.plano.md` (retomar em cima do parcial já falhou uma vez), quando houver cota. A 5.2 depende disso.
 
