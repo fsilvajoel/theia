@@ -75,13 +75,12 @@ O que eu faço?"""
 resgate_concluido = "Sua sequência voltou. Que bom ver você seguindo!"
 
 [pontuacao.resumo]
-pontos = "Hoje: {pontos} de {meta} pontos."
-na_meta = "Meta feita!"
-coringa = "Usei o coringa da semana e sua sequência segue."
-resgate = "Amanhã, uma tarefa média ou crítica recupera sua sequência."
-recomeco = "Amanhã é um bom recomeço."
-resgatada = "Sua sequência voltou!"
 para_amanha = "Fica para amanhã: {tarefas}."
 para_amanha_mais = "Fica para amanhã: {tarefas} e mais {quantidade}."
 nada_pendente = "Nada ficou para amanhã."
 dia_desafio = "Dia {dia} de 21 do desafio."
+
+[checkin]
+sem_tarefas = "Oi! Chegou o seu check-in do dia. O que você quer lembrar hoje? Pode mandar por texto ou áudio."
+com_tarefas = "Oi! Chegou o seu check-in do dia. Para hoje: {tarefas}. Se surgir mais alguma coisa, é só mandar."
+com_tarefas_mais = "Oi! Chegou o seu check-in do dia. Para hoje: {tarefas} e mais {quantidade}. Se surgir mais alguma coisa, é só mandar."

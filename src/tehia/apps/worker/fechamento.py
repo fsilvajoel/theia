@@ -1,4 +1,4 @@
-"""Fechamento do dia e resumo noturno de até três linhas.
+"""Fechamento do dia e resumo noturno de até duas linhas (sem pontos).
 
 Módulo próprio: a composição do worker registra com ``registrar_fechamento``.
 
@@ -21,8 +21,6 @@ from procrastinate import App
 from tehia.modulos.conversa.app.processar_entrada import UnidadeTrabalhoPort
 from tehia.modulos.conversa.textos.carregador import Textos
 from tehia.modulos.pontuacao.casos_de_uso.fechar_dia import FecharDiaCasoDeUso, FecharDiaIn
-from tehia.modulos.pontuacao.dominio.dia import Dia
-from tehia.modulos.pontuacao.dominio.sequencia import Situacao
 from tehia.modulos.pontuacao.providers.fechamento import RepositorioDias
 from tehia.shared.conversa.acoes import TipoEvento
 from tehia.shared.ids import UsuarioId
@@ -45,14 +43,6 @@ INICIO_DESAFIO_PADRAO: Final = date(2027, 1, 2)
 DIAS_DO_DESAFIO: Final = 21
 _MAX_TAREFAS: Final = 3
 _MAX_DESCRICAO: Final = 40
-
-_NOTAS: Final[dict[Situacao, str]] = {
-    Situacao.NA_META: "pontuacao.resumo.na_meta",
-    Situacao.CORINGA: "pontuacao.resumo.coringa",
-    Situacao.QUEBROU_COM_RESGATE: "pontuacao.resumo.resgate",
-    Situacao.QUEBROU_SEM_RESGATE: "pontuacao.resumo.recomeco",
-    Situacao.RESGATADA: "pontuacao.resumo.resgatada",
-}
 
 
 @dataclass(frozen=True, slots=True)
@@ -145,14 +135,9 @@ def _texto(textos: Textos, chave: str, **variaveis: str) -> str:
 
 
 def montar_resumo(
-    textos: Textos, dia: Dia, pendentes: Sequence[str], dia_desafio: int | None
+    textos: Textos, pendentes: Sequence[str], dia_desafio: int | None
 ) -> str:
-    """Até três linhas: pontos e meta, o que fica para amanhã e o dia do desafio."""
-    primeira = _texto(textos, "pontuacao.resumo.pontos", pontos=str(dia.pontos), meta=str(dia.meta))
-    nota = None if dia.situacao is None else _NOTAS.get(dia.situacao)
-    if nota is not None:
-        primeira = f"{primeira} {_texto(textos, nota)}"
-
+    """O que fica para amanhã e o dia do desafio; pontos estão fora do preview."""
     lista = "; ".join(_curta(descricao) for descricao in pendentes[:_MAX_TAREFAS])
     restantes = len(pendentes) - _MAX_TAREFAS
     if not pendentes:
@@ -167,7 +152,7 @@ def montar_resumo(
     else:
         segunda = _texto(textos, "pontuacao.resumo.para_amanha", tarefas=lista)
 
-    linhas = [primeira, segunda]
+    linhas = [segunda]
     if dia_desafio is not None:
         linhas.append(_texto(textos, "pontuacao.resumo.dia_desafio", dia=str(dia_desafio)))
     return "\n".join(linhas)
@@ -217,7 +202,6 @@ class FechamentoNoturno:
                 return False
             texto = montar_resumo(
                 self.textos,
-                fechado,
                 await escopo.pendencias.para_depois(pessoa.id, dia + timedelta(1), pessoa.fuso),
                 await self.calendario.dia_do_desafio(pessoa.id, dia),
             )
