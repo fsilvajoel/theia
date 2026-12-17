@@ -176,7 +176,9 @@ def registro_de_fluxos(portas: Portas) -> RegistroFluxos:
     """Fluxos de produção. O fluxo de referência (``nota_rapida``) fica de fora."""
     return RegistroFluxos(
         [
-            FluxoOnboarding(portas.concluir_onboarding, portas.reservar_vaga),
+            FluxoOnboarding(
+                portas.concluir_onboarding, portas.reservar_vaga, portas.invites.record_entry
+            ),
             FluxoPausar(),
             FluxoVoltar(),
             FluxoApagar(portas.apagar_dados),

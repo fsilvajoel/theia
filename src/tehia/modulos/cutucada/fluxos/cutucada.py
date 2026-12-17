@@ -8,7 +8,9 @@ from tehia.shared.conversa.acoes import Acao, ChaveTexto, EnviarTexto
 from tehia.shared.conversa.contexto import Contexto
 from tehia.shared.conversa.entrada import Entrada
 from tehia.shared.conversa.maquina import FluxoPorPassos
+from tehia.shared.conversa.nudge import is_send_for_me
 from tehia.shared.erros import Erro
+from tehia.shared.portas.canal import MensagemRecebida
 from tehia.shared.portas.invites import InvitesPort
 from tehia.shared.resultado import Ok, Resultado
 
@@ -17,6 +19,7 @@ RenderText = Callable[[ChaveTexto, Mapping[str, str]], str]
 
 _INVITE = ChaveTexto("cutucada.convite")
 _READY = ChaveTexto("cutucada.pronta")
+_SENDER_IS_YOU = ChaveTexto("cutucada.quem_envia")
 _UNAVAILABLE = ChaveTexto("geral.em_breve")
 
 
@@ -41,4 +44,7 @@ class FluxoCutucada(FluxoPorPassos):
             return Ok([EnviarTexto(_UNAVAILABLE)])
         code = await self._invites.get_or_create_code(contexto.usuario.id, contexto.agora)
         message = self._render(_INVITE, {"link": entry_link(number, code)})
-        return Ok([EnviarTexto(_READY, {"convite": message, "link": share_link(message)})])
+        ready = EnviarTexto(_READY, {"convite": message, "link": share_link(message)})
+        if isinstance(entrada, MensagemRecebida) and is_send_for_me(entrada.texto):
+            return Ok([EnviarTexto(_SENDER_IS_YOU), ready])
+        return Ok([ready])

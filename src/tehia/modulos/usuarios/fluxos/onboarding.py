@@ -25,6 +25,9 @@ ConcluirOnboarding = Callable[
     [UsuarioId, str, time, datetime], Awaitable[Resultado[None, list[Erro]]]
 ]
 
+# Recebe o convidado, o código e o momento; código desconhecido é ignorado.
+RecordInviteEntry = Callable[[UsuarioId, str, datetime], Awaitable[bool]]
+
 _AVISO = ChaveTexto("onboarding.aviso_prototipo")
 _PERGUNTA = ChaveTexto("onboarding.pergunta_consentimento")
 _ACEITO = ChaveTexto("onboarding.opcao_aceito")
@@ -44,14 +47,20 @@ _VALIDADE_PERGUNTA: Final = timedelta(hours=24)
 _NOME_MAXIMO: Final = 60
 _HORARIO_PADRAO: Final = time(8, 0)
 _PALAVRAS_PADRAO: Final = frozenset({"pular", "padrao", "padrão"})
+_INVITE_COMMAND: Final = re.compile(r"entrar\s+([a-z0-9]{6})[.!]*", re.IGNORECASE)
 _PADRAO_HORARIO: Final = re.compile(r"(\d{1,2})(?:\s*(?::|h)\s*(\d{2})?)?")
+
+
+async def _ignore_invite(invited_id: UsuarioId, code: str, now: datetime) -> bool:
+    return False
 
 
 class FluxoOnboarding(FluxoPorPassos):
     """Primeiro contato: aviso de protótipo, consentimento, nome e check-in.
 
     Nada é gravado antes do aceite; no aceite a vaga na turma é reservada
-    (ou a pessoa vai para a fila, ou fica para o dia seguinte). O nome fica só
+    (ou a pessoa vai para a fila, ou fica para o dia seguinte) e, se ela chegou
+    por ``ENTRAR <codigo>``, quem convidou é registrado. O nome fica só
     no estado da conversa até a conclusão, quando o caso de uso do módulo grava tudo.
     """
 
@@ -62,36 +71,48 @@ class FluxoOnboarding(FluxoPorPassos):
         "horario": "_passo_horario",
     }
 
-    def __init__(self, concluir: ConcluirOnboarding, reservar_vaga: ReservarVaga) -> None:
+    def __init__(
+        self,
+        concluir: ConcluirOnboarding,
+        reservar_vaga: ReservarVaga,
+        record_invite: RecordInviteEntry = _ignore_invite,
+    ) -> None:
         self._concluir = concluir
         self._reservar_vaga = reservar_vaga
+        self._record_invite = record_invite
 
     async def iniciar(
         self, entrada: Entrada, contexto: Contexto
     ) -> Resultado[list[Acao], list[Erro]]:
-        return Ok([EnviarTexto(_AVISO), *self._pedir_consentimento(contexto)])
+        return Ok(
+            [EnviarTexto(_AVISO), *self._pedir_consentimento(contexto, _invite_code(entrada))]
+        )
 
-    def _pedir_consentimento(self, contexto: Contexto) -> list[Acao]:
+    def _pedir_consentimento(self, contexto: Contexto, invite: str | None) -> list[Acao]:
         return [
             self.perguntar(_PERGUNTA, (_ACEITO, _NAO_ACEITO), contexto, _VALIDADE_PERGUNTA),
-            self.salvar("consentimento", {}),
+            self.salvar("consentimento", {} if invite is None else {"convite": invite}),
         ]
 
     async def _passo_consentimento(
         self, entrada: Entrada, estado: EstadoConversa, contexto: Contexto
     ) -> Resultado[list[Acao], list[Erro]]:
         escolha = _escolha(entrada)
+        saved = estado.dados.get("convite")
+        invite = _invite_code(entrada) or (saved if isinstance(saved, str) else None)
         if escolha == "1":
             vaga = await self._reservar_vaga(contexto.usuario.id)
             if isinstance(vaga, Err):
                 return vaga
+            if invite is not None:
+                await self._record_invite(contexto.usuario.id, invite, contexto.agora)
             aviso = _SEM_VAGA.get(vaga.valor)
             if aviso is not None:
                 return Ok([EnviarTexto(aviso), LimparEstado()])
             return Ok([EnviarTexto(_PEDIR_NOME), self.salvar("nome", {})])
         if escolha == "2":
             return Ok([EnviarTexto(_ENCERRADO), LimparEstado()])
-        return Ok(self._pedir_consentimento(contexto))
+        return Ok(self._pedir_consentimento(contexto, invite))
 
     async def _passo_nome(
         self, entrada: Entrada, estado: EstadoConversa, contexto: Contexto
@@ -136,6 +157,11 @@ class FluxoOnboarding(FluxoPorPassos):
                 LimparEstado(),
             ]
         )
+
+
+def _invite_code(entrada: Entrada) -> str | None:
+    found = _INVITE_COMMAND.fullmatch(_texto(entrada).strip())
+    return None if found is None else found.group(1).upper()
 
 
 def _texto(entrada: Entrada) -> str:

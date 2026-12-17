@@ -13,6 +13,7 @@ from tehia.shared.conversa.acoes import ChaveTexto, EnviarTexto
 from tehia.shared.conversa.contexto import Contexto
 from tehia.shared.conversa.entrada import Entrada
 from tehia.shared.conversa.estado import EstadoConversa
+from tehia.shared.conversa.nudge import is_send_for_me
 from tehia.shared.portas.canal import MensagemRecebida
 
 # Tabela padrão (palavra normalizada -> nome do fluxo) para a composição passar ao registro.
@@ -71,6 +72,8 @@ class EtapaComando:
         if not isinstance(entrada, MensagemRecebida):
             return None
         nome = self.registro.comandos.get(normalizar_comando(entrada.texto))
+        if nome is None and is_send_for_me(entrada.texto):
+            nome = _CUTUCADA
         if nome is None:
             return None
         if nome == _CUTUCADA and not self._nudge_enabled(contexto):
