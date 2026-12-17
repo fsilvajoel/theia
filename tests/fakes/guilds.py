@@ -1,5 +1,5 @@
 from dataclasses import dataclass, field
-from datetime import datetime
+from datetime import date, datetime
 from uuid import UUID
 
 from tehia.modulos.guildas.dominio.guild import Guild, RankingEntry
@@ -12,6 +12,11 @@ class FakeGuildRepository(GuildRepository):
     nicknames: dict[UsuarioId, str] = field(default_factory=dict)
     guilds: dict[UUID, Guild] = field(default_factory=dict)
     members: dict[UUID, list[UsuarioId]] = field(default_factory=dict)
+
+    class_starts: dict[UsuarioId, date] = field(default_factory=dict)
+
+    async def class_start(self, user_id: UsuarioId) -> date | None:
+        return self.class_starts.get(user_id)
 
     async def lock_user(self, user_id: UsuarioId) -> None:
         return None

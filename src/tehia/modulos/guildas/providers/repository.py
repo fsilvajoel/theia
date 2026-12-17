@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import date, datetime
 from typing import Protocol
 from uuid import UUID
 
@@ -7,6 +7,10 @@ from tehia.shared.ids import UsuarioId
 
 
 class GuildRepository(Protocol):
+    async def class_start(self, user_id: UsuarioId) -> date | None:
+        """Início da turma da pessoa; sem inscrição, o da turma atual."""
+        ...
+
     async def lock_user(self, user_id: UsuarioId) -> None:
         """Faz fila entre pedidos da mesma pessoa até o fim da transação."""
         ...

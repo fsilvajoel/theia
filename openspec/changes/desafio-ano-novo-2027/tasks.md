@@ -55,12 +55,12 @@ Pré-requisito: base (W0–W1, `docs/etapa8_implementacaoMVP.md`) com webhook, p
 
 - [x] 8.1 Apelido único (3–20 caracteres, letras, números e _) com sugestões; verificar com testes de validação e colisão
 - [x] 8.2 Migrações de `guildas` e `membros`; criar, entrar por código, limites de 30 membros e 3 guildas por pessoa, sair; verificar com testes de cada limite
-- [ ] 8.3 Bloqueio antes do dia 8 e aviso "guildas liberadas" no dia 8; verificar com teste de calendário
+- [x] 8.3 Bloqueio antes do dia 8 e aviso "guildas liberadas" no dia 8; verificar com teste de calendário
 - [x] 8.4 Visão SQL de ranking (dias na meta em 7 dias, % média com teto de 100%); verificar com teste em que pesos inflados não mudam a ordem
-- [ ] 8.5 Ranking em texto sob pedido e no domingo à noite (top 5 e posição própria); verificar com teste do texto sem pontos absolutos nem tarefas
+- [x] 8.5 Ranking em texto sob pedido e no domingo à noite (top 5 e posição própria); verificar com teste do texto sem pontos absolutos nem tarefas
 - [x] 8.6 Rota `GET /g/{token}` com HTML só de leitura e 404 neutro; verificar com testes de token válido e inválido
 - [x] 8.7 APAGAR remove a pessoa de todas as guildas e libera o apelido; verificar com teste
-- [ ] 8.8 Cutucada de convite para a guilda e de incentivo a amigo; verificar com testes dos textos e links
+- [x] 8.8 Cutucada de convite para a guilda e de incentivo a amigo; verificar com testes dos textos e links
 
 ## 9. Planos e oferta (P3)
 

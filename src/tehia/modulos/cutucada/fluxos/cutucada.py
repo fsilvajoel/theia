@@ -21,10 +21,16 @@ _INVITE = ChaveTexto("cutucada.convite")
 _READY = ChaveTexto("cutucada.pronta")
 _SENDER_IS_YOU = ChaveTexto("cutucada.quem_envia")
 _UNAVAILABLE = ChaveTexto("geral.em_breve")
+_ENCOURAGEMENT = ChaveTexto("cutucada.incentivo")
+_ENCOURAGEMENT_READY = ChaveTexto("cutucada.incentivo_pronto")
 
 
 class NumberConfig(Protocol):
     def get(self, chave: str) -> str | None: ...
+
+
+def _is_encouragement(text: str) -> bool:
+    return text.strip().casefold().startswith("incentivar")
 
 
 class FluxoCutucada(FluxoPorPassos):
@@ -39,6 +45,10 @@ class FluxoCutucada(FluxoPorPassos):
     async def iniciar(
         self, entrada: Entrada, contexto: Contexto
     ) -> Resultado[list[Acao], list[Erro]]:
+        if isinstance(entrada, MensagemRecebida) and _is_encouragement(entrada.texto):
+            message = self._render(_ENCOURAGEMENT, {})
+            variables = {"convite": message, "link": share_link(message)}
+            return Ok([EnviarTexto(_ENCOURAGEMENT_READY, variables)])
         number = self._config.get("numero_tehia")
         if number is None:
             return Ok([EnviarTexto(_UNAVAILABLE)])

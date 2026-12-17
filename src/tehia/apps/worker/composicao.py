@@ -110,6 +110,8 @@ from .checkin import ConvidadosSQL, EnvioCheckin, EscoposCheckinSQL, registrar_c
 from .exclusao import montar_apagar_dados
 from .fechamento import CalendarioDesafioFixo, FechamentoNoturno, registrar_fechamento
 from .fechamento_sql import EscoposSQL, ParticipantesSQL
+from .guilds import GuildMessages, register_guild_messages
+from .guilds_sql import GuildMembersSQL, GuildScopesSQL
 from .invites import montar_invites
 from .peso import montar_fluxo_peso
 from .pontos import montar_reminder_completion
@@ -189,10 +191,16 @@ def _render_with(textos: Textos) -> RenderText:
 
 def registro_de_fluxos(portas: Portas) -> RegistroFluxos:
     """Fluxos de produção. O fluxo de referência (``nota_rapida``) fica de fora."""
+    guild_flow = FluxoGuilda(
+        GuildService(portas.guilds), portas.config, _render_with(portas.textos)
+    )
     return RegistroFluxos(
         [
             FluxoOnboarding(
-                portas.concluir_onboarding, portas.reservar_vaga, portas.invites.record_entry
+                portas.concluir_onboarding,
+                portas.reservar_vaga,
+                portas.invites.record_entry,
+                guild_flow.join_after_signup,
             ),
             FluxoPausar(),
             FluxoVoltar(),
@@ -206,7 +214,7 @@ def registro_de_fluxos(portas: Portas) -> RegistroFluxos:
                 portas.cards,
                 InviteShareLink(portas.invites, portas.config, _render_with(portas.textos)),
             ),
-            FluxoGuilda(GuildService(portas.guilds), portas.config, _render_with(portas.textos)),
+            guild_flow,
             FluxoConsentimentoBateria(portas.bateria),
             FluxoBateria(portas.bateria, portas.config),
         ],
@@ -520,8 +528,9 @@ def criar_worker(
     ``processar_mensagem`` com a entrada serializada, a ``disparar_evento_proativo``
     (usada por ``Agendar``), a limpeza horária do estado expirado, o check-in
     da manhã (``enviar_checkins``) o fechamento do dia (``fechar_dias``, inerte
-    com a flag ``fechamento_ativo`` desligada) e o card do dia 7 (``enviar_cards``,
-    inerte com ``cards_ativos`` desligada). Com ``ECO_ATIVO``, o eco de teste
+    com a flag ``fechamento_ativo`` desligada), o card do dia 7 (``enviar_cards``,
+    inerte com ``cards_ativos`` desligada) e os avisos e rankings de guilda
+    (``enviar_guildas``, inerte com ``guildas_ativas`` desligada). Com ``ECO_ATIVO``, o eco de teste
     controlado continua, depois da crise.
     """
     if sessoes is None:
@@ -596,6 +605,18 @@ def criar_worker(
                 engine, partes.relogio, partes.config, _render_with(partes.textos)
             ),
             calendar=CalendarioDesafioFixo(partes.config),
+            canal=partes.canal,
+            textos=partes.textos,
+            relogio=partes.relogio,
+            config=partes.config,
+        ),
+    )
+    register_guild_messages(
+        app,
+        GuildMessages(
+            enrolled=EnrolledSQL(engine, TURMA_ATUAL),
+            members=GuildMembersSQL(engine),
+            open_scope=GuildScopesSQL(engine),
             canal=partes.canal,
             textos=partes.textos,
             relogio=partes.relogio,
