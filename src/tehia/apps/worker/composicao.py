@@ -86,6 +86,7 @@ from tehia.shared.portas.pausa import PausaPort
 from tehia.shared.portas.perguntas import PerguntasPort
 from tehia.shared.portas.relogio import RelogioPort
 from tehia.shared.portas.transcricao import ErroTranscricao, TranscricaoPort
+from tehia.shared.portas.turmas import ReservarVaga
 from tehia.shared.resultado import Err, Ok, Resultado
 
 from .checkin import ConvidadosSQL, EnvioCheckin, EscoposCheckinSQL, registrar_checkin
@@ -103,6 +104,7 @@ from .tarefas import (
     registrar_tarefa_proativa,
     registrar_tarefas,
 )
+from .turmas import montar_reservar_vaga
 
 
 @dataclass(frozen=True, slots=True)
@@ -128,6 +130,7 @@ class Portas:
     ia: IAPort
     concluir_onboarding: ConcluirOnboarding
     apagar_dados: ApagarDadosUsuario
+    reservar_vaga: ReservarVaga
 
 
 class _DetectorCriseAdaptado:
@@ -152,7 +155,7 @@ def registro_de_fluxos(portas: Portas) -> RegistroFluxos:
     """Fluxos de produção. O fluxo de referência (``nota_rapida``) fica de fora."""
     return RegistroFluxos(
         [
-            FluxoOnboarding(portas.concluir_onboarding),
+            FluxoOnboarding(portas.concluir_onboarding, portas.reservar_vaga),
             FluxoPausar(),
             FluxoVoltar(),
             FluxoApagar(portas.apagar_dados),
@@ -361,6 +364,7 @@ def portas_da_sessao(sessao: AsyncSession, compartilhadas: Compartilhadas) -> Po
         ia=compartilhadas.ia,
         concluir_onboarding=ConcluirOnboardingSQL(sessao),
         apagar_dados=montar_apagar_dados(sessao),
+        reservar_vaga=montar_reservar_vaga(sessao, compartilhadas.relogio),
     )
 
 

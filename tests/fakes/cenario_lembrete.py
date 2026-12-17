@@ -28,6 +28,7 @@ from tests.fakes.identidade import FakeIdentidade
 from tests.fakes.pausa import FakePausa
 from tests.fakes.perguntas import FakePerguntas
 from tests.fakes.registro_execucao import FakeRegistroExecucao
+from tests.fakes.turmas import reservar_vaga_livre
 
 INICIO = datetime(2026, 12, 12, 12, 0, tzinfo=UTC)
 _CANAL = "evolution"
@@ -88,6 +89,7 @@ class CenarioLembrete:
                 lembretes=self.tarefas,
                 ia=self.ia,
                 concluir_onboarding=_concluir_onboarding,
+                reservar_vaga=reservar_vaga_livre,
                 apagar_dados=_apagar_dados,
             )
         )

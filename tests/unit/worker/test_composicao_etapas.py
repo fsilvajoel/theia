@@ -15,6 +15,7 @@ from tests.fakes.identidade import FakeIdentidade
 from tests.fakes.pausa import FakePausa
 from tests.fakes.perguntas import FakePerguntas
 from tests.fakes.registro_execucao import FakeRegistroExecucao
+from tests.fakes.turmas import reservar_vaga_livre
 
 from tehia.apps.worker.composicao import Portas, montar_processador, montar_roteador
 from tehia.modulos.conversa.app.processar_entrada import Origem
@@ -88,6 +89,7 @@ class _Cenario:
             lembretes=FakeRepositorioTarefas(),
             ia=self.ia,
             concluir_onboarding=_concluir,
+            reservar_vaga=reservar_vaga_livre,
             apagar_dados=_apagar,
         )
         self.processador = montar_processador(self.portas)

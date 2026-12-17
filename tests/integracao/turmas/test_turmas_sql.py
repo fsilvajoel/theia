@@ -2,7 +2,7 @@
 
 import asyncio
 from collections.abc import AsyncIterator
-from datetime import UTC, date, datetime
+from datetime import UTC, date, datetime, timedelta
 from uuid import uuid4
 
 import pytest
@@ -74,6 +74,15 @@ async def test_disputa_pela_ultima_vaga_nao_estoura(engine: AsyncEngine) -> None
     assert posicoes == [1, 2, 3, 4]
     repetidas = await asyncio.gather(*(_inscrever(engine, u) for u in usuarios))
     assert repetidas == situacoes
+
+
+async def test_conta_so_as_inscricoes_do_intervalo(engine: AsyncEngine) -> None:
+    await _inscrever(engine, UsuarioId(uuid4()))
+    hora = timedelta(hours=1)
+    async with AsyncSession(engine) as s:
+        repositorio = RepositorioTurmasSqlAlchemy(s)
+        assert await repositorio.inscritos_entre(TURMA, AGORA, AGORA + hora) == 1
+        assert await repositorio.inscritos_entre(TURMA, AGORA - hora, AGORA) == 0
 
 
 async def test_apagar_remove_inscricao_e_lugar_na_fila(engine: AsyncEngine) -> None:

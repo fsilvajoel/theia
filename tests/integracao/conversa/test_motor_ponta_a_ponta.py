@@ -49,6 +49,7 @@ from tests.fakes.fake_fila import FakeFila
 from tests.fakes.fake_relogio import FakeRelogio
 from tests.fakes.ia import FakeIA
 from tests.fakes.transcricao import FakeTranscricao
+from tests.fakes.turmas import reservar_vaga_livre
 
 pytestmark = pytest.mark.integracao
 
@@ -126,6 +127,7 @@ class Cenario:
                 lembretes=RepositorioTarefasSQL(sessao),
                 ia=FakeIA(resposta="nota_rapida"),
                 concluir_onboarding=_concluir_onboarding,
+                reservar_vaga=reservar_vaga_livre,
                 apagar_dados=montar_apagar_dados(sessao),
             )
             producao = registro_de_fluxos(portas)
