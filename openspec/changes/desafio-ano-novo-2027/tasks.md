@@ -42,7 +42,7 @@ Pré-requisito: base (W0–W1, `docs/etapa8_implementacaoMVP.md`) com webhook, p
 
 ## 6. Cutucada de convite (P0, atrás de flag até 24/12; senão link `wa.me` fixo)
 
-- [ ] 6.1 Migração de `convites` e geração de código base32 sem caracteres ambíguos; verificar com teste de unicidade e alfabeto
+- [x] 6.1 Migração de `convites` e geração de código base32 sem caracteres ambíguos; verificar com teste de unicidade e alfabeto
 - [ ] 6.2 Montagem dos links `wa.me/?text=` e `wa.me/<numero>?text=ENTRAR <codigo>` e dos textos sem menção a saúde; verificar com testes de codificação e de texto proibido
 - [ ] 6.3 Entrada pelo código com atribuição a quem convidou e recusa de envio para não usuários; verificar com teste de ponta a ponta simulado
 
