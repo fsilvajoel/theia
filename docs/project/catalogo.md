@@ -23,7 +23,8 @@ As cinco últimas não foram reauditadas; a auditoria de 16/12 via parte delas c
 - Feito: 1.1, 2.2, 2.3, 2.5, 3.1 a 3.4, 4.2 a 4.4, 4.6 a 4.8, 5.1 a 5.3, 6, 7.1 e 7.2 (entregues pelo PR #11)
 - Aguarda o Joel: 1.2 (revisão), 2.1 (voto real), 10.1 (ensaio)
 - Parcial: 2.4 (voto real), 4.1 (reversão da migração não verificada), 4.5 (falta o comando para revogar o consentimento)
-- Fora desta entrega: 3.5, 8, 9, 10.2
+- Em andamento (onda 4): 8, só o essencial
+- Fora desta entrega: 3.5, fase 2 da 8, 9, 10.2
 
 ## Fluxos de ponta a ponta
 

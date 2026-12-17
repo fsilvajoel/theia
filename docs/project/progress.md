@@ -341,3 +341,9 @@ Testes:
 
 - Onda 3 entregue pelo PR #11 (CI verde). Merge pendente por falha temporária da API do GitHub.
 - Status, handoff e catálogo atualizados: head de migração `0020_cards`; próxima onda (4) proposta, sem aprovação.
+
+## 2026-12-17 - Onda 4: escopo definido pelo Joel
+
+- PR #11 mesclado; onda 3 na `main`.
+- Entra: itens 1, 2, 3, 5, 7 e 8 (guildas só com o essencial). Sai: o restante, listado no handoff.
+- Em execução: demonstração e guildas, por subagentes Sonnet (cota grátis do OpenRouter esgotada).

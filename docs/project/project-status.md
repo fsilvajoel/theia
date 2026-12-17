@@ -1,6 +1,6 @@
 # Estado do projeto
 
-Última atualização: 2026-12-17 · ondas 1 e 2 na `main`; onda 3 entregue pelo PR #11 (merge pendente)
+Última atualização: 2026-12-17 · ondas 1 a 3 na `main`; onda 4 em andamento
 
 ## Em uma frase
 
@@ -12,7 +12,8 @@ Lembrete com teto de ritmo e recuperação, turmas com fila e limite diário e c
 |---|---|
 | 1 | Fechada em 17/12 (873 unitários e todos os de integração verdes) |
 | 2 | Concluída em 17/12, com duas parciais (929 unitários e 126 de integração verdes) |
-| 3 | Entregue pelo [PR #11](https://github.com/fsilvajoel/theia/pull/11) (card do dia 7 e envio). CI verde; merge autorizado, pendente por falha temporária da API do GitHub. 976 unitários e 128 de integração verdes. |
+| 3 | Na `main` pelo [PR #11](https://github.com/fsilvajoel/theia/pull/11): card do dia 7 e envio (976 unitários e 128 de integração verdes) |
+| 4 | Em andamento: demonstração para investidores e guildas essenciais. O que entra e sai está no [handoff](handoff.md) |
 
 | Feature | Feito | Falta |
 |---|---|---|
@@ -21,10 +22,10 @@ Lembrete com teto de ritmo e recuperação, turmas com fila e limite diário e c
 | Flag da bateria do dia | 1.1, 1.2, 2.1, 2.2, 3.1 | 2.3 parcial |
 
 - Dependem do Joel: desafio 2.1 (voto real de enquete), 10.1 (ensaio com 10 pessoas), revisão da 1.2.
-- Fora desta entrega no desafio: 3.5 (crise), 8 (guildas), 9 (planos e oferta), 10.2 (métrica viral).
+- Fora desta entrega no desafio: 3.5 (crise), a fase 2 das guildas (8), 9 (planos e oferta), 10.2 (métrica viral).
 - Não verificado: downgrade das migrações do app (`downgrade base` para nas do Procrastinate, irreversíveis).
 - Onda 3 feita por subagentes Claude Sonnet: a cota grátis do OpenRouter esgotou em 17/12 (zera 00:00 UTC, 21h de Brasília).
-- Foco atual (Joel, 17/12): material para apresentar a investidores. A onda 4 proposta foi adiada. Ver [handoff.md](handoff.md).
+- Foco atual (Joel, 17/12): material para apresentar a investidores. Guildas essenciais voltaram ao escopo (onda 4).
 
 ## Configurar antes de ligar
 
@@ -61,7 +62,8 @@ Lembrete com teto de ritmo e recuperação, turmas com fila e limite diário e c
 - [PR #8](https://github.com/fsilvajoel/theia/pull/8): onda 1 (lembrete com teto e recuperação, turmas, correção de peso) (17/12).
 - [PR #9](https://github.com/fsilvajoel/theia/pull/9): docs de status pós-PR #8 (17/12).
 - [PR #10](https://github.com/fsilvajoel/theia/pull/10): onda 2 (17/12).
-- CI verde na `main` após o PR #10.
+- [PR #11](https://github.com/fsilvajoel/theia/pull/11): onda 3, card do dia 7 (17/12).
+- CI verde nos PRs #10 e #11.
 - WhatsApp pareado e testado localmente (informado pelo Joel em 17/12; sem log ou roteiro no repositório).
 - Sem deploy: adiado para o futuro por decisão do Joel.
 
@@ -77,7 +79,7 @@ Lembrete com teto de ritmo e recuperação, turmas com fila e limite diário e c
 
 1. Nova data do go-live.
 2. Reter (com consentimento) ou apagar os dados após 22/01, e reescrever a regra em todos os documentos.
-3. Cortar guildas, matriz de planos e portal desta fase.
+3. Cortar matriz de planos e portal desta fase (guildas essenciais entraram na onda 4).
 4. Qual métrica de sucesso substitui a conversão, já que o MVP é gratuito.
 5. A `deploy-coolify-go-live` pede backup a cada 6 h e teste de restauração, mas o Joel adiou backup em 16/12. Manter o requisito no change ou tirar?
 
