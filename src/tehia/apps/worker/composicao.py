@@ -502,7 +502,8 @@ def criar_compartilhadas(settings: Settings, relogio: RelogioPort | None = None)
         else TranscricaoIndisponivel()
     )
     return Compartilhadas(
-        canal=EvolutionCliente(settings),
+        # 3 a 6 s antes de cada envio, contra banimento no canal não oficial.
+        canal=EvolutionCliente(settings, atraso=(3.0, 6.0)),
         fila=FilaProcrastinate(settings),
         transcricao=transcricao,
         ia=ia,

@@ -1,4 +1,5 @@
 import base64
+import random
 from collections.abc import Sequence
 from datetime import UTC, datetime
 
@@ -17,8 +18,9 @@ from tehia.shared.resultado import Err, Ok, Resultado
 
 from .normalizador import normalizar
 
+_TIMEOUT_TEXTO = 5.0
 # O envio de imagem sobe o arquivo inteiro e demora mais que um texto.
-_TIMEOUT_IMAGEM = httpx.Timeout(30.0)
+_TIMEOUT_IMAGEM = 30.0
 
 
 class EvolutionCliente(CanalPort):
@@ -27,36 +29,44 @@ class EvolutionCliente(CanalPort):
         settings: Settings,
         client: httpx.AsyncClient | None = None,
         transport: httpx.AsyncBaseTransport | None = None,
+        atraso: tuple[float, float] | None = None,
     ) -> None:
+        self._atraso = atraso
         self._instance = settings.EVOLUTION_INSTANCE
         self._enquete_ativa = settings.ENQUETE_ATIVA
         self._api_key = settings.EVOLUTION_API_KEY.get_secret_value()
         self._owns_client = client is None
         self._client = client or httpx.AsyncClient(
             base_url=settings.EVOLUTION_URL.rstrip("/"),
-            timeout=httpx.Timeout(5.0),
+            timeout=httpx.Timeout(_TIMEOUT_TEXTO),
             transport=transport,
         )
 
-    async def enviar_mensagem(self, numero: str, texto: str) -> httpx.Response:
+    async def _enviar(
+        self, rota: str, corpo: dict[str, object], limite: float = _TIMEOUT_TEXTO
+    ) -> httpx.Response:
+        """Envia com atraso sorteado: resposta instantânea em série derruba o número."""
+        if self._atraso is not None:
+            # A Evolution mostra "digitando..." e só responde depois; o limite soma a espera.
+            espera = random.uniform(*self._atraso)  # noqa: S311 (ritmo, não é segredo)
+            corpo = {**corpo, "delay": round(espera * 1000)}
+            limite += espera
         return await self._client.post(
-            f"/message/sendText/{self._instance}",
-            json={"number": numero, "text": texto},
+            f"/message/{rota}/{self._instance}",
+            json=corpo,
             headers={"apikey": self._api_key},
+            timeout=httpx.Timeout(limite),
         )
+
+    async def enviar_mensagem(self, numero: str, texto: str) -> httpx.Response:
+        return await self._enviar("sendText", {"number": numero, "text": texto})
 
     async def enviar_enquete(
         self, numero: str, titulo: str, opcoes: Sequence[str]
     ) -> httpx.Response:
-        return await self._client.post(
-            f"/message/sendPoll/{self._instance}",
-            json={
-                "number": numero,
-                "name": titulo,
-                "selectableCount": 1,
-                "values": list(opcoes),
-            },
-            headers={"apikey": self._api_key},
+        return await self._enviar(
+            "sendPoll",
+            {"number": numero, "name": titulo, "selectableCount": 1, "values": list(opcoes)},
         )
 
     async def enviar_imagem(
@@ -64,9 +74,9 @@ class EvolutionCliente(CanalPort):
     ) -> Resultado[ReciboEnvio, ErroCanal]:
         try:
             # Evolution v2: ``media`` aceita URL ou base64 puro (sem prefixo ``data:``).
-            resposta = await self._client.post(
-                f"/message/sendMedia/{self._instance}",
-                json={
+            resposta = await self._enviar(
+                "sendMedia",
+                {
                     "number": destino,
                     "mediatype": "image",
                     "mimetype": "image/png",
@@ -74,8 +84,7 @@ class EvolutionCliente(CanalPort):
                     "fileName": "tehia-card.png",
                     "caption": legenda,
                 },
-                headers={"apikey": self._api_key},
-                timeout=_TIMEOUT_IMAGEM,
+                _TIMEOUT_IMAGEM,
             )
         except httpx.HTTPError:
             return Err(ErroCanal(codigo="canal.falha_envio", mensagem="falha ao enviar imagem"))
