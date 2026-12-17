@@ -2,12 +2,12 @@
 
 ## 1. Contrato e estados da ocorrência
 
-- [ ] 1.1 Definir estado, contador e chave idempotente da ocorrência sem criar segunda fila; verificar com testes unitários de transições, repetição e limite de três envios
-- [ ] 1.2 Definir o vínculo da resposta à pergunta aberta, incluindo resposta numerada de reserva; verificar com testes de tabela para 1/2/3, enquete, pergunta expirada e resposta duplicada
+- [x] 1.1 Definir estado, contador e chave idempotente da ocorrência sem criar segunda fila; verificar com testes unitários de transições, repetição e limite de três envios
+- [x] 1.2 Definir o vínculo da resposta à pergunta aberta, incluindo resposta numerada de reserva; verificar com testes de tabela para 1/2/3, enquete, pergunta expirada e resposta duplicada
 
 ## 2. Respostas e cancelamento
 
-- [ ] 2.1 Implementar as transições “Fiz”, “Adiar 15 min” e “Hoje não” no fluxo de lembrete, sem IA; verificar com testes unitários de que só “Fiz” conclui, adiamento não excede três envios e “Hoje não” encerra o dia
+- [x] 2.1 Implementar as transições “Fiz”, “Adiar 15 min” e “Hoje não” no fluxo de lembrete, sem IA; verificar com testes unitários de que só “Fiz” conclui, adiamento não excede três envios e “Hoje não” encerra o dia
 - [ ] 2.2 Integrar conclusão “Fiz” ao cancelamento das chaves pendentes e ao ponto de integração TD-01, sem somar pontos neste card; verificar com teste de integração que não sobra job e um retry não duplica o cancelamento
 
 ## 3. Teto de ritmo e recuperação

@@ -139,3 +139,11 @@ Arquivos alterados:
 
 Testes:
 - Não aplicável: alterações exclusivamente documentais.
+
+## 2026-12-17 - lembrete 1.1, 1.2 e 2.1 validadas
+
+Concluído:
+- Testes de respostas e do limite de três toques (router/a-validacao-respostas, Nemotron Ultra). 2.1 já estava implementada.
+
+Testes:
+- make verificar verde.
