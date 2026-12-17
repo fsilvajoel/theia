@@ -2,6 +2,15 @@
 
 Última atualização: 2026-12-17 · Código auditado: `origin/main` em `bbfd626`
 
+## Branch integracao/mvp-features (17/12, fora da `main`)
+
+17/12 08:55: onda 1 retomada; desafio 5.3 pronta.
+
+- **Pronto (unitários verdes):** lembrete 1.1, 1.2, 2.1; desafio 4.7; bateria 1.1, 2.1.
+- **Parcial:** desafio 3.4 (falta rodar a integração), 4.2 (falta mudar o peso depois de salvo).
+- **Incompleto, não mesclado:** lembrete 3.1 (correção com erros de lint) e desafio 5.1 (turma não inscreve ninguém; segunda tentativa também reprovada, revisor sem cota). Cota de construtor esgotada às ~09:07: 4.2 (peso salvo) não rodou; reparo da 3.1 parou com 8 erros de ruff.
+- **Parado:** cota diária dos modelos grátis. Retomada no [handoff.md](handoff.md).
+
 ## Em uma frase
 
 A conversa, o lembrete de 3 toques e o check-in da manhã já estão na `main`, mas **o produto ainda não funciona de ponta a ponta**: falta o teto de ritmo e a recuperação de atrasos, o deploy ficou para o futuro. O WhatsApp já foi pareado e testado localmente pelo Joel.

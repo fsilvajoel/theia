@@ -171,3 +171,49 @@ Concluído:
 
 Testes:
 - make verificar verde.
+
+## 2026-12-17 - desafio 4.2 com defeito, em correção
+
+Concluído:
+- router/b-peso-editavel (Nemotron Ultra) passou nos testes, mas a pergunta "qual tarefa" falharia ao renderizar. Não mesclada. Próxima ação: router/b-peso-correcao (lote b-onda1-3) sobre ela.
+
+Testes:
+- make verificar verde, sem cobrir o caso.
+
+## 2026-12-17 - desafio 4.2 parcial
+
+Concluído:
+- Peso aparece na confirmação e pode ser mudado (leve, média, crítica) antes de salvar (router/b-peso-editavel + router/b-peso-correcao, Nemotron Ultra).
+- Falta: corrigir o peso depois de salvo (a spec pede "na confirmação ou depois"). Próxima ação: ligar o caso de uso alterar_peso a um comando.
+
+Testes:
+- make verificar verde na integração.
+
+## 2026-12-17 - desafio 5.1 reprovada na revisão
+
+Concluído:
+- Nada mesclado. router/b-turma-fila (Nemotron Ultra) não inscrevia ninguém: faltava a tabela de inscritos no plano e a posição na fila não tinha trava. Próxima ação: redespachado com o plano corrigido.
+
+Testes:
+- Gates unitários verdes; revisão cruzada reprovou.
+
+## 2026-12-17 - lembrete 3.1: cota dos construtores esgotada
+
+Concluído:
+- router/a-ritmo-correcao parou por cota com a lógica corrigida e 8 erros de lint. Próxima ação: reparar.sh (reparadores), depois commit na branch e mescla.
+- Ressalva: a contagem usa o relógio do sistema, não o relógio injetado; corrigir junto da 3.2/3.3.
+
+Testes:
+- ruff com 8 erros antes do reparo.
+
+- desafio 5.3 (17/12): o dia "N de 21" já existia em apps/worker/fechamento.py; testes de borda verdes (23 passed). Os cards ainda não existem (tarefa 7).
+- desafio 5.1 (17/12): falhou de novo; testes verdes, mas o código não inscreve ninguém na turma. Não mesclado.
+- desafio 4.2 (17/12): lote b-onda1-5 não rodou, cota de construtor esgotada; nenhum código.
+- lembrete 3.1 (17/12): reparo parou por cota com 8 erros de ruff. Não mesclado.
+
+## 2026-12-17 - Bateria 2.1: data de encerramento (subagente Sonnet, fallback de cota)
+
+- `parse_closing_date` e `can_delete_battery`; `BATERIA_ENCERRAMENTO` no `docker-compose.yml` e no `.env.example`.
+- Mesclado em `4d2f942`; validação da integração verde.
+- Para a 2.2/2.3: o texto cru da resposta também passa por `procrastinate_jobs.args` e pelo banco da Evolution.
+- O gate compara a data em UTC (vira às 21h de Brasília da véspera).

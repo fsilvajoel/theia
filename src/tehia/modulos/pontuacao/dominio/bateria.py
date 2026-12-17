@@ -12,7 +12,29 @@ class ConsentimentoBateria(Enum):
     RETIRADO = "retirado"
 
 
+# Único lugar em que o código grava o valor hoje (``tabela.coluna``); eventos, pontos e
+# estado da conversa não o copiam. A coleta ainda não está ligada: quando estiver, o texto
+# cru da resposta também passa por ``procrastinate_jobs.args`` e pelo banco da Evolution,
+# que o apagamento precisa tratar (tarefas 2.2 e 2.3).
 ESCOPO_EXCLUSAO_BATERIA: tuple[str, ...] = ("dias.bateria",)
+
+
+def parse_closing_date(raw: str | None) -> date | None:
+    """Data de encerramento da fase (ISO), ou ``None`` se ausente ou inválida."""
+    if raw is None:
+        return None
+    try:
+        return date.fromisoformat(raw.strip())
+    except ValueError:
+        return None
+
+
+def can_delete_battery(closing_date: date | None, today: date) -> bool:
+    """Gate do job de eliminação: só roda com data válida, a partir do próprio dia.
+
+    Não depende da flag: desligar ``bateria_ativa`` não dispensa o apagamento.
+    """
+    return closing_date is not None and today >= closing_date
 
 
 def pode_coletar_bateria(
@@ -32,15 +54,8 @@ def pode_coletar_bateria(
     if not flag_ativa:
         return False
 
-    if encerramento is None:
-        return False
-
-    try:
-        data_fim = date.fromisoformat(encerramento)
-    except ValueError:
-        return False
-
-    if data_fim <= hoje:
+    data_fim = parse_closing_date(encerramento)
+    if data_fim is None or data_fim <= hoje:
         return False
 
     return consentimento == ConsentimentoBateria.ACEITO

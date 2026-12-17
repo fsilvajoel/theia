@@ -59,12 +59,23 @@ confirmar = """Entendi assim:
 O que eu faço?"""
 opcao_salvar = "Salvar"
 opcao_mudar = "Mudar"
+opcao_mudar_peso = "Mudar peso"
 opcao_descartar = "Descartar"
 nao_entendi = "Não consegui entender isso agora. Pode escrever de outro jeito?"
 pedir_texto = "Tudo bem. Pode mandar de novo, do seu jeito."
 salvo = "Anotado! Deixei guardado aqui para você."
 descartado = "Tudo bem, não guardei nada."
 expirada = "Essa confirmação já passou e eu não guardei nada. Pode mandar de novo quando quiser."
+
+[captura.peso]
+pergunta_tarefa = """Qual tarefa você quer ajustar?
+{resumo}
+Responda com o número."""
+pergunta_novo_peso = 'Qual o peso para "{tarefa}"?'
+opcao_leve = "Leve"
+opcao_media = "Média"
+opcao_critica = "Crítica"
+confirmado = "Peso de \"{tarefa}\" atualizado para {peso_label}."
 
 [captura.encaminhada]
 confirmar = """Chegou um texto encaminhado. Entendi assim:

@@ -7,7 +7,7 @@
 
 ## 2. Apagamento ao fim da fase
 
-- [ ] 2.1 Expor a data operacional de encerramento como configuração tipada e o escopo exato das cópias derivadas; verificar com teste de configuração que ausência/data inválida bloqueia `bateria_ativa` e o job de eliminação
+- [x] 2.1 Expor a data operacional de encerramento como configuração tipada e o escopo exato das cópias derivadas; verificar com teste de configuração que ausência/data inválida bloqueia `bateria_ativa` e o job de eliminação
 - [ ] 2.2 Implementar/planejar no TD-03 o apagamento idempotente de todos os valores de bateria no marco confirmado; verificar com teste de integração Postgres antes/depois e repetição do job
 - [ ] 2.3 Cobrir export, logs e reprocessamento para impedir restauração do valor apagado; verificar com teste de integração de export/recovery sem valores de bateria
 

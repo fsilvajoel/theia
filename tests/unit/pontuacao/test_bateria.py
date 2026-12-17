@@ -8,6 +8,8 @@ from tehia.adaptadores.configuracao.settings import ConfiguracaoSettings
 from tehia.modulos.pontuacao.dominio.bateria import (
     ESCOPO_EXCLUSAO_BATERIA,
     ConsentimentoBateria,
+    can_delete_battery,
+    parse_closing_date,
     pode_coletar_bateria,
 )
 from tehia.settings import Settings
@@ -31,6 +33,21 @@ class TestEscopoExclusao:
 
     def test_escopo_contem_dias_bateria(self) -> None:
         assert ESCOPO_EXCLUSAO_BATERIA == ("dias.bateria",)
+
+
+class TestCanDeleteBattery:
+    """Gate do job de eliminação, lido da configuração."""
+
+    @pytest.mark.parametrize("raw", [None, "", "   ", "invalido", "2026-13-01"])
+    def test_missing_or_invalid_date_blocks(self, raw: str | None) -> None:
+        assert can_delete_battery(parse_closing_date(raw), date(2099, 1, 1)) is False
+
+    @pytest.mark.parametrize(
+        ("today", "expected"),
+        [(date(2027, 1, 30), False), (date(2027, 1, 31), True), (date(2027, 2, 1), True)],
+    )
+    def test_allows_from_closing_date_on(self, today: date, expected: bool) -> None:
+        assert can_delete_battery(parse_closing_date(" 2027-01-31 "), today) is expected
 
 
 class TestPodeColetarBateria:
