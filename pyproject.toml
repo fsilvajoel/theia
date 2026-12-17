@@ -96,6 +96,7 @@ source_modules = [
     "tehia.modulos.perguntas",
     "tehia.modulos.pontuacao",
     "tehia.modulos.turmas",
+    "tehia.modulos.cutucada",
 ]
 ignored_modules = [
     "tehia.modulos._referencia",
@@ -103,6 +104,9 @@ ignored_modules = [
 ignore_imports = [
     "tehia.modulos.captura.tarefa.infra.exclusao -> sqlalchemy",
     "tehia.modulos.captura.tarefa.infra.modelo -> sqlalchemy",
+    "tehia.modulos.cutucada.infra.exclusao -> sqlalchemy",
+    "tehia.modulos.cutucada.infra.modelo -> sqlalchemy",
+    "tehia.modulos.cutucada.infra.repositorio -> sqlalchemy",
     "tehia.modulos.conversa.app.infra.exclusao -> sqlalchemy",
     "tehia.modulos.conversa.estado.infra.exclusao -> sqlalchemy",
     "tehia.modulos.perguntas.pergunta.infra.exclusao -> sqlalchemy",
@@ -165,6 +169,7 @@ modules = [
     "tehia.modulos.perguntas",
     "tehia.modulos.pontuacao",
     "tehia.modulos.turmas",
+    "tehia.modulos.cutucada",
 ]
 
 [[tool.importlinter.contracts]]
@@ -182,6 +187,7 @@ source_modules = [
     "tehia.modulos.perguntas",
     "tehia.modulos.pontuacao",
     "tehia.modulos.turmas",
+    "tehia.modulos.cutucada",
     "tehia.modulos.conversa.estado",
     "tehia.modulos.conversa.textos",
 ]
