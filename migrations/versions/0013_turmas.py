@@ -1,14 +1,14 @@
 """Criar turmas do desafio, inscrições e fila de espera; insere a turma 1.
 
 Revision ID: 0013_turmas
-Revises: 0010_lembrete_toques
+Revises: 0012_lembrete_recuperacao
 Create Date: 2026-12-17
 """
 
 from alembic import op
 
 revision = "0013_turmas"
-down_revision = "0010_lembrete_toques"
+down_revision = "0012_lembrete_recuperacao"
 branch_labels = None
 depends_on = None
 
