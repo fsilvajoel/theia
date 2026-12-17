@@ -30,7 +30,9 @@ comeca_amanha = "Por hoje as entradas já fecharam. Seu começo fica para amanh�
 pedir_nome = "Como você quer ser chamado?"
 pedir_horario = "Que horas você quer o seu check-in do dia? Exemplo: 08:00. Se preferir, responda pular e eu uso 08:00."
 horario_invalido = "Não consegui entender esse horário. Tenta assim: 08:00. Ou responda pular para eu usar 08:00."
-concluido = "Pronto, tudo certo! Seu check-in fica combinado e eu te chamo por aqui."
+concluido = """Pronto, tudo certo! Seu check-in fica combinado e eu te chamo por aqui.
+Agora é só me mandar o que você precisa lembrar. Exemplo: pagar a conta amanhã às 10h.
+Para ver os comandos, mande AJUDA."""
 
 [comandos.pausar]
 confirmacao = "Pausei os lembretes. Quando quiser voltar, é só mandar VOLTAR."
