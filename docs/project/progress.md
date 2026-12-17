@@ -353,3 +353,10 @@ Testes:
 - Comando de demonstração com colegas fictícios; guildas (essencial e fase 2); página do ranking; roteiro.
 - 1.046 unitários verdes. Integração: 127 no banco de desenvolvimento e 2 em banco temporário (no de desenvolvimento, o limite diário de cadastros já estava atingido). Um teste pulado.
 - Sem envio real de mensagem ou imagem. Sem push.
+
+## 2026-12-17 - Onda 4: slides e banco de desenvolvimento recriado
+
+- Banco de desenvolvimento apagado e recriado com o ok do Joel (cópia guardada antes); migrações até `0021_guildas`.
+- Integração: 129 passaram e 1 foi pulado, todos no banco de desenvolvimento.
+- 10 slides para investidores entregues ao Joel, fora do repositório.
+- Falta o item 3 (envio real no WhatsApp): depende do número de teste.

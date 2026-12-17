@@ -5,7 +5,7 @@ Para quem apresenta. Ainda **não ensaiado** com WhatsApp de verdade.
 ## Antes da reunião
 
 - Use um número só para a demonstração. O `preparar` apaga dias, sequência e meta dessa conta.
-- Use um banco limpo (`tehia_demo`). O banco de desenvolvimento tem usuários de teste ativos com números aleatórios: o worker poderia escrever para desconhecidos.
+- Use um banco limpo (`tehia_demo`). Os testes de integração gravam usuários ativos com números aleatórios no banco de desenvolvimento: o worker poderia escrever para desconhecidos.
 - Ligue: `DEMO_ATIVA`, `GUILDAS_ATIVAS`, `CARDS_ATIVOS`, `FECHAMENTO_ATIVO`, `CUTUCADA_ATIVA`, `NUMERO_TEHIA` e `URL_PUBLICA`.
 - Desligue o bloqueio das guildas: `GUILDAS_BLOQUEIO_DIA8=false`.
 - O `preparar` cria a guilda de exemplo com 4 colegas fictícios e imprime o endereço da página.

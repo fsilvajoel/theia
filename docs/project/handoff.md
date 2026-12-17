@@ -15,7 +15,7 @@ Ondas 1 a 3 na `main` (PRs #8 a #11). A onda 4 é juntada em `integracao/onda4`.
 | 8 | Página web do ranking | `router/b-guildas` | feito |
 | 1 | Roteiro de demonstração de 5 minutos | | escrito, sem ensaio |
 | 3 | Envio real do card no WhatsApp (precisa do número de teste do Joel) | | depois de 2 |
-| 5 | Slides da plataforma | | por último |
+| 5 | Slides da plataforma (10) | | feito, fora do repositório; falta a revisão do Joel |
 
 **Guildas, fase 2 (Joel pediu depois):** bloqueio e aviso do dia 8, ranking de domingo, cutucadas e entrada pelo link de quem não é usuário. Feita. Quem entra pelo link antes do dia 8 precisa reenviar o `ENTRAR` depois.
 
