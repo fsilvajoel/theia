@@ -10,6 +10,13 @@ A base de conversa está pronta, mas **o produto ainda não funciona de ponta a 
 
 111 tarefas em 9 mudanças: **19 feitas, 17 parciais, 75 não feitas**. Detalhe em [catalogo.md](catalogo.md).
 
+## Escopo do MVP (decisões do Joel, 16/12)
+
+- O MVP é **gratuito**: sem pagamento nem oferta paga nesta versão.
+- **Fora do MVP:** oferta por Pix, "quebra isso" com IA, check-in de remédio e humor, relatório ao psicólogo e resumo pré-consulta, aliado familiar, resumo semanal.
+- Em análise: o que dá para mostrar ao cliente final como preview. As demais funcionalidades ainda não foram classificadas.
+- Consequência em aberto: sem cobrança, o critério de conversão (10%) precisa ser substituído.
+
 ## Funciona no código (testado, sem deploy)
 
 Webhook → fila → worker, cadastro com consentimento, captura por texto/áudio/encaminhada, crise, APAGAR/PAUSAR/VOLTAR/AJUDA, pergunta numerada (1/2/3).
@@ -36,7 +43,7 @@ Webhook → fila → worker, cadastro com consentimento, captura por texto/áudi
 2. Reter (com consentimento) ou apagar os dados após 22/01, e reescrever a regra em todos os documentos.
 3. Manter a crise no MVP e quem faz a revisão.
 4. Cortar guildas, matriz de planos e portal desta fase.
-5. Um único critério de conversão.
+5. Qual métrica de sucesso substitui a conversão, já que o MVP é gratuito.
 
 Ver [parecer-2026-12-16.md](parecer-2026-12-16.md).
 
