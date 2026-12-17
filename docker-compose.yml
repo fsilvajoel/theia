@@ -70,6 +70,7 @@ services:
       - FECHAMENTO_ATIVO
       - LEMBRETE_INTERVALO_REDUZIDO_MINUTOS
       - LEMBRETE_ESPACAMENTO_RECUPERACAO_MINUTOS
+      - DEMO_ATIVA
     restart: unless-stopped
     healthcheck:
       test: ["CMD", "procrastinate", "--app=tehia.apps.worker.app.app", "healthchecks"]
