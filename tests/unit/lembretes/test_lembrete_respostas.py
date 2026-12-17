@@ -26,13 +26,31 @@ from tehia.shared.conversa.estado import DadosEstado
 from tehia.shared.erros import Erro
 from tehia.shared.ids import PerguntaId, UsuarioId
 from tehia.shared.portas.canal import MensagemRecebida, RespostaOpcao
-from tehia.shared.portas.lembretes import TOQUES_MAXIMOS, LembreteAtivo
+from tehia.shared.portas.leitura_configuracao import LeituraConfiguracaoPort
+from tehia.shared.portas.lembretes import (
+    TOQUES_MAXIMOS,
+    LembreteAtivo,
+    OcorrenciaLembrada,
+    contar_ausencias,
+)
 from tehia.shared.portas.perguntas import PerguntaAberta
 from tehia.shared.resultado import Ok, Resultado
 
 AGORA = datetime(2026, 12, 12, 12, 0, tzinfo=UTC)
 USUARIO_ID = UsuarioId(uuid4())
 TAREFA_ID = UUID("11111111-1111-1111-1111-111111111111")
+
+
+class _ConfigFake(LeituraConfiguracaoPort):
+    """Fake de configuração para testes."""
+
+    def __init__(self, intervalo_reduzido: int | None = None) -> None:
+        self._intervalo_reduzido = intervalo_reduzido
+
+    def get(self, chave: str) -> str | None:
+        if chave == "lembrete.intervalo_reduzido_minutos" and self._intervalo_reduzido is not None:
+            return str(self._intervalo_reduzido)
+        return None
 
 
 class _PortaFake:
@@ -45,6 +63,8 @@ class _PortaFake:
         self.concluidas: list[tuple[UsuarioId, UUID, datetime]] = []
         self.encerradas: list[tuple[UsuarioId, UUID]] = []
         self.recente: LembreteAtivo | None = None
+        self.respostas: list[tuple[UsuarioId, UUID, datetime]] = []
+        self.historico_toques: list[tuple[UsuarioId, UUID, int, datetime, datetime | None]] = []
 
     async def registrar_toque(
         self, usuario_id: UsuarioId, tarefa_id: UUID, toque: int, agora: datetime
@@ -52,6 +72,7 @@ class _PortaFake:
         self.registros.append((usuario_id, tarefa_id, toque, agora))
         if tarefa_id in self.descartados:
             return None
+        self.historico_toques.append((usuario_id, tarefa_id, toque, agora, None))
         return self.texto_por_tarefa.get(tarefa_id, "Tarefa de teste")
 
     async def lembrete_recente(self, usuario_id: UsuarioId) -> LembreteAtivo | None:
@@ -65,6 +86,38 @@ class _PortaFake:
 
     async def encerrar_toques(self, usuario_id: UsuarioId, tarefa_id: UUID) -> None:
         self.encerradas.append((usuario_id, tarefa_id))
+
+    async def registrar_resposta(
+        self, usuario_id: UsuarioId, tarefa_id: UUID, agora: datetime
+    ) -> bool:
+        self.respostas.append((usuario_id, tarefa_id, agora))
+        for i, (u, t, toque, lembrete_em, respondido_em) in enumerate(self.historico_toques):
+            if u == usuario_id and t == tarefa_id and respondido_em is None:
+                self.historico_toques[i] = (u, t, toque, lembrete_em, agora)
+                break
+        return True
+
+    async def reservar_recuperacao(
+        self,
+        usuario_id: UsuarioId,
+        tarefa_id: UUID,
+        toque: int,
+        agora: datetime,
+        espacamento: timedelta,
+        limite: datetime,
+    ) -> datetime | None:
+        return agora
+
+    async def contar_sem_resposta_consecutivas(
+        self, usuario_id: UsuarioId, tarefa_id_atual: UUID | None, agora: datetime
+    ) -> int:
+        ocorrencias = [
+            OcorrenciaLembrada(toque, lembrete_em, respondido_em)
+            for u, tarefa_id, toque, lembrete_em, respondido_em in self.historico_toques
+            if u == usuario_id and tarefa_id != tarefa_id_atual
+        ]
+        ocorrencias.sort(key=lambda o: o.lembrete_em, reverse=True)
+        return contar_ausencias(ocorrencias, agora)
 
 
 def _contexto(agora: datetime = AGORA) -> Contexto:
@@ -167,7 +220,7 @@ class TestRespostasPorTextoNumerado:
     ) -> None:
         porta = _PortaFake()
         porta.recente = LembreteAtivo(tarefa_id=TAREFA_ID, toque=1)
-        fluxo = FluxoLembrete(porta)
+        fluxo = FluxoLembrete(porta, _ConfigFake())
         registro = _registro_com_fluxo(fluxo)
 
         perguntas = FakePerguntas()
@@ -205,7 +258,7 @@ class TestRespostasPorVoto:
     ) -> None:
         porta = _PortaFake()
         porta.recente = LembreteAtivo(tarefa_id=TAREFA_ID, toque=1)
-        fluxo = FluxoLembrete(porta)
+        fluxo = FluxoLembrete(porta, _ConfigFake())
         acoes = _acoes(await fluxo.iniciar(_opcao(opcao_id, texto_voto), _contexto()))
         eventos = [a for a in acoes if isinstance(a, RegistrarEvento)]
         assert any(e.tipo == "lembrete.respondido" for e in eventos)
@@ -222,7 +275,7 @@ class TestPerguntaExpirada:
     async def test_pergunta_expirada_nao_conclui_nem_agenda(self) -> None:
         porta = _PortaFake()
         porta.recente = LembreteAtivo(tarefa_id=TAREFA_ID, toque=1)
-        fluxo = FluxoLembrete(porta)
+        fluxo = FluxoLembrete(porta, _ConfigFake())
         registro = _registro_com_fluxo(fluxo)
 
         # Pergunta criada há 13 horas (expirada, validade = 12h)
@@ -259,7 +312,7 @@ class TestRespostaDuplicada:
     async def test_segunda_resposta_mesma_pergunta_nao_conclui_nem_agenda(self) -> None:
         porta = _PortaFake()
         porta.recente = LembreteAtivo(tarefa_id=TAREFA_ID, toque=1)
-        fluxo = FluxoLembrete(porta)
+        fluxo = FluxoLembrete(porta, _ConfigFake())
         registro = _registro_com_fluxo(fluxo)
 
         perguntas = FakePerguntas()
@@ -295,7 +348,7 @@ class TestLimiteTresToques:
     async def test_adiar_toque_nao_gera_quarto_toque(self, toque_inicial: int) -> None:
         porta = _PortaFake()
         porta.recente = LembreteAtivo(tarefa_id=TAREFA_ID, toque=toque_inicial)
-        fluxo = FluxoLembrete(porta)
+        fluxo = FluxoLembrete(porta, _ConfigFake())
         acoes = _acoes(await fluxo.iniciar(_opcao("2"), _contexto()))
         agendados = [a for a in acoes if isinstance(a, Agendar)]
         # Se toque_inicial == 3, não agenda nada
@@ -320,7 +373,7 @@ class TestLimiteTresToques:
     async def test_sequencia_adiar_toque_1_2_3_nao_gera_quarto(self) -> None:
         """Simula sequência: adiar toque 1 -> adiar toque 2 -> adiar toque 3."""
         porta = _PortaFake()
-        fluxo = FluxoLembrete(porta)
+        fluxo = FluxoLembrete(porta, _ConfigFake())
 
         # Toque 1: adiar
         porta.recente = LembreteAtivo(tarefa_id=TAREFA_ID, toque=1)
@@ -368,7 +421,7 @@ class TestEtapaOpcaoComFluxoLembreteReal:
     ) -> None:
         porta = _PortaFake()
         porta.recente = LembreteAtivo(tarefa_id=TAREFA_ID, toque=1)
-        fluxo = FluxoLembrete(porta)
+        fluxo = FluxoLembrete(porta, _ConfigFake())
         registro = _registro_com_fluxo(fluxo)
 
         perguntas = FakePerguntas()

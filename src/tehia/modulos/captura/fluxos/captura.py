@@ -281,7 +281,8 @@ class FluxoCaptura(FluxoPorPassos):
                 dados={
                     "tarefa_id": str(tarefa.id),
                     "toque": 1,
-                    "devido_em": tarefa.quando.isoformat(),
+                    # Horário já passado na captura não é atraso a recuperar.
+                    "devido_em": max(tarefa.quando, contexto.agora).isoformat(),
                 },
             )
             for tarefa in criadas

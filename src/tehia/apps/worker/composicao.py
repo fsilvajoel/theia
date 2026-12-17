@@ -59,7 +59,7 @@ from tehia.modulos.conversa.estado.infra.repositorio import RepositorioEstadoSQL
 from tehia.modulos.conversa.estado.providers.repositorio import RepositorioEstado
 from tehia.modulos.conversa.textos.carregador import Textos
 from tehia.modulos.crise.deteccao.dominio.detector import DetectorCrise
-from tehia.modulos.lembretes.fluxos.lembrete import FluxoLembrete
+from tehia.modulos.lembretes.fluxos.lembrete import ConclusaoSemPontos, FluxoLembrete
 from tehia.modulos.perguntas.pergunta.infra.repositorio import PerguntasSQL
 from tehia.modulos.usuarios.fluxos.onboarding import ConcluirOnboarding, FluxoOnboarding
 from tehia.modulos.usuarios.usuario.infra.casos_de_uso import (
@@ -158,7 +158,8 @@ def registro_de_fluxos(portas: Portas) -> RegistroFluxos:
             FluxoApagar(portas.apagar_dados),
             FluxoAjuda(),
             FluxoCaptura(portas.extrator, portas.tarefas),
-            FluxoLembrete(portas.lembretes),
+            # TD-01: trocar a conclusão pela que também lança os pontos.
+            FluxoLembrete(portas.lembretes, portas.config, ConclusaoSemPontos(portas.lembretes)),
         ],
         comandos=COMANDOS_PADRAO,
     )

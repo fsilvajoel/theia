@@ -1,0 +1,172 @@
+"""Worker do lembrete ponta a ponta em memória: job, motor, fluxo e canal fake."""
+
+from datetime import UTC, datetime, time
+from uuid import UUID
+
+from procrastinate import App
+from procrastinate.testing import InMemoryConnector
+from procrastinate.types import JSONValue
+
+from tehia.apps.worker.composicao import Portas, montar_processador
+from tehia.apps.worker.tarefas import NOME_TAREFA_PROATIVA, registrar_tarefa_proativa
+from tehia.modulos.captura.tarefa.dominio.tarefa import NovaTarefa, Origem
+from tehia.modulos.conversa.textos.carregador import Textos
+from tehia.shared.erros import Erro
+from tehia.shared.ids import UsuarioId
+from tehia.shared.portas.canal import MensagemRecebida
+from tehia.shared.portas.transcricao import ErroTranscricao
+from tehia.shared.resultado import Ok, Resultado
+from tests.fakes.captura import FakeExtrator, FakeRepositorioTarefas
+from tests.fakes.estado_conversa import FakeRepositorioEstado
+from tests.fakes.eventos import FakeEventos
+from tests.fakes.fake_canal import FakeCanal
+from tests.fakes.fake_configuracao import FakeConfiguracao
+from tests.fakes.fake_fila import FakeFila
+from tests.fakes.fake_relogio import FakeRelogio
+from tests.fakes.ia import FakeIA
+from tests.fakes.identidade import FakeIdentidade
+from tests.fakes.pausa import FakePausa
+from tests.fakes.perguntas import FakePerguntas
+from tests.fakes.registro_execucao import FakeRegistroExecucao
+
+INICIO = datetime(2026, 12, 12, 12, 0, tzinfo=UTC)
+_CANAL = "evolution"
+_FONE = "5511988887777"
+
+
+class _Uow:
+    async def commit(self) -> None: ...
+
+    async def rollback(self) -> None: ...
+
+
+class _Transcricao:
+    def transcrever(self, audio_bytes: bytes) -> Resultado[str, ErroTranscricao]:
+        raise AssertionError("lembrete não transcreve")
+
+
+async def _concluir_onboarding(
+    usuario_id: UsuarioId, nome: str, horario: time, agora: datetime
+) -> Resultado[None, list[Erro]]:
+    return Ok(None)
+
+
+async def _apagar_dados(usuario_id: UsuarioId) -> Resultado[None, list[Erro]]:
+    return Ok(None)
+
+
+class CenarioLembrete:
+    def __init__(self, config: dict[str, str] | None = None) -> None:
+        self.relogio = FakeRelogio(INICIO)
+        self.canal = FakeCanal()
+        self.fila = FakeFila()
+        self.eventos = FakeEventos()
+        self.ia = FakeIA()
+        self.extrator = FakeExtrator()
+        self.tarefas = FakeRepositorioTarefas()
+        self.identidade = FakeIdentidade()
+        if config is None:
+            config = {"lembrete.espacamento_recuperacao_minutos": "10"}
+        self.config = FakeConfiguracao(valores=config)
+        processador = montar_processador(
+            Portas(
+                identidade=self.identidade,
+                transcricao=_Transcricao(),
+                repositorio_estado=FakeRepositorioEstado(),
+                eventos=self.eventos,
+                pausa=FakePausa(),
+                perguntas=FakePerguntas(),
+                canal=self.canal,
+                fila=self.fila,
+                registro=FakeRegistroExecucao(),
+                unidade_trabalho=_Uow(),
+                relogio=self.relogio,
+                config=self.config,
+                textos=Textos.carregar(),
+                extrator=self.extrator,
+                tarefas=self.tarefas,
+                lembretes=self.tarefas,
+                ia=self.ia,
+                concluir_onboarding=_concluir_onboarding,
+                apagar_dados=_apagar_dados,
+            )
+        )
+        app = App(connector=InMemoryConnector())
+        registrar_tarefa_proativa(app, processador, self.relogio)
+        self._disparar = app.tasks[NOME_TAREFA_PROATIVA]
+        self._processador = processador
+        self._usuario: UsuarioId | None = None
+        self._respostas = 0
+
+    def ir_para(self, instante: datetime) -> None:
+        self.relogio.definir(instante)
+
+    async def _usuario_ativo(self) -> UsuarioId:
+        if self._usuario is None:
+            await self.identidade.set_status(_CANAL, _FONE, "ativo", INICIO)
+            usuario = await self.identidade.identificar(_CANAL, _FONE, INICIO)
+            self._usuario = usuario.id
+        return self._usuario
+
+    async def pausar(self) -> None:
+        await self._usuario_ativo()
+        await self.identidade.set_status(_CANAL, _FONE, "pausado", INICIO)
+
+    async def criar_tarefa(self, texto: str) -> UUID:
+        usuario = await self._usuario_ativo()
+        nova = NovaTarefa(texto=texto, origem=Origem.TEXTO, peso=1, quando=None)
+        (tarefa,) = await self.tarefas.criar(usuario, [nova], self.relogio.agora())
+        return tarefa.id
+
+    async def disparar(
+        self, tarefa: UUID, devido_em: datetime, toque: int = 1, chave: str | None = None
+    ) -> None:
+        """Executa o job do toque como o worker faria ao retirá-lo da fila."""
+        usuario = await self._usuario_ativo()
+        await self._executar_job(
+            chave or f"lembrete.{tarefa}.{toque}",
+            {
+                "usuario_id": str(usuario),
+                "fluxo": "lembrete",
+                "tipo": "lembrete.toque",
+                "dados": {
+                    "tarefa_id": str(tarefa),
+                    "toque": toque,
+                    "devido_em": devido_em.isoformat(),
+                },
+            },
+        )
+
+    async def executar_agendado(self, chave: str) -> None:
+        """Executa um job já agendado pelo próprio fluxo."""
+        kwargs = next(k for c, _, _, k in self.fila.agendadas if c == chave)
+        await self._executar_job(chave, {n: v for n, v in kwargs.items() if n != "id_evento"})
+
+    async def _executar_job(self, chave: str, kwargs: dict[str, JSONValue]) -> None:
+        await self._disparar.func(id_evento=chave, **kwargs)
+
+    async def responder(self, texto: str, id_mensagem: str | None = None) -> None:
+        self._respostas += 1
+        await self._processador.executar(
+            MensagemRecebida(
+                canal=_CANAL,
+                id_externo=id_mensagem or f"resposta-{self._respostas}",
+                remetente=_FONE,
+                tipo="texto",
+                texto=texto,
+                encaminhada=False,
+                recebida_em=self.relogio.agora().isoformat(),
+            )
+        )
+
+    def quando_agendado(self, chave: str) -> datetime:
+        return next(q for c, q, _, _ in self.fila.agendadas if c == chave)
+
+    def chaves_pendentes(self) -> set[str]:
+        return set(self.fila.active_schedules)
+
+    def textos_perguntados(self) -> list[str]:
+        return [pergunta[2] for pergunta in self.canal.perguntas_feitas]
+
+    def tipos_de_evento(self) -> list[str]:
+        return [evento.tipo for evento in self.eventos.registrados]

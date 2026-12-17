@@ -9,3 +9,6 @@ class FakeRelogio(RelogioPort):
 
     def agora(self) -> datetime:
         return self._agora
+
+    def definir(self, agora: datetime) -> None:
+        self._agora = agora

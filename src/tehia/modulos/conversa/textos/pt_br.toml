@@ -100,6 +100,7 @@ com_tarefas_mais = "Oi! Chegou o seu check-in do dia. Para hoje: {tarefas} e mai
 toque_1 = "Hora de: {tarefa}"
 toque_2 = "Lembrete rapidinho: {tarefa}"
 toque_3 = "Último lembrete de hoje: {tarefa}. Se não der, tudo bem."
+toque_atrasado = "Foi mal, atrasei: {tarefa}"
 opcao_fiz = "Fiz"
 opcao_adiar = "Adiar 15 min"
 opcao_hoje_nao = "Hoje não"
