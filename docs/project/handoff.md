@@ -21,14 +21,16 @@ WhatsApp pareado e testado localmente pelo Joel (informado em 17/12). Deploy adi
 ## Ler primeiro
 `CLAUDE.md`, [project-status.md](project-status.md), [catalogo.md](catalogo.md), [parecer-2026-12-16.md](parecer-2026-12-16.md).
 
-## Tarefas rodando (integracao/mvp-features)
+## Parado por cota (integracao/mvp-features, 17/12 ~02:30)
 
-| Feature | Tarefa | Branch | Lote |
-|---|---|---|---|
-| lembrete-tres-toques | 3.1 (correção) | router/a-teto-ritmo (com defeito) e router/a-ritmo-correcao | a-onda1-3 |
-| desafio-ano-novo-2027 | 5.1 | router/b-turma-fila | b-onda1-4 |
+Cota diária dos modelos grátis do OpenRouter esgotada (`free-models-per-day-high-balance`). Nada está rodando. Volta provável às 21:00 de Brasília (00:00 UTC), não confirmado.
 
-Pulado por depender do Joel: desafio 2.1 e 10.1. A 2.4 depende do formato real do voto (2.1): envio, fallback numérico e voto simulado já existem e têm teste; fica sem marcar.
-Contexto7 indisponível neste lote.
+| Tarefa | Onde está (não commitado, na worktree da branch) | Próxima ação |
+|---|---|---|
+| lembrete 3.1 | router/a-ritmo-correcao (sobre router/a-teto-ritmo, que tem defeito) | reparar.sh .router/a-ritmo-correcao.md (8 erros de ruff), commitar, mesclar |
+| desafio 5.1 | router/b-turma-fila | redespachar .router/b-onda1-4.plano.md: ainda sem inscritos, contagens fixas em 0, posição na fila sem trava |
 
-A partir da segunda rodada, planos e resultados (.router/) ficam nesta worktree de integração.
+Restante da onda 1: lembrete 3.2, 3.3 (passar o relógio injetado à contagem da 3.1) e 4.2; desafio 5.2, 5.3 e peso depois de salvo (4.2); fechar com testes de integração (3.4) e head único do Alembic (0011 e 0013).
+Ondas 2 e 3: não iniciadas.
+Pulado por depender do Joel: desafio 2.1 e 10.1. A 2.4 depende do formato real do voto (2.1).
+Planos e resultados em .router/ desta worktree (os da primeira rodada estão em ~/code/theia/.router/). Contexto7 indisponível.
