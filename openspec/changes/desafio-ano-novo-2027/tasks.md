@@ -12,7 +12,7 @@ Pré-requisito: base (W0–W1, `docs/etapa8_implementacaoMVP.md`) com webhook, p
 - [ ] 2.1 Teste de viabilidade: enviar uma enquete pela Evolution para um número de teste e registrar se o voto chega ao webhook e com que atraso; verificar com uma nota no PR com o payload real
 - [x] 2.2 Migração Alembic da tabela `perguntas` e caso de uso `perguntar` na porta do canal; verificar com um teste que cria a pergunta com expiração
 - [x] 2.3 Interpretador de resposta (voto, número, texto exato, primeira resposta vale, texto livre segue o fluxo); verificar com testes de tabela cobrindo os cenários da spec
-- [ ] 2.4 Adaptador da Evolution: `sendPoll`, leitura do voto e reserva numérica em caso de erro; verificar com um teste usando um cliente HTTP simulado
+- [x] 2.4 Adaptador da Evolution: `sendPoll`, leitura do voto e reserva numérica em caso de erro; verificar com um teste usando um cliente HTTP simulado
 - [x] 2.5 Migrar os 3 toques do lembrete para `perguntar`; verificar com um teste de integração do lembrete respondido por voto e por número
 
 ## 3. Captura ampliada (P0)
@@ -29,7 +29,7 @@ Pré-requisito: base (W0–W1, `docs/etapa8_implementacaoMVP.md`) com webhook, p
 - [x] 4.2 Peso nas tarefas (proposto e editável, só 1/3/5); verificar com testes de validação
 - [x] 4.3 Soma de pontos no "Fiz" com unicidade por tarefa e mensagem de progresso; verificar com teste de "Fiz" repetido
 - [x] 4.4 Função pura de meta sugerida (média de 7 dias, × fator da bateria quando a flag estiver ligada, mínimo 3, 10 sem histórico); verificar com testes de tabela
-- [ ] 4.5 (onda P1, opcional) Bateria do dia no check-in, com consentimento de um toque e chave `bateria_ativa`; verificar com testes com e sem consentimento
+- [x] 4.5 (onda P1, opcional) Bateria do dia no check-in, com consentimento de um toque e chave `bateria_ativa`; verificar com testes com e sem consentimento
 - [x] 4.6 Função pura `fechar_dia` (na meta, coringa semanal, abertura do resgate); verificar com testes de tabela ao longo de 14 dias simulados
 - [x] 4.7 Resgate por tarefa de peso 3 ou mais no dia seguinte, no máximo 1 a cada 7 dias; verificar com testes dos dois cenários da spec
 - [x] 4.8 Job da Procrastinate às 23h55 locais que fecha o dia e envia o resumo noturno de 3 linhas; verificar com um teste do texto (sem palavras de culpa) e do agendamento
