@@ -52,6 +52,27 @@ class LembreteAtivo:
     toque: int  # último toque registrado, de 1 a ``TOQUES_MAXIMOS``
 
 
+@dataclass(frozen=True, slots=True)
+class PedidoConclusao:
+    """Dados de um "Fiz" respondido ao lembrete."""
+
+    usuario_id: UsuarioId
+    tarefa_id: UUID
+    fuso: str
+    mensagem_id: str
+    agora: datetime
+
+
+class ConclusaoPorLembretePort(Protocol):
+    """Ponto de integração TD-01: quem conclui a tarefa no "Fiz".
+
+    A implementação de pontos entra no lugar da padrão (não depois dela), para
+    concluir e pontuar na mesma transição. Precisa ser idempotente.
+    """
+
+    async def concluir(self, pedido: PedidoConclusao) -> bool: ...
+
+
 class LembretesTarefasPort(Protocol):
     async def registrar_toque(
         self, usuario_id: UsuarioId, tarefa_id: UUID, toque: int, agora: datetime

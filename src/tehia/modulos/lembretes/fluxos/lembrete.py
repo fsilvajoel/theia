@@ -25,7 +25,9 @@ from tehia.shared.portas.leitura_configuracao import LeituraConfiguracaoPort
 from tehia.shared.portas.lembretes import (
     TETO_SEM_RESPOSTA,
     TOQUES_MAXIMOS,
+    ConclusaoPorLembretePort,
     LembretesTarefasPort,
+    PedidoConclusao,
 )
 from tehia.shared.resultado import Ok, Resultado
 
@@ -122,14 +124,28 @@ def _escolha_opcao(entrada: RespostaOpcao) -> str | None:
 
 
 def _cancelar_futuros(tarefa_id: UUID, toque: int) -> list[Cancelar]:
-    """Cancela o próximo toque imediato e o respectivo adiado, se houver."""
+    """Cancela todas as chaves que o fluxo pode ter pendentes para o próximo toque.
+
+    Os toques são encadeados, então nunca há job além de ``toque + 1``.
+    """
     if toque >= TOQUES_MAXIMOS:
         return []
-    proximo = toque + 1
-    return [
-        Cancelar(chave=f"lembrete.{tarefa_id}.{proximo}"),
-        Cancelar(chave=f"lembrete.{tarefa_id}.{proximo}.adiado"),
-    ]
+    base = f"lembrete.{tarefa_id}.{toque + 1}"
+    sufixos = ["", ".adiado"]
+    sufixos += [f".recuperado{n}" for n in range(1, _RESERVAS_MAXIMAS + 1)]
+    return [Cancelar(chave=base + sufixo) for sufixo in sufixos]
+
+
+class ConclusaoSemPontos:
+    """Padrão do ponto de integração TD-01: só conclui a tarefa."""
+
+    def __init__(self, tarefas: LembretesTarefasPort) -> None:
+        self._tarefas = tarefas
+
+    async def concluir(self, pedido: PedidoConclusao) -> bool:
+        return await self._tarefas.concluir_lembrada(
+            pedido.usuario_id, pedido.tarefa_id, pedido.agora
+        )
 
 
 @dataclass(frozen=True, slots=True)
@@ -183,9 +199,15 @@ class FluxoLembrete(FluxoPorPassos):
     nome: ClassVar[str] = "lembrete"
     passos: ClassVar[dict[str, str]] = {}
 
-    def __init__(self, tarefas: LembretesTarefasPort, config: LeituraConfiguracaoPort) -> None:
+    def __init__(
+        self,
+        tarefas: LembretesTarefasPort,
+        config: LeituraConfiguracaoPort,
+        conclusao: ConclusaoPorLembretePort | None = None,
+    ) -> None:
         self._tarefas = tarefas
         self._config = config
+        self._conclusao = conclusao or ConclusaoSemPontos(tarefas)
 
     async def iniciar(
         self, entrada: Entrada, contexto: Contexto
@@ -345,7 +367,15 @@ class FluxoLembrete(FluxoPorPassos):
         # Registra a resposta para zerar a sequência sem resposta
         await self._tarefas.registrar_resposta(contexto.usuario.id, tarefa_id, agora)
         if escolha == "1":
-            await self._tarefas.concluir_lembrada(contexto.usuario.id, tarefa_id, agora)
+            await self._conclusao.concluir(
+                PedidoConclusao(
+                    usuario_id=contexto.usuario.id,
+                    tarefa_id=tarefa_id,
+                    fuso=contexto.usuario.fuso,
+                    mensagem_id=contexto.id_entrada,
+                    agora=agora,
+                )
+            )
             return Ok(
                 [
                     *cancelar,

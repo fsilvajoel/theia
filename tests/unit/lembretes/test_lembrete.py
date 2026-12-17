@@ -342,6 +342,8 @@ async def test_fiz_toque_1_conclui_cancela_toque_2_e_confirma() -> None:
     assert [c.chave for c in cancelados] == [
         f"lembrete.{TAREFA_ID}.2",
         f"lembrete.{TAREFA_ID}.2.adiado",
+        f"lembrete.{TAREFA_ID}.2.recuperado1",
+        f"lembrete.{TAREFA_ID}.2.recuperado2",
     ]
     assert EnviarTexto(ChaveTexto("lembrete.fiz")) in acoes
     eventos = [a for a in acoes if isinstance(a, RegistrarEvento)]
@@ -362,6 +364,8 @@ async def test_adiar_toque_1_cancela_agenda_adiado_e_confirma() -> None:
     assert [c.chave for c in cancelados] == [
         f"lembrete.{TAREFA_ID}.2",
         f"lembrete.{TAREFA_ID}.2.adiado",
+        f"lembrete.{TAREFA_ID}.2.recuperado1",
+        f"lembrete.{TAREFA_ID}.2.recuperado2",
     ]
     agendados = [a for a in acoes if isinstance(a, Agendar)]
     assert len(agendados) == 1
@@ -409,6 +413,8 @@ async def test_hoje_nao_encerra_cancela_e_confirma() -> None:
     assert [c.chave for c in cancelados] == [
         f"lembrete.{TAREFA_ID}.3",
         f"lembrete.{TAREFA_ID}.3.adiado",
+        f"lembrete.{TAREFA_ID}.3.recuperado1",
+        f"lembrete.{TAREFA_ID}.3.recuperado2",
     ]
     assert EnviarTexto(ChaveTexto("lembrete.hoje_nao")) in acoes
     eventos = [a for a in acoes if isinstance(a, RegistrarEvento)]
