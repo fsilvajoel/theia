@@ -44,6 +44,7 @@ from tehia.modulos.comandos.fluxos.ajuda import FluxoAjuda
 from tehia.modulos.comandos.fluxos.apagar import ApagarDadosUsuario, FluxoApagar
 from tehia.modulos.comandos.fluxos.pausar import FluxoPausar
 from tehia.modulos.comandos.fluxos.voltar import FluxoVoltar
+from tehia.modulos.conversa.app.etapa_ack import EtapaAck
 from tehia.modulos.conversa.app.etapa_comando import COMANDOS_PADRAO, EtapaComando
 from tehia.modulos.conversa.app.etapa_ia import EtapaIA
 from tehia.modulos.conversa.app.etapa_opcao import EtapaOpcao
@@ -242,6 +243,7 @@ def montar_roteador(
             EtapaCrise(detector or detector_padrao()),
             EtapaProativo(fluxos),
             EtapaOpcao(fluxos, portas.perguntas),
+            EtapaAck(portas.perguntas),
             EtapaComando(fluxos, portas.config),
             EtapaFluxoAtivo(fluxos),
             EtapaCadastro(fluxos, portas.config),
