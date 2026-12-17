@@ -4,11 +4,13 @@ from dataclasses import replace
 from datetime import UTC, datetime, time, timedelta
 from uuid import uuid4
 
+import pytest
 from tests.fakes.bateria import FakeBateria
 from tests.fakes.captura import FakeAlteracaoPeso, FakeExtrator, FakeRepositorioTarefas
 from tests.fakes.estado_conversa import FakeRepositorioEstado
 from tests.fakes.eventos import FakeEventos
 from tests.fakes.fake_canal import FakeCanal
+from tests.fakes.fake_configuracao import FakeConfiguracao
 from tests.fakes.fake_fila import FakeFila
 from tests.fakes.fake_relogio import FakeRelogio
 from tests.fakes.fechamento import FakeDias
@@ -33,6 +35,8 @@ from tehia.modulos.conversa.textos.carregador import Textos
 from tehia.modulos.cutucada.casos_de_uso.invites import InviteService
 from tehia.modulos.lembretes.fluxos.lembrete import ConclusaoSemPontos
 from tehia.modulos.pontuacao.casos_de_uso.bateria import BateriaCasoDeUso
+from tehia.modulos.pontuacao.dominio.bateria import Bateria, ConsentimentoBateria
+from tehia.modulos.pontuacao.fluxos.bateria import pergunta_bateria
 from tehia.settings import Settings
 from tehia.shared.conversa.contexto import UsuarioContexto
 from tehia.shared.conversa.entrada import EventoProativo
@@ -280,3 +284,33 @@ async def test_usuario_pausado_nao_recebe_lembrete() -> None:
     assert c.canal.perguntas_feitas == []
     assert c.fila.agendadas == []
     assert "proativo.suprimido" in [e.tipo for e in c.eventos.registrados]
+
+
+@pytest.mark.parametrize("resposta", ["1", "Baixa"])
+async def test_resposta_de_bateria_so_muda_a_meta_e_nao_deixa_rastro(
+    resposta: str, caplog: pytest.LogCaptureFixture, capsys: pytest.CaptureFixture[str]
+) -> None:
+    c = _Cenario()
+    repositorio = FakeBateria()
+    repositorio.consentimentos[c.usuario.id] = ConsentimentoBateria.ACEITO
+    config = FakeConfiguracao(
+        {"bateria_ativa": "true", "bateria_encerramento": "2027-03-01"},
+    )
+    portas = replace(
+        c.portas, config=config, bateria=BateriaCasoDeUso(repositorio, repositorio.dias)
+    )
+    pergunta = pergunta_bateria(AGORA, c.usuario.fuso)
+    opcoes = tuple(portas.textos.renderizar(chave, {}) for chave in pergunta.opcoes)
+    rotulos = tuple(opcao.valor for opcao in opcoes if isinstance(opcao, Ok))
+    await c.perguntas.registrar(c.usuario.id, pergunta, rotulos, AGORA)
+
+    await montar_processador(portas).executar(_msg(resposta))
+
+    assert list(repositorio.valores.values()) == [Bateria.BAIXA]
+    [(_, texto)] = c.canal.mensagens_enviadas
+    assert "10 pontos" in texto
+    saida = capsys.readouterr()
+    registrado = caplog.text + saida.out + saida.err
+    registrado += "".join(f"{e.tipo} {dict(e.dados)}" for e in c.eventos.registrados)
+    assert "baixa" not in registrado.lower()
+    assert c.extrator.chamadas == []
