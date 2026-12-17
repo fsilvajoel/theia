@@ -1,6 +1,6 @@
 # Estado do projeto
 
-Última atualização: 2026-12-17 · onda 1 publicada na `main` pelo [PR #8](https://github.com/fsilvajoel/theia/pull/8), com CI verde
+Última atualização: 2026-12-17 · ondas 1 e 2 na `main`
 
 ## Em uma frase
 

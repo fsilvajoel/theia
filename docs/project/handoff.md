@@ -4,7 +4,7 @@ Estado completo em [project-status.md](project-status.md). Este arquivo é só a
 
 ## Onde está o trabalho
 
-Onda 1 na `main` (PR #8). A onda 2 segue na branch `integracao/onda2`, worktree `~/code/theia-wt-integ-integracao-onda2`. Push, PR e merge na `main` só com o ok do Joel.
+Ondas 1 e 2 na `main`. A onda 3 começa em uma branch nova a partir da `main`. Push, PR e merge na `main` só com o ok do Joel.
 
 ## Rodando
 
