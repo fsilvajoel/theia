@@ -1,3 +1,4 @@
+import os
 from collections.abc import AsyncIterator
 from datetime import UTC, datetime, time
 from uuid import uuid4
@@ -27,7 +28,9 @@ TELEFONES = (TELEFONE_A, TELEFONE_B)
 
 def _settings() -> Settings:
     return Settings(
-        DATABASE_URL="postgresql+psycopg://tehia:tehia@localhost:5433/tehia",
+        DATABASE_URL=os.environ.get(
+            "TEHIA_TEST_DATABASE_URL", "postgresql+psycopg://tehia:tehia@localhost:5433/tehia"
+        ),
         EVOLUTION_API_KEY="x",
         WEBHOOK_APIKEY="x",
         CHAVE_MESTRA="x",

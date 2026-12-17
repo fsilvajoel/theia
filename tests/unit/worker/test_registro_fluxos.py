@@ -15,6 +15,7 @@ from tests.fakes.fake_configuracao import FakeConfiguracao
 from tests.fakes.fake_fila import FakeFila
 from tests.fakes.fake_relogio import FakeRelogio
 from tests.fakes.fechamento import FakeDias
+from tests.fakes.guilds import FakeGuildRepository
 from tests.fakes.ia import FakeIA
 from tests.fakes.identidade import FakeIdentidade
 from tests.fakes.invites import FakeInviteRepository
@@ -58,6 +59,7 @@ FLUXOS_DE_PRODUCAO = {
     "voltar",
     "ajuda",
     "cutucada",
+    "guilda",
     "card",
     "bateria_consentimento",
     "bateria",
@@ -135,6 +137,7 @@ class _Cenario:
             invites=InviteService(FakeInviteRepository()),
             bateria=BateriaCasoDeUso(FakeBateria(), FakeDias()),
             cards=FakeCards(),
+            guilds=FakeGuildRepository(),
             apagar_dados=_apagar,
         )
         self.processador = montar_processador(self.portas)
