@@ -24,7 +24,7 @@ Lembrete com teto de ritmo e recuperação, turmas com fila e limite diário e c
 - Fora desta entrega no desafio: 3.5 (crise), 8 (guildas), 9 (planos e oferta), 10.2 (métrica viral).
 - Não verificado: downgrade das migrações do app (`downgrade base` para nas do Procrastinate, irreversíveis).
 - Onda 3 feita por subagentes Claude Sonnet: a cota grátis do OpenRouter esgotou em 17/12 (zera 00:00 UTC, 21h de Brasília).
-- Próxima onda (4): proposta, ainda não aprovada pelo Joel. Ver [handoff.md](handoff.md).
+- Foco atual (Joel, 17/12): material para apresentar a investidores. A onda 4 proposta foi adiada. Ver [handoff.md](handoff.md).
 
 ## Configurar antes de ligar
 

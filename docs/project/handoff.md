@@ -12,12 +12,7 @@ Nada no ar. `CARDS_ATIVOS` e `bateria_ativa` ficam desligados.
 
 ## Próximo passo
 
-1. **Onda 4 (proposta, sem aprovação do Joel):**
-   - (a) Calendário acelerado, 1 dia = 1 hora. O ensaio 10.1 exige; ainda não existe no código.
-   - (b) Comando para o usuário revogar o consentimento da bateria (desafio 4.5).
-   - (c) Conferências locais de compose, `.env` e segredos (deploy-coolify 1.1 e 1.3).
-   - (d) Opcional: governança de prompts (2.1 a 2.3).
-   - Guildas seguem fora do escopo até o Joel decidir.
+1. **Foco atual (decisão do Joel, 17/12):** preparar o que pode ser apresentado a investidores. Calendário acelerado, revogação do consentimento da bateria, conferências de compose/`.env` e governança de prompts ficam fora do MVP por ora.
 2. Antes de ligar `cards_ativos`: revisar os textos `[cards]` e testar um envio real de imagem pela Evolution.
 3. Pendências: bateria 2.3 (a mensagem original fica no banco da Evolution e em `mensagens_pendentes`; falta definir retenção).
 4. Antes de ligar `bateria_ativa`: o Joel aprova os textos de `[checkin.bateria]`.
