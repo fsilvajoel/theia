@@ -302,3 +302,7 @@ Testes:
 ## 2026-12-17 - Desafio 6.1 (subagente Sonnet)
 
 - Commit a4e1d86, mesclado na integracao/onda2; unitários e integração verdes.
+
+## 2026-12-17 - Desafio 6.2 (subagente Sonnet)
+
+- Commit 118350d, mesclado na integracao/onda2; unitários e integração verdes.
