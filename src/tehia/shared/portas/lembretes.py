@@ -87,6 +87,22 @@ class LembretesTarefasPort(Protocol):
         """
         ...
 
+    async def reservar_recuperacao(
+        self,
+        usuario_id: UsuarioId,
+        tarefa_id: UUID,
+        toque: int,
+        agora: datetime,
+        espacamento: timedelta,
+        limite: datetime,
+    ) -> datetime | None:
+        """Vaga para enviar um toque atrasado, a ``espacamento`` da última vaga da pessoa.
+
+        Atômico por pessoa. A vaga só é gravada se não passar de ``limite``; quem chama
+        decide o que fazer quando passa. ``None``: o toque já não é elegível.
+        """
+        ...
+
     async def contar_sem_resposta_consecutivas(
         self, usuario_id: UsuarioId, tarefa_id_atual: UUID | None, agora: datetime
     ) -> int:

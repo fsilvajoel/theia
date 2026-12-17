@@ -48,6 +48,8 @@ class _ConfigFake(LeituraConfiguracaoPort):
     def get(self, chave: str) -> str | None:
         if chave == "lembrete.intervalo_reduzido_minutos" and self._intervalo_reduzido is not None:
             return str(self._intervalo_reduzido)
+        if chave == "lembrete.espacamento_recuperacao_minutos":
+            return "10"
         return None
 
 
@@ -98,6 +100,17 @@ class _PortaFake:
                 self.historico_toques[i] = (u, t, toque, lembrete_em, agora)
                 break
         return True
+
+    async def reservar_recuperacao(
+        self,
+        usuario_id: UsuarioId,
+        tarefa_id: UUID,
+        toque: int,
+        agora: datetime,
+        espacamento: timedelta,
+        limite: datetime,
+    ) -> datetime | None:
+        return agora
 
     async def contar_sem_resposta_consecutivas(
         self, usuario_id: UsuarioId, tarefa_id_atual: UUID | None, agora: datetime

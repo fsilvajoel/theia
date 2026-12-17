@@ -58,6 +58,11 @@ class ConfiguracaoSettings(LeituraConfiguracaoPort):
             "numero_operador": lambda: _ou_nada(settings.NUMERO_OPERADOR),
             "captura.ia_limite_diario": lambda: str(settings.CAPTURA_IA_LIMITE_DIARIO),
             "lembrete.intervalo_reduzido_minutos": lambda: _intervalo_reduzido(settings),
+            "lembrete.espacamento_recuperacao_minutos": lambda: (
+                None
+                if settings.LEMBRETE_ESPACAMENTO_RECUPERACAO_MINUTOS is None
+                else str(settings.LEMBRETE_ESPACAMENTO_RECUPERACAO_MINUTOS)
+            ),
             "fluxo_padrao": lambda: "captura",
             "fluxo_cadastro": lambda: "onboarding",
         }

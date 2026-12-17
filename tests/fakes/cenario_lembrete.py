@@ -64,7 +64,9 @@ class CenarioLembrete:
         self.ia = FakeIA()
         self.tarefas = FakeRepositorioTarefas()
         self.identidade = FakeIdentidade()
-        self.config = FakeConfiguracao(valores=config or {})
+        if config is None:
+            config = {"lembrete.espacamento_recuperacao_minutos": "10"}
+        self.config = FakeConfiguracao(valores=config)
         processador = montar_processador(
             Portas(
                 identidade=self.identidade,

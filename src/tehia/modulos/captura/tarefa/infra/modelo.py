@@ -11,7 +11,7 @@ class Base(DeclarativeBase):
 
 
 class TarefaModelo(Base):
-    """Espelho da tabela ``tarefas`` das migrações 0006, 0007, 0010 e 0011."""
+    """Espelho da tabela ``tarefas`` das migrações 0006, 0007, 0010, 0011 e 0012."""
 
     __tablename__ = "tarefas"
     __table_args__ = (
@@ -35,5 +35,8 @@ class TarefaModelo(Base):
     lembrete_toque: Mapped[int | None] = mapped_column(SmallInteger, nullable=True)
     lembrete_em: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     lembrete_respondido_em: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    lembrete_recuperacao_em: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True), nullable=True
     )

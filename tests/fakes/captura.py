@@ -1,6 +1,6 @@
 from collections.abc import Sequence
 from dataclasses import replace
-from datetime import datetime
+from datetime import datetime, timedelta
 from uuid import UUID, uuid4
 
 from tehia.modulos.captura.dominio.schema_extracao import TarefaExtraida
@@ -45,6 +45,7 @@ class FakeRepositorioTarefas(LembretesTarefasPort):
         self.tarefas: list[Tarefa] = []
         self._toques: dict[UUID, tuple[int, datetime]] = {}
         self._respondido_em: dict[UUID, datetime] = {}
+        self._vagas: dict[UUID, tuple[UsuarioId, datetime]] = {}
 
     async def criar(
         self, usuario_id: UsuarioId, tarefas: Sequence[NovaTarefa], agora: datetime
@@ -139,6 +140,27 @@ class FakeRepositorioTarefas(LembretesTarefasPort):
     ) -> bool:
         self._respondido_em[tarefa_id] = agora
         return True
+
+    async def reservar_recuperacao(
+        self,
+        usuario_id: UsuarioId,
+        tarefa_id: UUID,
+        toque: int,
+        agora: datetime,
+        espacamento: timedelta,
+        limite: datetime,
+    ) -> datetime | None:
+        elegivel = any(
+            t.id == tarefa_id and t.usuario_id == usuario_id and t.status is StatusTarefa.PENDENTE
+            for t in self.tarefas
+        )
+        if not elegivel or (tarefa_id in self._toques and self._toques[tarefa_id][0] >= toque):
+            return None
+        ultima = max((v for u, v in self._vagas.values() if u == usuario_id), default=None)
+        vaga = agora if ultima is None else max(agora, ultima + espacamento)
+        if vaga <= limite:
+            self._vagas[tarefa_id] = (usuario_id, vaga)
+        return vaga
 
     async def contar_sem_resposta_consecutivas(
         self, usuario_id: UsuarioId, tarefa_id_atual: UUID | None, agora: datetime

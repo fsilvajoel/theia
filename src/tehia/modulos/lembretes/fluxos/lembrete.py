@@ -34,6 +34,9 @@ _LIMITE_EXPIRACAO: Final = timedelta(hours=2)
 _VALIDADE_PERGUNTA: Final = timedelta(hours=12)
 # Folga normal de fila; acima disso o toque é uma recuperação de atraso.
 _TOLERANCIA_ATRASO: Final = timedelta(minutes=5)
+# Quantas vezes um toque atrasado pode trocar de vaga (nova indisponibilidade).
+_RESERVAS_MAXIMAS: Final = 2
+_CHAVE_ESPACAMENTO: Final = "lembrete.espacamento_recuperacao_minutos"
 _INTERVALO_NORMAL_MINUTOS: Final = 30
 
 
@@ -89,6 +92,8 @@ def calcular_proximo_toque(
 _TIPO_TOQUE = "lembrete.toque"
 _TIPO_INVALIDO = "lembrete.invalido"
 _TIPO_EXPIRADO = "lembrete.expirado"
+_TIPO_RECUPERACAO_DESATIVADA = "lembrete.recuperacao_desativada"
+_TIPO_RECUPERACAO_ADIADA = "lembrete.recuperacao_adiada"
 _TIPO_DESCARTADO = "lembrete.descartado"
 _TIPO_ENVIADO = "lembrete.enviado"
 _TIPO_RESPONDIDO = "lembrete.respondido"
@@ -127,27 +132,43 @@ def _cancelar_futuros(tarefa_id: UUID, toque: int) -> list[Cancelar]:
     ]
 
 
-def _ler_dados_toque(dados: DadosEstado) -> tuple[UUID, int, datetime | None] | None:
-    """Lê e valida tarefa_id, toque e devido_em opcional dos dados do evento."""
+@dataclass(frozen=True, slots=True)
+class _DadosToque:
+    tarefa_id: UUID
+    toque: int
+    devido_em: datetime | None  # horário original
+    vaga_em: datetime | None  # vaga reservada para recuperação
+    reservas: int
+
+
+def _ler_instante(bruto: object) -> datetime | None:
+    if bruto is None:
+        return None
+    if not isinstance(bruto, str):
+        raise ValueError("instante inválido")
+    instante = datetime.fromisoformat(bruto)
+    return instante if instante.tzinfo else instante.replace(tzinfo=UTC)
+
+
+def _ler_dados_toque(dados: DadosEstado) -> _DadosToque | None:
+    """Lê e valida os dados do job de toque."""
     try:
         bruto_tarefa_id = dados["tarefa_id"]
-        bruto_toque = dados["toque"]
+        toque = dados["toque"]
+        reservas = dados.get("reservas", 0)
         if not isinstance(bruto_tarefa_id, str):
             return None
-        tarefa_id = UUID(bruto_tarefa_id)
-        if not isinstance(bruto_toque, int) or isinstance(bruto_toque, bool):
+        if not isinstance(toque, int) or isinstance(toque, bool):
             return None
-        if bruto_toque < 1 or bruto_toque > TOQUES_MAXIMOS:
+        if toque < 1 or toque > TOQUES_MAXIMOS or not isinstance(reservas, int):
             return None
-        bruto_devido_em = dados.get("devido_em")
-        devido_em: datetime | None = None
-        if bruto_devido_em is not None:
-            if not isinstance(bruto_devido_em, str):
-                return None
-            devido_em = datetime.fromisoformat(bruto_devido_em)
-            if devido_em.tzinfo is None:
-                devido_em = devido_em.replace(tzinfo=UTC)
-        return tarefa_id, bruto_toque, devido_em
+        return _DadosToque(
+            tarefa_id=UUID(bruto_tarefa_id),
+            toque=toque,
+            devido_em=_ler_instante(dados.get("devido_em")),
+            vaga_em=_ler_instante(dados.get("vaga_em")),
+            reservas=reservas,
+        )
     except (KeyError, ValueError):
         return None
 
@@ -183,10 +204,14 @@ class FluxoLembrete(FluxoPorPassos):
         lido = _ler_dados_toque(evento.dados)
         if lido is None:
             return Ok([RegistrarEvento(TipoEvento(_TIPO_INVALIDO))])
-        tarefa_id, toque, devido_em = lido
-        pontualidade = classificar_atraso(devido_em, contexto.agora)
+        tarefa_id, toque = lido.tarefa_id, lido.toque
+        pontualidade = classificar_atraso(lido.devido_em, contexto.agora)
         if pontualidade is Pontualidade.EXPIRADO:
             return Ok([RegistrarEvento(TipoEvento(_TIPO_EXPIRADO), {"toque": toque})])
+        if pontualidade is Pontualidade.RECUPERADO:
+            adiamento = await self._espacar_recuperacao(lido, contexto)
+            if adiamento is not None:
+                return Ok(adiamento)
         texto = await self._tarefas.registrar_toque(
             contexto.usuario.id, tarefa_id, toque, contexto.agora
         )
@@ -254,6 +279,55 @@ class FluxoLembrete(FluxoPorPassos):
                     )
                 )
         return Ok(acoes)
+
+    async def _espacar_recuperacao(
+        self, lido: _DadosToque, contexto: Contexto
+    ) -> list[Acao] | None:
+        """``None``: enviar agora. Caso contrário, as ações que substituem o envio."""
+        if lido.devido_em is None:
+            return None
+        if lido.vaga_em is not None and contexto.agora - lido.vaga_em <= _TOLERANCIA_ATRASO:
+            return None
+        dados: dict[str, str | int | bool] = {"toque": lido.toque}
+        espacamento = self._espacamento_recuperacao()
+        if espacamento is None:
+            return [RegistrarEvento(TipoEvento(_TIPO_RECUPERACAO_DESATIVADA), dados)]
+        if lido.reservas >= _RESERVAS_MAXIMAS:
+            return [RegistrarEvento(TipoEvento(_TIPO_EXPIRADO), dados)]
+        limite = lido.devido_em + _LIMITE_EXPIRACAO
+        vaga = await self._tarefas.reservar_recuperacao(
+            contexto.usuario.id, lido.tarefa_id, lido.toque, contexto.agora, espacamento, limite
+        )
+        if vaga is None:
+            return [RegistrarEvento(TipoEvento(_TIPO_DESCARTADO), dados)]
+        if vaga > limite:
+            return [RegistrarEvento(TipoEvento(_TIPO_EXPIRADO), dados)]
+        if vaga <= contexto.agora:
+            return None
+        reservas = lido.reservas + 1
+        return [
+            Agendar(
+                chave=f"lembrete.{lido.tarefa_id}.{lido.toque}.recuperado{reservas}",
+                quando=vaga,
+                fluxo=self.nome,
+                tipo=_TIPO_TOQUE,
+                dados={
+                    "tarefa_id": str(lido.tarefa_id),
+                    "toque": lido.toque,
+                    "devido_em": lido.devido_em.isoformat(),
+                    "vaga_em": vaga.isoformat(),
+                    "reservas": reservas,
+                },
+            ),
+            RegistrarEvento(TipoEvento(_TIPO_RECUPERACAO_ADIADA), dados),
+        ]
+
+    def _espacamento_recuperacao(self) -> timedelta | None:
+        """Sem valor inteiro positivo a recuperação fica desativada (nunca em rajada)."""
+        bruto = self._config.get(_CHAVE_ESPACAMENTO)
+        if bruto is None or not bruto.strip().isdecimal() or int(bruto) <= 0:
+            return None
+        return timedelta(minutes=int(bruto))
 
     async def _responder_opcao(
         self, entrada: RespostaOpcao, contexto: Contexto

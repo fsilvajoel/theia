@@ -2,7 +2,7 @@ from collections.abc import Sequence
 from datetime import datetime, timedelta
 from uuid import UUID, uuid4
 
-from sqlalchemy import select, update
+from sqlalchemy import func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from tehia.modulos.captura.tarefa.dominio.tarefa import (
@@ -192,6 +192,39 @@ class RepositorioTarefasSQL(
             .returning(TarefaModelo.id)
         )
         return resultado.scalar_one_or_none() is not None
+
+    async def reservar_recuperacao(
+        self,
+        usuario_id: UsuarioId,
+        tarefa_id: UUID,
+        toque: int,
+        agora: datetime,
+        espacamento: timedelta,
+        limite: datetime,
+    ) -> datetime | None:
+        # Trava por pessoa até o commit: jobs simultâneos não pegam a mesma vaga.
+        await self._sessao.execute(
+            select(func.pg_advisory_xact_lock(func.hashtextextended(str(usuario_id), 0)))
+        )
+        elegivel = (
+            TarefaModelo.id == tarefa_id,
+            TarefaModelo.usuario_id == usuario_id,
+            TarefaModelo.status == StatusTarefa.PENDENTE.value,
+            (TarefaModelo.lembrete_toque.is_(None) | (TarefaModelo.lembrete_toque < toque)),
+        )
+        if await self._sessao.scalar(select(TarefaModelo.id).where(*elegivel)) is None:
+            return None
+        ultima = await self._sessao.scalar(
+            select(func.max(TarefaModelo.lembrete_recuperacao_em)).where(
+                TarefaModelo.usuario_id == usuario_id
+            )
+        )
+        vaga = agora if ultima is None else max(agora, ultima + espacamento)
+        if vaga <= limite:
+            await self._sessao.execute(
+                update(TarefaModelo).where(*elegivel).values(lembrete_recuperacao_em=vaga)
+            )
+        return vaga
 
     async def contar_sem_resposta_consecutivas(
         self, usuario_id: UsuarioId, tarefa_id_atual: UUID | None, agora: datetime

@@ -97,6 +97,17 @@ class _PortaFake:
                 break
         return True
 
+    async def reservar_recuperacao(
+        self,
+        usuario_id: UsuarioId,
+        tarefa_id: UUID,
+        toque: int,
+        agora: datetime,
+        espacamento: timedelta,
+        limite: datetime,
+    ) -> datetime | None:
+        return agora
+
     async def contar_sem_resposta_consecutivas(
         self, usuario_id: UsuarioId, tarefa_id_atual: UUID | None, agora: datetime
     ) -> int:
