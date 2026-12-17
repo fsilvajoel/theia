@@ -237,3 +237,7 @@ Testes:
 ## 2026-12-17 - Lembrete 3.3 pronta (subagente Sonnet, fallback de cota)
 
 - Mesclada em `367f472`; `make verificar` verde.
+
+## 2026-12-17 - Desafio 4.2 (subagente Sonnet, fallback de cota)
+
+- Comando "peso" altera tarefa já salva. Commit 4e67bb4, unitários verdes.
