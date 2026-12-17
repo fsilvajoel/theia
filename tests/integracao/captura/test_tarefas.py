@@ -161,6 +161,8 @@ async def test_nada_do_original_de_encaminhada_nem_audio_e_gravado(
         "concluida_em",
         "lembrete_toque",
         "lembrete_em",
+        "lembrete_respondido_em",
+        "lembrete_recuperacao_em",
     }
     assert not {c[1] for c in colunas} & {"bytea", "json", "jsonb"}
 
