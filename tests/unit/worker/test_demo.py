@@ -32,9 +32,19 @@ from tehia.apps.worker.demo import (
     prepare,
     run,
 )
-from tehia.apps.worker.demo_data import DEMO_GOAL, DemoPlan, build_plan, demo_task_ids
+from tehia.apps.worker.demo_data import (
+    DEMO_GOAL,
+    FICTIONAL_STATUS,
+    DemoPlan,
+    GuildPlan,
+    build_guild_plan,
+    build_plan,
+    demo_task_ids,
+)
 from tehia.apps.worker.fechamento import AbrirEscopo, EscopoFechamento, Participante
 from tehia.modulos.conversa.textos.carregador import Textos
+from tehia.modulos.guildas.dominio.guild import Guild
+from tehia.modulos.guildas.dominio.nickname import is_valid_nickname
 from tehia.modulos.pontuacao.casos_de_uso.fechar_dia import FecharDiaCasoDeUso
 from tehia.settings import Settings
 from tehia.shared.conversa.entrada import EventoProativo
@@ -72,6 +82,8 @@ class World:
     )
     plans: dict[UsuarioId, DemoPlan] = field(default_factory=dict)
     real_points: bool = False
+    guild_room: bool = True
+    guilds: dict[UsuarioId, GuildPlan] = field(default_factory=dict)
     days: FakeDias = field(default_factory=FakeDias)
     sequences: FakeSequencias = field(default_factory=FakeSequencias)
     points: FakePontuacao = field(default_factory=FakePontuacao)
@@ -118,6 +130,16 @@ class World:
     async def delete_card(self, user_id: UsuarioId) -> None:
         self.cards.stored.pop(user_id, None)
         self.cards.reserved.pop(user_id, None)
+
+    async def has_guild_room(self, user_id: UsuarioId) -> bool:
+        return self.guild_room
+
+    async def seed_guild(self, user_id: UsuarioId, plan: GuildPlan) -> Guild:
+        self.guilds[user_id] = plan
+        return Guild(plan.guild_id, "Guilda de Exemplo", "ABC123", "t" * 22)
+
+    async def clear_guild(self, user_id: UsuarioId) -> bool:
+        return self.guilds.pop(user_id, None) is not None
 
     # --- portas do worker (devolvem todo mundo, como as reais) ---
     async def continua_ativo(self, usuario_id: UsuarioId) -> bool:
@@ -290,6 +312,33 @@ async def test_clear_and_cli_routing() -> None:
     await run(parse_args(["disparar", "--telefone", PHONE, "--evento", "checkin"]), ports)
     assert await clear(ports, world.demo) == "Dados de demonstração removidos."
     assert await clear(ports, world.demo) == "Nada de demonstração para remover."
+
+
+def test_fictional_members_cannot_be_messaged_and_have_varied_week() -> None:
+    plan = build_guild_plan(UsuarioId(uuid4()), ZONE, NOW)
+    assert len(plan.members) == 4
+    assert len({m.points for m in plan.members}) == 4
+    for member in plan.members:
+        assert not any(c.isdigit() or c == "@" for c in member.phone)
+        assert is_valid_nickname(member.nickname)
+        assert {p.points for p in member.points} <= {1, 3, 5}
+        assert min(p.day for p in member.points) >= date(2026, 12, 11)
+        assert max(p.day for p in member.points) <= date(2026, 12, 17)
+    assert FICTIONAL_STATUS == "pausado"
+
+
+async def test_prepare_prints_guild_and_refuses_when_there_is_no_room() -> None:
+    world = World()
+    message = await prepare(world.ports(), world.demo)
+    assert "ABC123" in message
+    assert "/g/" + "t" * 22 in message
+    assert list(world.guilds) == [world.demo.id]
+
+    full = World(guild_room=False)
+    with pytest.raises(DemoError, match="limite de guildas"):
+        await prepare(full.ports(), full.demo)
+    assert not full.plans
+    assert not full.guilds
 
 
 def test_refuses_without_demo_flag(capsys: pytest.CaptureFixture[str]) -> None:

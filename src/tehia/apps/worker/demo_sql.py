@@ -2,10 +2,10 @@
 
 from collections.abc import AsyncIterator, Mapping, Sequence
 from contextlib import asynccontextmanager
-from datetime import date
+from datetime import date, datetime
 from uuid import UUID, uuid4
 
-from sqlalchemy import delete, extract, func, select, update
+from sqlalchemy import delete, extract, func, select, text, update
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker
 
 from tehia.adaptadores.banco.sessao import criar_engine
@@ -13,6 +13,14 @@ from tehia.modulos.captura.tarefa.infra.modelo import TarefaModelo
 from tehia.modulos.cards.infra.modelo import CardModel
 from tehia.modulos.conversa.app.infra.registro_execucao import RegistroExecucaoSQL
 from tehia.modulos.cutucada.fluxos.cutucada import RenderText
+from tehia.modulos.guildas.casos_de_uso.guilds import GuildService, NicknameStatus
+from tehia.modulos.guildas.dominio.guild import (
+    MAX_GUILDS_PER_USER,
+    Guild,
+    generate_guild_code,
+    generate_token,
+)
+from tehia.modulos.guildas.infra.repository import SqlGuildRepository
 from tehia.modulos.pontuacao.infra.modelo import DiaModelo, PontoEventoModelo, SequenciaModelo
 from tehia.modulos.pontuacao.infra.repositorio import RepositorioDiasSqlAlchemy
 from tehia.modulos.usuarios.usuario.infra.modelo import UsuarioModelo
@@ -28,7 +36,18 @@ from .cards_sql import CardScopesSQL, EnrolledSQL
 from .checkin import ConvidadosSQL, EscoposCheckinSQL
 from .composicao import MotorPorSessao, criar_compartilhadas
 from .demo import Account, DemoPorts, DemoStore
-from .demo_data import DEMO_MARK_MICROSECOND, DemoPlan, demo_task_ids, today_task_ids
+from .demo_data import (
+    DEMO_GUILD_NAME,
+    DEMO_MARK_MICROSECOND,
+    FICTIONAL_CHANNEL,
+    FICTIONAL_STATUS,
+    DemoPlan,
+    GuildPlan,
+    demo_guild_id,
+    demo_task_ids,
+    fictional_ids,
+    today_task_ids,
+)
 from .fechamento_sql import EscoposSQL, ParticipantesSQL
 from .turmas import TURMA_ATUAL
 
@@ -154,6 +173,111 @@ class SqlDemoStore(DemoStore):
             await session.execute(delete(CardModel).where(CardModel.user_id == user_id))
             await session.commit()
             return True
+
+    async def has_guild_room(self, user_id: UsuarioId) -> bool:
+        async with self._sessions() as session:
+            mine = await SqlGuildRepository(session).guilds_of(user_id)
+            return len(mine) < MAX_GUILDS_PER_USER or any(
+                g.id == demo_guild_id(user_id) for g in mine
+            )
+
+    async def seed_guild(self, user_id: UsuarioId, plan: GuildPlan) -> Guild:
+        async with self._sessions() as session:
+            repository = SqlGuildRepository(session)
+            service = GuildService(repository)
+            await repository.lock_user(user_id)
+            await self._delete_fictional(session, user_id)
+            guild = await self._demo_guild(session, plan.guild_id)
+            while guild is None:
+                candidate = Guild(
+                    plan.guild_id, DEMO_GUILD_NAME, generate_guild_code(), generate_token()
+                )
+                # Só falha se o código ou o token sorteado já existir.
+                if await repository.create(candidate, plan.created_at):
+                    guild = candidate
+            await self._nickname(service, user_id, plan.owner_nickname, plan.created_at)
+            await repository.add_member(guild.id, user_id, plan.created_at)
+            for member in plan.members:
+                member_id = UsuarioId(member.id)
+                session.add(
+                    UsuarioModelo(
+                        id=member.id,
+                        canal=FICTIONAL_CHANNEL,
+                        telefone=member.phone,
+                        status=FICTIONAL_STATUS,
+                        criado_em=plan.created_at,
+                    )
+                )
+                for point in member.points:
+                    session.add(
+                        PontoEventoModelo(
+                            id=uuid4(),
+                            usuario_id=member.id,
+                            tarefa_id=point.task_id,
+                            pontos=point.points,
+                            dia_local=point.day.isoformat(),
+                        )
+                    )
+                await self._nickname(service, member_id, member.nickname, plan.created_at)
+                await repository.add_member(guild.id, member_id, plan.created_at)
+            await session.commit()
+            return guild
+
+    async def clear_guild(self, user_id: UsuarioId) -> bool:
+        async with self._sessions() as session:
+            repository = SqlGuildRepository(session)
+            await repository.lock_user(user_id)
+            guild = await self._demo_guild(session, demo_guild_id(user_id))
+            if guild is None:
+                return False
+            await self._delete_fictional(session, user_id)
+            # Guilda sem ninguém é apagada; se alguém de verdade entrou, ela fica.
+            await repository.remove_member(guild.id, user_id)
+            if not await repository.guilds_of(user_id):
+                # Só o apelido criado aqui (marcado); em outra guilda ele ainda é usado.
+                await session.execute(
+                    text(
+                        "DELETE FROM apelidos WHERE usuario_id = :user "
+                        "AND mod(extract(microseconds FROM criado_em), 1000000) = :mark"
+                    ),
+                    {"user": user_id, "mark": DEMO_MARK_MICROSECOND},
+                )
+            await session.commit()
+            return True
+
+    async def _demo_guild(self, session: AsyncSession, guild_id: UUID) -> Guild | None:
+        result = await session.execute(
+            text("SELECT nome, codigo, token FROM guildas WHERE id = :id"), {"id": guild_id}
+        )
+        row = result.one_or_none()
+        return None if row is None else Guild(guild_id, row.nome, row.codigo, row.token)
+
+    async def _nickname(
+        self, service: GuildService, user_id: UsuarioId, nickname: str, now: datetime
+    ) -> None:
+        """Mantém o apelido que a pessoa já tiver."""
+        if await service.nickname_of(user_id) is not None:
+            return
+        result = await service.choose_nickname(user_id, nickname, now)
+        if result.status is NicknameStatus.TAKEN and result.suggestion is not None:
+            result = await service.choose_nickname(user_id, result.suggestion, now)
+        if result.status is not NicknameStatus.SAVED:
+            raise RuntimeError("demo.nickname_unavailable")
+
+    async def _delete_fictional(self, session: AsyncSession, user_id: UsuarioId) -> None:
+        ids = fictional_ids(user_id)
+        await session.execute(
+            delete(PontoEventoModelo).where(PontoEventoModelo.usuario_id.in_(ids))
+        )
+        for member_id in ids:
+            params = {"user": member_id}
+            await session.execute(text("DELETE FROM membros WHERE usuario_id = :user"), params)
+            await session.execute(text("DELETE FROM apelidos WHERE usuario_id = :user"), params)
+        await session.execute(
+            delete(UsuarioModelo).where(
+                UsuarioModelo.id.in_(ids), UsuarioModelo.canal == FICTIONAL_CHANNEL
+            )
+        )
 
     async def prepare_reminder(self, user_id: UsuarioId) -> UUID | None:
         async with self._sessions() as session:
