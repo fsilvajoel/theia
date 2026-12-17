@@ -1,6 +1,6 @@
 from collections.abc import Sequence
 from datetime import datetime, timedelta
-from uuid import uuid4
+from uuid import UUID, uuid4
 
 from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -21,9 +21,16 @@ from tehia.modulos.captura.tarefa.providers.repositorio import (
 )
 from tehia.shared.ids import UsuarioId
 from tehia.shared.peso_tarefa import PesoTarefa
+from tehia.shared.portas.lembretes import (
+    TOQUES_MAXIMOS,
+    LembreteAtivo,
+    LembretesTarefasPort,
+)
 
 
-class RepositorioTarefasSQL(RepositorioTarefas, AlteracaoPeso, ConclusaoTarefas):
+class RepositorioTarefasSQL(
+    RepositorioTarefas, AlteracaoPeso, ConclusaoTarefas, LembretesTarefasPort
+):
     """Repositório de tarefas sobre uma ``AsyncSession``.
 
     Só faz flush: commit e rollback ficam com a unidade de trabalho de quem chamou.
@@ -120,6 +127,56 @@ class RepositorioTarefasSQL(RepositorioTarefas, AlteracaoPeso, ConclusaoTarefas)
         )
         peso = anterior.scalar_one_or_none()
         return None if peso is None else Conclusao(PesoTarefa(peso), agora_concluida=False)
+
+    async def registrar_toque(
+        self, usuario_id: UsuarioId, tarefa_id: UUID, toque: int, agora: datetime
+    ) -> str | None:
+        if toque < 1 or toque > TOQUES_MAXIMOS:
+            raise ValueError("toque fora de 1..3")
+        resultado = await self._sessao.execute(
+            update(TarefaModelo)
+            .where(
+                TarefaModelo.id == tarefa_id,
+                TarefaModelo.usuario_id == usuario_id,
+                TarefaModelo.status == StatusTarefa.PENDENTE.value,
+                (TarefaModelo.lembrete_toque.is_(None) | (TarefaModelo.lembrete_toque < toque)),
+            )
+            .values(lembrete_toque=toque, lembrete_em=agora)
+            .returning(TarefaModelo.texto)
+        )
+        return resultado.scalar_one_or_none()
+
+    async def lembrete_recente(self, usuario_id: UsuarioId) -> LembreteAtivo | None:
+        resultado = await self._sessao.execute(
+            select(TarefaModelo.id, TarefaModelo.lembrete_toque)
+            .where(
+                TarefaModelo.usuario_id == usuario_id,
+                TarefaModelo.status == StatusTarefa.PENDENTE.value,
+                TarefaModelo.lembrete_em.is_not(None),
+            )
+            .order_by(TarefaModelo.lembrete_em.desc())
+            .limit(1)
+        )
+        linha = resultado.first()
+        if linha is None:
+            return None
+        return LembreteAtivo(tarefa_id=linha.id, toque=linha.lembrete_toque)
+
+    async def concluir_lembrada(
+        self, usuario_id: UsuarioId, tarefa_id: UUID, agora: datetime
+    ) -> bool:
+        return await self.concluir(usuario_id, TarefaId(tarefa_id), agora) is not None
+
+    async def encerrar_toques(self, usuario_id: UsuarioId, tarefa_id: UUID) -> None:
+        await self._sessao.execute(
+            update(TarefaModelo)
+            .where(
+                TarefaModelo.id == tarefa_id,
+                TarefaModelo.usuario_id == usuario_id,
+                TarefaModelo.status == StatusTarefa.PENDENTE.value,
+            )
+            .values(lembrete_toque=TOQUES_MAXIMOS)
+        )
 
     @staticmethod
     def _para_dominio(modelo: TarefaModelo) -> Tarefa:

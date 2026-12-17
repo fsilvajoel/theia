@@ -106,6 +106,7 @@ def _montar(sessao: Sessao, canal: FakeCanal, config: dict[str, str]) -> Portas:
         textos=Textos.carregar(),
         extrator=FakeExtrator(),
         tarefas=FakeRepositorioTarefas(),
+        lembretes=FakeRepositorioTarefas(),
         ia=FakeIA(),
         concluir_onboarding=_concluir_onboarding,
         apagar_dados=_apagar_dados,

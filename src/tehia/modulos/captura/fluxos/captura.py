@@ -139,7 +139,11 @@ class FluxoCaptura(FluxoPorPassos):
                 quando=tarefa.quando,
                 fluxo="lembrete",
                 tipo="lembrete.toque",
-                dados={"tarefa_id": str(tarefa.id), "toque": 1},
+                dados={
+                    "tarefa_id": str(tarefa.id),
+                    "toque": 1,
+                    "devido_em": tarefa.quando.isoformat(),
+                },
             )
             for tarefa in criadas
             if tarefa.quando is not None

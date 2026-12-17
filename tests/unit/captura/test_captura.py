@@ -242,6 +242,8 @@ async def test_salvar_persiste_agenda_e_limpa(
     assert agendamentos[0].quando == AMANHA
     assert agendamentos[0].fluxo == "lembrete"
     assert agendamentos[0].tipo == "lembrete.toque"
+    assert agendamentos[0].dados["toque"] == 1
+    assert agendamentos[0].dados["devido_em"] == AMANHA.isoformat()
     assert LimparEstado() in acoes
     assert _chaves(acoes) == ["captura.salvo"]
 
