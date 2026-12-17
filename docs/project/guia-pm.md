@@ -50,7 +50,9 @@ Escrito em 16/12/2026 para quem chega agora ao projeto. Base: [project-status.md
 
 **Números:** 111 tarefas em 9 mudanças OpenSpec; 19 feitas, 17 parciais, 75 não feitas. Detalhe por mudança e por card em [catalogo.md](catalogo.md).
 
-**Bloqueadores do go-live** (lista técnica em [project-status.md](project-status.md)): o servidor não sobe (imagem e configuração quebradas), os testes automáticos estão vermelhos, falta o lembrete, não há backup testado nem monitor, e o teste com um número real de WhatsApp não tem registro.
+Atualização de 16/12 à noite: a crise saiu do MVP, e os PRs #3 e #4 (imagem Docker, compose e testes) já estão na `main`, com CI verde; ver [project-status.md](project-status.md).
+
+**Bloqueadores do go-live** (lista técnica em [project-status.md](project-status.md)): falta o lembrete de 3 toques, não há backup testado nem monitor, e o teste com um número real de WhatsApp não tem registro. A imagem e os testes deixaram de ser bloqueio, mas ainda não há deploy verificado.
 
 ## 4. Escopo do MVP
 
@@ -58,9 +60,13 @@ Escrito em 16/12/2026 para quem chega agora ao projeto. Base: [project-status.md
 - O MVP é **gratuito**: sem pagamento nem oferta paga.
 - **Fora do MVP:** oferta paga por Pix; "quebra isso" (quebrar tarefa com IA); check-in de remédio e de humor; relatório ao psicólogo e resumo pré-consulta; aliado familiar; resumo semanal.
 
-**Dentro (núcleo já assumido pelos documentos vigentes):** cadastro com consentimento, captura de tarefas, lembrete de 3 toques com teto, comandos de controle, protocolo de crise.
+**Dentro (núcleo já assumido pelos documentos vigentes):** cadastro com consentimento, captura de tarefas, lembrete de 3 toques com teto, comandos de controle. O protocolo de crise saiu do MVP (16/12).
 
-**Em análise:** o que dá para mostrar ao cliente final como *preview* (outra frente está avaliando agora).
+**Preview para o cliente final** (simulado em 16/12, com WhatsApp e IA falsos):
+- **Mostrável hoje:** cadastro, crise, APAGAR/PAUSAR/VOLTAR/AJUDA, tarefa por texto, áudio e mensagem encaminhada, resposta numerada.
+- **Com pouco trabalho:** lembrete com Fiz/Adiar, check-in da manhã, resumo noturno (sem a linha de pontos). O portal só como maquete.
+- **Cuidados:** hoje a Tehia responde "Anotado" e não lembra; frases como "vou morrer de rir" disparam o protocolo de crise.
+- **Para testar no WhatsApp real:** chip pareado, chaves de IA e transcrição, número do operador e um servidor no ar.
 
 **A decidir (nada decidido ainda):** o restante não foi classificado. O [parecer](parecer-2026-12-16.md) **sugere** manter/adiar/cortar (ex.: adiar enquete, pontos, bateria, áudio opcional; cortar guildas, ranking, planos, portal). É sugestão, não decisão. Atenção: o parecer ainda lista "oferta por Pix manual" em "manter", o que caiu com a decisão de hoje.
 
