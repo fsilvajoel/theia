@@ -1,6 +1,7 @@
 from collections.abc import Callable, Mapping
 from datetime import UTC, date, datetime
 from types import MappingProxyType
+from typing import Final
 
 from tehia.settings import Settings
 from tehia.shared.portas.leitura_configuracao import LeituraConfiguracaoPort
@@ -40,6 +41,17 @@ def _normaliza_data_encerramento(encerramento: str) -> str | None:
         return None
 
 
+_INTERVALO_NORMAL_MINUTOS: Final = 30
+
+
+def _intervalo_reduzido(settings: Settings) -> str | None:
+    """Devolve o intervalo reduzido como string se for válido (> 30), senão None."""
+    valor = settings.LEMBRETE_INTERVALO_REDUZIDO_MINUTOS
+    if valor is not None and valor > _INTERVALO_NORMAL_MINUTOS:
+        return str(valor)
+    return None
+
+
 class ConfiguracaoSettings(LeituraConfiguracaoPort):
     """Chaves que o motor lê, vindas das variáveis de ambiente (``Settings``).
 
@@ -59,6 +71,7 @@ class ConfiguracaoSettings(LeituraConfiguracaoPort):
             "fechamento_ativo": lambda: _booleano(settings.FECHAMENTO_ATIVO),
             "numero_operador": lambda: _ou_nada(settings.NUMERO_OPERADOR),
             "captura.ia_limite_diario": lambda: str(settings.CAPTURA_IA_LIMITE_DIARIO),
+            "lembrete.intervalo_reduzido_minutos": lambda: _intervalo_reduzido(settings),
             "fluxo_padrao": lambda: "captura",
             "fluxo_cadastro": lambda: "onboarding",
         }

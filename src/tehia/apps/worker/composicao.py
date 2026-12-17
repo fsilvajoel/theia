@@ -158,7 +158,7 @@ def registro_de_fluxos(portas: Portas) -> RegistroFluxos:
             FluxoApagar(portas.apagar_dados),
             FluxoAjuda(),
             FluxoCaptura(portas.extrator, portas.tarefas),
-            FluxoLembrete(portas.lembretes),
+            FluxoLembrete(portas.lembretes, portas.config),
         ],
         comandos=COMANDOS_PADRAO,
     )

@@ -1,5 +1,6 @@
 from collections.abc import Sequence
-from datetime import datetime, timedelta
+from datetime import UTC, datetime, timedelta
+from typing import Final
 from uuid import UUID, uuid4
 
 from sqlalchemy import select, update
@@ -22,10 +23,14 @@ from tehia.modulos.captura.tarefa.providers.repositorio import (
 from tehia.shared.ids import UsuarioId
 from tehia.shared.peso_tarefa import PesoTarefa
 from tehia.shared.portas.lembretes import (
+    TETO_SEM_RESPOSTA,
     TOQUES_MAXIMOS,
     LembreteAtivo,
     LembretesTarefasPort,
+    ProximoToque,
 )
+
+_INTERVALO_NORMAL_MINUTOS: Final = 30
 
 
 class RepositorioTarefasSQL(
@@ -176,6 +181,66 @@ class RepositorioTarefasSQL(
                 TarefaModelo.status == StatusTarefa.PENDENTE.value,
             )
             .values(lembrete_toque=TOQUES_MAXIMOS)
+        )
+
+    async def registrar_resposta(
+        self, usuario_id: UsuarioId, tarefa_id: UUID, agora: datetime
+    ) -> bool:
+        """Registra que o usuário respondeu ao último toque (zera sequência sem resposta)."""
+        da_pessoa = (TarefaModelo.id == tarefa_id, TarefaModelo.usuario_id == usuario_id)
+        resultado = await self._sessao.execute(
+            update(TarefaModelo)
+            .where(*da_pessoa, TarefaModelo.status == StatusTarefa.PENDENTE.value)
+            .values(lembrete_respondido_em=agora)
+            .returning(TarefaModelo.id)
+        )
+        return resultado.scalar_one_or_none() is not None
+
+    async def contar_sem_resposta_consecutivas(self, usuario_id: UsuarioId) -> int:
+        """Conta ocorrências consecutivas de lembrete sem resposta do usuário.
+
+        Considera tarefas pendentes ordenadas por ``lembrete_em`` decrescente.
+        Para ao encontrar a primeira com ``lembrete_respondido_em`` não nulo.
+        """
+        resultado = await self._sessao.execute(
+            select(TarefaModelo.lembrete_respondido_em)
+            .where(
+                TarefaModelo.usuario_id == usuario_id,
+                TarefaModelo.status == StatusTarefa.PENDENTE.value,
+                TarefaModelo.lembrete_em.is_not(None),
+            )
+            .order_by(TarefaModelo.lembrete_em.desc())
+        )
+        contador = 0
+        for (respondido_em,) in resultado:
+            if respondido_em is not None:
+                break
+            contador += 1
+        return contador
+
+    def calcular_proximo_toque(
+        self,
+        toque_atual: int,
+        sem_resposta_consecutivas: int,
+        intervalo_reduzido_minutos: int | None,
+    ) -> ProximoToque | None:
+        """Calcula quando e com qual intervalo agendar o próximo toque."""
+        if toque_atual >= TOQUES_MAXIMOS:
+            return None
+        proximo_toque = toque_atual + 1
+        if (
+            sem_resposta_consecutivas >= TETO_SEM_RESPOSTA
+            and intervalo_reduzido_minutos is not None
+        ):
+            intervalo = intervalo_reduzido_minutos
+        else:
+            intervalo = _INTERVALO_NORMAL_MINUTOS
+        # O devido_em será calculado pelo fluxo com base no momento do agendamento
+        # Retornamos apenas o toque e o intervalo; o devido_em é preenchido depois
+        return ProximoToque(
+            toque=proximo_toque,
+            intervalo_minutos=intervalo,
+            devido_em=datetime.min.replace(tzinfo=UTC),
         )
 
     @staticmethod

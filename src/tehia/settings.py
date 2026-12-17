@@ -24,3 +24,4 @@ class Settings(BaseSettings):
     FECHAMENTO_ATIVO: bool = False
     NUMERO_OPERADOR: str = ""
     CAPTURA_IA_LIMITE_DIARIO: int = 20
+    LEMBRETE_INTERVALO_REDUZIDO_MINUTOS: int | None = Field(default=None, ge=31)

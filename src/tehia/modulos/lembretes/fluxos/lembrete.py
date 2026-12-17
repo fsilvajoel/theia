@@ -20,7 +20,12 @@ from tehia.shared.conversa.estado import DadosEstado
 from tehia.shared.conversa.maquina import FluxoPorPassos
 from tehia.shared.erros import Erro
 from tehia.shared.portas.canal import RespostaOpcao
-from tehia.shared.portas.lembretes import TOQUES_MAXIMOS, LembretesTarefasPort
+from tehia.shared.portas.leitura_configuracao import LeituraConfiguracaoPort
+from tehia.shared.portas.lembretes import (
+    TETO_SEM_RESPOSTA,
+    TOQUES_MAXIMOS,
+    LembretesTarefasPort,
+)
 from tehia.shared.resultado import Ok, Resultado
 
 _INTERVALO_PROXIMO_TOQUE: Final = timedelta(minutes=30)
@@ -34,6 +39,8 @@ _TIPO_EXPIRADO = "lembrete.expirado"
 _TIPO_DESCARTADO = "lembrete.descartado"
 _TIPO_ENVIADO = "lembrete.enviado"
 _TIPO_RESPONDIDO = "lembrete.respondido"
+_TIPO_RITMO_REDUZIDO = "lembrete.ritmo_reduzido"
+_TIPO_RITMO_SEM_PARAMETRO = "lembrete.ritmo_sem_parametro"
 
 _OPCAO_FIZ = "lembrete.opcao_fiz"
 _OPCAO_ADIADO = "lembrete.opcao_adiar"
@@ -101,8 +108,9 @@ class FluxoLembrete(FluxoPorPassos):
     nome: ClassVar[str] = "lembrete"
     passos: ClassVar[dict[str, str]] = {}
 
-    def __init__(self, tarefas: LembretesTarefasPort) -> None:
+    def __init__(self, tarefas: LembretesTarefasPort, config: LeituraConfiguracaoPort) -> None:
         self._tarefas = tarefas
+        self._config = config
 
     async def iniciar(
         self, entrada: Entrada, contexto: Contexto
@@ -129,6 +137,17 @@ class FluxoLembrete(FluxoPorPassos):
         )
         if texto is None:
             return Ok([RegistrarEvento(TipoEvento(_TIPO_DESCARTADO), {"toque": toque})])
+        # Conta ocorrências consecutivas sem resposta DEPOIS de registrar o toque
+        # atual, para que ele entre na sequência sem resposta.
+        sem_resposta = await self._tarefas.contar_sem_resposta_consecutivas(contexto.usuario.id)
+        # Lê o parâmetro de intervalo reduzido da configuração
+        intervalo_reduzido_str = self._config.get("lembrete.intervalo_reduzido_minutos")
+        intervalo_reduzido_minutos: int | None = None
+        if intervalo_reduzido_str is not None:
+            try:
+                intervalo_reduzido_minutos = int(intervalo_reduzido_str)
+            except ValueError:
+                intervalo_reduzido_minutos = None
         pergunta = self.perguntar(
             ChaveTexto(f"lembrete.toque_{toque}"),
             (
@@ -145,20 +164,50 @@ class FluxoLembrete(FluxoPorPassos):
             RegistrarEvento(TipoEvento(_TIPO_ENVIADO), {"toque": toque}),
         ]
         if toque < TOQUES_MAXIMOS:
-            quando = contexto.agora + _INTERVALO_PROXIMO_TOQUE
-            acoes.append(
-                Agendar(
-                    chave=f"lembrete.{tarefa_id}.{toque + 1}",
-                    quando=quando,
-                    fluxo=self.nome,
-                    tipo=_TIPO_TOQUE,
-                    dados={
-                        "tarefa_id": str(tarefa_id),
-                        "toque": toque + 1,
-                        "devido_em": quando.isoformat(),
-                    },
-                )
+            proximo = self._tarefas.calcular_proximo_toque(
+                toque_atual=toque,
+                sem_resposta_consecutivas=sem_resposta,
+                intervalo_reduzido_minutos=intervalo_reduzido_minutos,
             )
+            if proximo is not None:
+                intervalo_minutos = proximo.intervalo_minutos
+                # Registra evento se o ritmo foi reduzido
+                if sem_resposta >= TETO_SEM_RESPOSTA:
+                    if intervalo_reduzido_minutos is not None and intervalo_reduzido_minutos > 30:
+                        acoes.append(
+                            RegistrarEvento(
+                                TipoEvento(_TIPO_RITMO_REDUZIDO),
+                                {
+                                    "toque": toque,
+                                    "sem_resposta_consecutivas": sem_resposta,
+                                    "intervalo_minutos": intervalo_reduzido_minutos,
+                                },
+                            )
+                        )
+                    else:
+                        acoes.append(
+                            RegistrarEvento(
+                                TipoEvento(_TIPO_RITMO_SEM_PARAMETRO),
+                                {
+                                    "toque": toque,
+                                    "sem_resposta_consecutivas": sem_resposta,
+                                },
+                            )
+                        )
+                quando = contexto.agora + timedelta(minutes=intervalo_minutos)
+                acoes.append(
+                    Agendar(
+                        chave=f"lembrete.{tarefa_id}.{proximo.toque}",
+                        quando=quando,
+                        fluxo=self.nome,
+                        tipo=_TIPO_TOQUE,
+                        dados={
+                            "tarefa_id": str(tarefa_id),
+                            "toque": proximo.toque,
+                            "devido_em": quando.isoformat(),
+                        },
+                    )
+                )
         return Ok(acoes)
 
     async def _responder_opcao(
@@ -174,6 +223,8 @@ class FluxoLembrete(FluxoPorPassos):
         toque = lembrete.toque
         agora = contexto.agora
         cancelar = _cancelar_futuros(tarefa_id, toque)
+        # Registra a resposta para zerar a sequência sem resposta
+        await self._tarefas.registrar_resposta(contexto.usuario.id, tarefa_id, agora)
         if escolha == "1":
             await self._tarefas.concluir_lembrada(contexto.usuario.id, tarefa_id, agora)
             return Ok(

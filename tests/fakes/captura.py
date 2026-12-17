@@ -1,6 +1,6 @@
 from collections.abc import Sequence
 from dataclasses import replace
-from datetime import datetime
+from datetime import UTC, datetime
 from uuid import UUID, uuid4
 
 from tehia.modulos.captura.dominio.schema_extracao import TarefaExtraida
@@ -12,7 +12,13 @@ from tehia.modulos.captura.tarefa.dominio.tarefa import (
 )
 from tehia.shared.erros import Erro
 from tehia.shared.ids import UsuarioId
-from tehia.shared.portas.lembretes import TOQUES_MAXIMOS, LembreteAtivo, LembretesTarefasPort
+from tehia.shared.portas.lembretes import (
+    TETO_SEM_RESPOSTA,
+    TOQUES_MAXIMOS,
+    LembreteAtivo,
+    LembretesTarefasPort,
+    ProximoToque,
+)
 from tehia.shared.resultado import Err, Resultado
 
 
@@ -126,3 +132,38 @@ class FakeRepositorioTarefas(LembretesTarefasPort):
                 if existente is not None:
                     self._toques[tarefa_id] = (TOQUES_MAXIMOS, existente[1])
                 return
+
+    async def registrar_resposta(
+        self, usuario_id: UsuarioId, tarefa_id: UUID, agora: datetime
+    ) -> bool:
+        # No fake, não armazenamos lembrete_respondido_em, mas precisamos
+        # atualizar o histórico para contar_sem_resposta_consecutivas funcionar.
+        # Como o fake não tem histórico persistente, apenas retornamos True.
+        return True
+
+    async def contar_sem_resposta_consecutivas(self, usuario_id: UsuarioId) -> int:
+        # No fake simplificado, não temos histórico persistente de respostas.
+        # Retornamos 0 para não ativar o ritmo reduzido por padrão.
+        return 0
+
+    def calcular_proximo_toque(
+        self,
+        toque_atual: int,
+        sem_resposta_consecutivas: int,
+        intervalo_reduzido_minutos: int | None,
+    ) -> ProximoToque | None:
+        if toque_atual >= TOQUES_MAXIMOS:
+            return None
+        proximo_toque = toque_atual + 1
+        if (
+            sem_resposta_consecutivas >= TETO_SEM_RESPOSTA
+            and intervalo_reduzido_minutos is not None
+        ):
+            intervalo = intervalo_reduzido_minutos
+        else:
+            intervalo = 30
+        return ProximoToque(
+            toque=proximo_toque,
+            intervalo_minutos=intervalo,
+            devido_em=datetime.min.replace(tzinfo=UTC),
+        )
