@@ -18,6 +18,7 @@ from uuid import UUID, uuid4
 from zoneinfo import ZoneInfo
 
 from tehia.modulos.conversa.textos.carregador import Textos
+from tehia.modulos.guildas.dominio.guild import Guild
 from tehia.settings import Settings
 from tehia.shared.conversa.entrada import EventoProativo
 from tehia.shared.erros import Erro
@@ -30,7 +31,13 @@ from tehia.shared.resultado import Err, Resultado
 
 from .cards import DaySevenCards, OpenCardScope
 from .checkin import AbrirEscopoCheckin, Convidado, ConvidadosPort, EnvioCheckin
-from .demo_data import DemoPlan, build_plan, challenge_start
+from .demo_data import (
+    DemoPlan,
+    GuildPlan,
+    build_guild_plan,
+    build_plan,
+    challenge_start,
+)
 from .fechamento import (
     AbrirEscopo,
     CalendarioDesafioFixo,
@@ -81,6 +88,18 @@ class DemoStore(Protocol):
 
     async def clear(self, user_id: UsuarioId) -> bool:
         """Remove o que ``seed`` criou; False se não havia nada."""
+        ...
+
+    async def has_guild_room(self, user_id: UsuarioId) -> bool:
+        """Se a guilda de exemplo já é da pessoa ou ainda cabe mais uma."""
+        ...
+
+    async def seed_guild(self, user_id: UsuarioId, plan: GuildPlan) -> Guild:
+        """Cria ou completa a guilda de exemplo; o código e o token se mantêm."""
+        ...
+
+    async def clear_guild(self, user_id: UsuarioId) -> bool:
+        """Remove o que ``seed_guild`` criou; False se não havia nada."""
         ...
 
     async def prepare_reminder(self, user_id: UsuarioId) -> UUID | None:
@@ -186,17 +205,26 @@ async def find_account(store: DemoStore, phone: str) -> Account:
 async def prepare(ports: DemoPorts, account: Account) -> str:
     if await ports.store.has_real_points(account.id):
         raise DemoError("Esta conta já tem pontos de uso real. Use uma conta só de demonstração.")
+    if not await ports.store.has_guild_room(account.id):
+        raise DemoError("A conta já está no limite de guildas. Saia de uma (SAIR) antes.")
     await ports.store.clear(account.id)
-    plan = build_plan(account.id, account.zone, ports.relogio.agora())
+    now = ports.relogio.agora()
+    plan = build_plan(account.id, account.zone, now)
     await ports.store.seed(account.id, plan)
+    guild = await ports.store.seed_guild(
+        account.id, build_guild_plan(account.id, account.zone, now)
+    )
     return (
         f"Pronto: tarefas de hoje, meta {plan.days[-1].meta}, 7 dias de desafio "
-        f"e sequência de {plan.sequence.atual} dias."
+        f"e sequência de {plan.sequence.atual} dias.\n"
+        f"Guilda de exemplo: código {guild.code}, página /g/{guild.token}"
     )
 
 
 async def clear(ports: DemoPorts, account: Account) -> str:
-    if await ports.store.clear(account.id):
+    removed_data = await ports.store.clear(account.id)
+    removed_guild = await ports.store.clear_guild(account.id)
+    if removed_data or removed_guild:
         return "Dados de demonstração removidos."
     return "Nada de demonstração para remover."
 

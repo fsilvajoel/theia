@@ -66,6 +66,83 @@ class DemoPlan:
     today: date
 
 
+# Colegas fictícios da guilda: nunca ativos, sem consentimento e sem horário, para
+# nenhum job do worker escolhê-los; o "telefone" não tem dígito, então não é número.
+FICTIONAL_CHANNEL: Final = "demo"
+FICTIONAL_STATUS: Final = "pausado"
+DEMO_GUILD_NAME: Final = "Guilda de Exemplo"
+OWNER_NICKNAME: Final = "Visitante"
+_PHONE_PREFIX: Final = "demo-ficticio:"
+_NO_DIGITS: Final = str.maketrans("0123456789", "ghijklmnop")
+
+# Pontos por dia de cada colega, do mais antigo até hoje (vazio é dia sem tarefa).
+_MEMBERS: Final[tuple[tuple[str, tuple[tuple[int, ...], ...]], ...]] = (
+    ("Girassol", ((5, 5), (5, 5, 1), (5, 3, 3), (5, 5), (3, 3, 5), (5, 5), (5, 3))),
+    ("Cometa", ((5, 5), (3, 1), (5, 5, 3), (), (5, 5), (5, 3), (5, 5))),
+    ("Farol", ((3, 3), (5, 5), (1, 1), (5, 3), (5, 5), (), (3,))),
+    ("Jangada", ((1,), (), (5, 3), (3, 3), (5, 5), (1, 3), ())),
+)
+
+
+@dataclass(frozen=True, slots=True)
+class SeedPoint:
+    task_id: UUID
+    day: date
+    points: int
+
+
+@dataclass(frozen=True, slots=True)
+class FictionalMember:
+    id: UUID
+    nickname: str
+    phone: str
+    points: tuple[SeedPoint, ...]
+
+
+@dataclass(frozen=True, slots=True)
+class GuildPlan:
+    guild_id: UUID
+    owner_nickname: str
+    members: tuple[FictionalMember, ...]
+    created_at: datetime
+    """Com a marca da demonstração: é como ``limpar`` reconhece o apelido que criou."""
+
+
+def demo_guild_id(user_id: UsuarioId) -> UUID:
+    return uuid5(_NAMESPACE, f"{user_id}:guild")
+
+
+def fictional_ids(user_id: UsuarioId) -> tuple[UUID, ...]:
+    return tuple(uuid5(_NAMESPACE, f"{user_id}:member:{i}") for i in range(len(_MEMBERS)))
+
+
+def build_guild_plan(user_id: UsuarioId, zone_name: str, now: datetime) -> GuildPlan:
+    """Os 7 dias do ranking terminam hoje."""
+    today = now.astimezone(ZoneInfo(zone_name)).date()
+    first = today - timedelta(days=CHALLENGE_DAYS_SEEDED - 1)
+    # Apelido é único no banco todo: o sufixo separa demonstrações de pessoas diferentes.
+    suffix = demo_guild_id(user_id).hex[:4]
+    members: list[FictionalMember] = []
+    for member_id, (name, week) in zip(fictional_ids(user_id), _MEMBERS, strict=True):
+        points = tuple(
+            SeedPoint(
+                uuid5(_NAMESPACE, f"{member_id}:{offset}:{i}"),
+                first + timedelta(days=offset),
+                value,
+            )
+            for offset, values in enumerate(week)
+            for i, value in enumerate(values)
+        )
+        phone = _PHONE_PREFIX + member_id.hex.translate(_NO_DIGITS)
+        members.append(FictionalMember(member_id, f"{name}_{suffix}", phone, points))
+    return GuildPlan(
+        demo_guild_id(user_id),
+        f"{OWNER_NICKNAME}_{suffix}",
+        tuple(members),
+        now.replace(microsecond=DEMO_MARK_MICROSECOND),
+    )
+
+
 def today_task_ids(user_id: UsuarioId) -> tuple[UUID, ...]:
     return tuple(uuid5(_NAMESPACE, f"{user_id}:today:{i}") for i in range(len(_TODAY)))
 
