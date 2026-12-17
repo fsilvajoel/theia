@@ -8,7 +8,7 @@ Ondas 1 e 2 na `main`. A onda 3 começa em uma branch nova a partir da `main`. P
 
 ## Rodando
 
-Nada.
+Onda 3, lote `b-onda3-1`: desafio 7.1 (gerador do card), branch `router/b-card-gerador`, base `integracao/onda3`. Depois vem 7.2.
 
 ## Próximo passo
 
