@@ -21,10 +21,16 @@ class RepositorioTurmasSqlAlchemy(RepositorioTurmas):
 
     async def travar(self, turma_id: TurmaId) -> Turma | None:
         resultado = await self._sessao.execute(
-            select(TurmaModelo.vagas).where(TurmaModelo.id == turma_id).with_for_update()
+            select(TurmaModelo.vagas, TurmaModelo.limite_onboarding_dia)
+            .where(TurmaModelo.id == turma_id)
+            .with_for_update()
         )
-        vagas = resultado.scalar_one_or_none()
-        return None if vagas is None else Turma(id=turma_id, vagas=vagas)
+        linha = resultado.one_or_none()
+        if linha is None:
+            return None
+        return Turma(
+            id=turma_id, vagas=linha.vagas, limite_onboarding_dia=linha.limite_onboarding_dia
+        )
 
     async def esta_inscrito(self, turma_id: TurmaId, usuario_id: UsuarioId) -> bool:
         resultado = await self._sessao.execute(
@@ -40,6 +46,18 @@ class RepositorioTurmasSqlAlchemy(RepositorioTurmas):
             select(func.count())
             .select_from(InscricaoModelo)
             .where(InscricaoModelo.turma_id == turma_id)
+        )
+        return resultado.scalar_one()
+
+    async def inscritos_entre(self, turma_id: TurmaId, inicio: datetime, fim: datetime) -> int:
+        resultado = await self._sessao.execute(
+            select(func.count())
+            .select_from(InscricaoModelo)
+            .where(
+                InscricaoModelo.turma_id == turma_id,
+                InscricaoModelo.inscrito_em >= inicio,
+                InscricaoModelo.inscrito_em < fim,
+            )
         )
         return resultado.scalar_one()
 

@@ -10,6 +10,9 @@ from tehia.shared.resultado import Err, Ok, Resultado
 ValorEstado = str | int | bool | None
 DadosEstado = Mapping[str, ValorEstado]
 TTL_ESTADO: Final = timedelta(hours=24)
+# Chave em ``dados``: o passo atual espera um número digitado (ex.: item de uma lista),
+# que por isso não pode responder a uma pergunta com opções ainda aberta.
+ESPERA_NUMERO: Final = "espera_numero"
 
 
 @dataclass(frozen=True, slots=True)

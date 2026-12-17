@@ -16,7 +16,7 @@ from tehia.shared.ids import UsuarioId
 from tehia.shared.portas.canal import MensagemRecebida
 from tehia.shared.portas.transcricao import ErroTranscricao
 from tehia.shared.resultado import Ok, Resultado
-from tests.fakes.captura import FakeExtrator, FakeRepositorioTarefas
+from tests.fakes.captura import FakeAlteracaoPeso, FakeExtrator, FakeRepositorioTarefas
 from tests.fakes.estado_conversa import FakeRepositorioEstado
 from tests.fakes.eventos import FakeEventos
 from tests.fakes.fake_canal import FakeCanal
@@ -28,6 +28,7 @@ from tests.fakes.identidade import FakeIdentidade
 from tests.fakes.pausa import FakePausa
 from tests.fakes.perguntas import FakePerguntas
 from tests.fakes.registro_execucao import FakeRegistroExecucao
+from tests.fakes.turmas import reservar_vaga_livre
 
 INICIO = datetime(2026, 12, 12, 12, 0, tzinfo=UTC)
 _CANAL = "evolution"
@@ -85,9 +86,11 @@ class CenarioLembrete:
                 textos=Textos.carregar(),
                 extrator=self.extrator,
                 tarefas=self.tarefas,
+                alteracao_peso=FakeAlteracaoPeso(),
                 lembretes=self.tarefas,
                 ia=self.ia,
                 concluir_onboarding=_concluir_onboarding,
+                reservar_vaga=reservar_vaga_livre,
                 apagar_dados=_apagar_dados,
             )
         )

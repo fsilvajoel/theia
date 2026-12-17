@@ -18,6 +18,7 @@ from tehia.shared.conversa.maquina import FluxoPorPassos
 from tehia.shared.erros import Erro
 from tehia.shared.ids import UsuarioId
 from tehia.shared.portas.canal import MensagemRecebida, RespostaOpcao
+from tehia.shared.portas.turmas import ReservarVaga, SituacaoVaga
 from tehia.shared.resultado import Err, Ok, Resultado
 
 ConcluirOnboarding = Callable[
@@ -34,6 +35,10 @@ _PEDIR_HORARIO = ChaveTexto("onboarding.pedir_horario")
 _HORARIO_INVALIDO = ChaveTexto("onboarding.horario_invalido")
 _CONCLUIDO = ChaveTexto("onboarding.concluido")
 _EVENTO_CONCLUIDO = TipoEvento("onboarding.concluido")
+_SEM_VAGA: Final = {
+    SituacaoVaga.FILA_DE_ESPERA: ChaveTexto("onboarding.turma_lotada"),
+    SituacaoVaga.AMANHA: ChaveTexto("onboarding.comeca_amanha"),
+}
 
 _VALIDADE_PERGUNTA: Final = timedelta(hours=24)
 _NOME_MAXIMO: Final = 60
@@ -45,8 +50,9 @@ _PADRAO_HORARIO: Final = re.compile(r"(\d{1,2})(?:\s*(?::|h)\s*(\d{2})?)?")
 class FluxoOnboarding(FluxoPorPassos):
     """Primeiro contato: aviso de protótipo, consentimento, nome e check-in.
 
-    Nada é gravado antes do aceite; o nome fica só no estado da conversa
-    até a conclusão, quando o caso de uso do módulo grava tudo.
+    Nada é gravado antes do aceite; no aceite a vaga na turma é reservada
+    (ou a pessoa vai para a fila, ou fica para o dia seguinte). O nome fica só
+    no estado da conversa até a conclusão, quando o caso de uso do módulo grava tudo.
     """
 
     nome: ClassVar[str] = "onboarding"
@@ -56,8 +62,9 @@ class FluxoOnboarding(FluxoPorPassos):
         "horario": "_passo_horario",
     }
 
-    def __init__(self, concluir: ConcluirOnboarding) -> None:
+    def __init__(self, concluir: ConcluirOnboarding, reservar_vaga: ReservarVaga) -> None:
         self._concluir = concluir
+        self._reservar_vaga = reservar_vaga
 
     async def iniciar(
         self, entrada: Entrada, contexto: Contexto
@@ -75,6 +82,12 @@ class FluxoOnboarding(FluxoPorPassos):
     ) -> Resultado[list[Acao], list[Erro]]:
         escolha = _escolha(entrada)
         if escolha == "1":
+            vaga = await self._reservar_vaga(contexto.usuario.id)
+            if isinstance(vaga, Err):
+                return vaga
+            aviso = _SEM_VAGA.get(vaga.valor)
+            if aviso is not None:
+                return Ok([EnviarTexto(aviso), LimparEstado()])
             return Ok([EnviarTexto(_PEDIR_NOME), self.salvar("nome", {})])
         if escolha == "2":
             return Ok([EnviarTexto(_ENCERRADO), LimparEstado()])

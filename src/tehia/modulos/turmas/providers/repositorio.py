@@ -14,6 +14,10 @@ class RepositorioTurmas(Protocol):
 
     async def total_inscritos(self, turma_id: TurmaId) -> int: ...
 
+    async def inscritos_entre(self, turma_id: TurmaId, inicio: datetime, fim: datetime) -> int:
+        """Inscrições feitas no intervalo ``[inicio, fim)``."""
+        ...
+
     async def inscrever(
         self, turma_id: TurmaId, usuario_id: UsuarioId, agora: datetime
     ) -> None: ...

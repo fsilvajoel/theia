@@ -25,6 +25,8 @@ pergunta_consentimento = "Para continuar, preciso do seu aceite para guardar seu
 opcao_aceito = "Aceito"
 opcao_nao_aceito = "Não aceito"
 encerrado_sem_consentimento = "Tudo bem. Não guardei nada. Se mudar de ideia, é só me chamar."
+turma_lotada = "As vagas desta turma acabaram. Deixei você na fila de espera da próxima turma."
+comeca_amanha = "Por hoje as entradas já fecharam. Seu começo fica para amanhã: é só me chamar de novo por aqui."
 pedir_nome = "Como você quer ser chamado?"
 pedir_horario = "Que horas você quer o seu check-in do dia? Exemplo: 08:00. Se preferir, responda pular e eu uso 08:00."
 horario_invalido = "Não consegui entender esse horário. Tenta assim: 08:00. Ou responda pular para eu usar 08:00."
@@ -51,7 +53,18 @@ lista = """Estes são os comandos:
 APAGAR: apaga os seus dados.
 PAUSAR: pausa os lembretes.
 VOLTAR: volta com os lembretes.
+PESO: muda o peso de uma tarefa.
 AJUDA: mostra esta lista."""
+
+[comandos.peso]
+sem_tarefa = "Você não tem tarefa pendente agora."
+pergunta_tarefa = """Qual tarefa você quer ajustar?
+{resumo}
+Responda com o número, ou mande cancelar."""
+pergunta_peso = 'Qual o novo peso de "{tarefa}"? Responda 1 (leve), 3 (média) ou 5 (crítica).'
+confirmado = 'Peso de "{tarefa}" atualizado para {peso_label}.'
+cancelado = "Tudo bem, não mudei nada."
+indisponivel = "Não consegui mudar essa tarefa. Mande PESO para ver a lista de novo."
 
 [captura]
 confirmar = """Entendi assim:

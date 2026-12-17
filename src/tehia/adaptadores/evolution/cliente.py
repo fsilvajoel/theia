@@ -104,8 +104,12 @@ class EvolutionCliente(CanalPort):
         self, destino: str, texto: str, opcoes: tuple[str, ...]
     ) -> Resultado[ReciboEnvio, ErroCanal] | None:
         """Envia a enquete; ``None`` se a Evolution falhar (quem chama usa a reserva)."""
+        # Os números vão no título para a resposta digitada também valer.
+        titulo = f"{texto}\n" + " · ".join(
+            f"{numero} {opcao}" for numero, opcao in enumerate(opcoes, start=1)
+        )
         try:
-            resposta = await self.enviar_enquete(destino, texto, opcoes)
+            resposta = await self.enviar_enquete(destino, titulo, opcoes)
             resposta.raise_for_status()
             corpo = resposta.json()
         except (httpx.HTTPError, ValueError):

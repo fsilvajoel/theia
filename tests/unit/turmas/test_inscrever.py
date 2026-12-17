@@ -1,6 +1,6 @@
 """Lotação, fila de espera e idempotência da inscrição, com repositório em memória."""
 
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from uuid import uuid4
 
 from tests.fakes.fake_relogio import FakeRelogio
@@ -11,6 +11,7 @@ from tehia.modulos.turmas.casos_de_uso.inscrever import (
     InscreverNaTurmaCasoDeUso,
 )
 from tehia.modulos.turmas.dominio.turma import (
+    AdiadoParaAmanha,
     Inscrito,
     NaFila,
     SituacaoInscricao,
@@ -29,6 +30,7 @@ class FakeRepositorioTurmas(RepositorioTurmas):
         self._turma = turma
         self.inscritos: list[UsuarioId] = []
         self.fila: list[UsuarioId] = []
+        self.momentos: list[datetime] = []
 
     async def travar(self, turma_id: TurmaId) -> Turma | None:
         return self._turma if turma_id == self._turma.id else None
@@ -41,6 +43,10 @@ class FakeRepositorioTurmas(RepositorioTurmas):
 
     async def inscrever(self, turma_id: TurmaId, usuario_id: UsuarioId, agora: datetime) -> None:
         self.inscritos.append(usuario_id)
+        self.momentos.append(agora)
+
+    async def inscritos_entre(self, turma_id: TurmaId, inicio: datetime, fim: datetime) -> int:
+        return sum(inicio <= momento < fim for momento in self.momentos)
 
     async def posicao_na_fila(self, turma_id: TurmaId, usuario_id: UsuarioId) -> int | None:
         return self.fila.index(usuario_id) + 1 if usuario_id in self.fila else None
@@ -52,8 +58,10 @@ class FakeRepositorioTurmas(RepositorioTurmas):
         return len(self.fila)
 
 
-def _cenario(vagas: int) -> tuple[FakeRepositorioTurmas, InscreverNaTurmaCasoDeUso]:
-    repositorio = FakeRepositorioTurmas(Turma(TURMA, vagas))
+def _cenario(
+    vagas: int, limite: int = 1000
+) -> tuple[FakeRepositorioTurmas, InscreverNaTurmaCasoDeUso]:
+    repositorio = FakeRepositorioTurmas(Turma(TURMA, vagas, limite))
     relogio = FakeRelogio(datetime(2026, 12, 26, 12, 0, tzinfo=UTC))
     return repositorio, InscreverNaTurmaCasoDeUso(repositorio, relogio)
 
@@ -88,3 +96,23 @@ async def test_turma_inexistente() -> None:
     _, caso = _cenario(vagas=1)
     entrada = InscreverIn(TurmaId(99), UsuarioId(uuid4()))
     assert await caso.executar(entrada) == Err(TURMA_INEXISTENTE)
+
+
+async def test_31o_do_dia_fica_para_o_dia_seguinte() -> None:
+    # 23h em São Paulo (02h UTC do dia 27): o dia que conta é o local.
+    repositorio = FakeRepositorioTurmas(Turma(TURMA, vagas=150, limite_onboarding_dia=30))
+    relogio = FakeRelogio(datetime(2026, 12, 27, 2, 0, tzinfo=UTC))
+    caso = InscreverNaTurmaCasoDeUso(repositorio, relogio)
+    for _ in range(30):
+        assert await _inscrever(caso, UsuarioId(uuid4())) == Ok(Inscrito())
+    atrasado = UsuarioId(uuid4())
+    assert await _inscrever(caso, atrasado) == Ok(AdiadoParaAmanha())
+    assert (len(repositorio.inscritos), repositorio.fila) == (30, [])
+    relogio.definir(relogio.agora() + timedelta(hours=1))  # meia-noite local
+    assert await _inscrever(caso, atrasado) == Ok(Inscrito())
+
+
+async def test_turma_lotada_vai_para_a_fila_mesmo_com_o_limite_do_dia_atingido() -> None:
+    _, caso = _cenario(vagas=1, limite=1)
+    await _inscrever(caso, UsuarioId(uuid4()))
+    assert await _inscrever(caso, UsuarioId(uuid4())) == Ok(NaFila(1))

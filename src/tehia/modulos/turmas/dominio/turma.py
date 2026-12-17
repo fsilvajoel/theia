@@ -8,9 +8,13 @@ TurmaId = NewType("TurmaId", int)
 class Turma:
     id: TurmaId
     vagas: int
+    limite_onboarding_dia: int
 
     def tem_vaga(self, total_inscritos: int) -> bool:
         return total_inscritos < self.vagas
+
+    def aceita_entrada_hoje(self, inscritos_hoje: int) -> bool:
+        return inscritos_hoje < self.limite_onboarding_dia
 
 
 @dataclass(frozen=True, slots=True)
@@ -25,4 +29,9 @@ class NaFila:
     posicao: int
 
 
-SituacaoInscricao = Inscrito | NaFila
+@dataclass(frozen=True, slots=True)
+class AdiadoParaAmanha:
+    """Há vaga, mas o limite de entradas do dia acabou: nada é gravado."""
+
+
+SituacaoInscricao = Inscrito | NaFila | AdiadoParaAmanha

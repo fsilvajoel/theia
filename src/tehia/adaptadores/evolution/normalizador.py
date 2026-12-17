@@ -7,6 +7,8 @@ from tehia.shared.portas.canal import (
     RespostaOpcao,
 )
 
+from .voto import TIPO_MENSAGEM_VOTO, opcao_votada
+
 
 def _pontuacao_encaminha(contexto_obj: object) -> bool:
     if not isinstance(contexto_obj, dict):
@@ -67,7 +69,7 @@ def normalizar(payload: object) -> MensagemRecebida | RespostaOpcao | Ignorada:
 
 def _normalizar_evento_evolution(
     payload: dict[str, object],
-) -> MensagemRecebida | Ignorada:
+) -> MensagemRecebida | RespostaOpcao | Ignorada:
     evento_obj = payload.get("event", "")
     evento = str(evento_obj).replace("_", ".").lower()
     if evento != "messages.upsert":
@@ -85,6 +87,14 @@ def _normalizar_evento_evolution(
     tipo_mensagem = _texto(dados.get("messageType"))
     mensagem_obj = dados.get("message", {})
     mensagem = mensagem_obj if isinstance(mensagem_obj, dict) else {}
+
+    if tipo_mensagem == TIPO_MENSAGEM_VOTO:
+        if remetente.endswith("@g.us"):
+            return Ignorada(motivo="conversas em grupo nao suportadas")
+        rotulo = opcao_votada(mensagem)
+        if rotulo is None:
+            return Ignorada(motivo="voto sem opcao unica legivel")
+        return RespostaOpcao(opcao_id=rotulo, texto="")
 
     if tipo_mensagem == "conversation":
         tipo = "text"
@@ -190,12 +200,20 @@ def origem_voto(payload: object) -> tuple[str, str] | None:
     O ``RespostaOpcao`` do domínio não leva o remetente; o webhook usa este par
     para identificar quem votou. ``None`` se faltar algum dos dois.
     """
-    if not isinstance(payload, dict) or payload.get("type") != "poll_vote":
+    if not isinstance(payload, dict):
         return None
     dados_obj = payload.get("data", {})
     dados = dados_obj if isinstance(dados_obj, dict) else {}
-    remetente = _texto(dados.get("remoteJid"))
-    id_externo = _texto(dados.get("id"))
+    if "event" in payload:
+        # No evento real os identificadores ficam em ``data.key``.
+        chave_obj = dados.get("key")
+        origem = chave_obj if isinstance(chave_obj, dict) else {}
+    elif payload.get("type") == "poll_vote":
+        origem = dados
+    else:
+        return None
+    remetente = _texto(origem.get("remoteJid"))
+    id_externo = _texto(origem.get("id"))
     if not remetente or len(remetente) > 255 or not id_externo or len(id_externo) > 255:
         return None
     return remetente, id_externo

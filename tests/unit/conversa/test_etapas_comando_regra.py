@@ -235,6 +235,7 @@ def test_tabela_padrao_tem_os_quatro_comandos_e_sinonimo() -> None:
     assert COMANDOS_PADRAO["parar"] == "pausar"
     assert COMANDOS_PADRAO["voltar"] == "voltar"
     assert COMANDOS_PADRAO["ajuda"] == "ajuda"
+    assert COMANDOS_PADRAO["peso"] == "peso"
 
 
 # ---------- etapa 4: regra ----------

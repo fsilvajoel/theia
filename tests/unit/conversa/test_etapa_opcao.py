@@ -1,6 +1,7 @@
 """Testes da etapa de resposta de opção (cenários da spec perguntas-com-opcoes)."""
 
 from collections.abc import Sequence
+from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 from uuid import UUID, uuid4
 
@@ -21,7 +22,7 @@ from tehia.shared.conversa.acoes import (
 )
 from tehia.shared.conversa.contexto import Contexto, UsuarioContexto
 from tehia.shared.conversa.entrada import Entrada, EventoProativo
-from tehia.shared.conversa.estado import EstadoConversa
+from tehia.shared.conversa.estado import ESPERA_NUMERO, EstadoConversa
 from tehia.shared.erros import Erro
 from tehia.shared.ids import PerguntaId, UsuarioId
 from tehia.shared.portas.canal import MensagemRecebida, RespostaOpcao
@@ -484,3 +485,15 @@ async def test_pergunta_mais_recente_e_a_escolhida_para_texto() -> None:
 
     assert perguntas.respostas == {nova: 1}
     assert antiga not in perguntas.respostas
+
+
+async def test_passo_que_espera_numero_nao_responde_pergunta_aberta() -> None:
+    perguntas = FakePerguntas()
+    await _pergunta(perguntas)
+    etapa = _etapa(perguntas, FluxoFalso())
+    estado = replace(_estado("peso", "tarefa"), dados={ESPERA_NUMERO: True})
+
+    assert await etapa.aplicar(_texto("1"), estado, _contexto()) is None
+    assert perguntas.respostas == {}
+    # Rótulo digitado continua respondendo à pergunta.
+    assert await etapa.aplicar(_texto("Fiz"), estado, _contexto()) is not None

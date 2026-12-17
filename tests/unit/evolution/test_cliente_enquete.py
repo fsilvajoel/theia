@@ -42,7 +42,7 @@ async def test_flag_ligada_envia_enquete() -> None:
     assert resultado.valor.id_externo == "enquete-1"
     [requisicao] = requisicoes
     corpo = json.loads(requisicao.content)
-    assert corpo["name"] == "Salvo?"
+    assert corpo["name"] == "Salvo?\n1 Sim · 2 Não"
     assert corpo["values"] == ["Sim", "Não"]
     assert corpo["selectableCount"] == 1
 
@@ -61,3 +61,18 @@ async def test_flag_desligada_so_manda_a_lista_numerada() -> None:
     requisicoes: list[httpx.Request] = []
     await _cliente(False, 201, requisicoes).perguntar("d", "p1", "Salvo?", ("Sim", "Não"))
     assert [r.url.path for r in requisicoes] == ["/message/sendText/inst"]
+
+
+async def test_falha_de_rede_na_enquete_cai_na_lista_numerada() -> None:
+    caminhos: list[str] = []
+
+    def responder(requisicao: httpx.Request) -> httpx.Response:
+        caminhos.append(requisicao.url.path)
+        if requisicao.url.path.startswith("/message/sendPoll"):
+            raise httpx.ConnectTimeout("sem resposta", request=requisicao)
+        return httpx.Response(201, json={"key": {"id": "texto-1"}})
+
+    canal = EvolutionCliente(_settings(True), transport=httpx.MockTransport(responder))
+    resultado = await canal.perguntar("d", "p1", "Salvo?", ("Sim", "Não"))
+    assert isinstance(resultado, Ok)
+    assert caminhos == ["/message/sendPoll/inst", "/message/sendText/inst"]

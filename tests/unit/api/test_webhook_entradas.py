@@ -65,6 +65,16 @@ def test_poll_vote_is_enqueued_with_sender_lock() -> None:
     assert queue.locks == [chave_lock_conversa("evolution", REMETENTE)]
 
 
+def test_evolution_event_poll_vote_is_enqueued_with_option_label() -> None:
+    body, queue, received_messages = _postar("voto_upsert.json")
+    assert body == {"recebido": True, "enfileirado": True}
+    [pending] = received_messages.pendentes.values()
+    assert pending.tipo == TIPO_VOTO
+    assert pending.texto == "Fiz"
+    assert pending.remetente == REMETENTE
+    assert queue.locks == [chave_lock_conversa("evolution", REMETENTE)]
+
+
 def test_withdrawn_poll_vote_is_ignored() -> None:
     body, queue, _ = _postar("voto_retirado.json")
     assert body == {"recebido": True, "ignorado": True}

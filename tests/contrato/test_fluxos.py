@@ -28,6 +28,7 @@ from tehia.shared.erros import Erro
 from tehia.shared.ids import UsuarioId
 from tehia.shared.portas.canal import MensagemRecebida, RespostaOpcao
 from tehia.shared.resultado import Err, Ok, Resultado
+from tests.fakes.turmas import reservar_vaga_livre
 
 AGORA = datetime(2026, 12, 12, 12, 0, tzinfo=UTC)
 USUARIO_ID = UsuarioId(uuid4())
@@ -55,7 +56,7 @@ def _montar_registro() -> RegistroFluxos:
     return RegistroFluxos(
         [
             FluxoNotaRapida(_criar_nota),
-            FluxoOnboarding(_concluir),
+            FluxoOnboarding(_concluir, reservar_vaga_livre),
             FluxoPausar(),
             FluxoVoltar(),
             FluxoApagar(_apagar),
