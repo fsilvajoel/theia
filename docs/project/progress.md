@@ -217,3 +217,11 @@ Testes:
 - Mesclado em `4d2f942`; validação da integração verde.
 - Para a 2.2/2.3: o texto cru da resposta também passa por `procrastinate_jobs.args` e pelo banco da Evolution.
 - O gate compara a data em UTC (vira às 21h de Brasília da véspera).
+
+## 2026-12-17 - Desafio 5.1: turma e fila (subagente Sonnet, fallback de cota)
+
+- Módulo `turmas`, migração `0013_turmas`, inscrição idempotente com fila sob `FOR UPDATE`. Commit `e3915be`, mesclado; unitários verdes.
+- Falta antes de marcar: rodar `tests/integracao/turmas` e o Alembic no fim da onda.
+- Falta ligar `ApagadorTurmasSQL` no worker de exclusão e a inscrição no cadastro.
+- Vaga liberada por APAGAR não promove a fila (a spec fala em fila da próxima turma).
+- A worktree antiga `router/b-turma-fila` (código reprovado) continua no disco.
