@@ -26,7 +26,6 @@ WhatsApp pareado e testado localmente pelo Joel (informado em 17/12). Deploy adi
 | Feature | Tarefa | Branch | Lote |
 |---|---|---|---|
 | desafio-ano-novo-2027 | 3.4 | router/b-retencao-encaminhada | b-onda1-1 |
-| desafio-ano-novo-2027 | 4.7 | router/b-resgate-ligacao | b-onda1-1 |
 | flag-bateria-ativa | 1.1, 2.1 | router/c-flag-bateria | c-onda1-1 |
 
 Pulado por depender do Joel: desafio 2.1 e 10.1. A 2.4 depende do formato real do voto (2.1): envio, fallback numérico e voto simulado já existem e têm teste; fica sem marcar.

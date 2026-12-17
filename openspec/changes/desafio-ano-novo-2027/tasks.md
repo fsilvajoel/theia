@@ -31,7 +31,7 @@ Pré-requisito: base (W0–W1, `docs/etapa8_implementacaoMVP.md`) com webhook, p
 - [ ] 4.4 Função pura de meta sugerida (média de 7 dias, × fator da bateria quando a flag estiver ligada, mínimo 3, 10 sem histórico); verificar com testes de tabela
 - [ ] 4.5 (onda P1, opcional) Bateria do dia no check-in, com consentimento de um toque e chave `bateria_ativa`; verificar com testes com e sem consentimento
 - [ ] 4.6 Função pura `fechar_dia` (na meta, coringa semanal, abertura do resgate); verificar com testes de tabela ao longo de 14 dias simulados
-- [ ] 4.7 Resgate por tarefa de peso 3 ou mais no dia seguinte, no máximo 1 a cada 7 dias; verificar com testes dos dois cenários da spec
+- [x] 4.7 Resgate por tarefa de peso 3 ou mais no dia seguinte, no máximo 1 a cada 7 dias; verificar com testes dos dois cenários da spec
 - [ ] 4.8 Job da Procrastinate às 23h55 locais que fecha o dia e envia o resumo noturno de 3 linhas; verificar com um teste do texto (sem palavras de culpa) e do agendamento
 
 ## 5. Desafio e turmas (P0)

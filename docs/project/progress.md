@@ -147,3 +147,11 @@ Concluído:
 
 Testes:
 - make verificar verde.
+
+## 2026-12-17 - desafio 4.7 pronta
+
+Concluído:
+- Resgate montado em apps/worker/pontos.py e testado (router/b-resgate-ligacao, Nemotron Ultra). Falta ligar ao Fiz (4.3, onda 2).
+
+Testes:
+- make verificar verde.
