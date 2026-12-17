@@ -336,3 +336,34 @@ Testes:
 
 - Desafio 7.2: envio do card no dia 7 com link de convite (commit 39f96d9). Migração 0020_cards testada (sobe, desce, sobe) em banco temporário.
 - 976 unitários e 128 de integração verdes. Não houve envio real de imagem.
+
+## 2026-12-17 - Status da onda 3 (PR #11)
+
+- Onda 3 entregue pelo PR #11 (CI verde). Merge pendente por falha temporária da API do GitHub.
+- Status, handoff e catálogo atualizados: head de migração `0020_cards`; próxima onda (4) proposta, sem aprovação.
+
+## 2026-12-17 - Onda 4: escopo definido pelo Joel
+
+- PR #11 mesclado; onda 3 na `main`.
+- Entra: itens 1, 2, 3, 5, 7 e 8 (guildas só com o essencial). Sai: o restante, listado no handoff.
+- Em execução: demonstração e guildas, por subagentes Sonnet (cota grátis do OpenRouter esgotada).
+
+## 2026-12-17 - Onda 4: demonstração e guildas na integração
+
+- Comando de demonstração com colegas fictícios; guildas (essencial e fase 2); página do ranking; roteiro.
+- 1.046 unitários verdes. Integração: 127 no banco de desenvolvimento e 2 em banco temporário (no de desenvolvimento, o limite diário de cadastros já estava atingido). Um teste pulado.
+- Sem envio real de mensagem ou imagem. Sem push.
+
+## 2026-12-17 - Onda 4: slides e banco de desenvolvimento recriado
+
+- Banco de desenvolvimento apagado e recriado com o ok do Joel (cópia guardada antes); migrações até `0021_guildas`.
+- Integração: 129 passaram e 1 foi pulado, todos no banco de desenvolvimento.
+- 10 slides para investidores entregues ao Joel, fora do repositório.
+- Falta o item 3 (envio real no WhatsApp): depende do número de teste.
+
+## 2026-12-17 - Onda 4: teste real no WhatsApp
+
+- Testados com celular real: cadastro, anotação por texto, card do dia 7, lembrete (resposta "Fiz") e resumo.
+- Atraso de 3 a 6 s antes de cada envio (pedido do Joel, contra banimento) e mensagem final do cadastro com o próximo passo.
+- 1.046 unitários verdes; integração não repetida depois desses ajustes. Sem push.
+- Próxima ação: ensaiar o roteiro cronometrado e decidir sobre o push e o PR de `integracao/onda4`.

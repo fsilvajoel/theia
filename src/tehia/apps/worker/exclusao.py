@@ -9,6 +9,7 @@ from tehia.modulos.cards.infra.exclusao import ApagadorCardsSQL
 from tehia.modulos.conversa.app.infra.exclusao import ApagadorAcoesExecutadasSQL
 from tehia.modulos.conversa.estado.infra.exclusao import ApagadorEstadoSQL
 from tehia.modulos.cutucada.infra.exclusao import ApagadorConvitesSQL
+from tehia.modulos.guildas.infra.exclusao import ApagadorGuildasSQL
 from tehia.modulos.perguntas.pergunta.infra.exclusao import ApagadorPerguntasSQL
 from tehia.modulos.pontuacao.infra.exclusao import ApagadorPontuacaoSQL
 from tehia.modulos.turmas.infra.exclusao import ApagadorTurmasSQL
@@ -26,6 +27,7 @@ def montar_apagar_dados(sessao: AsyncSession) -> ApagarDadosUsuario:
             ApagadorTurmasSQL(sessao),
             ApagadorConvitesSQL(sessao),
             ApagadorCardsSQL(sessao),
+            ApagadorGuildasSQL(sessao),
             ApagadorEstadoSQL(sessao),
             ApagadorAcoesExecutadasSQL(sessao),
             ApagadorBancoSQL(sessao),

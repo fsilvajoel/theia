@@ -26,6 +26,10 @@ class Settings(BaseSettings):
     CUTUCADA_ATIVA: bool = False
     CARDS_ATIVOS: bool = False
     NUMERO_TEHIA: str = ""
+    GUILDAS_ATIVAS: bool = False
+    GUILDAS_BLOQUEIO_DIA8: bool = True
+    URL_PUBLICA: str = ""
     CAPTURA_IA_LIMITE_DIARIO: int = 20
     LEMBRETE_INTERVALO_REDUZIDO_MINUTOS: int | None = Field(default=None, ge=31)
     LEMBRETE_ESPACAMENTO_RECUPERACAO_MINUTOS: int | None = Field(default=None, ge=1, le=120)
+    DEMO_ATIVA: bool = False

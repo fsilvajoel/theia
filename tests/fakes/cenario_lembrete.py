@@ -32,6 +32,7 @@ from tests.fakes.fake_configuracao import FakeConfiguracao
 from tests.fakes.fake_fila import FakeFila
 from tests.fakes.fake_relogio import FakeRelogio
 from tests.fakes.fechamento import FakeDias
+from tests.fakes.guilds import FakeGuildRepository
 from tests.fakes.ia import FakeIA
 from tests.fakes.identidade import FakeIdentidade
 from tests.fakes.invites import FakeInviteRepository
@@ -114,6 +115,7 @@ class CenarioLembrete:
                 invites=InviteService(FakeInviteRepository()),
                 bateria=BateriaCasoDeUso(FakeBateria(), FakeDias()),
                 cards=FakeCards(),
+                guilds=FakeGuildRepository(),
             )
         )
         app = App(connector=InMemoryConnector())

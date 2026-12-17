@@ -13,6 +13,7 @@ from tehia.shared.conversa.acoes import ChaveTexto, EnviarTexto
 from tehia.shared.conversa.contexto import Contexto
 from tehia.shared.conversa.entrada import Entrada
 from tehia.shared.conversa.estado import EstadoConversa
+from tehia.shared.conversa.guilds import parse_guild_command
 from tehia.shared.conversa.nudge import is_send_for_me
 from tehia.shared.portas.canal import MensagemRecebida
 
@@ -29,6 +30,9 @@ COMANDOS_PADRAO: Final[Mapping[str, str]] = MappingProxyType(
         "cutucar alguem": "cutucada",
         "convidar": "cutucada",
         "convidar alguem": "cutucada",
+        "incentivar": "cutucada",
+        "incentivar amigo": "cutucada",
+        "incentivar um amigo": "cutucada",
         "card": "card",
         "meu card": "card",
     }
@@ -36,9 +40,10 @@ COMANDOS_PADRAO: Final[Mapping[str, str]] = MappingProxyType(
 
 _VOLTAR: Final = "voltar"
 _CUTUCADA: Final = "cutucada"
+_GUILDA: Final = "guilda"
 # Comandos que só existem com a chave ligada: nome do fluxo -> chave.
 _CHAVE_DO_COMANDO: Final[Mapping[str, str]] = MappingProxyType(
-    {_CUTUCADA: "cutucada_ativa", "card": "cards_ativos"}
+    {_CUTUCADA: "cutucada_ativa", "card": "cards_ativos", _GUILDA: "guildas_ativas"}
 )
 _ESPACOS: Final = re.compile(r"\s+")
 _PONTUACAO_BORDA: Final = " .,!?;:¿¡"
@@ -59,7 +64,7 @@ def normalizar_comando(texto: str) -> str:
 
 @dataclass(frozen=True, slots=True)
 class EtapaComando:
-    """Só vale se a mensagem inteira normalizada for uma palavra da tabela."""
+    """Só vale a mensagem inteira: palavra da tabela ou comando reconhecido (guilda)."""
 
     nome: ClassVar[str] = "comando"
 
@@ -80,6 +85,8 @@ class EtapaComando:
         nome = self.registro.comandos.get(normalizar_comando(entrada.texto))
         if nome is None and is_send_for_me(entrada.texto):
             nome = _CUTUCADA
+        if nome is None and parse_guild_command(entrada.texto) is not None:
+            nome = _GUILDA
         if nome is None:
             return None
         chave = _CHAVE_DO_COMANDO.get(nome)

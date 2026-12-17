@@ -15,6 +15,7 @@ from tests.fakes.fake_configuracao import FakeConfiguracao
 from tests.fakes.fake_fila import FakeFila
 from tests.fakes.fake_relogio import FakeRelogio
 from tests.fakes.fechamento import FakeDias
+from tests.fakes.guilds import FakeGuildRepository
 from tests.fakes.ia import FakeIA
 from tests.fakes.identidade import FakeIdentidade
 from tests.fakes.invites import FakeInviteRepository
@@ -34,6 +35,7 @@ from tehia.modulos.captura.dominio.schema_extracao import TarefaExtraida
 from tehia.modulos.captura.tarefa.dominio.tarefa import NovaTarefa, Origem, StatusTarefa
 from tehia.modulos.conversa.textos.carregador import Textos
 from tehia.modulos.cutucada.casos_de_uso.invites import InviteService
+from tehia.modulos.guildas.casos_de_uso.guilds import GuildService
 from tehia.modulos.lembretes.fluxos.lembrete import ConclusaoSemPontos
 from tehia.modulos.pontuacao.casos_de_uso.bateria import BateriaCasoDeUso
 from tehia.modulos.pontuacao.dominio.bateria import Bateria, ConsentimentoBateria
@@ -58,6 +60,7 @@ FLUXOS_DE_PRODUCAO = {
     "voltar",
     "ajuda",
     "cutucada",
+    "guilda",
     "card",
     "bateria_consentimento",
     "bateria",
@@ -135,6 +138,7 @@ class _Cenario:
             invites=InviteService(FakeInviteRepository()),
             bateria=BateriaCasoDeUso(FakeBateria(), FakeDias()),
             cards=FakeCards(),
+            guilds=FakeGuildRepository(),
             apagar_dados=_apagar,
         )
         self.processador = montar_processador(self.portas)
@@ -338,3 +342,21 @@ async def test_reprocessar_resposta_depois_do_encerramento_nao_restaura_o_valor(
 
     assert repositorio.valores == {}
     assert repositorio.dias.dias == {}
+
+
+async def test_link_de_guilda_passa_pelo_cadastro_e_entra_ao_terminar() -> None:
+    c = _Cenario()
+    guilds = FakeGuildRepository()
+    owner = UsuarioId(uuid4())
+    await GuildService(guilds).create(owner, "Firmes", AGORA)
+    [guild] = guilds.guilds.values()
+    c.identidade._por_id[c.usuario.id] = replace(c.usuario, status="novo")  # noqa: SLF001
+    c.identidade._por_chave[("evolution", FONE)] = replace(c.usuario, status="novo")  # noqa: SLF001
+    config = FakeConfiguracao({"guildas_ativas": "true", "guildas_bloqueio_dia8": "false"})
+    processador = montar_processador(replace(c.portas, config=config, guilds=guilds))
+
+    for index, texto in enumerate((f"ENTRAR {guild.code}", "1", "Bia", "pular", "bia")):
+        assert isinstance(await processador.executar(_msg(texto, f"m{index}")), Ok)
+
+    assert c.usuario.id in guilds.members[guild.id]
+    assert c.extrator.chamadas == []

@@ -23,6 +23,9 @@ services:
       - CUTUCADA_ATIVA
       - CARDS_ATIVOS
       - NUMERO_TEHIA
+      - GUILDAS_ATIVAS
+      - GUILDAS_BLOQUEIO_DIA8
+      - URL_PUBLICA
       - CAPTURA_IA_LIMITE_DIARIO
       - EVOLUTION_AUDIO_MAX_BYTES
       - CHAVE_MESTRA
@@ -61,6 +64,9 @@ services:
       - CUTUCADA_ATIVA
       - CARDS_ATIVOS
       - NUMERO_TEHIA
+      - GUILDAS_ATIVAS
+      - GUILDAS_BLOQUEIO_DIA8
+      - URL_PUBLICA
       - CAPTURA_IA_LIMITE_DIARIO
       - EVOLUTION_AUDIO_MAX_BYTES
       - CHAVE_MESTRA
@@ -70,6 +76,7 @@ services:
       - FECHAMENTO_ATIVO
       - LEMBRETE_INTERVALO_REDUZIDO_MINUTOS
       - LEMBRETE_ESPACAMENTO_RECUPERACAO_MINUTOS
+      - DEMO_ATIVA
     restart: unless-stopped
     healthcheck:
       test: ["CMD", "procrastinate", "--app=tehia.apps.worker.app.app", "healthchecks"]

@@ -8,6 +8,7 @@ IA (``roteamento_ia_ativo`` ligado e a ``FakeIA`` escolhendo ``nota_rapida``).
 """
 
 import logging
+import os
 from collections.abc import AsyncIterator
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, time, timedelta
@@ -51,6 +52,7 @@ from tests.fakes.fake_canal import FakeCanal
 from tests.fakes.fake_configuracao import FakeConfiguracao
 from tests.fakes.fake_fila import FakeFila
 from tests.fakes.fake_relogio import FakeRelogio
+from tests.fakes.guilds import FakeGuildRepository
 from tests.fakes.ia import FakeIA
 from tests.fakes.transcricao import FakeTranscricao
 from tests.fakes.turmas import reservar_vaga_livre
@@ -63,7 +65,9 @@ CANAL = "evolution"
 
 def _settings() -> Settings:
     return Settings(
-        DATABASE_URL="postgresql+psycopg://tehia:tehia@localhost:5433/tehia",
+        DATABASE_URL=os.environ.get(
+            "TEHIA_TEST_DATABASE_URL", "postgresql+psycopg://tehia:tehia@localhost:5433/tehia"
+        ),
         EVOLUTION_API_KEY="x",
         WEBHOOK_APIKEY="x",
         CHAVE_MESTRA="x",
@@ -137,6 +141,7 @@ class Cenario:
                 invites=montar_invites(sessao),
                 bateria=montar_bateria(sessao),
                 cards=SqlCardRepository(sessao),
+                guilds=FakeGuildRepository(),
                 apagar_dados=montar_apagar_dados(sessao),
             )
             producao = registro_de_fluxos(portas)
