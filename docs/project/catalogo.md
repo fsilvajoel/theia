@@ -1,4 +1,4 @@
-# Catálogo de avanço (17/12, branch `integracao/mvp-features`)
+# Catálogo de avanço (17/12, `main` local, ainda sem push)
 
 "Feito" = checkbox marcado no `tasks.md`: código e teste. Nada roda em deploy.
 

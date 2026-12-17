@@ -4,7 +4,7 @@ Estado completo em [project-status.md](project-status.md). Este arquivo é só a
 
 ## Onde está o trabalho
 
-Branch `integracao/mvp-features`, worktree `~/code/theia-wt-integ-integracao-mvp-features`. Sem push, PR ou merge na `main` (só com o ok do Joel).
+`main` local, que contém `integracao/mvp-features` (17/12). Sem push nem PR (só com o ok do Joel). Todas as branches `router/*` já estão contidas nela; as worktrees seguem no disco.
 
 ## Rodando
 

@@ -42,7 +42,7 @@ Escrito em 16/12/2026 para quem chega agora ao projeto. Base: [project-status.md
 | Se cadastrar com consentimento e entrar na turma | Sim, em teste |
 | Mandar tarefa por texto, áudio ou mensagem encaminhada | Sim, em teste (depende de chaves de IA e transcrição) |
 | Usar APAGAR, PAUSAR, VOLTAR, AJUDA e corrigir o peso | Sim, em teste |
-| Receber o lembrete de 3 toques | Sim, em teste; teto e recuperação estão na branch de integração |
+| Receber o lembrete de 3 toques | Sim, em teste; teto e recuperação ainda não publicados no GitHub |
 | Responder por enquete do WhatsApp | Não: desligada até testar um voto real |
 | Ganhar pontos no "Fiz" | Ainda não |
 | Convite, card, bateria do dia, guildas, ranking, portal web | Não (o `portal/` é só protótipo com dados fictícios) |

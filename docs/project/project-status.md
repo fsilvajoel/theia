@@ -1,10 +1,10 @@
 # Estado do projeto
 
-Última atualização: 2026-12-17 · Branch `integracao/mvp-features` (fora da `main`, que está em `bbfd626`)
+Última atualização: 2026-12-17 · `integracao/mvp-features` mesclada na `main` local; `origin/main` ainda em `bbfd626` (sem push)
 
 ## Em uma frase
 
-Lembrete com teto de ritmo e recuperação, turmas com fila e limite diário e correção de peso estão prontos na branch de integração, com testes unitários e de integração verdes; **nada disso está na `main` nem no ar**.
+Lembrete com teto de ritmo e recuperação, turmas com fila e limite diário e correção de peso estão prontos na `main` local, com testes unitários e de integração verdes; **falta publicar no GitHub, e nada está no ar**.
 
 ## Onde estamos
 
@@ -64,7 +64,7 @@ Lembrete com teto de ritmo e recuperação, turmas com fila e limite diário e c
 1. ~~`Dockerfile` quebrado~~: corrigido no PR #4. Build local testado; sem deploy.
 2. ~~Teste local com WhatsApp (WAI-03)~~: feito pelo Joel (informado em 17/12).
 3. Deploy no Coolify: adiado; a Evolution ainda não foi validada no servidor.
-4. ~~Teto de ritmo e recuperação de lembretes atrasados~~: feitos na branch de integração (lembrete 3.1 a 3.3); falta levar à `main`.
+4. ~~Teto de ritmo e recuperação de lembretes atrasados~~: feitos (lembrete 3.1 a 3.3); falta publicar a `main`.
 5. Métrica de sucesso sem definição (ver decisões pendentes).
 
 ## Decisões pendentes (Joel)

@@ -279,3 +279,9 @@ Testes:
 - Unitários (873) e integração verdes; correção do esquema esperado em `test_tarefas.py`.
 - Onda 2: o agente de 2.5, 4.3 e 6 parou com a sessão, sem commit.
 - Checkboxes do desafio 1.1, 2.2, 2.3, 3.1, 3.2, 3.3, 4.4, 4.6 e 4.8 marcados com base na auditoria de 16/12 e na suíte de hoje (sem nova auditoria item a item).
+
+## 2026-12-17 - Consolidação na main local
+
+- Reprodução local do CI verde (873 unitários, 120 de integração).
+- `main` avançada por fast-forward até `integracao/mvp-features`. Sem push.
+- `router/b-turma-fila` tem 5 arquivos sem commit (código reprovado, substituído): ficaram fora.
