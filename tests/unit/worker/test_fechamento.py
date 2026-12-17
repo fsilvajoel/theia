@@ -30,8 +30,6 @@ from tehia.apps.worker.fechamento import (
 )
 from tehia.modulos.conversa.textos.carregador import Textos
 from tehia.modulos.pontuacao.casos_de_uso.fechar_dia import FecharDiaCasoDeUso
-from tehia.modulos.pontuacao.dominio.dia import Dia
-from tehia.modulos.pontuacao.dominio.sequencia import Situacao
 from tehia.shared.ids import UsuarioId
 from tehia.shared.portas.canal import ErroCanal, ReciboEnvio
 from tehia.shared.resultado import Err, Resultado
@@ -145,7 +143,7 @@ async def test_envia_uma_vez_so_mesmo_reexecutando() -> None:
     assert mundo.canal.mensagens_enviadas == [
         (
             pessoa.destino,
-            "Hoje: 0 de 10 pontos.\nFica para amanhã: Pagar boleto.\nDia 3 de 21 do desafio.",
+            "Fica para amanhã: Pagar boleto.\nDia 3 de 21 do desafio.",
         )
     ]
     assert [(e.tipo, dict(e.dados)) for e in mundo.eventos.registrados] == [
@@ -219,20 +217,17 @@ async def test_falha_de_uma_pessoa_nao_impede_as_outras() -> None:
     assert [destino for destino, _ in mundo.canal.mensagens_enviadas] == [boa.destino]
 
 
-@pytest.mark.parametrize("situacao", list(Situacao))
-def test_resumo_tem_no_maximo_tres_linhas(situacao: Situacao) -> None:
+def test_resumo_tem_no_maximo_duas_linhas_e_nenhum_ponto() -> None:
     pendentes = ["Ligar\npara o banco", "x" * 200, "Comprar pão.", "quarta", "quinta"]
 
-    texto = montar_resumo(
-        Textos.carregar(), Dia(uuid4(), DIA, 10, 4, situacao=situacao), pendentes, 21
-    )
+    texto = montar_resumo(Textos.carregar(), pendentes, 21)
 
     linhas = texto.split("\n")
-    assert len(linhas) == 3
-    assert linhas[0].startswith("Hoje: 4 de 10 pontos.")
-    assert linhas[1].startswith("Fica para amanhã: Ligar para o banco; ")
-    assert linhas[1].endswith("; Comprar pão e mais 2.")
-    assert linhas[2] == "Dia 21 de 21 do desafio."
+    assert len(linhas) == 2
+    assert "pontos" not in texto
+    assert linhas[0].startswith("Fica para amanhã: Ligar para o banco; ")
+    assert linhas[0].endswith("; Comprar pão e mais 2.")
+    assert linhas[1] == "Dia 21 de 21 do desafio."
 
 
 @pytest.mark.parametrize(

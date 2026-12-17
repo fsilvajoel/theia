@@ -1,0 +1,248 @@
+"""Check-in da manhã no horário escolhido de cada pessoa ativa.
+
+Módulo próprio: a composição do worker registra com ``registrar_checkin``.
+
+O job roda a cada 5 minutos e, para cada pessoa ativa com horário de
+check-in e consentimento, envia o check-in uma vez por dia na janela de 2h
+depois do horário agendado no fuso local dela. A chave de idempotência é
+pessoa + dia local, marcada antes do envio; se o canal recusar, a marca é
+desfeita para a próxima rodada tentar de novo.
+"""
+
+from collections.abc import AsyncIterator, Sequence
+from contextlib import AbstractAsyncContextManager, asynccontextmanager
+from dataclasses import dataclass
+from datetime import date, datetime, time, timedelta
+from typing import Final, Protocol
+from zoneinfo import ZoneInfo
+
+import structlog
+from procrastinate import App
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession
+
+from tehia.adaptadores.banco.eventos import EventosSQL
+from tehia.adaptadores.banco.unidade_trabalho import UnidadeTrabalho
+from tehia.modulos.conversa.app.infra.registro_execucao import RegistroExecucaoSQL
+from tehia.modulos.conversa.app.processar_entrada import UnidadeTrabalhoPort
+from tehia.modulos.conversa.app.providers.registro_execucao import RegistroExecucao
+from tehia.modulos.conversa.textos.carregador import Textos
+from tehia.modulos.usuarios.usuario.infra.modelo import UsuarioModelo
+from tehia.shared.conversa.acoes import TipoEvento
+from tehia.shared.ids import UsuarioId
+from tehia.shared.portas.canal import CanalPort
+from tehia.shared.portas.eventos import EventoDominio, EventosPort
+from tehia.shared.portas.relogio import RelogioPort
+from tehia.shared.resultado import Err
+
+from .fechamento import PendenciasPort, _curta, _texto
+from .fechamento_sql import PendenciasSQL
+
+NOME_TAREFA_CHECKIN: Final = "enviar_checkins"
+CRON_CHECKIN: Final = "*/5 * * * *"
+JANELA_CHECKIN: Final = timedelta(hours=2)
+
+_MAX_TAREFAS: Final = 3
+
+
+@dataclass(frozen=True, slots=True)
+class Convidado:
+    id: UsuarioId
+    fuso: str
+    destino: str
+    """Só em memória: nunca vai para log, evento nem ``repr``."""
+    horario: time
+    consentiu_em: datetime
+
+    def __repr__(self) -> str:
+        return f"Convidado(id={self.id}, fuso={self.fuso!r}, horario={self.horario!r})"
+
+
+class ConvidadosPort(Protocol):
+    async def listar_ativos(self) -> list[Convidado]:
+        """Pessoas com status ativo, horário de check-in e consentimento."""
+        ...
+
+    async def continua_ativo(self, usuario_id: UsuarioId) -> bool:
+        """Se ainda está ativa (sem pausa nem crise) no meio da rodada."""
+        ...
+
+
+@dataclass(frozen=True, slots=True)
+class EscopoCheckin:
+    """O que é preciso por pessoa, sobre uma mesma transação."""
+
+    registro: RegistroExecucao
+    pendencias: PendenciasPort
+    eventos: EventosPort
+    unidade_trabalho: UnidadeTrabalhoPort
+
+
+class AbrirEscopoCheckin(Protocol):
+    def __call__(self) -> AbstractAsyncContextManager[EscopoCheckin]: ...
+
+
+@dataclass(frozen=True, slots=True)
+class RelatorioCheckin:
+    enviados: int = 0
+    falhas: int = 0
+
+
+def dia_do_checkin(agora: datetime, fuso: str, horario: time) -> date | None:
+    """Dia cujo horário agendado está na janela de envio, ou ``None``.
+
+    Compara instantes (com fuso) olhando hoje e ontem: horário 23:30 com
+    agora 00:10 no dia seguinte devolve ontem.
+    """
+    zona = ZoneInfo(fuso)
+    agora_local = agora.astimezone(zona)
+    for dia in (agora_local.date(), agora_local.date() - timedelta(days=1)):
+        agendado = datetime.combine(dia, horario, tzinfo=zona)
+        diferenca = agora - agendado
+        if timedelta(0) <= diferenca <= JANELA_CHECKIN:
+            return dia
+    return None
+
+
+def montar_texto(textos: Textos, pendentes: Sequence[str]) -> str:
+    """Monta o texto do check-in com até 3 pendências encurtadas."""
+    lista = "; ".join(_curta(descricao) for descricao in pendentes[:_MAX_TAREFAS])
+    restantes = len(pendentes) - _MAX_TAREFAS
+    if not pendentes:
+        return _texto(textos, "checkin.sem_tarefas")
+    if restantes > 0:
+        return _texto(
+            textos,
+            "checkin.com_tarefas_mais",
+            tarefas=lista,
+            quantidade=str(restantes),
+        )
+    return _texto(textos, "checkin.com_tarefas", tarefas=lista)
+
+
+@dataclass(frozen=True, slots=True)
+class EnvioCheckin:
+    participantes: ConvidadosPort
+    abrir_escopo: AbrirEscopoCheckin
+    canal: CanalPort
+    textos: Textos
+    relogio: RelogioPort
+
+    async def executar(self) -> RelatorioCheckin:
+        """A falha de uma pessoa não impede as demais; a próxima rodada tenta de novo."""
+        agora = self.relogio.agora()
+        enviados = falhas = 0
+        for pessoa in await self.participantes.listar_ativos():
+            try:
+                if await self._enviar_para(pessoa, agora):
+                    enviados += 1
+            except Exception as erro:  # isolamento por pessoa: a contagem vira erro do job
+                falhas += 1
+                structlog.get_logger().error(
+                    "checkin", evento="checkin.falha", tipo=type(erro).__name__
+                )
+        return RelatorioCheckin(enviados, falhas)
+
+    async def _enviar_para(self, pessoa: Convidado, agora: datetime) -> bool:
+        dia = dia_do_checkin(agora, pessoa.fuso, pessoa.horario)
+        if dia is None:
+            return False
+        zona = ZoneInfo(pessoa.fuso)
+        agendado = datetime.combine(dia, pessoa.horario, tzinfo=zona)
+        if pessoa.consentiu_em > agendado:
+            return False
+        if not await self.participantes.continua_ativo(pessoa.id):
+            return False
+        async with self.abrir_escopo() as escopo:
+            # Lê antes de marcar: uma falha de leitura não pode gastar o check-in do dia.
+            pendentes = await escopo.pendencias.para_depois(pessoa.id, dia, pessoa.fuso)
+            texto = montar_texto(self.textos, pendentes)
+            chave = f"checkin:{pessoa.id}:{dia.isoformat()}"
+            if not await escopo.registro.marcar(chave, agora):
+                return False
+            await escopo.unidade_trabalho.commit()
+            envio = await self.canal.enviar_texto(pessoa.destino, texto)
+            if isinstance(envio, Err):
+                await escopo.registro.desmarcar(chave)
+                await escopo.unidade_trabalho.commit()
+                raise RuntimeError(envio.erro.codigo)
+            await escopo.eventos.registrar(
+                EventoDominio(
+                    tipo=TipoEvento("checkin.enviado"),
+                    usuario_id=pessoa.id,
+                    ocorrido_em=agora,
+                    dados={},
+                )
+            )
+            await escopo.unidade_trabalho.commit()
+            return True
+
+
+def registrar_checkin(app: App, envio: EnvioCheckin, cron: str = CRON_CHECKIN) -> None:
+    """Registra o periódico; ``queueing_lock`` evita rodadas empilhadas."""
+
+    @app.periodic(cron=cron)
+    @app.task(
+        name=NOME_TAREFA_CHECKIN,
+        queue="default",
+        queueing_lock=NOME_TAREFA_CHECKIN,
+        lock=NOME_TAREFA_CHECKIN,
+    )
+    async def enviar_checkins(timestamp: int) -> None:
+        relatorio = await envio.executar()
+        if relatorio.falhas:
+            raise RuntimeError(f"enviar_checkins: {relatorio.falhas} falha(s)")
+
+
+class ConvidadosSQL(ConvidadosPort):
+    def __init__(self, engine: AsyncEngine) -> None:
+        self._engine = engine
+
+    async def listar_ativos(self) -> list[Convidado]:
+        async with AsyncSession(self._engine) as sessao:
+            resultado = await sessao.execute(
+                select(UsuarioModelo).where(
+                    UsuarioModelo.status == "ativo",
+                    UsuarioModelo.horario_checkin.is_not(None),
+                    UsuarioModelo.consentiu_em.is_not(None),
+                )
+            )
+            convidados: list[Convidado] = []
+            for m in resultado.scalars():
+                if m.horario_checkin is None or m.consentiu_em is None:
+                    continue
+                convidados.append(
+                    Convidado(
+                        id=UsuarioId(m.id),
+                        fuso=m.fuso,
+                        destino=m.telefone,
+                        horario=m.horario_checkin,
+                        consentiu_em=m.consentiu_em,
+                    )
+                )
+            return convidados
+
+    async def continua_ativo(self, usuario_id: UsuarioId) -> bool:
+        async with AsyncSession(self._engine) as sessao:
+            resultado = await sessao.execute(
+                select(UsuarioModelo.status).where(UsuarioModelo.id == usuario_id)
+            )
+            status = resultado.scalar_one_or_none()
+            return status == "ativo"
+
+
+class EscoposCheckinSQL:
+    """Implementa ``AbrirEscopoCheckin``."""
+
+    def __init__(self, engine: AsyncEngine) -> None:
+        self._engine = engine
+
+    @asynccontextmanager
+    async def __call__(self) -> AsyncIterator[EscopoCheckin]:
+        async with AsyncSession(self._engine, expire_on_commit=False) as sessao:
+            yield EscopoCheckin(
+                registro=RegistroExecucaoSQL(sessao),
+                pendencias=PendenciasSQL(sessao),
+                eventos=EventosSQL(sessao),
+                unidade_trabalho=UnidadeTrabalho(sessao),
+            )
