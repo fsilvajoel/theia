@@ -1,0 +1,1 @@
+"""Cards compartilháveis de retrospectiva."""

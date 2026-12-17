@@ -24,6 +24,7 @@ class Settings(BaseSettings):
     FECHAMENTO_ATIVO: bool = False
     NUMERO_OPERADOR: str = ""
     CUTUCADA_ATIVA: bool = False
+    CARDS_ATIVOS: bool = False
     NUMERO_TEHIA: str = ""
     CAPTURA_IA_LIMITE_DIARIO: int = 20
     LEMBRETE_INTERVALO_REDUZIDO_MINUTOS: int | None = Field(default=None, ge=31)

@@ -48,8 +48,8 @@ Pré-requisito: base (W0–W1, `docs/etapa8_implementacaoMVP.md`) com webhook, p
 
 ## 7. Card do dia 7 (P1)
 
-- [ ] 7.1 Gerador Pillow 1080×1920 com números agregados, apelido opcional e template da marca; verificar com teste de tamanho da imagem e ausência de dados proibidos na entrada
-- [ ] 7.2 Envio no fim do dia 7 com a cutucada anexa e chave `cards_ativos`; verificar com teste do agendamento e da regeração a partir dos números guardados
+- [x] 7.1 Gerador Pillow 1080×1920 com números agregados, apelido opcional e template da marca; verificar com teste de tamanho da imagem e ausência de dados proibidos na entrada
+- [x] 7.2 Envio no fim do dia 7 com a cutucada anexa e chave `cards_ativos`; verificar com teste do agendamento e da regeração a partir dos números guardados
 
 ## 8. Guildas (P2)
 

@@ -15,6 +15,7 @@ dependencies = [
     "structlog>=24.4,<25",
     "httpx>=0.28,<0.29",
     "python-dotenv>=1.0,<2",
+    "pillow>=11,<13",
 ]
 
 [project.optional-dependencies]
@@ -97,11 +98,15 @@ source_modules = [
     "tehia.modulos.pontuacao",
     "tehia.modulos.turmas",
     "tehia.modulos.cutucada",
+    "tehia.modulos.cards",
 ]
 ignored_modules = [
     "tehia.modulos._referencia",
 ]
 ignore_imports = [
+    "tehia.modulos.cards.infra.exclusao -> sqlalchemy",
+    "tehia.modulos.cards.infra.modelo -> sqlalchemy",
+    "tehia.modulos.cards.infra.repositorio -> sqlalchemy",
     "tehia.modulos.captura.tarefa.infra.exclusao -> sqlalchemy",
     "tehia.modulos.captura.tarefa.infra.modelo -> sqlalchemy",
     "tehia.modulos.cutucada.infra.exclusao -> sqlalchemy",
@@ -170,6 +175,7 @@ modules = [
     "tehia.modulos.pontuacao",
     "tehia.modulos.turmas",
     "tehia.modulos.cutucada",
+    "tehia.modulos.cards",
 ]
 
 [[tool.importlinter.contracts]]
@@ -188,6 +194,7 @@ source_modules = [
     "tehia.modulos.pontuacao",
     "tehia.modulos.turmas",
     "tehia.modulos.cutucada",
+    "tehia.modulos.cards",
     "tehia.modulos.conversa.estado",
     "tehia.modulos.conversa.textos",
 ]

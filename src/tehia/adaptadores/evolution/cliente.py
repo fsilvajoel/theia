@@ -1,3 +1,4 @@
+import base64
 from collections.abc import Sequence
 from datetime import UTC, datetime
 
@@ -15,6 +16,9 @@ from tehia.shared.portas.canal import (
 from tehia.shared.resultado import Err, Ok, Resultado
 
 from .normalizador import normalizar
+
+# O envio de imagem sobe o arquivo inteiro e demora mais que um texto.
+_TIMEOUT_IMAGEM = httpx.Timeout(30.0)
 
 
 class EvolutionCliente(CanalPort):
@@ -55,29 +59,34 @@ class EvolutionCliente(CanalPort):
             headers={"apikey": self._api_key},
         )
 
+    async def enviar_imagem(
+        self, destino: str, imagem: bytes, legenda: str
+    ) -> Resultado[ReciboEnvio, ErroCanal]:
+        try:
+            # Evolution v2: ``media`` aceita URL ou base64 puro (sem prefixo ``data:``).
+            resposta = await self._client.post(
+                f"/message/sendMedia/{self._instance}",
+                json={
+                    "number": destino,
+                    "mediatype": "image",
+                    "mimetype": "image/png",
+                    "media": base64.b64encode(imagem).decode("ascii"),
+                    "fileName": "tehia-card.png",
+                    "caption": legenda,
+                },
+                headers={"apikey": self._api_key},
+                timeout=_TIMEOUT_IMAGEM,
+            )
+        except httpx.HTTPError:
+            return Err(ErroCanal(codigo="canal.falha_envio", mensagem="falha ao enviar imagem"))
+        return _recibo(resposta, destino)
+
     async def enviar_texto(self, destino: str, texto: str) -> Resultado[ReciboEnvio, ErroCanal]:
         try:
             resposta = await self.enviar_mensagem(destino, texto)
-            resposta.raise_for_status()
-            corpo = resposta.json()
-        except (httpx.HTTPError, ValueError):
+        except httpx.HTTPError:
             return Err(ErroCanal(codigo="canal.falha_envio", mensagem="falha ao enviar mensagem"))
-
-        chave_obj = corpo.get("key") if isinstance(corpo, dict) else None
-        chave = chave_obj if isinstance(chave_obj, dict) else {}
-        id_obj = chave.get("id")
-        if not isinstance(id_obj, str) or not id_obj:
-            return Err(
-                ErroCanal(codigo="canal.resposta_invalida", mensagem="resposta sem id de envio")
-            )
-
-        return Ok(
-            ReciboEnvio(
-                id_externo=id_obj,
-                destino=destino,
-                enviado_em=_agora(),
-            )
-        )
+        return _recibo(resposta, destino)
 
     async def perguntar(
         self,
@@ -126,6 +135,22 @@ class EvolutionCliente(CanalPort):
     async def fechar(self) -> None:
         if self._owns_client:
             await self._client.aclose()
+
+
+def _recibo(resposta: httpx.Response, destino: str) -> Resultado[ReciboEnvio, ErroCanal]:
+    try:
+        resposta.raise_for_status()
+        corpo = resposta.json()
+    except (httpx.HTTPError, ValueError):
+        return Err(ErroCanal(codigo="canal.falha_envio", mensagem="falha ao enviar mensagem"))
+
+    chave_obj = corpo.get("key") if isinstance(corpo, dict) else None
+    chave = chave_obj if isinstance(chave_obj, dict) else {}
+    id_obj = chave.get("id")
+    if not isinstance(id_obj, str) or not id_obj:
+        return Err(ErroCanal(codigo="canal.resposta_invalida", mensagem="resposta sem id de envio"))
+
+    return Ok(ReciboEnvio(id_externo=id_obj, destino=destino, enviado_em=_agora()))
 
 
 def _agora() -> str:

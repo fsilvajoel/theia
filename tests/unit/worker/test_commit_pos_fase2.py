@@ -8,6 +8,7 @@ from tests.fakes.captura import FakeAlteracaoPeso, FakeExtrator, FakeRepositorio
 from tests.fakes.estado_conversa import FakeRepositorioEstado
 from tests.fakes.eventos import FakeEventos
 from tests.fakes.fake_canal import FakeCanal
+from tests.fakes.fake_cards import FakeCards
 from tests.fakes.fake_configuracao import FakeConfiguracao
 from tests.fakes.fake_fila import FakeFila
 from tests.fakes.fake_relogio import FakeRelogio
@@ -121,6 +122,7 @@ def _montar(sessao: Sessao, canal: FakeCanal, config: dict[str, str]) -> Portas:
         reminder_completion=ConclusaoSemPontos(FakeRepositorioTarefas()),
         invites=InviteService(FakeInviteRepository()),
         bateria=BateriaCasoDeUso(FakeBateria(), FakeDias()),
+        cards=FakeCards(),
         apagar_dados=_apagar_dados,
     )
 

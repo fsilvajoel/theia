@@ -10,6 +10,7 @@ from tehia.shared.conversa.acoes import (
     AlertarOperador,
     Cancelar,
     ChaveTexto,
+    EnviarImagem,
     EnviarTexto,
     EsquecerUsuario,
     LimparEstado,
@@ -83,7 +84,9 @@ class ExecutorTransacional:
             elif isinstance(acao, Perguntar):
                 if await self._registrar_pergunta(usuario_id, acao, contexto):
                     fase2.append(acao)
-            elif isinstance(acao, EnviarTexto | Agendar | Cancelar | AlertarOperador):
+            elif isinstance(
+                acao, EnviarTexto | EnviarImagem | Agendar | Cancelar | AlertarOperador
+            ):
                 fase2.append(acao)
         return fase2
 
@@ -177,7 +180,10 @@ class ExecutorEfeitos:
     async def fase2(self, acoes: Sequence[Acao], contexto: Contexto) -> None:
         """Executa os efeitos das ações, na ordem recebida, uma vez cada."""
         for indice, acao in enumerate(acoes):
-            if not isinstance(acao, EnviarTexto | Perguntar | Agendar | Cancelar | AlertarOperador):
+            if not isinstance(
+                acao,
+                EnviarTexto | EnviarImagem | Perguntar | Agendar | Cancelar | AlertarOperador,
+            ):
                 continue
             chave = f"{contexto.id_entrada}:{indice}"
             if not await self.registro.marcar(chave, contexto.agora):
@@ -193,7 +199,7 @@ class ExecutorEfeitos:
 
     async def _executar(
         self,
-        acao: EnviarTexto | Perguntar | Agendar | Cancelar | AlertarOperador,
+        acao: EnviarTexto | EnviarImagem | Perguntar | Agendar | Cancelar | AlertarOperador,
         contexto: Contexto,
     ) -> None:
         if isinstance(acao, EnviarTexto):
@@ -201,6 +207,11 @@ class ExecutorEfeitos:
             envio = await self.canal.enviar_texto(contexto.usuario.destino, texto)
             if isinstance(envio, Err):
                 raise ErroEfeito(codigo=envio.erro.codigo, mensagem=envio.erro.mensagem)
+        elif isinstance(acao, EnviarImagem):
+            legenda = self._renderizar(acao.chave, acao.variaveis)
+            imagem = await self.canal.enviar_imagem(contexto.usuario.destino, acao.imagem, legenda)
+            if isinstance(imagem, Err):
+                raise ErroEfeito(codigo=imagem.erro.codigo, mensagem=imagem.erro.mensagem)
         elif isinstance(acao, Perguntar):
             texto = self._renderizar(acao.chave, acao.variaveis)
             opcoes = tuple(self._renderizar(opcao, acao.variaveis) for opcao in acao.opcoes)

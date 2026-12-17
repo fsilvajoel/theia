@@ -5,6 +5,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from tehia.adaptadores.banco.exclusao import ApagadorBancoSQL
 from tehia.adaptadores.procrastinate.exclusao import ApagadorFilaSQL
 from tehia.modulos.captura.tarefa.infra.exclusao import ApagadorTarefasSQL
+from tehia.modulos.cards.infra.exclusao import ApagadorCardsSQL
 from tehia.modulos.conversa.app.infra.exclusao import ApagadorAcoesExecutadasSQL
 from tehia.modulos.conversa.estado.infra.exclusao import ApagadorEstadoSQL
 from tehia.modulos.cutucada.infra.exclusao import ApagadorConvitesSQL
@@ -24,6 +25,7 @@ def montar_apagar_dados(sessao: AsyncSession) -> ApagarDadosUsuario:
             ApagadorPerguntasSQL(sessao),
             ApagadorTurmasSQL(sessao),
             ApagadorConvitesSQL(sessao),
+            ApagadorCardsSQL(sessao),
             ApagadorEstadoSQL(sessao),
             ApagadorAcoesExecutadasSQL(sessao),
             ApagadorBancoSQL(sessao),

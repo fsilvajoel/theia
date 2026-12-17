@@ -42,6 +42,12 @@ class ErroCanal(Erro):
 class CanalPort(Protocol):
     async def enviar_texto(self, destino: str, texto: str) -> Resultado[ReciboEnvio, ErroCanal]: ...
 
+    async def enviar_imagem(
+        self, destino: str, imagem: bytes, legenda: str
+    ) -> Resultado[ReciboEnvio, ErroCanal]:
+        """Envia uma imagem PNG com legenda; a imagem não é guardada."""
+        ...
+
     async def perguntar(
         self,
         destino: str,
