@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import date, datetime
 from uuid import UUID
 
 from sqlalchemy import RowMapping, text
@@ -36,6 +36,19 @@ class SqlGuildRepository(GuildRepository):
 
     def __init__(self, session: AsyncSession) -> None:
         self._session = session
+
+    async def class_start(self, user_id: UsuarioId) -> date | None:
+        # Turma 1 é a atual, para quem ainda não tem inscrição (fila de espera).
+        result = await self._session.execute(
+            text(
+                "SELECT COALESCE((SELECT max(t.inicio) FROM inscricoes_turma i "
+                "JOIN turmas t ON t.id = i.turma_id WHERE i.usuario_id = :user), "
+                "(SELECT inicio FROM turmas WHERE id = 1))"
+            ),
+            {"user": user_id},
+        )
+        start: date | None = result.scalar_one_or_none()
+        return start
 
     async def lock_user(self, user_id: UsuarioId) -> None:
         await self._session.execute(

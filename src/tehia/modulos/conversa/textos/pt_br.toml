@@ -146,6 +146,8 @@ indisponivel = "Ainda não tenho um card seu por aqui. Ele é feito no fim do di
 convite = "Bora começar 2027 comigo? Entrei no desafio da Tehia, uma secretária no WhatsApp que me lembra das tarefas. Toca aqui para entrar também: {link}"
 pronta = "Convite pronto:\n\n{convite}\n\nToque aqui, escolha o contato e envie:\n{link}"
 quem_envia = "Eu só escrevo para quem já fala comigo. Quem envia é você, e já deixei tudo pronto."
+incentivo = "Passando para torcer por você no desafio. Um passo de cada vez já conta!"
+incentivo_pronto = "Incentivo pronto:\n\n{convite}\n\nToque aqui, escolha o contato e envie:\n{link}"
 
 [guildas]
 pedir_apelido = "Antes, escolha um apelido. É o único nome que a guilda vê. Use de 3 a 20 letras, números ou _."
@@ -169,6 +171,10 @@ saiu = "Pronto, você saiu da guilda {nome}."
 ranking = "Guilda {nome}, últimos 7 dias:\n{linhas}"
 linha = "{posicao}. {apelido}: {dias} dias na meta, média {percentual}%"
 linha_um_dia = "{posicao}. {apelido}: {dias} dia na meta, média {percentual}%"
+sua_posicao = "Sua posição: {posicao} de {total}."
+abrem_dia_8 = "As guildas abrem no dia 8 do desafio ({data}). Até lá, um passo de cada vez."
+liberadas = "Guildas liberadas! Para criar, mande CRIAR GUILDA e um nome. Para entrar, mande ENTRAR e o código."
+qual_convidar = "Para qual guilda? Mande um destes:\n{opcoes}"
 
 [guildas.pagina]
 titulo = "Guilda {nome}"

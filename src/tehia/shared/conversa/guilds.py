@@ -4,7 +4,7 @@ import re
 from dataclasses import dataclass
 from typing import Final, Literal
 
-GuildAction = Literal["create", "join", "leave", "ranking"]
+GuildAction = Literal["create", "join", "leave", "ranking", "invite"]
 
 # Código de guilda: 8 caracteres sem 0, O, 1, I, sempre com algum dígito. O tamanho o separa
 # do código de convite (6) e o dígito evita confundir com palavra ("entrar academia").
@@ -16,6 +16,13 @@ _PATTERNS: Final[tuple[tuple[GuildAction, re.Pattern[str]], ...]] = (
     ("create", re.compile(r"criar\s+guilda(?:\s+(?P<arg>.*?))?[.!\s]*", re.IGNORECASE)),
     ("join", re.compile(rf"entrar\s+(?P<arg>{_CODE})[.!\s]*", re.IGNORECASE)),
     ("leave", re.compile(rf"sair(?:\s+da\s+guilda)?(?:\s+(?P<arg>{_CODE}))?[.!\s]*", re.I)),
+    (
+        "invite",
+        re.compile(
+            rf"(?:cutucar|convidar)(?:\s+(?:para|pra))?(?:\s+a)?\s+guilda(?:\s+(?P<arg>{_CODE}))?[.!\s]*",
+            re.IGNORECASE,
+        ),
+    ),
     ("ranking", re.compile(r"(?:ver\s+)?ranking(?P<arg>)[.!?\s]*", re.IGNORECASE)),
 )
 
@@ -23,7 +30,7 @@ _PATTERNS: Final[tuple[tuple[GuildAction, re.Pattern[str]], ...]] = (
 @dataclass(frozen=True, slots=True)
 class GuildCommand:
     action: GuildAction
-    argument: str  # nome (create) ou código em maiúsculas (join, leave); pode ser vazio
+    argument: str  # nome (create) ou código em maiúsculas (join, leave, invite); pode ser vazio
 
 
 def parse_guild_command(text: str) -> GuildCommand | None:

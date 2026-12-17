@@ -2,7 +2,7 @@
 
 import secrets
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import date, datetime
 from enum import Enum
 from uuid import uuid4
 
@@ -13,6 +13,7 @@ from tehia.modulos.guildas.dominio.guild import (
     RankingEntry,
     generate_guild_code,
     generate_token,
+    opening_date,
     ranking_window,
 )
 from tehia.modulos.guildas.dominio.nickname import first_free, is_valid_nickname, variations
@@ -74,6 +75,9 @@ class GuildService:
         candidates = variations(nickname, secrets.randbelow)
         taken = await self._repository.taken_nicknames(candidates)
         return NicknameResult(NicknameStatus.TAKEN, first_free(candidates, taken))
+
+    async def opens_on(self, user_id: UsuarioId) -> date:
+        return opening_date(await self._repository.class_start(user_id))
 
     async def guilds_of(self, user_id: UsuarioId) -> list[Guild]:
         return await self._repository.guilds_of(user_id)

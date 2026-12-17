@@ -13,6 +13,9 @@ from tehia.shared.conversa.guilds import GUILD_CODE_ALPHABET, GUILD_CODE_LENGTH
 MAX_MEMBERS: Final = 30
 MAX_GUILDS_PER_USER: Final = 3
 RANKING_DAYS: Final = 7
+RANKING_TOP: Final = 5
+OPENING_DAY: Final = 8
+DEFAULT_CLASS_START: Final = date(2027, 1, 2)
 _TOKEN_BYTES: Final = 16  # 22 caracteres
 
 _NAME: Final = re.compile(r"[\w \-'.!]{3,40}")
@@ -41,6 +44,25 @@ class RankingEntry:
     @property
     def percent(self) -> int:
         return round(self.ratio_sum / RANKING_DAYS * 100)
+
+
+def opening_date(class_start: date | None) -> date:
+    """Dia 8 da turma da pessoa."""
+    return (class_start or DEFAULT_CLASS_START) + timedelta(days=OPENING_DAY - 1)
+
+
+def top_and_own(
+    entries: list[RankingEntry], own_nickname: str | None
+) -> tuple[list[tuple[int, RankingEntry]], int | None]:
+    """Top 5 com posição e a posição da própria pessoa; fora do top, a linha dela vai no fim."""
+    numbered = list(enumerate(entries, start=1))
+    own = next((item for item in numbered if item[1].nickname == own_nickname), None)
+    shown = numbered[:RANKING_TOP]
+    if own is None:
+        return shown, None
+    if own[0] > RANKING_TOP:
+        shown.append(own)
+    return shown, own[0]
 
 
 def clean_guild_name(name: str) -> str | None:

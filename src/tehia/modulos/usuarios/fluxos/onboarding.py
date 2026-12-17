@@ -14,6 +14,7 @@ from tehia.shared.conversa.acoes import (
 from tehia.shared.conversa.contexto import Contexto
 from tehia.shared.conversa.entrada import Entrada
 from tehia.shared.conversa.estado import EstadoConversa
+from tehia.shared.conversa.guilds import parse_guild_command
 from tehia.shared.conversa.maquina import FluxoPorPassos
 from tehia.shared.erros import Erro
 from tehia.shared.ids import UsuarioId
@@ -27,6 +28,9 @@ ConcluirOnboarding = Callable[
 
 # Recebe o convidado, o código e o momento; código desconhecido é ignorado.
 RecordInviteEntry = Callable[[UsuarioId, str, datetime], Awaitable[bool]]
+
+# Recebe o código de guilda de quem veio pelo link; devolve as ações para depois do cadastro.
+JoinGuildAfterSignup = Callable[[str, Contexto], Awaitable[list[Acao]]]
 
 _AVISO = ChaveTexto("onboarding.aviso_prototipo")
 _PERGUNTA = ChaveTexto("onboarding.pergunta_consentimento")
@@ -55,12 +59,17 @@ async def _ignore_invite(invited_id: UsuarioId, code: str, now: datetime) -> boo
     return False
 
 
+async def _ignore_guild(code: str, context: Contexto) -> list[Acao]:
+    return []
+
+
 class FluxoOnboarding(FluxoPorPassos):
     """Primeiro contato: aviso de protótipo, consentimento, nome e check-in.
 
     Nada é gravado antes do aceite; no aceite a vaga na turma é reservada
     (ou a pessoa vai para a fila, ou fica para o dia seguinte) e, se ela chegou
-    por ``ENTRAR <codigo>``, quem convidou é registrado. O nome fica só
+    por ``ENTRAR <codigo>``, quem convidou é registrado; se o código é de guilda,
+    a entrada nela acontece ao concluir. O nome fica só
     no estado da conversa até a conclusão, quando o caso de uso do módulo grava tudo.
     """
 
@@ -76,30 +85,31 @@ class FluxoOnboarding(FluxoPorPassos):
         concluir: ConcluirOnboarding,
         reservar_vaga: ReservarVaga,
         record_invite: RecordInviteEntry = _ignore_invite,
+        join_guild: JoinGuildAfterSignup = _ignore_guild,
     ) -> None:
         self._concluir = concluir
         self._reservar_vaga = reservar_vaga
         self._record_invite = record_invite
+        self._join_guild = join_guild
 
     async def iniciar(
         self, entrada: Entrada, contexto: Contexto
     ) -> Resultado[list[Acao], list[Erro]]:
-        return Ok(
-            [EnviarTexto(_AVISO), *self._pedir_consentimento(contexto, _invite_code(entrada))]
-        )
+        codes = _codes(entrada, {})
+        return Ok([EnviarTexto(_AVISO), *self._pedir_consentimento(contexto, codes)])
 
-    def _pedir_consentimento(self, contexto: Contexto, invite: str | None) -> list[Acao]:
+    def _pedir_consentimento(self, contexto: Contexto, codes: dict[str, str]) -> list[Acao]:
         return [
             self.perguntar(_PERGUNTA, (_ACEITO, _NAO_ACEITO), contexto, _VALIDADE_PERGUNTA),
-            self.salvar("consentimento", {} if invite is None else {"convite": invite}),
+            self.salvar("consentimento", {**codes}),
         ]
 
     async def _passo_consentimento(
         self, entrada: Entrada, estado: EstadoConversa, contexto: Contexto
     ) -> Resultado[list[Acao], list[Erro]]:
         escolha = _escolha(entrada)
-        saved = estado.dados.get("convite")
-        invite = _invite_code(entrada) or (saved if isinstance(saved, str) else None)
+        codes = _codes(entrada, estado.dados)
+        invite = codes.get("convite")
         if escolha == "1":
             vaga = await self._reservar_vaga(contexto.usuario.id)
             if isinstance(vaga, Err):
@@ -109,21 +119,21 @@ class FluxoOnboarding(FluxoPorPassos):
             aviso = _SEM_VAGA.get(vaga.valor)
             if aviso is not None:
                 return Ok([EnviarTexto(aviso), LimparEstado()])
-            return Ok([EnviarTexto(_PEDIR_NOME), self.salvar("nome", {})])
+            return Ok([EnviarTexto(_PEDIR_NOME), self.salvar("nome", {**_guild(codes)})])
         if escolha == "2":
             return Ok([EnviarTexto(_ENCERRADO), LimparEstado()])
-        return Ok(self._pedir_consentimento(contexto, invite))
+        return Ok(self._pedir_consentimento(contexto, codes))
 
     async def _passo_nome(
         self, entrada: Entrada, estado: EstadoConversa, contexto: Contexto
     ) -> Resultado[list[Acao], list[Erro]]:
         texto = _texto(entrada)[:_NOME_MAXIMO].strip()
         if not texto:
-            return Ok([EnviarTexto(_PEDIR_NOME), self.salvar("nome", {})])
+            return Ok([EnviarTexto(_PEDIR_NOME), self.salvar("nome", {**_guild(estado.dados)})])
         return Ok(
             [
                 EnviarTexto(_PEDIR_HORARIO),
-                self.salvar("horario", {"nome": texto, "tentativas": 0}),
+                self.salvar("horario", {"nome": texto, "tentativas": 0, **_guild(estado.dados)}),
             ]
         )
 
@@ -133,7 +143,7 @@ class FluxoOnboarding(FluxoPorPassos):
         nome = estado.dados.get("nome")
         tentativas = estado.dados.get("tentativas")
         if not isinstance(nome, str) or not nome:
-            return Ok([EnviarTexto(_PEDIR_NOME), self.salvar("nome", {})])
+            return Ok([EnviarTexto(_PEDIR_NOME), self.salvar("nome", {**_guild(estado.dados)})])
         texto = _texto(entrada).strip().lower()
         padrao = texto in _PALAVRAS_PADRAO
         horario = _HORARIO_PADRAO if padrao else _ler_horario(texto)
@@ -142,7 +152,9 @@ class FluxoOnboarding(FluxoPorPassos):
                 return Ok(
                     [
                         EnviarTexto(_HORARIO_INVALIDO),
-                        self.salvar("horario", {"nome": nome, "tentativas": 1}),
+                        self.salvar(
+                            "horario", {"nome": nome, "tentativas": 1, **_guild(estado.dados)}
+                        ),
                     ]
                 )
             horario = _HORARIO_PADRAO
@@ -150,13 +162,36 @@ class FluxoOnboarding(FluxoPorPassos):
         resultado = await self._concluir(contexto.usuario.id, nome, horario, contexto.agora)
         if isinstance(resultado, Err):
             return resultado
+        code = _guild(estado.dados).get("guilda")
+        after = [] if code is None else await self._join_guild(code, contexto)
+        # O estado do apelido, se houver, precisa vir depois de limpar o do cadastro.
         return Ok(
             [
                 EnviarTexto(_CONCLUIDO),
                 RegistrarEvento(_EVENTO_CONCLUIDO, {"checkin_padrao": padrao}),
                 LimparEstado(),
+                *after,
             ]
         )
+
+
+def _guild(data: Mapping[str, object]) -> dict[str, str]:
+    code = data.get("guilda")
+    return {"guilda": code} if isinstance(code, str) else {}
+
+
+def _codes(entrada: Entrada, saved: Mapping[str, object]) -> dict[str, str]:
+    """Códigos de convite (6) e de guilda (8) já guardados ou vindos nesta mensagem."""
+    codes = {
+        key: value for key in ("convite", "guilda") if isinstance(value := saved.get(key), str)
+    }
+    invite = _invite_code(entrada)
+    if invite is not None:
+        codes["convite"] = invite
+    command = parse_guild_command(_texto(entrada))
+    if command is not None and command.action == "join":
+        codes["guilda"] = command.argument
+    return codes
 
 
 def _invite_code(entrada: Entrada) -> str | None:
