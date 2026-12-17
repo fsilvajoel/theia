@@ -196,3 +196,12 @@ Concluído:
 
 Testes:
 - Gates unitários verdes; revisão cruzada reprovou.
+
+## 2026-12-17 - lembrete 3.1: cota dos construtores esgotada
+
+Concluído:
+- router/a-ritmo-correcao parou por cota com a lógica corrigida e 8 erros de lint. Próxima ação: reparar.sh (reparadores), depois commit na branch e mescla.
+- Ressalva: a contagem usa o relógio do sistema, não o relógio injetado; corrigir junto da 3.2/3.3.
+
+Testes:
+- ruff com 8 erros antes do reparo.
