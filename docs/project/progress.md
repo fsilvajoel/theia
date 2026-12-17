@@ -331,3 +331,8 @@ Testes:
 ## 2026-12-17 - Desafio 7.1 (subagente Sonnet)
 
 - Gerador do card pronto (commit 008a849); 956 unitários verdes. Os workers grátis pararam por cota diária (429).
+
+## 2026-12-17 - Onda 3 fechada (subagente Sonnet)
+
+- Desafio 7.2: envio do card no dia 7 com link de convite (commit 39f96d9). Migração 0020_cards testada (sobe, desce, sobe) em banco temporário.
+- 976 unitários e 128 de integração verdes. Não houve envio real de imagem.

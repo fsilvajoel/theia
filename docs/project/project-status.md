@@ -12,12 +12,12 @@ Lembrete com teto de ritmo e recuperação, turmas com fila e limite diário e c
 |---|---|
 | 1 | Fechada em 17/12 (873 unitários e todos os de integração verdes) |
 | 2 | Concluída em 17/12, com duas parciais (929 unitários e 126 de integração verdes) |
-| 3 | Em andamento na `integracao/onda3`: 7.1 pronta, 7.2 rodando (956 unitários verdes) |
+| 3 | Concluída em 17/12 na `integracao/onda3`, ainda fora da `main` (976 unitários e 128 de integração verdes) |
 
 | Feature | Feito | Falta |
 |---|---|---|
 | Lembrete de 3 toques | 8 de 9 | 4.1 (a parte de crise está fora do escopo) |
-| Desafio de Ano Novo | 21 de 42 | 7.2; 2.4 e 4.5 parciais; detalhe no [catálogo](catalogo.md) |
+| Desafio de Ano Novo | 22 de 42 | 2.4 e 4.5 parciais; detalhe no [catálogo](catalogo.md) |
 | Flag da bateria do dia | 1.1, 1.2, 2.1, 2.2, 3.1 | 2.3 parcial |
 
 - Dependem do Joel: desafio 2.1 (voto real de enquete), 10.1 (ensaio com 10 pessoas), revisão da 1.2.
@@ -30,6 +30,7 @@ Lembrete com teto de ritmo e recuperação, turmas com fila e limite diário e c
 - `LEMBRETE_ESPACAMENTO_RECUPERACAO_MINUTOS` (1 a 120): sem ela, lembrete com mais de 5 minutos de atraso não é enviado.
 - `LEMBRETE_INTERVALO_REDUZIDO_MINUTOS` (31 ou mais): liga a redução de ritmo.
 - `BATERIA_ENCERRAMENTO`: data de encerramento da fase.
+- `CARDS_ATIVOS`: liga o card do dia 7; exige também `fechamento_ativo`. Falta um envio real de imagem pela Evolution.
 - `ENQUETE_ATIVA`: manter `false` até a 2.1.
 
 ## Escopo desta entrega (decisões do Joel)
