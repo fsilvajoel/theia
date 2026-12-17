@@ -163,3 +163,11 @@ Concluído:
 
 Testes:
 - Unitários verdes; integração pendente.
+
+## 2026-12-17 - bateria 1.1 pronta, 2.1 parcial
+
+Concluído:
+- Gate flag + data de encerramento + consentimento (router/c-flag-bateria, Nemotron Ultra). 2.1 fica aberta: o job de eliminação vem na onda 2 (2.2).
+
+Testes:
+- make verificar verde.
