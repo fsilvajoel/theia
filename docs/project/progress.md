@@ -322,3 +322,8 @@ Testes:
 ## 2026-12-17 - Bateria 3.1 (subagente Sonnet)
 
 - Pronta até o commit f166630; 929 unitários e 126 de integração verdes.
+
+## 2026-12-17 - Onda 2 fechada
+
+- Desafio 4.5 (commit 3af927e) e bateria 2.3 (f166630) ficam parciais: sem comando de revogação; cópia da mensagem no banco da Evolution.
+- make verificar (929) e integração (126) verdes na integracao/onda2, com a migração 0019 aplicada no banco de desenvolvimento.
