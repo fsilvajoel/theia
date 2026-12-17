@@ -32,9 +32,11 @@ from tehia.shared.conversa.acoes import TipoEvento
 from tehia.shared.ids import UsuarioId
 from tehia.shared.portas.canal import CanalPort
 from tehia.shared.portas.eventos import EventoDominio, EventosPort
+from tehia.shared.portas.leitura_configuracao import LeituraConfiguracaoPort
 from tehia.shared.portas.relogio import RelogioPort
 from tehia.shared.resultado import Err
 
+from .bateria import PerguntaBateriaSQL
 from .fechamento import PendenciasPort, _curta, _texto
 from .fechamento_sql import PendenciasSQL
 
@@ -76,6 +78,13 @@ class EscopoCheckin:
     pendencias: PendenciasPort
     eventos: EventosPort
     unidade_trabalho: UnidadeTrabalhoPort
+    bateria: "PerguntaBateriaPort | None" = None
+
+
+class PerguntaBateriaPort(Protocol):
+    async def perguntar(
+        self, usuario_id: UsuarioId, destino: str, fuso: str, agora: datetime
+    ) -> None: ...
 
 
 class AbrirEscopoCheckin(Protocol):
@@ -175,7 +184,28 @@ class EnvioCheckin:
                 )
             )
             await escopo.unidade_trabalho.commit()
+            if escopo.bateria is not None:
+                await self._perguntar_bateria(
+                    escopo.bateria, escopo.unidade_trabalho, pessoa, agora
+                )
             return True
+
+    async def _perguntar_bateria(
+        self,
+        bateria: "PerguntaBateriaPort",
+        unidade_trabalho: UnidadeTrabalhoPort,
+        pessoa: Convidado,
+        agora: datetime,
+    ) -> None:
+        """Opcional: o check-in já saiu, então a falha aqui não conta nem repete o envio."""
+        try:
+            await bateria.perguntar(pessoa.id, pessoa.destino, pessoa.fuso, agora)
+            await unidade_trabalho.commit()
+        except Exception as erro:
+            await unidade_trabalho.rollback()
+            structlog.get_logger().error(
+                "checkin", evento="checkin.bateria_falha", tipo=type(erro).__name__
+            )
 
 
 def registrar_checkin(app: App, envio: EnvioCheckin, cron: str = CRON_CHECKIN) -> None:
@@ -234,8 +264,17 @@ class ConvidadosSQL(ConvidadosPort):
 class EscoposCheckinSQL:
     """Implementa ``AbrirEscopoCheckin``."""
 
-    def __init__(self, engine: AsyncEngine) -> None:
+    def __init__(
+        self,
+        engine: AsyncEngine,
+        canal: CanalPort,
+        textos: Textos,
+        config: LeituraConfiguracaoPort,
+    ) -> None:
         self._engine = engine
+        self._canal = canal
+        self._textos = textos
+        self._config = config
 
     @asynccontextmanager
     async def __call__(self) -> AsyncIterator[EscopoCheckin]:
@@ -245,4 +284,5 @@ class EscoposCheckinSQL:
                 pendencias=PendenciasSQL(sessao),
                 eventos=EventosSQL(sessao),
                 unidade_trabalho=UnidadeTrabalho(sessao),
+                bateria=PerguntaBateriaSQL(sessao, self._canal, self._textos, self._config),
             )

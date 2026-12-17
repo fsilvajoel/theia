@@ -290,3 +290,40 @@ Testes:
 
 - PR #8 mesclado na `main` (`6a34779`), CI verde.
 - 14 worktrees já incorporadas removidas.
+
+## 2026-12-17 - Desafio 2.5 (subagente Sonnet)
+
+- Commit 2efff5d, mesclado na integracao/onda2; unitários e integração verdes.
+
+## 2026-12-17 - Desafio 4.3 (subagente Sonnet)
+
+- Commit c1bc815, mesclado na integracao/onda2; unitários e integração verdes.
+
+## 2026-12-17 - Desafio 6.1 (subagente Sonnet)
+
+- Commit a4e1d86, mesclado na integracao/onda2; unitários e integração verdes.
+
+## 2026-12-17 - Desafio 6.2 (subagente Sonnet)
+
+- Commit 118350d, mesclado na integracao/onda2; unitários e integração verdes.
+
+## 2026-12-17 - Desafio 6.3 (subagente Sonnet)
+
+- Commit eaec5c3, mesclado na integracao/onda2; unitários e integração verdes.
+
+## 2026-12-17 - Bateria 1.2 (subagente Sonnet)
+
+- Pronta até o commit 8628f82; 929 unitários e 126 de integração verdes.
+
+## 2026-12-17 - Bateria 2.2 (subagente Sonnet)
+
+- Pronta até o commit aafdba1; 929 unitários e 126 de integração verdes.
+
+## 2026-12-17 - Bateria 3.1 (subagente Sonnet)
+
+- Pronta até o commit f166630; 929 unitários e 126 de integração verdes.
+
+## 2026-12-17 - Onda 2 fechada
+
+- Desafio 4.5 (commit 3af927e) e bateria 2.3 (f166630) ficam parciais: sem comando de revogação; cópia da mensagem no banco da Evolution.
+- make verificar (929) e integração (126) verdes na integracao/onda2, com a migração 0019 aplicada no banco de desenvolvimento.

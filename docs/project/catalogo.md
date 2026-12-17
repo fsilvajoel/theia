@@ -8,22 +8,22 @@
 |---|---|---|---|
 | canal-whatsapp-ponta-a-ponta | 6 | 6 | 0 |
 | lembrete-tres-toques | 9 | 8 | 1 |
-| desafio-ano-novo-2027 | 42 | 15 | 27 |
-| flag-bateria-ativa | 6 | 2 | 4 |
+| desafio-ano-novo-2027 | 42 | 20 | 22 |
+| flag-bateria-ativa | 6 | 5 | 1 |
 | deploy-coolify-go-live | 8 | 0 | 8 |
 | revisao-lista-crise | 7 | 0 | 7 |
 | governanca-prompts-guardrails-ia | 11 | 0 | 11 |
 | gerenciamento-configuracoes-operacionais | 13 | 0 | 13 |
 | clarificacao-conversacional-limitada | 9 | 0 | 9 |
-| **Total** | **111** | **31** | **80** |
+| **Total** | **111** | **39** | **72** |
 
 As cinco últimas não foram reauditadas; a auditoria de 16/12 via parte delas como parcial.
 
 `desafio-ano-novo-2027`, por tarefa:
-- Feito: 1.1, 2.2, 2.3, 3.1 a 3.4, 4.2, 4.4, 4.6 a 4.8, 5.1 a 5.3
+- Feito: 1.1, 2.2, 2.3, 2.5, 3.1 a 3.4, 4.2 a 4.4, 4.6 a 4.8, 5.1 a 5.3, 6
 - Aguarda o Joel: 1.2 (revisão), 2.1 (voto real), 10.1 (ensaio)
-- Parcial: 2.4 (voto real), 4.1 (reversão da migração não verificada), 4.3 (sem pontos no "Fiz")
-- Não feito: 2.5, 4.5, 6, 7
+- Parcial: 2.4 (voto real), 4.1 (reversão da migração não verificada), 4.5 (falta o comando para revogar o consentimento)
+- Não feito: 7
 - Fora desta entrega: 3.5, 8, 9, 10.2
 
 ## Fluxos de ponta a ponta
@@ -34,7 +34,9 @@ As cinco últimas não foram reauditadas; a auditoria de 16/12 via parte delas c
 | Lembrete de 3 toques | Sim; teto e recuperação dependem de configuração |
 | Peso de tarefa já salva (comando "peso") | Sim |
 | Inscrição na turma | Sim, no aceite do cadastro |
-| Pontos no "Fiz", convite, card, bateria | Não |
+| Pontos no "Fiz" | Sim |
+| Convite, bateria | Só com as flags ligadas (desligadas) |
+| Card do dia 7 | Não |
 | Enquete | Não (desligada; formato do voto não confirmado) |
 
 # Mapa do código (`src/tehia/`)

@@ -5,7 +5,7 @@ from tehia.shared.portas.exclusao import ApagadorDadosPort, TitularDados
 
 
 class ApagadorPontuacaoSQL(ApagadorDadosPort):
-    """Tabelas ``pontos_eventos``, ``dias`` e ``sequencias``."""
+    """Tabelas ``pontos_eventos``, ``dias``, ``sequencias`` e ``consentimentos_bateria``."""
 
     def __init__(self, sessao: AsyncSession) -> None:
         self._sessao = sessao
@@ -15,5 +15,6 @@ class ApagadorPontuacaoSQL(ApagadorDadosPort):
             "DELETE FROM pontos_eventos WHERE usuario_id = :u",
             "DELETE FROM dias WHERE usuario_id = :u",
             "DELETE FROM sequencias WHERE usuario_id = :u",
+            "DELETE FROM consentimentos_bateria WHERE usuario_id = :u",
         ):
             await self._sessao.execute(text(instrucao), {"u": titular.usuario_id})

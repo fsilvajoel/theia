@@ -13,7 +13,7 @@ Pré-requisito: base (W0–W1, `docs/etapa8_implementacaoMVP.md`) com webhook, p
 - [x] 2.2 Migração Alembic da tabela `perguntas` e caso de uso `perguntar` na porta do canal; verificar com um teste que cria a pergunta com expiração
 - [x] 2.3 Interpretador de resposta (voto, número, texto exato, primeira resposta vale, texto livre segue o fluxo); verificar com testes de tabela cobrindo os cenários da spec
 - [ ] 2.4 Adaptador da Evolution: `sendPoll`, leitura do voto e reserva numérica em caso de erro; verificar com um teste usando um cliente HTTP simulado
-- [ ] 2.5 Migrar os 3 toques do lembrete para `perguntar`; verificar com um teste de integração do lembrete respondido por voto e por número
+- [x] 2.5 Migrar os 3 toques do lembrete para `perguntar`; verificar com um teste de integração do lembrete respondido por voto e por número
 
 ## 3. Captura ampliada (P0)
 
@@ -27,7 +27,7 @@ Pré-requisito: base (W0–W1, `docs/etapa8_implementacaoMVP.md`) com webhook, p
 
 - [ ] 4.1 Migrações de `pontos_eventos`, `dias` e `sequencias`; verificar aplicando e revertendo num banco de teste
 - [x] 4.2 Peso nas tarefas (proposto e editável, só 1/3/5); verificar com testes de validação
-- [ ] 4.3 Soma de pontos no "Fiz" com unicidade por tarefa e mensagem de progresso; verificar com teste de "Fiz" repetido
+- [x] 4.3 Soma de pontos no "Fiz" com unicidade por tarefa e mensagem de progresso; verificar com teste de "Fiz" repetido
 - [x] 4.4 Função pura de meta sugerida (média de 7 dias, × fator da bateria quando a flag estiver ligada, mínimo 3, 10 sem histórico); verificar com testes de tabela
 - [ ] 4.5 (onda P1, opcional) Bateria do dia no check-in, com consentimento de um toque e chave `bateria_ativa`; verificar com testes com e sem consentimento
 - [x] 4.6 Função pura `fechar_dia` (na meta, coringa semanal, abertura do resgate); verificar com testes de tabela ao longo de 14 dias simulados
@@ -42,9 +42,9 @@ Pré-requisito: base (W0–W1, `docs/etapa8_implementacaoMVP.md`) com webhook, p
 
 ## 6. Cutucada de convite (P0, atrás de flag até 24/12; senão link `wa.me` fixo)
 
-- [ ] 6.1 Migração de `convites` e geração de código base32 sem caracteres ambíguos; verificar com teste de unicidade e alfabeto
-- [ ] 6.2 Montagem dos links `wa.me/?text=` e `wa.me/<numero>?text=ENTRAR <codigo>` e dos textos sem menção a saúde; verificar com testes de codificação e de texto proibido
-- [ ] 6.3 Entrada pelo código com atribuição a quem convidou e recusa de envio para não usuários; verificar com teste de ponta a ponta simulado
+- [x] 6.1 Migração de `convites` e geração de código base32 sem caracteres ambíguos; verificar com teste de unicidade e alfabeto
+- [x] 6.2 Montagem dos links `wa.me/?text=` e `wa.me/<numero>?text=ENTRAR <codigo>` e dos textos sem menção a saúde; verificar com testes de codificação e de texto proibido
+- [x] 6.3 Entrada pelo código com atribuição a quem convidou e recusa de envio para não usuários; verificar com teste de ponta a ponta simulado
 
 ## 7. Card do dia 7 (P1)
 

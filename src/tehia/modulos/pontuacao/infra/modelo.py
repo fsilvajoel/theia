@@ -65,6 +65,22 @@ class DiaModelo(Base):
     )
 
 
+class ConsentimentoBateriaModelo(Base):
+    """Espelho da tabela ``consentimentos_bateria`` da migração 0019."""
+
+    __tablename__ = "consentimentos_bateria"
+    __table_args__ = (
+        CheckConstraint(
+            "estado IN ('ausente', 'aceito', 'retirado')",
+            name="consentimentos_bateria_estado_valido",
+        ),
+    )
+
+    usuario_id: Mapped[UUID] = mapped_column(PGUUID(as_uuid=True), primary_key=True)
+    estado: Mapped[str] = mapped_column(String(10), nullable=False)
+    atualizado_em: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+
+
 class SequenciaModelo(Base):
     """Espelho da tabela ``sequencias`` das migrações 0007 e 0009."""
 

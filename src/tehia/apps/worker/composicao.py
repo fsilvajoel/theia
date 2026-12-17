@@ -7,7 +7,7 @@ configuração e textos) são criados uma vez por processo.
 """
 
 import asyncio
-from collections.abc import Coroutine, Sequence
+from collections.abc import Coroutine, Mapping, Sequence
 from contextvars import ContextVar
 from dataclasses import dataclass, field
 from datetime import datetime
@@ -62,8 +62,11 @@ from tehia.modulos.conversa.estado.infra.repositorio import RepositorioEstadoSQL
 from tehia.modulos.conversa.estado.providers.repositorio import RepositorioEstado
 from tehia.modulos.conversa.textos.carregador import Textos
 from tehia.modulos.crise.deteccao.dominio.detector import DetectorCrise
-from tehia.modulos.lembretes.fluxos.lembrete import ConclusaoSemPontos, FluxoLembrete
+from tehia.modulos.cutucada.fluxos.cutucada import FluxoCutucada, RenderText
+from tehia.modulos.lembretes.fluxos.lembrete import FluxoLembrete
 from tehia.modulos.perguntas.pergunta.infra.repositorio import PerguntasSQL
+from tehia.modulos.pontuacao.casos_de_uso.bateria import BateriaCasoDeUso
+from tehia.modulos.pontuacao.fluxos.bateria import FluxoBateria, FluxoConsentimentoBateria
 from tehia.modulos.usuarios.fluxos.onboarding import ConcluirOnboarding, FluxoOnboarding
 from tehia.modulos.usuarios.usuario.infra.casos_de_uso import (
     ConcluirOnboarding as ConcluirOnboardingSQL,
@@ -71,7 +74,7 @@ from tehia.modulos.usuarios.usuario.infra.casos_de_uso import (
 from tehia.modulos.usuarios.usuario.infra.identidade import IdentidadeSQL
 from tehia.modulos.usuarios.usuario.infra.pausa import PausaSQL
 from tehia.settings import Settings
-from tehia.shared.conversa.acoes import Acao
+from tehia.shared.conversa.acoes import Acao, ChaveTexto
 from tehia.shared.conversa.contexto import Contexto
 from tehia.shared.conversa.entrada import Entrada
 from tehia.shared.erros import Erro
@@ -82,8 +85,9 @@ from tehia.shared.portas.eventos import EventoDominio, EventosPort
 from tehia.shared.portas.fila import FilaPort
 from tehia.shared.portas.ia import CODIGO_IA_INDISPONIVEL, ErroIA, IAPort
 from tehia.shared.portas.identidade import IdentidadePort
+from tehia.shared.portas.invites import InvitesPort
 from tehia.shared.portas.leitura_configuracao import LeituraConfiguracaoPort
-from tehia.shared.portas.lembretes import LembretesTarefasPort
+from tehia.shared.portas.lembretes import ConclusaoPorLembretePort, LembretesTarefasPort
 from tehia.shared.portas.mensagens import TIPO_VOTO, MensagensRecebidasPort
 from tehia.shared.portas.pausa import PausaPort
 from tehia.shared.portas.perguntas import PerguntasPort
@@ -92,11 +96,14 @@ from tehia.shared.portas.transcricao import ErroTranscricao, TranscricaoPort
 from tehia.shared.portas.turmas import ReservarVaga
 from tehia.shared.resultado import Err, Ok, Resultado
 
+from .bateria import montar_bateria, registrar_apagamento_bateria
 from .checkin import ConvidadosSQL, EnvioCheckin, EscoposCheckinSQL, registrar_checkin
 from .exclusao import montar_apagar_dados
 from .fechamento import CalendarioDesafioFixo, FechamentoNoturno, registrar_fechamento
 from .fechamento_sql import EscoposSQL, ParticipantesSQL
+from .invites import montar_invites
 from .peso import montar_fluxo_peso
+from .pontos import montar_reminder_completion
 from .processador import ConsumidorMensagens, EntregaMotor, ProcessadorEco, ProcessadorMensagem
 from .tarefas import (
     BaixadorAudio,
@@ -136,6 +143,9 @@ class Portas:
     concluir_onboarding: ConcluirOnboarding
     apagar_dados: ApagarDadosUsuario
     reservar_vaga: ReservarVaga
+    reminder_completion: ConclusaoPorLembretePort
+    invites: InvitesPort
+    bateria: BateriaCasoDeUso
 
 
 class _DetectorCriseAdaptado:
@@ -156,19 +166,33 @@ def detector_padrao() -> DetectorCrisePort:
     return _DetectorCriseAdaptado(DetectorCrise.padrao())
 
 
+def _render_with(textos: Textos) -> RenderText:
+    def render(chave: ChaveTexto, variaveis: Mapping[str, str]) -> str:
+        resultado = textos.renderizar(chave, variaveis)
+        if isinstance(resultado, Err):
+            raise RuntimeError(resultado.erro.codigo)
+        return resultado.valor
+
+    return render
+
+
 def registro_de_fluxos(portas: Portas) -> RegistroFluxos:
     """Fluxos de produção. O fluxo de referência (``nota_rapida``) fica de fora."""
     return RegistroFluxos(
         [
-            FluxoOnboarding(portas.concluir_onboarding, portas.reservar_vaga),
+            FluxoOnboarding(
+                portas.concluir_onboarding, portas.reservar_vaga, portas.invites.record_entry
+            ),
             FluxoPausar(),
             FluxoVoltar(),
             FluxoApagar(portas.apagar_dados),
             FluxoAjuda(),
             montar_fluxo_peso(portas.tarefas, portas.alteracao_peso),
             FluxoCaptura(portas.extrator, portas.tarefas),
-            # TD-01: trocar a conclusão pela que também lança os pontos.
-            FluxoLembrete(portas.lembretes, portas.config, ConclusaoSemPontos(portas.lembretes)),
+            FluxoLembrete(portas.lembretes, portas.config, portas.reminder_completion),
+            FluxoCutucada(portas.invites, portas.config, _render_with(portas.textos)),
+            FluxoConsentimentoBateria(portas.bateria),
+            FluxoBateria(portas.bateria, portas.config),
         ],
         comandos=COMANDOS_PADRAO,
     )
@@ -372,6 +396,9 @@ def portas_da_sessao(sessao: AsyncSession, compartilhadas: Compartilhadas) -> Po
         concluir_onboarding=ConcluirOnboardingSQL(sessao),
         apagar_dados=montar_apagar_dados(sessao),
         reservar_vaga=montar_reservar_vaga(sessao, compartilhadas.relogio),
+        reminder_completion=montar_reminder_completion(sessao, compartilhadas.relogio),
+        invites=montar_invites(sessao),
+        bateria=montar_bateria(sessao),
     )
 
 
@@ -519,11 +546,12 @@ def criar_worker(
             return removidos
 
     registrar_limpeza_periodica(app, limpar)
+    registrar_apagamento_bateria(app, engine, partes.config, partes.relogio)
     registrar_checkin(
         app,
         EnvioCheckin(
             participantes=ConvidadosSQL(engine),
-            abrir_escopo=EscoposCheckinSQL(engine),
+            abrir_escopo=EscoposCheckinSQL(engine, partes.canal, partes.textos, partes.config),
             canal=partes.canal,
             textos=partes.textos,
             relogio=partes.relogio,

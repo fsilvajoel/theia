@@ -3,6 +3,7 @@
 from datetime import UTC, datetime, time
 
 import pytest
+from tests.fakes.bateria import FakeBateria
 from tests.fakes.captura import FakeAlteracaoPeso, FakeExtrator, FakeRepositorioTarefas
 from tests.fakes.estado_conversa import FakeRepositorioEstado
 from tests.fakes.eventos import FakeEventos
@@ -10,8 +11,10 @@ from tests.fakes.fake_canal import FakeCanal
 from tests.fakes.fake_configuracao import FakeConfiguracao
 from tests.fakes.fake_fila import FakeFila
 from tests.fakes.fake_relogio import FakeRelogio
+from tests.fakes.fechamento import FakeDias
 from tests.fakes.ia import FakeIA
 from tests.fakes.identidade import FakeIdentidade
+from tests.fakes.invites import FakeInviteRepository
 from tests.fakes.pausa import FakePausa
 from tests.fakes.perguntas import FakePerguntas
 from tests.fakes.turmas import reservar_vaga_livre
@@ -19,6 +22,9 @@ from tests.fakes.turmas import reservar_vaga_livre
 from tehia.apps.worker.composicao import Portas, montar_processador
 from tehia.modulos.conversa.app.executor import ErroEfeito
 from tehia.modulos.conversa.textos.carregador import Textos
+from tehia.modulos.cutucada.casos_de_uso.invites import InviteService
+from tehia.modulos.lembretes.fluxos.lembrete import ConclusaoSemPontos
+from tehia.modulos.pontuacao.casos_de_uso.bateria import BateriaCasoDeUso
 from tehia.shared.erros import Erro
 from tehia.shared.ids import UsuarioId
 from tehia.shared.portas.canal import ErroCanal, MensagemRecebida, ReciboEnvio
@@ -112,6 +118,9 @@ def _montar(sessao: Sessao, canal: FakeCanal, config: dict[str, str]) -> Portas:
         ia=FakeIA(),
         concluir_onboarding=_concluir_onboarding,
         reservar_vaga=reservar_vaga_livre,
+        reminder_completion=ConclusaoSemPontos(FakeRepositorioTarefas()),
+        invites=InviteService(FakeInviteRepository()),
+        bateria=BateriaCasoDeUso(FakeBateria(), FakeDias()),
         apagar_dados=_apagar_dados,
     )
 

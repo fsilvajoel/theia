@@ -1,4 +1,4 @@
-"""Resposta "Fiz": cancela o pendente e passa pelo ponto de integração TD-01, sem pontos."""
+"""Resposta "Fiz": cancela o pendente e passa pelo ponto de integração TD-01."""
 
 from datetime import timedelta
 
@@ -9,7 +9,7 @@ from tehia.modulos.lembretes.fluxos.lembrete import FluxoLembrete
 from tehia.shared.conversa.contexto import Contexto, UsuarioContexto
 from tehia.shared.ids import UsuarioId
 from tehia.shared.portas.canal import RespostaOpcao
-from tehia.shared.portas.lembretes import PedidoConclusao
+from tehia.shared.portas.lembretes import CompletionProgress, PedidoConclusao
 
 
 async def test_fiz_nao_deixa_job_e_retry_nao_duplica() -> None:
@@ -32,9 +32,9 @@ class _Conclusao:
     def __init__(self) -> None:
         self.pedidos: list[PedidoConclusao] = []
 
-    async def concluir(self, pedido: PedidoConclusao) -> bool:
+    async def concluir(self, pedido: PedidoConclusao) -> CompletionProgress | None:
         self.pedidos.append(pedido)
-        return True
+        return None
 
 
 async def test_fiz_aciona_o_ponto_de_integracao() -> None:

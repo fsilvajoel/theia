@@ -96,6 +96,7 @@ confirmar = """Chegou um texto encaminhado. Entendi assim:
 O que eu faço?"""
 
 [pontuacao]
+progresso = "Feito! Hoje você está com {pontos} de {meta} pontos."
 resgate_concluido = "Sua sequência voltou. Que bom ver você seguindo!"
 
 [pontuacao.resumo]
@@ -108,6 +109,19 @@ dia_desafio = "Dia {dia} de 21 do desafio."
 sem_tarefas = "Oi! Chegou o seu check-in do dia. O que você quer lembrar hoje? Pode mandar por texto ou áudio."
 com_tarefas = "Oi! Chegou o seu check-in do dia. Para hoje: {tarefas}. Se surgir mais alguma coisa, é só mandar."
 com_tarefas_mais = "Oi! Chegou o seu check-in do dia. Para hoje: {tarefas} e mais {quantidade}. Se surgir mais alguma coisa, é só mandar."
+
+[checkin.bateria]
+pergunta_consentimento = "Posso perguntar no check-in como está sua bateria do dia (baixa, média ou cheia)? É opcional, uso só para sugerir sua meta de pontos e apago quando esta fase acabar. Você aceita?"
+opcao_aceito = "Aceito"
+opcao_nao_aceito = "Não aceito"
+consentimento_recusado = "Tudo bem, não vou perguntar."
+pergunta = "Como está sua bateria hoje? Se preferir, é só pular."
+opcao_baixa = "Baixa"
+opcao_media = "Média"
+opcao_cheia = "Cheia"
+opcao_pular = "Pular"
+sugestao = "Combinado. Que tal mirar em {meta} pontos hoje?"
+pulou = "Tudo bem, seguimos sem isso hoje."
 
 [lembrete]
 toque_1 = "Hora de: {tarefa}"
@@ -122,3 +136,8 @@ adiado = "Combinado. Te lembro de novo em 15 minutos."
 sem_mais_toques = "Esse foi o último lembrete de hoje. A tarefa continua anotada aqui."
 hoje_nao = "Tudo bem, hoje fica assim. A tarefa continua anotada."
 nada_pendente = "Esse lembrete já foi resolvido. Tudo certo por aqui."
+
+[cutucada]
+convite = "Bora começar 2027 comigo? Entrei no desafio da Tehia, uma secretária no WhatsApp que me lembra das tarefas. Toca aqui para entrar também: {link}"
+pronta = "Convite pronto:\n\n{convite}\n\nToque aqui, escolha o contato e envie:\n{link}"
+quem_envia = "Eu só escrevo para quem já fala comigo. Quem envia é você, e já deixei tudo pronto."
