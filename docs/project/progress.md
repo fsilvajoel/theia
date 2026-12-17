@@ -155,3 +155,11 @@ Concluído:
 
 Testes:
 - make verificar verde.
+
+## 2026-12-17 - desafio 3.4 aguarda integração
+
+Concluído:
+- Pendentes com mais de 24 h passam a ser apagadas (router/b-retencao-encaminhada, Nemotron Ultra). Ressalva: o texto ainda fica em mensagens_pendentes até o job concluir. Próxima ação: marcar após os testes de integração da onda.
+
+Testes:
+- Unitários verdes; integração pendente.
