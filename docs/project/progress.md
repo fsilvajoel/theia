@@ -241,3 +241,7 @@ Testes:
 ## 2026-12-17 - Desafio 4.2 (subagente Sonnet, fallback de cota)
 
 - Comando "peso" altera tarefa já salva. Commit 4e67bb4, unitários verdes.
+
+## 2026-12-17 - Desafio 5.2 (subagente Sonnet, fallback de cota)
+
+- Limite diário e vaga no cadastro (a2a9286). Vaga gravada no aceite, não na 1ª mensagem. Marcar após a integração.
