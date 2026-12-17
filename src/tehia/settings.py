@@ -20,6 +20,9 @@ class Settings(BaseSettings):
     ENQUETE_ATIVA: bool = False
     ROTEAMENTO_IA_ATIVO: bool = False
     BATERIA_ATIVA: bool = False
+    BATERIA_ENCERRAMENTO: str = ""
     FECHAMENTO_ATIVO: bool = False
     NUMERO_OPERADOR: str = ""
     CAPTURA_IA_LIMITE_DIARIO: int = 20
+    LEMBRETE_INTERVALO_REDUZIDO_MINUTOS: int | None = Field(default=None, ge=31)
+    LEMBRETE_ESPACAMENTO_RECUPERACAO_MINUTOS: int | None = Field(default=None, ge=1, le=120)

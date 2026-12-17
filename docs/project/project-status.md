@@ -1,52 +1,71 @@
 # Estado do projeto
 
-Última atualização: 2026-12-16 (noite) · Código auditado: `origin/main` em `2649c40`
+Última atualização: 2026-12-17 · `integracao/mvp-features` mesclada na `main` local; `origin/main` ainda em `bbfd626` (sem push)
 
 ## Em uma frase
 
-A base de conversa está pronta e o CI da `main` voltou a passar, mas **o produto ainda não funciona de ponta a ponta**: não há lembrete, não há backup testado nem monitor, e não houve teste com WhatsApp real.
+Lembrete com teto de ritmo e recuperação, turmas com fila e limite diário e correção de peso estão prontos na `main` local, com testes unitários e de integração verdes; **falta publicar no GitHub, e nada está no ar**.
 
-## Números (OpenSpec, verificados no código)
+## Onde estamos
 
-111 tarefas em 9 mudanças: **19 feitas, 17 parciais, 75 não feitas** (contagem feita em `77af55c`, antes dos PRs #3 e #4). Detalhe em [catalogo.md](catalogo.md).
+| Onda | Estado |
+|---|---|
+| 1 | Fechada em 17/12 (873 unitários e todos os de integração verdes) |
+| 2 | Não concluída: o agente de 2.5, 4.3 e 6 parou com a sessão, sem commit; bateria não iniciada |
+| 3 | Não iniciada (card do dia 7) |
 
-## Escopo do MVP (decisões do Joel, 16/12)
+| Feature | Feito | Falta |
+|---|---|---|
+| Lembrete de 3 toques | 8 de 9 | 4.1 (a parte de crise está fora do escopo) |
+| Desafio de Ano Novo | 15 de 42 | 2.5, 4.3, 4.5, 6, 7; 2.4 parcial; detalhe no [catálogo](catalogo.md) |
+| Flag da bateria do dia | 1.1, 2.1 | 1.2, 2.2, 2.3, 3.1 |
+
+- Dependem do Joel: desafio 2.1 (voto real de enquete), 10.1 (ensaio com 10 pessoas), revisão da 1.2.
+- Fora desta entrega no desafio: 3.5 (crise), 8 (guildas), 9 (planos e oferta), 10.2 (métrica viral).
+- Não verificado: downgrade das migrações do app (`downgrade base` para nas do Procrastinate, irreversíveis).
+- Cota dos modelos grátis esgotada em 17/12: o código segue com subagentes Sonnet (pedido do Joel).
+
+## Configurar antes de ligar
+
+- `LEMBRETE_ESPACAMENTO_RECUPERACAO_MINUTOS` (1 a 120): sem ela, lembrete com mais de 5 minutos de atraso não é enviado.
+- `LEMBRETE_INTERVALO_REDUZIDO_MINUTOS` (31 ou mais): liga a redução de ritmo.
+- `BATERIA_ENCERRAMENTO`: data de encerramento da fase.
+- `ENQUETE_ATIVA`: manter `false` até a 2.1.
+
+## Escopo desta entrega (decisões do Joel)
 
 - O MVP é **gratuito**: sem pagamento nem oferta paga nesta versão.
-- **Fora do MVP:** oferta por Pix, "quebra isso" com IA, check-in de remédio e humor, relatório ao psicólogo e resumo pré-consulta, aliado familiar, resumo semanal, **protocolo de crise** (decisão do Joel, 16/12, à noite).
-- Preview (simulado em 16/12, com serviços falsos): mostrável hoje o cadastro, os comandos, a captura por texto/áudio/encaminhada e a resposta numerada; com pouco trabalho, lembrete com Fiz/Adiar, check-in da manhã e resumo noturno. As demais funcionalidades ainda não foram classificadas.
+- **Fora desta entrega:**
+  - **Protocolo de crise** (decisão do Joel, 16/12). Não entra no go-live nem no beta. O código existente não é removido nem ampliado, e não há trabalho de lista, revisão ou alerta em andamento.
+  - Oferta por Pix, "quebra isso" com IA, check-in de remédio e humor, relatório ao psicólogo e resumo pré-consulta, aliado familiar, resumo semanal.
+  - Backup e monitor (adiados por decisão do Joel, 16/12).
+- Preview (simulado em 16/12, com serviços falsos): mostrável hoje o cadastro, os comandos, a captura por texto/áudio/encaminhada e a resposta numerada.
 - Consequência em aberto: sem cobrança, o critério de conversão (10%) precisa ser substituído.
 
 ## Funciona no código (testado, sem deploy)
 
-Webhook → fila → worker, cadastro com consentimento, captura por texto/áudio/encaminhada, APAGAR/PAUSAR/VOLTAR/AJUDA, pergunta numerada (1/2/3).
+- Webhook → fila → worker, cadastro com consentimento, captura por texto/áudio/encaminhada, APAGAR/PAUSAR/VOLTAR/AJUDA, pergunta numerada (1/2/3).
+- Lembrete de 3 toques (Fiz / Adiar 15 min / Hoje não), sem IA (`modulos/lembretes/fluxos/lembrete.py`, migração `0010`).
+- Check-in da manhã (`apps/worker/checkin.py`).
 
-## Na `main` (16/12)
+## Na `main`
 
-- [PR #3](https://github.com/fsilvajoel/theia/pull/3) mesclado: corrige os 3 testes de crise desatualizados e prepara o Postgres da integração.
-- [PR #4](https://github.com/fsilvajoel/theia/pull/4) mesclado: conserta a imagem Docker (ordem do `uv sync`, PATH), o `docker-compose.yml` (healthchecks, Evolution, `NUMERO_OPERADOR`) e o `.env.example`.
-- CI da `main` verde após os dois merges (ruff, mypy, testes unitários e de integração).
-- Build e compose foram testados localmente. Não há deploy, pareamento de WhatsApp nem envio real verificado.
+- [PR #3](https://github.com/fsilvajoel/theia/pull/3): testes de crise atualizados e Postgres da integração (16/12).
+- [PR #4](https://github.com/fsilvajoel/theia/pull/4): imagem Docker, compose e `.env.example` (16/12).
+- [PR #5](https://github.com/fsilvajoel/theia/pull/5): status de 16/12 (16/12).
+- [PR #6](https://github.com/fsilvajoel/theia/pull/6): lembrete de 3 toques (17/12).
+- [PR #7](https://github.com/fsilvajoel/theia/pull/7): check-in da manhã e resumo (17/12).
+- CI verde após os PRs #3 e #4. **Não verificado após #6 e #7.**
+- WhatsApp pareado e testado localmente (informado pelo Joel em 17/12; sem log ou roteiro no repositório).
+- Sem deploy: adiado para o futuro por decisão do Joel.
 
-## Bloqueadores do go-live (previsto para 17/12: não é viável como definido)
+## Bloqueadores do go-live
 
-1. ~~`Dockerfile` quebrado~~ — corrigido no PR #4. Build local testado; sem deploy.
-2. ~~`docker-compose.yml` quebrado~~ — corrigido no PR #4. Falta validar a Evolution em execução (pull da imagem, banco, cache e webhook).
-3. ~~Compose não passa `NUMERO_OPERADOR`~~ — corrigido no PR #4. Falta confirmar que o alerta de crise chega ao operador (crise fora do MVP, ver acima).
-4. **Lembrete de 3 toques não existe.** A captura agenda e o disparo é descartado.
-5. ~~CI vermelho~~ — corrigido nos PRs #3 e #4; CI da `main` verde.
-6. Sem backup, restauração testada ou monitor (adiado por decisão do Joel).
-7. Teste real com WhatsApp (WAI-03) sem registro de execução.
-
-## Em andamento
-
-- Lembrete de 3 toques, check-in da manhã e resumo noturno: em branches locais, ainda fora da `main`.
-
-## Riscos
-
-- Lista de crise sem revisão de psicólogo; há falsos positivos ("vou morrer de rir") que também pausam a pessoa. Com a crise fora do MVP, esse risco sai do escopo do go-live, mas continua valendo para o que for ligado depois.
-- Termo e regra de retenção de dados contraditórios entre documentos.
-- WhatsApp não oficial: banimento derruba o piloto.
+1. ~~`Dockerfile` quebrado~~: corrigido no PR #4. Build local testado; sem deploy.
+2. ~~Teste local com WhatsApp (WAI-03)~~: feito pelo Joel (informado em 17/12).
+3. Deploy no Coolify: adiado; a Evolution ainda não foi validada no servidor.
+4. ~~Teto de ritmo e recuperação de lembretes atrasados~~: feitos (lembrete 3.1 a 3.3); falta publicar a `main`.
+5. Métrica de sucesso sem definição (ver decisões pendentes).
 
 ## Decisões pendentes (Joel)
 
@@ -54,12 +73,20 @@ Webhook → fila → worker, cadastro com consentimento, captura por texto/áudi
 2. Reter (com consentimento) ou apagar os dados após 22/01, e reescrever a regra em todos os documentos.
 3. Cortar guildas, matriz de planos e portal desta fase.
 4. Qual métrica de sucesso substitui a conversão, já que o MVP é gratuito.
+5. A `deploy-coolify-go-live` pede backup a cada 6 h e teste de restauração, mas o Joel adiou backup em 16/12. Manter o requisito no change ou tirar?
+
+6. A vaga na turma é gravada no aceite do cadastro; a spec diz na primeira mensagem. Os usuários beta consomem vagas da turma 1 e a fila de espera não é promovida nem avisada.
+7. O banco da Evolution guarda o texto original das mensagens encaminhadas. Aceitar ou limpar periodicamente?
+8. Regras do lembrete a confirmar: ausência conta 30 min após o 3º toque (2 h após o 1º ou 2º); qualquer resposta, inclusive Adiar, conta como respondido; atraso de 5 min a 2 h envia "Foi mal, atrasei"; acima de 2 h expira, e o doc de deploy diz para passar ao próximo check-in.
+9. Revisar os textos novos enviados ao usuário.
 
 Ver [parecer-2026-12-16.md](parecer-2026-12-16.md).
 
-## Próxima ação
+## Riscos
 
-Integrar o lembrete de 3 toques; depois testar o pareamento do WhatsApp com número real e registrar a execução.
+- WhatsApp não oficial: banimento derruba o piloto.
+- Termo e regra de retenção de dados contraditórios entre documentos.
+- Sem backup, uma falha do servidor perde os dados do piloto.
 
 ## Regras deste diretório
 

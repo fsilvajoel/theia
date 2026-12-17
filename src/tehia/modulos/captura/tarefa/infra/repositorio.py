@@ -2,7 +2,7 @@ from collections.abc import Sequence
 from datetime import datetime, timedelta
 from uuid import UUID, uuid4
 
-from sqlalchemy import select, update
+from sqlalchemy import func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from tehia.modulos.captura.tarefa.dominio.tarefa import (
@@ -25,6 +25,8 @@ from tehia.shared.portas.lembretes import (
     TOQUES_MAXIMOS,
     LembreteAtivo,
     LembretesTarefasPort,
+    OcorrenciaLembrada,
+    contar_ausencias,
 )
 
 
@@ -176,6 +178,80 @@ class RepositorioTarefasSQL(
                 TarefaModelo.status == StatusTarefa.PENDENTE.value,
             )
             .values(lembrete_toque=TOQUES_MAXIMOS)
+        )
+
+    async def registrar_resposta(
+        self, usuario_id: UsuarioId, tarefa_id: UUID, agora: datetime
+    ) -> bool:
+        """Registra que o usuário respondeu ao último toque (zera sequência sem resposta)."""
+        da_pessoa = (TarefaModelo.id == tarefa_id, TarefaModelo.usuario_id == usuario_id)
+        resultado = await self._sessao.execute(
+            update(TarefaModelo)
+            .where(*da_pessoa, TarefaModelo.status == StatusTarefa.PENDENTE.value)
+            .values(lembrete_respondido_em=agora)
+            .returning(TarefaModelo.id)
+        )
+        return resultado.scalar_one_or_none() is not None
+
+    async def reservar_recuperacao(
+        self,
+        usuario_id: UsuarioId,
+        tarefa_id: UUID,
+        toque: int,
+        agora: datetime,
+        espacamento: timedelta,
+        limite: datetime,
+    ) -> datetime | None:
+        # Trava por pessoa até o commit: jobs simultâneos não pegam a mesma vaga.
+        await self._sessao.execute(
+            select(func.pg_advisory_xact_lock(func.hashtextextended(str(usuario_id), 0)))
+        )
+        elegivel = (
+            TarefaModelo.id == tarefa_id,
+            TarefaModelo.usuario_id == usuario_id,
+            TarefaModelo.status == StatusTarefa.PENDENTE.value,
+            (TarefaModelo.lembrete_toque.is_(None) | (TarefaModelo.lembrete_toque < toque)),
+        )
+        if await self._sessao.scalar(select(TarefaModelo.id).where(*elegivel)) is None:
+            return None
+        ultima = await self._sessao.scalar(
+            select(func.max(TarefaModelo.lembrete_recuperacao_em)).where(
+                TarefaModelo.usuario_id == usuario_id
+            )
+        )
+        vaga = agora if ultima is None else max(agora, ultima + espacamento)
+        if vaga <= limite:
+            await self._sessao.execute(
+                update(TarefaModelo).where(*elegivel).values(lembrete_recuperacao_em=vaga)
+            )
+        return vaga
+
+    async def contar_sem_resposta_consecutivas(
+        self, usuario_id: UsuarioId, tarefa_id_atual: UUID | None, agora: datetime
+    ) -> int:
+        consulta = (
+            select(
+                TarefaModelo.lembrete_toque,
+                TarefaModelo.lembrete_em,
+                TarefaModelo.lembrete_respondido_em,
+            )
+            .where(
+                TarefaModelo.usuario_id == usuario_id,
+                TarefaModelo.lembrete_em.is_not(None),
+            )
+            .order_by(TarefaModelo.lembrete_em.desc())
+        )
+        if tarefa_id_atual is not None:
+            consulta = consulta.where(TarefaModelo.id != tarefa_id_atual)
+        linhas = await self._sessao.execute(consulta)
+        return contar_ausencias(
+            (
+                OcorrenciaLembrada(
+                    linha.lembrete_toque, linha.lembrete_em, linha.lembrete_respondido_em
+                )
+                for linha in linhas
+            ),
+            agora,
         )
 
     @staticmethod

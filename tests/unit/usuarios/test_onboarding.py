@@ -1,6 +1,10 @@
 from datetime import UTC, datetime, time, timedelta
 from uuid import uuid4
 
+import pytest
+from tests.fakes.turmas import reservar_vaga_livre
+
+from tehia.modulos.conversa.textos.carregador import Textos
 from tehia.modulos.usuarios.fluxos.onboarding import FluxoOnboarding
 from tehia.shared.conversa.acoes import (
     Acao,
@@ -16,6 +20,7 @@ from tehia.shared.conversa.estado import EstadoConversa
 from tehia.shared.erros import Erro
 from tehia.shared.ids import UsuarioId
 from tehia.shared.portas.canal import MensagemRecebida, RespostaOpcao
+from tehia.shared.portas.turmas import SituacaoVaga
 from tehia.shared.resultado import Err, Ok, Resultado
 
 AGORA = datetime(2026, 12, 12, 12, 0, tzinfo=UTC)
@@ -81,7 +86,7 @@ def chaves(lista: list[Acao]) -> list[str]:
 
 
 async def test_iniciar_avisa_prototipo_e_pergunta_consentimento() -> None:
-    fluxo = FluxoOnboarding(ConcluirFake())
+    fluxo = FluxoOnboarding(ConcluirFake(), reservar_vaga_livre)
     lista = acoes(await fluxo.iniciar(msg("oi"), contexto()))
     assert chaves(lista) == ["onboarding.aviso_prototipo"]
     perguntas = [a for a in lista if isinstance(a, Perguntar)]
@@ -98,7 +103,7 @@ async def test_iniciar_avisa_prototipo_e_pergunta_consentimento() -> None:
 
 
 async def test_consentimento_aceito_por_numero_ou_opcao_pede_nome() -> None:
-    fluxo = FluxoOnboarding(ConcluirFake())
+    fluxo = FluxoOnboarding(ConcluirFake(), reservar_vaga_livre)
     for entrada in (msg("1"), RespostaOpcao(opcao_id="1", texto="Aceito")):
         lista = acoes(await fluxo.tratar(entrada, estado("consentimento"), contexto()))
         assert chaves(lista) == ["onboarding.pedir_nome"]
@@ -109,7 +114,7 @@ async def test_consentimento_aceito_por_numero_ou_opcao_pede_nome() -> None:
 
 async def test_sem_consentimento_encerra_sem_gravar_nada() -> None:
     concluir = ConcluirFake()
-    fluxo = FluxoOnboarding(concluir)
+    fluxo = FluxoOnboarding(concluir, reservar_vaga_livre)
     lista = acoes(await fluxo.tratar(msg("2"), estado("consentimento"), contexto()))
     assert chaves(lista) == ["onboarding.encerrado_sem_consentimento"]
     assert any(isinstance(a, LimparEstado) for a in lista)
@@ -118,7 +123,7 @@ async def test_sem_consentimento_encerra_sem_gravar_nada() -> None:
 
 
 async def test_resposta_invalida_no_consentimento_repete_a_pergunta() -> None:
-    fluxo = FluxoOnboarding(ConcluirFake())
+    fluxo = FluxoOnboarding(ConcluirFake(), reservar_vaga_livre)
     lista = acoes(await fluxo.tratar(msg("talvez"), estado("consentimento"), contexto()))
     assert any(isinstance(a, Perguntar) for a in lista)
     assert not any(isinstance(a, LimparEstado) for a in lista)
@@ -127,7 +132,7 @@ async def test_resposta_invalida_no_consentimento_repete_a_pergunta() -> None:
 
 
 async def test_nome_guardado_no_estado_e_pede_horario() -> None:
-    fluxo = FluxoOnboarding(ConcluirFake())
+    fluxo = FluxoOnboarding(ConcluirFake(), reservar_vaga_livre)
     lista = acoes(await fluxo.tratar(msg("  Ana  "), estado("nome"), contexto()))
     assert chaves(lista) == ["onboarding.pedir_horario"]
     salvar = [a for a in lista if isinstance(a, SalvarEstado)][0]
@@ -136,14 +141,14 @@ async def test_nome_guardado_no_estado_e_pede_horario() -> None:
 
 
 async def test_nome_vazio_pede_de_novo() -> None:
-    fluxo = FluxoOnboarding(ConcluirFake())
+    fluxo = FluxoOnboarding(ConcluirFake(), reservar_vaga_livre)
     lista = acoes(await fluxo.tratar(msg("   "), estado("nome"), contexto()))
     assert chaves(lista) == ["onboarding.pedir_nome"]
     assert [a for a in lista if isinstance(a, SalvarEstado)][0].passo == "nome"
 
 
 async def test_nome_muito_longo_e_cortado_no_limite() -> None:
-    fluxo = FluxoOnboarding(ConcluirFake())
+    fluxo = FluxoOnboarding(ConcluirFake(), reservar_vaga_livre)
     lista = acoes(await fluxo.tratar(msg("a" * 500), estado("nome"), contexto()))
     salvar = [a for a in lista if isinstance(a, SalvarEstado)][0]
     nome = salvar.dados["nome"]
@@ -153,7 +158,7 @@ async def test_nome_muito_longo_e_cortado_no_limite() -> None:
 
 async def test_horario_valido_conclui() -> None:
     concluir = ConcluirFake()
-    fluxo = FluxoOnboarding(concluir)
+    fluxo = FluxoOnboarding(concluir, reservar_vaga_livre)
     for texto, esperado in (("07:30", time(7, 30)), ("9h", time(9, 0)), ("21", time(21, 0))):
         concluir.chamadas.clear()
         lista = acoes(
@@ -169,7 +174,7 @@ async def test_horario_valido_conclui() -> None:
 
 async def test_pular_usa_padrao_0800() -> None:
     concluir = ConcluirFake()
-    fluxo = FluxoOnboarding(concluir)
+    fluxo = FluxoOnboarding(concluir, reservar_vaga_livre)
     lista = acoes(
         await fluxo.tratar(msg("pular"), estado("horario", nome="Ana", tentativas=0), contexto())
     )
@@ -180,7 +185,7 @@ async def test_pular_usa_padrao_0800() -> None:
 
 async def test_horario_invalido_pergunta_uma_vez_e_depois_usa_padrao() -> None:
     concluir = ConcluirFake()
-    fluxo = FluxoOnboarding(concluir)
+    fluxo = FluxoOnboarding(concluir, reservar_vaga_livre)
     primeira = acoes(
         await fluxo.tratar(msg("xyz"), estado("horario", nome="Ana", tentativas=0), contexto())
     )
@@ -195,13 +200,32 @@ async def test_horario_invalido_pergunta_uma_vez_e_depois_usa_padrao() -> None:
 
 async def test_falha_do_caso_de_uso_propaga_erro_sem_evento() -> None:
     erro = Erro(codigo="usuario.falha", mensagem="falhou")
-    fluxo = FluxoOnboarding(ConcluirFake(Err([erro])))
+    fluxo = FluxoOnboarding(ConcluirFake(Err([erro])), reservar_vaga_livre)
     r = await fluxo.tratar(msg("08:00"), estado("horario", nome="Ana", tentativas=0), contexto())
     assert isinstance(r, Err)
     assert r.erro == [erro]
 
 
 async def test_passo_desconhecido_recomeca() -> None:
-    fluxo = FluxoOnboarding(ConcluirFake())
+    fluxo = FluxoOnboarding(ConcluirFake(), reservar_vaga_livre)
     lista = acoes(await fluxo.tratar(msg("oi"), estado("zzz"), contexto()))
     assert chaves(lista) == ["geral.recomecar"]
+
+
+@pytest.mark.parametrize(
+    ("situacao", "chave"),
+    [
+        (SituacaoVaga.FILA_DE_ESPERA, "onboarding.turma_lotada"),
+        (SituacaoVaga.AMANHA, "onboarding.comeca_amanha"),
+    ],
+)
+async def test_sem_vaga_avisa_e_encerra_o_cadastro(situacao: SituacaoVaga, chave: str) -> None:
+    async def reservar(usuario_id: UsuarioId) -> Resultado[SituacaoVaga, list[Erro]]:
+        return Ok(situacao)
+
+    fluxo = FluxoOnboarding(ConcluirFake(), reservar)
+    lista = acoes(await fluxo.tratar(msg("1"), estado("consentimento"), contexto()))
+    assert chaves(lista) == [chave]
+    assert any(isinstance(a, LimparEstado) for a in lista)
+    assert not any(isinstance(a, SalvarEstado) for a in lista)
+    assert chave in Textos.carregar().chaves()

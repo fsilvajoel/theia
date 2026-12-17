@@ -16,7 +16,7 @@ from tehia.shared.conversa.acoes import (
 )
 from tehia.shared.conversa.contexto import Contexto
 from tehia.shared.conversa.entrada import Entrada
-from tehia.shared.conversa.estado import EstadoConversa
+from tehia.shared.conversa.estado import ESPERA_NUMERO, EstadoConversa
 from tehia.shared.ids import PerguntaId
 from tehia.shared.portas.canal import MensagemRecebida, RespostaOpcao
 from tehia.shared.portas.perguntas import PerguntaAberta, PerguntasPort
@@ -95,6 +95,12 @@ class EtapaOpcao:
     async def _texto(
         self, entrada: MensagemRecebida, estado: EstadoConversa | None, contexto: Contexto
     ) -> Decisao | None:
+        if (
+            estado is not None
+            and estado.dados.get(ESPERA_NUMERO) is True
+            and entrada.texto.strip().isdigit()
+        ):
+            return None
         pergunta = await self.perguntas.aberta_mais_recente(contexto.usuario.id, contexto.agora)
         if pergunta is None:
             return None

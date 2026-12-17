@@ -33,7 +33,10 @@ from tehia.modulos.captura.casos_de_uso.extrair_tarefas import ExtrairTarefas
 from tehia.modulos.captura.dominio.schema_extracao import TarefaExtraida
 from tehia.modulos.captura.fluxos.captura import ExtratorTarefas, FluxoCaptura
 from tehia.modulos.captura.tarefa.infra.repositorio import RepositorioTarefasSQL
-from tehia.modulos.captura.tarefa.providers.repositorio import RepositorioTarefas
+from tehia.modulos.captura.tarefa.providers.repositorio import (
+    AlteracaoPeso,
+    RepositorioTarefas,
+)
 from tehia.modulos.comandos.fluxos.ajuda import FluxoAjuda
 from tehia.modulos.comandos.fluxos.apagar import ApagarDadosUsuario, FluxoApagar
 from tehia.modulos.comandos.fluxos.pausar import FluxoPausar
@@ -59,7 +62,7 @@ from tehia.modulos.conversa.estado.infra.repositorio import RepositorioEstadoSQL
 from tehia.modulos.conversa.estado.providers.repositorio import RepositorioEstado
 from tehia.modulos.conversa.textos.carregador import Textos
 from tehia.modulos.crise.deteccao.dominio.detector import DetectorCrise
-from tehia.modulos.lembretes.fluxos.lembrete import FluxoLembrete
+from tehia.modulos.lembretes.fluxos.lembrete import ConclusaoSemPontos, FluxoLembrete
 from tehia.modulos.perguntas.pergunta.infra.repositorio import PerguntasSQL
 from tehia.modulos.usuarios.fluxos.onboarding import ConcluirOnboarding, FluxoOnboarding
 from tehia.modulos.usuarios.usuario.infra.casos_de_uso import (
@@ -86,12 +89,14 @@ from tehia.shared.portas.pausa import PausaPort
 from tehia.shared.portas.perguntas import PerguntasPort
 from tehia.shared.portas.relogio import RelogioPort
 from tehia.shared.portas.transcricao import ErroTranscricao, TranscricaoPort
+from tehia.shared.portas.turmas import ReservarVaga
 from tehia.shared.resultado import Err, Ok, Resultado
 
 from .checkin import ConvidadosSQL, EnvioCheckin, EscoposCheckinSQL, registrar_checkin
 from .exclusao import montar_apagar_dados
 from .fechamento import CalendarioDesafioFixo, FechamentoNoturno, registrar_fechamento
 from .fechamento_sql import EscoposSQL, ParticipantesSQL
+from .peso import montar_fluxo_peso
 from .processador import ConsumidorMensagens, EntregaMotor, ProcessadorEco, ProcessadorMensagem
 from .tarefas import (
     BaixadorAudio,
@@ -103,6 +108,7 @@ from .tarefas import (
     registrar_tarefa_proativa,
     registrar_tarefas,
 )
+from .turmas import montar_reservar_vaga
 
 
 @dataclass(frozen=True, slots=True)
@@ -124,10 +130,12 @@ class Portas:
     textos: Textos
     extrator: ExtratorTarefas
     tarefas: RepositorioTarefas
+    alteracao_peso: AlteracaoPeso
     lembretes: LembretesTarefasPort
     ia: IAPort
     concluir_onboarding: ConcluirOnboarding
     apagar_dados: ApagarDadosUsuario
+    reservar_vaga: ReservarVaga
 
 
 class _DetectorCriseAdaptado:
@@ -152,13 +160,15 @@ def registro_de_fluxos(portas: Portas) -> RegistroFluxos:
     """Fluxos de produção. O fluxo de referência (``nota_rapida``) fica de fora."""
     return RegistroFluxos(
         [
-            FluxoOnboarding(portas.concluir_onboarding),
+            FluxoOnboarding(portas.concluir_onboarding, portas.reservar_vaga),
             FluxoPausar(),
             FluxoVoltar(),
             FluxoApagar(portas.apagar_dados),
             FluxoAjuda(),
+            montar_fluxo_peso(portas.tarefas, portas.alteracao_peso),
             FluxoCaptura(portas.extrator, portas.tarefas),
-            FluxoLembrete(portas.lembretes),
+            # TD-01: trocar a conclusão pela que também lança os pontos.
+            FluxoLembrete(portas.lembretes, portas.config, ConclusaoSemPontos(portas.lembretes)),
         ],
         comandos=COMANDOS_PADRAO,
     )
@@ -356,10 +366,12 @@ def portas_da_sessao(sessao: AsyncSession, compartilhadas: Compartilhadas) -> Po
         textos=compartilhadas.textos,
         extrator=ExtratorEmThread(compartilhadas.extrator, eventos),
         tarefas=tarefas,
+        alteracao_peso=tarefas,
         lembretes=tarefas,
         ia=compartilhadas.ia,
         concluir_onboarding=ConcluirOnboardingSQL(sessao),
         apagar_dados=montar_apagar_dados(sessao),
+        reservar_vaga=montar_reservar_vaga(sessao, compartilhadas.relogio),
     )
 
 

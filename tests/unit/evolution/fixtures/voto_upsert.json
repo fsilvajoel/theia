@@ -1,0 +1,20 @@
+{
+  "event": "messages.upsert",
+  "instance": "tehia",
+  "data": {
+    "key": {
+      "remoteJid": "5511999999999@s.whatsapp.net",
+      "fromMe": false,
+      "id": "msg_voto_upsert_1"
+    },
+    "messageType": "pollUpdateMessage",
+    "message": {
+      "pollUpdateMessage": {
+        "pollCreationMessageKey": { "id": "msg_enquete_1", "fromMe": true },
+        "vote": { "selectedOptions": ["Fiz"] }
+      }
+    },
+    "pollUpdates": [{ "name": "Fiz", "voters": ["5511999999999@s.whatsapp.net"] }],
+    "messageTimestamp": 1797028800
+  }
+}

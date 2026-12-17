@@ -1,26 +1,26 @@
-# Handoff (16/12, noite)
+# Handoff (17/12)
 
 Estado completo em [project-status.md](project-status.md). Este arquivo é só a passagem.
 
-## Contexto
-Os PRs #3 (testes de crise e CI) e #4 (imagem Docker e compose) foram mesclados na `main` (`2649c40`), e o CI da `main` está verde. A branch de trabalho desta sessão é `docs/status-2026-12-17`, a partir de `origin/main`. O branch antigo `docs/adr-0002` está atrás: não auditar por ele.
+## Onde está o trabalho
 
-## Feito nesta sessão
-- PRs #3 e #4 mesclados na `main` (verificado: CI verde após os dois merges).
-- Crise saiu do MVP (decisão do Joel, 16/12). Backup e monitor ficam para depois.
-- Guia do PM, status e progresso atualizados e enviados no PR de documentação.
-- Nenhum código de produto alterado nesta sessão.
+`main` local, que contém `integracao/mvp-features` (17/12). Sem push nem PR (só com o ok do Joel). Todas as branches `router/*` já estão contidas nela; as worktrees seguem no disco.
+
+## Rodando
+
+Nada.
 
 ## Próximo passo
-1. `openspec/changes/lembrete-tres-toques`: integrar o lembrete de 3 toques (bloqueador 4).
-2. Validar a Evolution em execução (pull da imagem, banco, cache e webhook).
-3. Teste de pareamento e envio com número real (WAI-03), com registro da execução.
-4. Backup com restore e monitor (adiados, não entram na primeira entrega).
+
+1. **Desafio 2.5, 4.3 e 6.1 a 6.3.** Worktree `router/b-onda2` criada e limpa. Migração `0014_convites` depois da `0013_turmas`. Na 4.3, a versão com pontos substitui `ConclusaoSemPontos` em `apps/worker/composicao.py`.
+2. **Bateria:** desafio 4.5 e bateria 1.2, 2.2, 2.3, 3.1. Depois do item 1, porque mexem nos mesmos arquivos compartilhados. Migrações 0019-0020.
+3. Fim da onda 2: `make verificar` e testes de integração, um de cada vez.
+4. **Onda 3:** desafio 7.1 e 7.2.
 
 ## Cuidados
-- `tests/integracao/test_api.py` fixa a porta 5432, usada pelo Postgres do pilla nesta VM.
-- `compose.dev.yml` é inválido (serviço `evolution` sem imagem).
-- Há 12 worktrees marcadas como "prunable".
 
-## Ler primeiro
-`CLAUDE.md`, [project-status.md](project-status.md), [catalogo.md](catalogo.md), [parecer-2026-12-16.md](parecer-2026-12-16.md).
+- `mesclar.sh` roda do checkout `~/code/theia` e precisa de `--validar "make verificar"`; sem isso roda também os de integração.
+- Postgres do theia na porta 5433; a 5432 é do pilla.
+- Do app há um head de migração (`0013_turmas`); o Procrastinate tem o seu. Usar `alembic upgrade heads`.
+- A leitura do voto de enquete foi tirada do código da Evolution 2.3.8 e não foi confirmada com voto real.
+- Worktrees antigas no disco, algumas com código reprovado (`router/b-turma-fila`, `router/a-teto-ritmo`): não mesclar.

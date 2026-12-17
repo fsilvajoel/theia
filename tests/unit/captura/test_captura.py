@@ -162,7 +162,7 @@ def test_nome_reservado() -> None:
 
 
 @pytest.mark.asyncio
-async def test_iniciar_extrai_e_pergunta_com_tres_opcoes_e_12_horas() -> None:
+async def test_iniciar_extrai_e_pergunta_com_quatro_opcoes_e_12_horas() -> None:
     fluxo, extrator, repo = _fluxo()
     acoes, _ = await _confirmacao(fluxo)
     assert extrator.chamadas == [(USUARIO_ID, ORIGINAL)]
@@ -174,6 +174,7 @@ async def test_iniciar_extrai_e_pergunta_com_tres_opcoes_e_12_horas() -> None:
     assert pergunta.opcoes == (
         "captura.opcao_salvar",
         "captura.opcao_mudar",
+        "captura.opcao_mudar_peso",
         "captura.opcao_descartar",
     )
     assert pergunta.expira_em == AGORA + timedelta(hours=12)
@@ -306,7 +307,7 @@ async def test_descartar_nao_guarda_nada() -> None:
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize("texto", ["sim", "ok", "4", "", "11"])
+@pytest.mark.parametrize("texto", ["sim", "ok", "", "11"])
 async def test_outra_resposta_repete_a_pergunta_sem_salvar(texto: str) -> None:
     fluxo, _, repo = _fluxo()
     _, estado = await _confirmacao(fluxo)

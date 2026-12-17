@@ -1,6 +1,6 @@
 from collections.abc import Sequence
 from dataclasses import replace
-from datetime import datetime
+from datetime import datetime, timedelta
 from uuid import UUID, uuid4
 
 from tehia.modulos.captura.dominio.schema_extracao import TarefaExtraida
@@ -12,7 +12,14 @@ from tehia.modulos.captura.tarefa.dominio.tarefa import (
 )
 from tehia.shared.erros import Erro
 from tehia.shared.ids import UsuarioId
-from tehia.shared.portas.lembretes import TOQUES_MAXIMOS, LembreteAtivo, LembretesTarefasPort
+from tehia.shared.peso_tarefa import PesoTarefa
+from tehia.shared.portas.lembretes import (
+    TOQUES_MAXIMOS,
+    LembreteAtivo,
+    LembretesTarefasPort,
+    OcorrenciaLembrada,
+    contar_ausencias,
+)
 from tehia.shared.resultado import Err, Resultado
 
 
@@ -38,6 +45,8 @@ class FakeRepositorioTarefas(LembretesTarefasPort):
     def __init__(self) -> None:
         self.tarefas: list[Tarefa] = []
         self._toques: dict[UUID, tuple[int, datetime]] = {}
+        self._respondido_em: dict[UUID, datetime] = {}
+        self._vagas: dict[UUID, tuple[UsuarioId, datetime]] = {}
 
     async def criar(
         self, usuario_id: UsuarioId, tarefas: Sequence[NovaTarefa], agora: datetime
@@ -126,3 +135,48 @@ class FakeRepositorioTarefas(LembretesTarefasPort):
                 if existente is not None:
                     self._toques[tarefa_id] = (TOQUES_MAXIMOS, existente[1])
                 return
+
+    async def registrar_resposta(
+        self, usuario_id: UsuarioId, tarefa_id: UUID, agora: datetime
+    ) -> bool:
+        self._respondido_em[tarefa_id] = agora
+        return True
+
+    async def reservar_recuperacao(
+        self,
+        usuario_id: UsuarioId,
+        tarefa_id: UUID,
+        toque: int,
+        agora: datetime,
+        espacamento: timedelta,
+        limite: datetime,
+    ) -> datetime | None:
+        elegivel = any(
+            t.id == tarefa_id and t.usuario_id == usuario_id and t.status is StatusTarefa.PENDENTE
+            for t in self.tarefas
+        )
+        if not elegivel or (tarefa_id in self._toques and self._toques[tarefa_id][0] >= toque):
+            return None
+        ultima = max((v for u, v in self._vagas.values() if u == usuario_id), default=None)
+        vaga = agora if ultima is None else max(agora, ultima + espacamento)
+        if vaga <= limite:
+            self._vagas[tarefa_id] = (usuario_id, vaga)
+        return vaga
+
+    async def contar_sem_resposta_consecutivas(
+        self, usuario_id: UsuarioId, tarefa_id_atual: UUID | None, agora: datetime
+    ) -> int:
+        ocorrencias = [
+            OcorrenciaLembrada(*self._toques[t.id], self._respondido_em.get(t.id))
+            for t in self.tarefas
+            if t.usuario_id == usuario_id and t.id != tarefa_id_atual and t.id in self._toques
+        ]
+        ocorrencias.sort(key=lambda o: o.lembrete_em, reverse=True)
+        return contar_ausencias(ocorrencias, agora)
+
+
+class FakeAlteracaoPeso:
+    async def alterar_peso(
+        self, usuario_id: UsuarioId, tarefa_id: TarefaId, peso: PesoTarefa
+    ) -> bool:
+        return True

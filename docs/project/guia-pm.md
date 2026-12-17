@@ -1,6 +1,6 @@
 # Guia do PM: produto, status e mapa da documentação
 
-Escrito em 16/12/2026 para quem chega agora ao projeto. Base: [project-status.md](project-status.md) (código auditado em `origin/main` `77af55c`). Este guia aponta para os documentos; não os substitui. Se algo aqui divergir do status, vale o status.
+Escrito em 16/12/2026 para quem chega agora ao projeto. Base: [project-status.md](project-status.md) (atualizado em 17/12 na branch `integracao/mvp-features`). Este guia aponta para os documentos; não os substitui. Se algo aqui divergir do status, vale o status.
 
 ## 1. O produto em poucas linhas
 
@@ -12,7 +12,7 @@ Escrito em 16/12/2026 para quem chega agora ao projeto. Base: [project-status.md
 **Regras inegociáveis** (fonte: [CLAUDE.md](../../CLAUDE.md), seção "Regras de produto"):
 1. Nenhum dado de saúde nesta fase: não perguntar diagnóstico, remédio nem humor. Única exceção já decidida: a "bateria do dia" (baixa/média/cheia), opcional e atrás de flag.
 2. Nunca alegar que trata TDAH, melhora sintomas ou reduz medicação.
-3. Protocolo de crise fixo, **sem IA**: palavras-chave disparam mensagem com CVV 188 e SAMU 192, pausam os lembretes e avisam um humano.
+3. Protocolo de crise: **fora desta entrega** (decisão do Joel, 16/12). Quando voltar à pauta, será fixo e **sem IA**: palavras-chave disparam mensagem com CVV 188 e SAMU 192, pausam os lembretes e avisam um humano.
 4. Áudio é transcrito e descartado, nunca guardado.
 5. Lembrete em até 3 toques (Fiz / Adiar 15 min / Hoje não); "Fiz" cancela os próximos. Duas faltas seguidas reduzem o ritmo ("teto inteligente").
 6. A pessoa controla tudo por comandos: APAGAR, PAUSAR, VOLTAR, AJUDA.
@@ -35,24 +35,19 @@ Escrito em 16/12/2026 para quem chega agora ao projeto. Base: [project-status.md
 
 ## 3. Status atual em linguagem de produto
 
-**Em uma frase:** a conversa básica está construída e testada, mas **nada está no ar** e **o lembrete, que é o coração do produto, ainda não existe**.
+**Em uma frase (17/12):** a conversa e o lembrete funcionam em teste, mas **nada está no ar**.
 
 | O usuário consegue... | Hoje |
 |---|---|
-| Se cadastrar com consentimento | Sim, em ambiente de teste |
+| Se cadastrar com consentimento e entrar na turma | Sim, em teste |
 | Mandar tarefa por texto, áudio ou mensagem encaminhada | Sim, em teste (depende de chaves de IA e transcrição) |
-| Usar APAGAR, PAUSAR, VOLTAR, AJUDA | Sim, em teste |
-| Disparar o protocolo de crise | Sim, mas o aviso ao humano não está configurado |
-| **Receber o lembrete de 3 toques** | **Não**: a tarefa é agendada e o disparo é descartado |
-| Responder por enquete do WhatsApp | Não: desligada e incompatível com o formato real |
-| Fechamento do dia, pontos, meta | Parcial, atrás de flag que não chega ao servidor |
-| Guildas, ranking, cards, portal web | Não (o `portal/` é só protótipo com dados fictícios) |
+| Usar APAGAR, PAUSAR, VOLTAR, AJUDA e corrigir o peso | Sim, em teste |
+| Receber o lembrete de 3 toques | Sim, em teste; teto e recuperação ainda não publicados no GitHub |
+| Responder por enquete do WhatsApp | Não: desligada até testar um voto real |
+| Ganhar pontos no "Fiz" | Ainda não |
+| Convite, card, bateria do dia, guildas, ranking, portal web | Não (o `portal/` é só protótipo com dados fictícios) |
 
-**Números:** 111 tarefas em 9 mudanças OpenSpec; 19 feitas, 17 parciais, 75 não feitas. Detalhe por mudança e por card em [catalogo.md](catalogo.md).
-
-Atualização de 16/12 à noite: a crise saiu do MVP, e os PRs #3 e #4 (imagem Docker, compose e testes) já estão na `main`, com CI verde; ver [project-status.md](project-status.md).
-
-**Bloqueadores do go-live** (lista técnica em [project-status.md](project-status.md)): falta o lembrete de 3 toques, não há backup testado nem monitor, e o teste com um número real de WhatsApp não tem registro. A imagem e os testes deixaram de ser bloqueio, mas ainda não há deploy verificado.
+Números e detalhe em [catalogo.md](catalogo.md). Bloqueadores em [project-status.md](project-status.md).
 
 ## 4. Escopo do MVP
 

@@ -104,3 +104,184 @@ Testes:
 Notas:
 - O branch `docs/status-2026-12-16` já estava contido na `main`; a atualização saiu de um branch novo a partir de `origin/main`.
 - Lembrete de 3 toques continua sem implementação na `main`.
+
+## 2026-12-17 - Crise fora desta entrega e próximas 3 features
+
+Concluído:
+- Registrado que o protocolo de crise fica fora desta entrega (decisão do Joel, já tomada em 16/12), em `CLAUDE.md`, `openspec/config.yaml`, status, handoff e guia do PM.
+- Status e handoff atualizados: PRs #6 e #7 (lembrete de 3 toques e check-in da manhã) já estão na `main`, o que contradizia o texto de 16/12.
+- Definidas as próximas 3 features: fechar o lembrete de 3 toques; Evolution no ar com teste real de WhatsApp; métricas mínimas do beta.
+
+Arquivos alterados:
+- `CLAUDE.md`
+- `openspec/config.yaml`
+- `docs/project/project-status.md`
+- `docs/project/handoff.md`
+- `docs/project/progress.md`
+- `docs/project/guia-pm.md`
+
+Testes:
+- Não aplicável: alterações exclusivamente documentais. Não rodei o CI nesta atualização.
+
+Notas:
+- O requisito de backup do `deploy-coolify-go-live` conflita com a decisão do Joel de adiar backup (16/12). Pendente de decisão.
+
+## 2026-12-17 - Teste local com WhatsApp registrado
+
+Concluído:
+- Registrado que o Joel pareou o WhatsApp e testou localmente (informado por ele; não reproduzido nem conferido no repositório).
+- Próximas 3 features passam a ser: lembrete de 3 toques, Desafio de Ano Novo e flag da bateria do dia. Deploy adiado.
+
+Arquivos alterados:
+- `docs/project/project-status.md`
+- `docs/project/handoff.md`
+- `docs/project/progress.md`
+
+Testes:
+- Não aplicável: alterações exclusivamente documentais.
+
+## 2026-12-17 - lembrete 1.1, 1.2 e 2.1 validadas
+
+Concluído:
+- Testes de respostas e do limite de três toques (router/a-validacao-respostas, Nemotron Ultra). 2.1 já estava implementada.
+
+Testes:
+- make verificar verde.
+
+## 2026-12-17 - desafio 4.7 pronta
+
+Concluído:
+- Resgate montado em apps/worker/pontos.py e testado (router/b-resgate-ligacao, Nemotron Ultra). Falta ligar ao Fiz (4.3, onda 2).
+
+Testes:
+- make verificar verde.
+
+## 2026-12-17 - desafio 3.4 aguarda integração
+
+Concluído:
+- Pendentes com mais de 24 h passam a ser apagadas (router/b-retencao-encaminhada, Nemotron Ultra). Ressalva: o texto ainda fica em mensagens_pendentes até o job concluir. Próxima ação: marcar após os testes de integração da onda.
+
+Testes:
+- Unitários verdes; integração pendente.
+
+## 2026-12-17 - bateria 1.1 pronta, 2.1 parcial
+
+Concluído:
+- Gate flag + data de encerramento + consentimento (router/c-flag-bateria, Nemotron Ultra). 2.1 fica aberta: o job de eliminação vem na onda 2 (2.2).
+
+Testes:
+- make verificar verde.
+
+## 2026-12-17 - desafio 4.2 com defeito, em correção
+
+Concluído:
+- router/b-peso-editavel (Nemotron Ultra) passou nos testes, mas a pergunta "qual tarefa" falharia ao renderizar. Não mesclada. Próxima ação: router/b-peso-correcao (lote b-onda1-3) sobre ela.
+
+Testes:
+- make verificar verde, sem cobrir o caso.
+
+## 2026-12-17 - desafio 4.2 parcial
+
+Concluído:
+- Peso aparece na confirmação e pode ser mudado (leve, média, crítica) antes de salvar (router/b-peso-editavel + router/b-peso-correcao, Nemotron Ultra).
+- Falta: corrigir o peso depois de salvo (a spec pede "na confirmação ou depois"). Próxima ação: ligar o caso de uso alterar_peso a um comando.
+
+Testes:
+- make verificar verde na integração.
+
+## 2026-12-17 - desafio 5.1 reprovada na revisão
+
+Concluído:
+- Nada mesclado. router/b-turma-fila (Nemotron Ultra) não inscrevia ninguém: faltava a tabela de inscritos no plano e a posição na fila não tinha trava. Próxima ação: redespachado com o plano corrigido.
+
+Testes:
+- Gates unitários verdes; revisão cruzada reprovou.
+
+## 2026-12-17 - lembrete 3.1: cota dos construtores esgotada
+
+Concluído:
+- router/a-ritmo-correcao parou por cota com a lógica corrigida e 8 erros de lint. Próxima ação: reparar.sh (reparadores), depois commit na branch e mescla.
+- Ressalva: a contagem usa o relógio do sistema, não o relógio injetado; corrigir junto da 3.2/3.3.
+
+Testes:
+- ruff com 8 erros antes do reparo.
+
+- desafio 5.3 (17/12): o dia "N de 21" já existia em apps/worker/fechamento.py; testes de borda verdes (23 passed). Os cards ainda não existem (tarefa 7).
+- desafio 5.1 (17/12): falhou de novo; testes verdes, mas o código não inscreve ninguém na turma. Não mesclado.
+- desafio 4.2 (17/12): lote b-onda1-5 não rodou, cota de construtor esgotada; nenhum código.
+- lembrete 3.1 (17/12): reparo parou por cota com 8 erros de ruff. Não mesclado.
+
+## 2026-12-17 - Bateria 2.1: data de encerramento (subagente Sonnet, fallback de cota)
+
+- `parse_closing_date` e `can_delete_battery`; `BATERIA_ENCERRAMENTO` no `docker-compose.yml` e no `.env.example`.
+- Mesclado em `4d2f942`; validação da integração verde.
+- Para a 2.2/2.3: o texto cru da resposta também passa por `procrastinate_jobs.args` e pelo banco da Evolution.
+- O gate compara a data em UTC (vira às 21h de Brasília da véspera).
+
+## 2026-12-17 - Desafio 5.1: turma e fila (subagente Sonnet, fallback de cota)
+
+- Módulo `turmas`, migração `0013_turmas`, inscrição idempotente com fila sob `FOR UPDATE`. Commit `e3915be`, mesclado; unitários verdes.
+- Falta antes de marcar: rodar `tests/integracao/turmas` e o Alembic no fim da onda.
+- Falta ligar `ApagadorTurmasSQL` no worker de exclusão e a inscrição no cadastro.
+- Vaga liberada por APAGAR não promove a fila (a spec fala em fila da próxima turma).
+- A worktree antiga `router/b-turma-fila` (código reprovado) continua no disco.
+
+## 2026-12-17 - Lembrete 3.1 pronta (subagente Sonnet, fallback de cota)
+
+- Mesclada em `367f472`; `make verificar` verde.
+
+## 2026-12-17 - Lembrete 3.2 pronta (subagente Sonnet, fallback de cota)
+
+- Mesclada em `367f472`; `make verificar` verde.
+
+## 2026-12-17 - Lembrete 3.3 pronta (subagente Sonnet, fallback de cota)
+
+- Mesclada em `367f472`; `make verificar` verde.
+
+## 2026-12-17 - Desafio 4.2 (subagente Sonnet, fallback de cota)
+
+- Comando "peso" altera tarefa já salva. Commit 4e67bb4, unitários verdes.
+
+## 2026-12-17 - Desafio 5.2 (subagente Sonnet, fallback de cota)
+
+- Limite diário e vaga no cadastro (a2a9286). Vaga gravada no aceite, não na 1ª mensagem. Marcar após a integração.
+
+## 2026-12-17 - Desafio 2.4 (parcial) (subagente Sonnet, fallback de cota)
+
+- Leitura do voto pelo código da Evolution 2.3.8 (ba3cc35); confirmar o payload real na 2.1. ENQUETE_ATIVA segue false.
+
+## 2026-12-17 - Desafio 3.4 (subagente Sonnet, fallback de cota)
+
+- Teste já existia (tests/integracao/captura/test_captura_encaminhada_sql.py); falta rodar. O banco da Evolution guarda o texto original.
+
+## 2026-12-17 - lembrete 2.2
+
+- Integração verde no fim da onda 1.
+
+## 2026-12-17 - lembrete 4.2
+
+- Integração verde no fim da onda 1.
+
+## 2026-12-17 - desafio 3.4
+
+- Integração verde no fim da onda 1.
+
+## 2026-12-17 - desafio 5.1
+
+- Integração verde no fim da onda 1.
+
+## 2026-12-17 - desafio 5.2
+
+- Integração verde no fim da onda 1.
+
+## 2026-12-17 - Onda 1 fechada e documentos atualizados
+
+- Unitários (873) e integração verdes; correção do esquema esperado em `test_tarefas.py`.
+- Onda 2: o agente de 2.5, 4.3 e 6 parou com a sessão, sem commit.
+- Checkboxes do desafio 1.1, 2.2, 2.3, 3.1, 3.2, 3.3, 4.4, 4.6 e 4.8 marcados com base na auditoria de 16/12 e na suíte de hoje (sem nova auditoria item a item).
+
+## 2026-12-17 - Consolidação na main local
+
+- Reprodução local do CI verde (873 unitários, 120 de integração).
+- `main` avançada por fast-forward até `integracao/mvp-features`. Sem push.
+- `router/b-turma-fila` tem 5 arquivos sem commit (código reprovado, substituído): ficaram fora.

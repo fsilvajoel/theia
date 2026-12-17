@@ -4,41 +4,41 @@ Pré-requisito: base (W0–W1, `docs/etapa8_implementacaoMVP.md`) com webhook, p
 
 ## 1. Regras e documentação (P0)
 
-- [ ] 1.1 Registrar em `CLAUDE.md` e `openspec/config.yaml` a exceção da bateria do dia e a enquete como forma padrão de pergunta com opções; verificar com `openspec validate desafio-ano-novo-2027`
+- [x] 1.1 Registrar em `CLAUDE.md` e `openspec/config.yaml` a exceção da bateria do dia e a enquete como forma padrão de pergunta com opções; verificar com `openspec validate desafio-ano-novo-2027`
 - [ ] 1.2 Atualizar `docs/etapa8_implementacaoMVP.md` com as ondas P0–P3 e retirar cards e página de ranking da lista "fora da base"; verificar por revisão do Joel
 
 ## 2. Perguntas com opções (P0)
 
 - [ ] 2.1 Teste de viabilidade: enviar uma enquete pela Evolution para um número de teste e registrar se o voto chega ao webhook e com que atraso; verificar com uma nota no PR com o payload real
-- [ ] 2.2 Migração Alembic da tabela `perguntas` e caso de uso `perguntar` na porta do canal; verificar com um teste que cria a pergunta com expiração
-- [ ] 2.3 Interpretador de resposta (voto, número, texto exato, primeira resposta vale, texto livre segue o fluxo); verificar com testes de tabela cobrindo os cenários da spec
+- [x] 2.2 Migração Alembic da tabela `perguntas` e caso de uso `perguntar` na porta do canal; verificar com um teste que cria a pergunta com expiração
+- [x] 2.3 Interpretador de resposta (voto, número, texto exato, primeira resposta vale, texto livre segue o fluxo); verificar com testes de tabela cobrindo os cenários da spec
 - [ ] 2.4 Adaptador da Evolution: `sendPoll`, leitura do voto e reserva numérica em caso de erro; verificar com um teste usando um cliente HTTP simulado
 - [ ] 2.5 Migrar os 3 toques do lembrete para `perguntar`; verificar com um teste de integração do lembrete respondido por voto e por número
 
 ## 3. Captura ampliada (P0)
 
-- [ ] 3.1 Detectar mensagem encaminhada no adaptador (`isForwarded`/`forwardingScore`); verificar com testes usando payloads de exemplo
-- [ ] 3.2 Prompt e schema JSON de extração (descrição, quando em ISO, peso 1/3/5) com "agora" no contexto; verificar com testes de validação de schema e uma nova tentativa em caso de JSON inválido
-- [ ] 3.3 Confirmação Salvar / Mudar / Descartar com data absoluta e expiração em 12 h; verificar com testes de "descartar", "expirar" e "amanhã encaminhado"
-- [ ] 3.4 Garantir que o texto original da encaminhada nunca é persistido; verificar com um teste que inspeciona as tabelas depois da captura
+- [x] 3.1 Detectar mensagem encaminhada no adaptador (`isForwarded`/`forwardingScore`); verificar com testes usando payloads de exemplo
+- [x] 3.2 Prompt e schema JSON de extração (descrição, quando em ISO, peso 1/3/5) com "agora" no contexto; verificar com testes de validação de schema e uma nova tentativa em caso de JSON inválido
+- [x] 3.3 Confirmação Salvar / Mudar / Descartar com data absoluta e expiração em 12 h; verificar com testes de "descartar", "expirar" e "amanhã encaminhado"
+- [x] 3.4 Garantir que o texto original da encaminhada nunca é persistido; verificar com um teste que inspeciona as tabelas depois da captura
 - [ ] 3.5 Protocolo de crise antes da IA para texto, transcrição e encaminhada; verificar com um teste em que a IA simulada não é chamada
 
 ## 4. Pontuação (P0)
 
 - [ ] 4.1 Migrações de `pontos_eventos`, `dias` e `sequencias`; verificar aplicando e revertendo num banco de teste
-- [ ] 4.2 Peso nas tarefas (proposto e editável, só 1/3/5); verificar com testes de validação
+- [x] 4.2 Peso nas tarefas (proposto e editável, só 1/3/5); verificar com testes de validação
 - [ ] 4.3 Soma de pontos no "Fiz" com unicidade por tarefa e mensagem de progresso; verificar com teste de "Fiz" repetido
-- [ ] 4.4 Função pura de meta sugerida (média de 7 dias, × fator da bateria quando a flag estiver ligada, mínimo 3, 10 sem histórico); verificar com testes de tabela
+- [x] 4.4 Função pura de meta sugerida (média de 7 dias, × fator da bateria quando a flag estiver ligada, mínimo 3, 10 sem histórico); verificar com testes de tabela
 - [ ] 4.5 (onda P1, opcional) Bateria do dia no check-in, com consentimento de um toque e chave `bateria_ativa`; verificar com testes com e sem consentimento
-- [ ] 4.6 Função pura `fechar_dia` (na meta, coringa semanal, abertura do resgate); verificar com testes de tabela ao longo de 14 dias simulados
-- [ ] 4.7 Resgate por tarefa de peso 3 ou mais no dia seguinte, no máximo 1 a cada 7 dias; verificar com testes dos dois cenários da spec
-- [ ] 4.8 Job da Procrastinate às 23h55 locais que fecha o dia e envia o resumo noturno de 3 linhas; verificar com um teste do texto (sem palavras de culpa) e do agendamento
+- [x] 4.6 Função pura `fechar_dia` (na meta, coringa semanal, abertura do resgate); verificar com testes de tabela ao longo de 14 dias simulados
+- [x] 4.7 Resgate por tarefa de peso 3 ou mais no dia seguinte, no máximo 1 a cada 7 dias; verificar com testes dos dois cenários da spec
+- [x] 4.8 Job da Procrastinate às 23h55 locais que fecha o dia e envia o resumo noturno de 3 linhas; verificar com um teste do texto (sem palavras de culpa) e do agendamento
 
 ## 5. Desafio e turmas (P0)
 
-- [ ] 5.1 Migrações de `turmas` e `fila_espera`, com a turma 1 em 02/01/2027 e 150 vagas; verificar com teste de lotação e fila de espera
-- [ ] 5.2 Limite diário de onboarding da turma; verificar com teste em que o 31º do dia fica para o dia seguinte
-- [ ] 5.3 Dia do desafio ("dia N de 21") disponível para o resumo e os cards; verificar com teste de cálculo nas bordas (dia 1 e dia 21)
+- [x] 5.1 Migrações de `turmas` e `fila_espera`, com a turma 1 em 02/01/2027 e 150 vagas; verificar com teste de lotação e fila de espera
+- [x] 5.2 Limite diário de onboarding da turma; verificar com teste em que o 31º do dia fica para o dia seguinte
+- [x] 5.3 Dia do desafio ("dia N de 21") disponível para o resumo e os cards; verificar com teste de cálculo nas bordas (dia 1 e dia 21)
 
 ## 6. Cutucada de convite (P0, atrás de flag até 24/12; senão link `wa.me` fixo)
 

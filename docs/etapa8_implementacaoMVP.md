@@ -8,7 +8,7 @@ _Escrito em 07/12/2026; reorganizado em ondas em 11/12/2026. Go-live da base em 
 3. **Conversão mínima de 10%** na oferta paga do fim do Desafio (recomendação assumida).
 4. Repositório: github.com/fsilvajoel/theia.
 5. **Decisões de 11/12 (Joel):** go-live da base em 17/12 (antes 14/12); beta de 17 a 20/12; o congelamento de 20/12 vale só para o que entra no dia 1 do Desafio (02/01), e o que vier depois entra atrás de flag; ORM **SQLAlchemy 2 + Alembic** (no lugar de "migrações em SQL"); inscrições em 26/12, Desafio de 02 a 22/01/2027, teto de 150 na turma 1.
-6. **Painel Next.js do ADR 0014 fica para janeiro.** Até lá, configuração e flags por variável de ambiente ou tabela SQL; a base só tem API e worker. O protocolo de crise continua não desligável.
+6. **Painel Next.js do ADR 0014 fica para janeiro.** Até lá, configuração e flags por variável de ambiente ou tabela SQL; a base só tem API e worker. Atualização de 17/12: o protocolo de crise está fora desta entrega (decisão do Joel, 16/12); as menções a crise nas tabelas abaixo são do plano original e não são requisito do go-live.
 7. **Bateria do dia (aprovado em 11/12/2026):** sai da P0 e vai para a P1, opcional e atrás de flag. É exceção à regra "não perguntar humor", já decidida pelo Joel na proposta.
 
 ## 1. Visão das ondas
