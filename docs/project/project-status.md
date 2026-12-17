@@ -1,60 +1,51 @@
 # Estado do projeto
 
-## Visão geral
+Última atualização: 2026-12-16 · Código auditado: `origin/main` em `77af55c`
 
-Projeto: Tehia — secretária digital no WhatsApp para adultos com TDAH no Brasil  
-Última atualização: 2026-12-13  
-Progresso geral: Não apurado. Os planos existentes não compartilham um denominador único; não estimar percentual sem consolidar as tarefas.
+## Em uma frase
 
-Objetivo: entregar o MVP da Tehia com segurança, continuidade entre sessões e critérios verificáveis. A stack e as regras de produto estão documentadas em `CLAUDE.md`, `openspec/config.yaml` e nos documentos de `docs/`.
+A base de conversa está pronta, mas **o produto ainda não funciona de ponta a ponta**: não há lembrete, a imagem Docker não constrói e o CI está vermelho.
 
-## Funcionalidades
+## Números (OpenSpec, verificados no código)
 
-| Funcionalidade | Estado | Progresso |
-|---|---|---|
-| Testes manuais locais descritos em `docs/planejamento/testes-manuais-locais.md` | Concluído conforme registro de 2026-12-12 | Roteiros marcados como verificados; o documento registra 695 testes automatizados aprovados |
-| Implementação e preparação do MVP/go-live | Em andamento; confirmar estado mais recente | Não apurado |
-| Funcionalidades do Desafio de 21 dias | Planejadas/em andamento conforme OpenSpec | Não apurado |
+111 tarefas em 9 mudanças: **19 feitas, 17 parciais, 75 não feitas**. Detalhe em [catalogo.md](catalogo.md).
 
-## Foco atual
+## Funciona no código (testado, sem deploy)
 
-Tarefa: reconciliar os itens críticos do roadmap com as evidências mais recentes e confirmar seus estados atuais.  
-Responsável: Joel e equipe, conforme responsáveis registrados nos planos.  
-Estado: a confirmar; os documentos consultados foram atualizados em 2026-12-12.
+Webhook → fila → worker, cadastro com consentimento, captura por texto/áudio/encaminhada, crise, APAGAR/PAUSAR/VOLTAR/AJUDA, pergunta numerada (1/2/3).
 
-## Concluído
+## Bloqueadores do go-live (previsto para 17/12: não é viável como definido)
 
-- Registro de testes manuais locais ponta a ponta, incluindo cadastro, comandos, crise, exclusão, enquete e testes automatizados (conforme `docs/planejamento/testes-manuais-locais.md`).
-- Camada inicial de Project Memory e instruções para continuidade de sessão.
-- Correção da crise antes do cadastro: usuários `novo` ou `em_cadastro` não são mais pausados; o protocolo de crise continua respondendo e registrando alerta.
-- Recuperação de pausas antigas sem consentimento: `VOLTAR` retorna o usuário a `em_cadastro`, não a `ativo`.
-
-## Em andamento
-
-- Preparação do MVP conforme planos e mudanças OpenSpec; consultar os arquivos de tarefas antes de atualizar o percentual ou declarar itens concluídos.
-
-## Pendente
-
-- Confirmar a disponibilidade das chaves OpenRouter e Groq necessárias aos testes de captura, conforme o mesmo documento.
-- Atualizar este status a partir da situação verificada dos itens P0 e dependências de go-live em `docs/planejamento/proximos-10-itens.md`.
+1. `Dockerfile`: `uv sync` roda antes de copiar `src/`; o build falha. Depois disso, `uvicorn`, `procrastinate` e `alembic` ficam fora do PATH.
+2. `docker-compose.yml`: healthchecks quebrados; imagem da Evolution com pull negado; Evolution sem banco, cache e webhook configurados.
+3. Compose não passa `NUMERO_OPERADOR` (alerta de crise não chega a ninguém) nem as flags.
+4. **Lembrete de 3 toques não existe.** A captura agenda e o disparo é descartado.
+5. CI vermelho: 3 testes de crise desatualizados desde `691f784`; mypy quebra em `apps/worker/tarefas.py:258`.
+6. Sem backup, restauração testada ou monitor.
+7. Teste real com WhatsApp (WAI-03) sem registro de execução.
 
 ## Riscos
 
-- O documento de testes manuais reporta que a crise antes do cadastro pode deixar a pessoa pausada e impedir o cadastro; a situação atual precisa ser confirmada.
-- O estado dos planos e das dependências de go-live pode ter mudado depois da última atualização documentada.
+- Lista de crise sem revisão de psicólogo; há falsos positivos ("vou morrer de rir") que também pausam a pessoa.
+- Termo e regra de retenção de dados contraditórios entre documentos.
+- WhatsApp não oficial: banimento derruba o piloto.
 
-## Bloqueadores
+## Decisões pendentes (Joel)
 
-- Não há bloqueador operacional atual confirmado nesta consolidação. Os bloqueios reportados nos documentos de planejamento devem ser verificados com seus responsáveis.
+1. Nova data do go-live.
+2. Reter (com consentimento) ou apagar os dados após 22/01, e reescrever a regra em todos os documentos.
+3. Manter a crise no MVP e quem faz a revisão.
+4. Cortar guildas, matriz de planos e portal desta fase.
+5. Um único critério de conversão.
+
+Ver [parecer-2026-12-16.md](parecer-2026-12-16.md).
 
 ## Próxima ação
 
-- Validar com o responsável o estado do bug de crise pré-cadastro e das dependências P0; então atualizar o foco, os bloqueadores e os percentuais com evidência.
+Consertar build, compose e CI; depois implementar `lembrete-tres-toques`.
 
-## Fonte de decisões
+## Regras deste diretório
 
-Decisões arquiteturais permanecem em `docs/adrs/`. Especificações e tarefas de mudanças ficam em `openspec/`; este arquivo consolida o estado geral, sem duplicar esses registros.
-
-## Padrão de encerramento de cards
-
-Cards de desenvolvimento só são considerados encerrados depois de commitados e mesclados na `main`. Em seguida, a worktree deve ser removida com segurança para liberar espaço, após confirmar que não há alterações pendentes. Este fluxo não remove a branch.
+- Antes de auditar: `git fetch` e conferir que o branch não está atrás de `origin/main`.
+- Este é o único arquivo de status. `docs/statusNemotron.md` está **inválido** (auditou código 132 commits atrasado).
+- Decisões em `docs/adrs/`; especificações e tarefas em `openspec/`.

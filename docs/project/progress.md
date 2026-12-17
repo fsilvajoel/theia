@@ -67,3 +67,18 @@ Testes:
 
 Notas:
 - Esta correção fecha o bloqueio P1 da crise antes do cadastro registrado em `docs/planejamento/testes-manuais-locais.md`.
+
+## 2026-12-16 - Auditoria de avanço e parecer
+
+Concluído:
+- Catálogo de 111 tarefas verificado em `origin/main` `77af55c`: 19 feitas, 17 parciais, 75 não feitas.
+- Correção: `docs/statusNemotron.md` (0/83) auditou um branch 132 commits atrasado.
+- Correção: o registro anterior de "695 testes aprovados" não vale hoje; o CI da `main` está vermelho.
+
+Arquivos alterados:
+- `docs/project/`: `project-status.md`, `progress.md`, `handoff.md`, `metrics.md`, `catalogo.md` (novo), `parecer-2026-12-16.md` (novo)
+
+Testes (rodados pelos subagentes):
+- Unit e contrato: 707 passam, 3 falham (testes de crise desatualizados).
+- Integração: 104 passam, em Postgres temporário.
+- ruff e lint-imports passam; mypy quebra com erro interno; `docker build` falha.
