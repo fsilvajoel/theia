@@ -225,3 +225,7 @@ Testes:
 - Falta ligar `ApagadorTurmasSQL` no worker de exclusão e a inscrição no cadastro.
 - Vaga liberada por APAGAR não promove a fila (a spec fala em fila da próxima turma).
 - A worktree antiga `router/b-turma-fila` (código reprovado) continua no disco.
+
+## 2026-12-17 - Lembrete 3.1 pronta (subagente Sonnet, fallback de cota)
+
+- Mesclada em `367f472`; `make verificar` verde.

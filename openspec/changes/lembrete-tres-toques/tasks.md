@@ -12,7 +12,7 @@
 
 ## 3. Teto de ritmo e recuperação
 
-- [ ] 3.1 Implementar contador de duas ocorrências consecutivas sem resposta e ler o parâmetro pelo `ConfiguracaoPort`; verificar com testes unitários de 0, 1, 2 ausências, parâmetro válido e configuração ausente
+- [x] 3.1 Implementar contador de duas ocorrências consecutivas sem resposta e ler o parâmetro pelo `ConfiguracaoPort`; verificar com testes unitários de 0, 1, 2 ausências, parâmetro válido e configuração ausente
 - [ ] 3.2 Implementar reconciliação idempotente por horário devido: até 2 h envia uma vez, acima de 2 h expira; verificar com testes de tabela nas bordas de 2 h, duplicidade e pausa ativa
 - [ ] 3.3 Aplicar espaçamento configurado pelo `ConfiguracaoPort` a lembretes recuperados e impedir rajada por pessoa/ocorrência; verificar com teste de worker usando relógio controlado, duas ocorrências vencidas e configuração ausente
 

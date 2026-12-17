@@ -6,10 +6,10 @@
 
 17/12 08:55: onda 1 retomada; desafio 5.3 pronta.
 
-- **Pronto (unitários verdes):** lembrete 1.1, 1.2, 2.1; desafio 4.7; bateria 1.1, 2.1.
+- **Pronto (unitários verdes):** lembrete 1.1, 1.2, 2.1; desafio 4.7; lembrete 3.1; bateria 1.1, 2.1.
 - **Parcial:** desafio 3.4 (falta rodar a integração), 4.2 (falta mudar o peso depois de salvo).
-- **Incompleto, não mesclado:** lembrete 3.1 (correção com erros de lint) e desafio 5.1 (turma não inscreve ninguém; segunda tentativa também reprovada, revisor sem cota). Cota de construtor esgotada às ~09:07: 4.2 (peso salvo) não rodou; reparo da 3.1 parou com 8 erros de ruff.
-- **Parado:** cota diária dos modelos grátis. Retomada no [handoff.md](handoff.md).
+- **Mesclado, falta integração:** lembrete 2.2 e 4.2; desafio 5.1.
+- **Cota dos modelos grátis esgotada em 17/12:** o restante segue com subagentes Sonnet (pedido do Joel).
 
 ## Em uma frase
 
