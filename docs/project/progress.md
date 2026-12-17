@@ -314,3 +314,7 @@ Testes:
 ## 2026-12-17 - Bateria 1.2 (subagente Sonnet)
 
 - Pronta até o commit 8628f82; 929 unitários e 126 de integração verdes.
+
+## 2026-12-17 - Bateria 2.2 (subagente Sonnet)
+
+- Pronta até o commit aafdba1; 929 unitários e 126 de integração verdes.
