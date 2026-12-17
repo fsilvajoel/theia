@@ -62,6 +62,7 @@ class CenarioLembrete:
         self.fila = FakeFila()
         self.eventos = FakeEventos()
         self.ia = FakeIA()
+        self.extrator = FakeExtrator()
         self.tarefas = FakeRepositorioTarefas()
         self.identidade = FakeIdentidade()
         if config is None:
@@ -82,7 +83,7 @@ class CenarioLembrete:
                 relogio=self.relogio,
                 config=self.config,
                 textos=Textos.carregar(),
-                extrator=FakeExtrator(),
+                extrator=self.extrator,
                 tarefas=self.tarefas,
                 lembretes=self.tarefas,
                 ia=self.ia,
