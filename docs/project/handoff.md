@@ -21,9 +21,16 @@ WhatsApp pareado e testado localmente pelo Joel (informado em 17/12). Deploy adi
 ## Ler primeiro
 `CLAUDE.md`, [project-status.md](project-status.md), [catalogo.md](catalogo.md), [parecer-2026-12-16.md](parecer-2026-12-16.md).
 
-## Parado por cota (integracao/mvp-features, 17/12 ~02:30)
+## Rodando (retomada 17/12 08:55)
 
-Cota diária dos modelos grátis do OpenRouter esgotada (`free-models-per-day-high-balance`). Nada está rodando. Volta provável às 21:00 de Brasília (00:00 UTC), não confirmado.
+| Feature | Tarefa | Branch | Como |
+|---|---|---|---|
+| A lembrete | 3.1 | router/a-ritmo-correcao | reparar.sh .router/a-ritmo-correcao.md |
+| B desafio | 5.1 | router/b-turma-fila | lote b-onda1-4 |
+
+## Histórico: parado por cota (integracao/mvp-features, 17/12 ~02:30)
+
+Cota diária dos modelos grátis do OpenRouter esgotada às 02:30 (`free-models-per-day-high-balance`). Retomado às 08:55: o Joel informou 337 chamadas disponíveis.
 
 | Tarefa | Onde está (não commitado, na worktree da branch) | Próxima ação |
 |---|---|---|
