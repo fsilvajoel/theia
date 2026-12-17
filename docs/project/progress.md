@@ -82,3 +82,25 @@ Testes (rodados pelos subagentes):
 - Unit e contrato: 707 passam, 3 falham (testes de crise desatualizados).
 - Integração: 104 passam, em Postgres temporário.
 - ruff e lint-imports passam; mypy quebra com erro interno; `docker build` falha.
+
+## 2026-12-16 - Mesclar PRs #3 e #4 e atualizar o status
+
+Concluído:
+- PR #3 (testes de crise e CI) mesclado na `main`.
+- PR #4 (imagem Docker e compose) mesclado na `main`.
+- Crise saiu do MVP (decisão do Joel). Backup e monitor ficam para depois.
+- Status, handoff e guia do PM atualizados para o estado pós-merge.
+
+Arquivos alterados:
+- `docs/project/project-status.md`
+- `docs/project/handoff.md`
+- `docs/project/guia-pm.md`
+- `docs/project/progress.md`
+
+Testes:
+- CI da `main` verde após os dois merges (runs 49959866526 e 49960234547): ruff, mypy, pytest unitário e de integração.
+- Build e compose testados localmente no PR #4. Sem deploy, pareamento de WhatsApp nem envio real verificados.
+
+Notas:
+- O branch `docs/status-2026-12-16` já estava contido na `main`; a atualização saiu de um branch novo a partir de `origin/main`.
+- Lembrete de 3 toques continua sem implementação na `main`.
