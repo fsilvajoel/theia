@@ -5,6 +5,7 @@ from uuid import UUID, uuid4
 
 from tehia.modulos.captura.dominio.schema_extracao import TarefaExtraida
 from tehia.modulos.captura.tarefa.dominio.tarefa import (
+    Conclusao,
     NovaTarefa,
     StatusTarefa,
     Tarefa,
@@ -108,6 +109,22 @@ class FakeRepositorioTarefas(LembretesTarefasPort):
         if melhor is None:
             return None
         return LembreteAtivo(tarefa_id=melhor[0], toque=melhor[1])
+
+    async def concluir(
+        self, usuario_id: UsuarioId, tarefa_id: TarefaId, agora: datetime
+    ) -> Conclusao | None:
+        for indice, tarefa in enumerate(self.tarefas):
+            if tarefa.id != tarefa_id or tarefa.usuario_id != usuario_id:
+                continue
+            if tarefa.status is StatusTarefa.DESCARTADA:
+                return None
+            nova = tarefa.status is StatusTarefa.PENDENTE
+            if nova:
+                self.tarefas[indice] = replace(
+                    tarefa, status=StatusTarefa.FEITA, concluida_em=agora
+                )
+            return Conclusao(PesoTarefa(tarefa.peso), agora_concluida=nova)
+        return None
 
     async def concluir_lembrada(
         self, usuario_id: UsuarioId, tarefa_id: UUID, agora: datetime

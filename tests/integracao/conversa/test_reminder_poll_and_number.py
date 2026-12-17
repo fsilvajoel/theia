@@ -133,3 +133,16 @@ async def test_reminder_answered_by_poll_vote_and_by_number(engine: AsyncEngine)
             {"name": name},
         )
         assert rows.scalar_one() == "feita"
+
+    # "Fiz" repetido não soma de novo (tarefa de peso 3).
+    await receive("1")
+    async with sessions() as session:
+        rows = await session.execute(
+            text(
+                "SELECT p.pontos FROM pontos_eventos p JOIN usuarios u ON u.id = p.usuario_id "
+                "WHERE u.nome = :name"
+            ),
+            {"name": name},
+        )
+        assert rows.scalars().all() == [3]
+    assert any("3 de 10 pontos" in content for _, content in channel.mensagens_enviadas)

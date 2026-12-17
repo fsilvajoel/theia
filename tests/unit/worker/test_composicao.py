@@ -18,6 +18,7 @@ from tests.fakes.turmas import reservar_vaga_livre
 
 from tehia.apps.worker.composicao import Portas, montar_processador
 from tehia.modulos.conversa.textos.carregador import Textos
+from tehia.modulos.lembretes.fluxos.lembrete import ConclusaoSemPontos
 from tehia.shared.erros import Erro
 from tehia.shared.ids import UsuarioId
 from tehia.shared.portas.canal import MensagemRecebida
@@ -86,6 +87,7 @@ def _portas() -> tuple[Portas, FakeCanal, FakePausa, FakeEventos]:
         ia=FakeIA(),
         concluir_onboarding=_concluir_onboarding,
         reservar_vaga=reservar_vaga_livre,
+        reminder_completion=ConclusaoSemPontos(FakeRepositorioTarefas()),
         apagar_dados=_apagar_dados,
     )
     return portas, canal, pausa, eventos

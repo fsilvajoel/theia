@@ -8,10 +8,13 @@ from procrastinate.testing import InMemoryConnector
 from procrastinate.types import JSONValue
 
 from tehia.apps.worker.composicao import Portas, montar_processador
+from tehia.apps.worker.pontos import ScoringReminderCompletion
 from tehia.apps.worker.tarefas import NOME_TAREFA_PROATIVA, registrar_tarefa_proativa
+from tehia.modulos.captura.tarefa.casos_de_uso.concluir_tarefa import ConcluirTarefaCasoDeUso
 from tehia.modulos.captura.tarefa.dominio.tarefa import NovaTarefa, Origem
 from tehia.modulos.conversa.app.processar_entrada import Origem as EntryOrigin
 from tehia.modulos.conversa.textos.carregador import Textos
+from tehia.modulos.pontuacao.casos_de_uso.registrar_pontos import RegistrarPontosCasoDeUso
 from tehia.shared.erros import Erro
 from tehia.shared.ids import UsuarioId
 from tehia.shared.portas.canal import MensagemRecebida, RespostaOpcao
@@ -24,10 +27,12 @@ from tests.fakes.fake_canal import FakeCanal
 from tests.fakes.fake_configuracao import FakeConfiguracao
 from tests.fakes.fake_fila import FakeFila
 from tests.fakes.fake_relogio import FakeRelogio
+from tests.fakes.fechamento import FakeDias
 from tests.fakes.ia import FakeIA
 from tests.fakes.identidade import FakeIdentidade
 from tests.fakes.pausa import FakePausa
 from tests.fakes.perguntas import FakePerguntas
+from tests.fakes.pontos import FakePontuacao
 from tests.fakes.registro_execucao import FakeRegistroExecucao
 from tests.fakes.turmas import reservar_vaga_livre
 
@@ -66,6 +71,8 @@ class CenarioLembrete:
         self.ia = FakeIA()
         self.extrator = FakeExtrator()
         self.tarefas = FakeRepositorioTarefas()
+        self.points = FakePontuacao()
+        self.days = FakeDias()
         self.identidade = FakeIdentidade()
         if config is None:
             config = {"lembrete.espacamento_recuperacao_minutos": "10"}
@@ -93,6 +100,12 @@ class CenarioLembrete:
                 concluir_onboarding=_concluir_onboarding,
                 reservar_vaga=reservar_vaga_livre,
                 apagar_dados=_apagar_dados,
+                reminder_completion=ScoringReminderCompletion(
+                    ConcluirTarefaCasoDeUso(
+                        self.tarefas, RegistrarPontosCasoDeUso(self.points), self.relogio
+                    ),
+                    self.days,
+                ),
             )
         )
         app = App(connector=InMemoryConnector())
@@ -116,9 +129,9 @@ class CenarioLembrete:
         await self._usuario_ativo()
         await self.identidade.set_status(_CANAL, _FONE, "pausado", INICIO)
 
-    async def criar_tarefa(self, texto: str) -> UUID:
+    async def criar_tarefa(self, texto: str, weight: int = 1) -> UUID:
         usuario = await self._usuario_ativo()
-        nova = NovaTarefa(texto=texto, origem=Origem.TEXTO, peso=1, quando=None)
+        nova = NovaTarefa(texto=texto, origem=Origem.TEXTO, peso=weight, quando=None)
         (tarefa,) = await self.tarefas.criar(usuario, [nova], self.relogio.agora())
         return tarefa.id
 

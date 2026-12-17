@@ -96,6 +96,7 @@ confirmar = """Chegou um texto encaminhado. Entendi assim:
 O que eu faço?"""
 
 [pontuacao]
+progresso = "Feito! Hoje você está com {pontos} de {meta} pontos."
 resgate_concluido = "Sua sequência voltou. Que bom ver você seguindo!"
 
 [pontuacao.resumo]

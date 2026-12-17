@@ -63,14 +63,24 @@ class PedidoConclusao:
     agora: datetime
 
 
+@dataclass(frozen=True, slots=True)
+class CompletionProgress:
+    """Progresso do dia depois de um "Fiz" pontuado."""
+
+    day_points: int
+    day_goal: int
+    streak_restored: bool = False
+
+
 class ConclusaoPorLembretePort(Protocol):
     """Ponto de integração TD-01: quem conclui a tarefa no "Fiz".
 
     A implementação de pontos entra no lugar da padrão (não depois dela), para
     concluir e pontuar na mesma transição. Precisa ser idempotente.
+    Devolve ``None`` quando não há progresso a mostrar.
     """
 
-    async def concluir(self, pedido: PedidoConclusao) -> bool: ...
+    async def concluir(self, pedido: PedidoConclusao) -> CompletionProgress | None: ...
 
 
 class LembretesTarefasPort(Protocol):

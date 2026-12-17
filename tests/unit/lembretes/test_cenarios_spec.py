@@ -37,7 +37,9 @@ async def test_fiz_antes_do_segundo_toque_impede_o_restante() -> None:
 
     assert len(cenario.canal.perguntas_feitas) == 1
     assert cenario.tarefas.tarefas[0].status is StatusTarefa.FEITA
-    assert cenario.canal.mensagens_enviadas[-1][1] == Textos.carregar().textos["lembrete.fiz"]
+    assert cenario.canal.mensagens_enviadas[-1][1] == Textos.carregar().textos[
+        "pontuacao.progresso"
+    ].format(pontos="1", meta="10")
     assert _sem_ia(cenario)
 
 

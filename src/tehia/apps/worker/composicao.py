@@ -62,7 +62,7 @@ from tehia.modulos.conversa.estado.infra.repositorio import RepositorioEstadoSQL
 from tehia.modulos.conversa.estado.providers.repositorio import RepositorioEstado
 from tehia.modulos.conversa.textos.carregador import Textos
 from tehia.modulos.crise.deteccao.dominio.detector import DetectorCrise
-from tehia.modulos.lembretes.fluxos.lembrete import ConclusaoSemPontos, FluxoLembrete
+from tehia.modulos.lembretes.fluxos.lembrete import FluxoLembrete
 from tehia.modulos.perguntas.pergunta.infra.repositorio import PerguntasSQL
 from tehia.modulos.usuarios.fluxos.onboarding import ConcluirOnboarding, FluxoOnboarding
 from tehia.modulos.usuarios.usuario.infra.casos_de_uso import (
@@ -83,7 +83,7 @@ from tehia.shared.portas.fila import FilaPort
 from tehia.shared.portas.ia import CODIGO_IA_INDISPONIVEL, ErroIA, IAPort
 from tehia.shared.portas.identidade import IdentidadePort
 from tehia.shared.portas.leitura_configuracao import LeituraConfiguracaoPort
-from tehia.shared.portas.lembretes import LembretesTarefasPort
+from tehia.shared.portas.lembretes import ConclusaoPorLembretePort, LembretesTarefasPort
 from tehia.shared.portas.mensagens import TIPO_VOTO, MensagensRecebidasPort
 from tehia.shared.portas.pausa import PausaPort
 from tehia.shared.portas.perguntas import PerguntasPort
@@ -97,6 +97,7 @@ from .exclusao import montar_apagar_dados
 from .fechamento import CalendarioDesafioFixo, FechamentoNoturno, registrar_fechamento
 from .fechamento_sql import EscoposSQL, ParticipantesSQL
 from .peso import montar_fluxo_peso
+from .pontos import montar_reminder_completion
 from .processador import ConsumidorMensagens, EntregaMotor, ProcessadorEco, ProcessadorMensagem
 from .tarefas import (
     BaixadorAudio,
@@ -136,6 +137,7 @@ class Portas:
     concluir_onboarding: ConcluirOnboarding
     apagar_dados: ApagarDadosUsuario
     reservar_vaga: ReservarVaga
+    reminder_completion: ConclusaoPorLembretePort
 
 
 class _DetectorCriseAdaptado:
@@ -167,8 +169,7 @@ def registro_de_fluxos(portas: Portas) -> RegistroFluxos:
             FluxoAjuda(),
             montar_fluxo_peso(portas.tarefas, portas.alteracao_peso),
             FluxoCaptura(portas.extrator, portas.tarefas),
-            # TD-01: trocar a conclusão pela que também lança os pontos.
-            FluxoLembrete(portas.lembretes, portas.config, ConclusaoSemPontos(portas.lembretes)),
+            FluxoLembrete(portas.lembretes, portas.config, portas.reminder_completion),
         ],
         comandos=COMANDOS_PADRAO,
     )
@@ -372,6 +373,7 @@ def portas_da_sessao(sessao: AsyncSession, compartilhadas: Compartilhadas) -> Po
         concluir_onboarding=ConcluirOnboardingSQL(sessao),
         apagar_dados=montar_apagar_dados(sessao),
         reservar_vaga=montar_reservar_vaga(sessao, compartilhadas.relogio),
+        reminder_completion=montar_reminder_completion(sessao, compartilhadas.relogio),
     )
 
 
