@@ -179,3 +179,12 @@ Concluído:
 
 Testes:
 - make verificar verde, sem cobrir o caso.
+
+## 2026-12-17 - desafio 4.2 parcial
+
+Concluído:
+- Peso aparece na confirmação e pode ser mudado (leve, média, crítica) antes de salvar (router/b-peso-editavel + router/b-peso-correcao, Nemotron Ultra).
+- Falta: corrigir o peso depois de salvo (a spec pede "na confirmação ou depois"). Próxima ação: ligar o caso de uso alterar_peso a um comando.
+
+Testes:
+- make verificar verde na integração.
