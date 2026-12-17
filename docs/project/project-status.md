@@ -6,7 +6,7 @@
 
 17/12 08:55: onda 1 retomada; desafio 5.3 pronta.
 
-- **Pronto (unitários verdes):** lembrete 1.1, 1.2, 2.1; desafio 4.7; lembrete 3.1; lembrete 3.2; bateria 1.1, 2.1.
+- **Pronto (unitários verdes):** lembrete 1.1, 1.2, 2.1; desafio 4.7; lembrete 3.1; lembrete 3.2; lembrete 3.3; bateria 1.1, 2.1.
 - **Parcial:** desafio 3.4 (falta rodar a integração), 4.2 (falta mudar o peso depois de salvo).
 - **Mesclado, falta integração:** lembrete 2.2 e 4.2; desafio 5.1.
 - **Cota dos modelos grátis esgotada em 17/12:** o restante segue com subagentes Sonnet (pedido do Joel).

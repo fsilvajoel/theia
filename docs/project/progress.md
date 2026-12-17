@@ -233,3 +233,7 @@ Testes:
 ## 2026-12-17 - Lembrete 3.2 pronta (subagente Sonnet, fallback de cota)
 
 - Mesclada em `367f472`; `make verificar` verde.
+
+## 2026-12-17 - Lembrete 3.3 pronta (subagente Sonnet, fallback de cota)
+
+- Mesclada em `367f472`; `make verificar` verde.
