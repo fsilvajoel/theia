@@ -2,6 +2,7 @@
 
 from datetime import UTC, datetime, time
 
+from tests.fakes.bateria import FakeBateria
 from tests.fakes.captura import FakeAlteracaoPeso, FakeExtrator, FakeRepositorioTarefas
 from tests.fakes.estado_conversa import FakeRepositorioEstado
 from tests.fakes.eventos import FakeEventos
@@ -9,6 +10,7 @@ from tests.fakes.fake_canal import FakeCanal
 from tests.fakes.fake_configuracao import FakeConfiguracao
 from tests.fakes.fake_fila import FakeFila
 from tests.fakes.fake_relogio import FakeRelogio
+from tests.fakes.fechamento import FakeDias
 from tests.fakes.ia import FakeIA
 from tests.fakes.identidade import FakeIdentidade
 from tests.fakes.invites import FakeInviteRepository
@@ -21,6 +23,7 @@ from tehia.apps.worker.composicao import Portas, montar_processador
 from tehia.modulos.conversa.textos.carregador import Textos
 from tehia.modulos.cutucada.casos_de_uso.invites import InviteService
 from tehia.modulos.lembretes.fluxos.lembrete import ConclusaoSemPontos
+from tehia.modulos.pontuacao.casos_de_uso.bateria import BateriaCasoDeUso
 from tehia.shared.erros import Erro
 from tehia.shared.ids import UsuarioId
 from tehia.shared.portas.canal import MensagemRecebida
@@ -91,6 +94,7 @@ def _portas() -> tuple[Portas, FakeCanal, FakePausa, FakeEventos]:
         reservar_vaga=reservar_vaga_livre,
         reminder_completion=ConclusaoSemPontos(FakeRepositorioTarefas()),
         invites=InviteService(FakeInviteRepository()),
+        bateria=BateriaCasoDeUso(FakeBateria(), FakeDias()),
         apagar_dados=_apagar_dados,
     )
     return portas, canal, pausa, eventos
