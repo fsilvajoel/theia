@@ -18,6 +18,12 @@ class MensagensRecebidasRepositorio(MensagensRecebidasPort):
                     "DELETE FROM mensagens_recebidas WHERE recebida_em < NOW() - INTERVAL '7 days'"
                 )
             )
+            await conexao.execute(
+                text(
+                    "DELETE FROM mensagens_pendentes "
+                    "WHERE recebida_em < NOW() - INTERVAL '24 hours'"
+                )
+            )
             inserida = await conexao.execute(
                 text(
                     """
