@@ -184,6 +184,7 @@ async def test_encaminhada_com_uma_tarefa_pergunta_antes_de_qualquer_gravacao() 
     assert perguntas[0].opcoes == (
         "captura.opcao_salvar",
         "captura.opcao_mudar",
+        "captura.opcao_mudar_peso",
         "captura.opcao_descartar",
     )
     assert salvo.passo == "confirmacao"

@@ -20,6 +20,7 @@ from tehia.shared.conversa.estado import DadosEstado, EstadoConversa
 from tehia.shared.conversa.maquina import FluxoPorPassos
 from tehia.shared.erros import Erro
 from tehia.shared.ids import UsuarioId
+from tehia.shared.peso_tarefa import PesoTarefa
 from tehia.shared.portas.canal import MensagemRecebida, RespostaOpcao
 from tehia.shared.resultado import Err, Ok, Resultado
 
@@ -36,15 +37,40 @@ _CONFIRMAR = ChaveTexto("captura.confirmar")
 _CONFIRMAR_ENCAMINHADA = ChaveTexto("captura.encaminhada.confirmar")
 _OPCAO_SALVAR = ChaveTexto("captura.opcao_salvar")
 _OPCAO_MUDAR = ChaveTexto("captura.opcao_mudar")
+_OPCAO_MUDAR_PESO = ChaveTexto("captura.opcao_mudar_peso")
 _OPCAO_DESCARTAR = ChaveTexto("captura.opcao_descartar")
 _NAO_ENTENDI = ChaveTexto("captura.nao_entendi")
 _PEDIR_TEXTO = ChaveTexto("captura.pedir_texto")
 _SALVO = ChaveTexto("captura.salvo")
 _DESCARTADO = ChaveTexto("captura.descartado")
 _EXPIRADA = ChaveTexto("captura.expirada")
+_PEDIR_TAREFA_PESO = ChaveTexto("captura.peso.pergunta_tarefa")
+_PEDIR_NOVO_PESO = ChaveTexto("captura.peso.pergunta_novo_peso")
+_OPCAO_PESO_LEVE = ChaveTexto("captura.peso.opcao_leve")
+_OPCAO_PESO_MEDIA = ChaveTexto("captura.peso.opcao_media")
+_OPCAO_PESO_CRITICA = ChaveTexto("captura.peso.opcao_critica")
+_PESO_CONFIRMADO = ChaveTexto("captura.peso.confirmado")
+
+_OPCOES_PESO: Final[tuple[ChaveTexto, ...]] = (
+    _OPCAO_PESO_LEVE,
+    _OPCAO_PESO_MEDIA,
+    _OPCAO_PESO_CRITICA,
+)
+
 
 _VALIDADE: Final = timedelta(hours=12)
 _PESOS: Final[Mapping[int, Peso]] = {1: 1, 3: 3, 5: 5}
+
+
+def _rotulo_peso(peso: int) -> str:
+    """Retorna o rótulo em pt-BR para o peso da tarefa."""
+    if peso == PesoTarefa.LEVE:
+        return "leve"
+    if peso == PesoTarefa.MEDIA:
+        return "média"
+    if peso == PesoTarefa.CRITICA:
+        return "crítica"
+    return str(peso)
 
 
 class FluxoCaptura(FluxoPorPassos):
@@ -58,6 +84,8 @@ class FluxoCaptura(FluxoPorPassos):
     passos: ClassVar[Mapping[str, str]] = {
         "confirmacao": "_passo_confirmacao",
         "aguardando_texto": "_passo_aguardando_texto",
+        "mudar_peso_tarefa": "_passo_mudar_peso_tarefa",
+        "mudar_peso_valor": "_passo_mudar_peso_valor",
     }
 
     def __init__(self, extrator: ExtratorTarefas, tarefas: RepositorioTarefas) -> None:
@@ -94,12 +122,8 @@ class FluxoCaptura(FluxoPorPassos):
         resumo = _resumo(tarefas, contexto.usuario.fuso)
         # Encaminhada sempre confirma, mesmo com uma só tarefa (como as demais).
         chave = _CONFIRMAR_ENCAMINHADA if origem is Origem.ENCAMINHADA else _CONFIRMAR
-        pergunta = self.perguntar(
-            chave,
-            (_OPCAO_SALVAR, _OPCAO_MUDAR, _OPCAO_DESCARTAR),
-            contexto,
-            _VALIDADE,
-        )
+        opcoes = (_OPCAO_SALVAR, _OPCAO_MUDAR, _OPCAO_MUDAR_PESO, _OPCAO_DESCARTAR)
+        pergunta = self.perguntar(chave, opcoes, contexto, _VALIDADE)
         com_resumo = replace(pergunta, variaveis={"resumo": resumo})
         return [com_resumo, self.salvar("confirmacao", _empacotar(tarefas, origem, expira_em))]
 
@@ -126,7 +150,122 @@ class FluxoCaptura(FluxoPorPassos):
             return Ok([EnviarTexto(_PEDIR_TEXTO), self.salvar("aguardando_texto", {})])
         if escolha == "3":
             return Ok([EnviarTexto(_DESCARTADO), LimparEstado()])
+        if escolha == "4":
+            return Ok(self._iniciar_mudar_peso(tarefas, origem, expira_em, contexto))
         return Ok(self._confirmar(tarefas, origem, contexto))
+
+    def _iniciar_mudar_peso(
+        self,
+        tarefas: Sequence[TarefaExtraida],
+        origem: Origem,
+        expira_em: datetime,
+        contexto: Contexto,
+    ) -> list[Acao]:
+        """Inicia o fluxo de mudança de peso."""
+        if len(tarefas) == 1:
+            # Se só tem uma tarefa, pula direto para escolher o novo peso
+            tarefa = tarefas[0]
+            pergunta = self.perguntar(
+                _PEDIR_NOVO_PESO,
+                _OPCOES_PESO,
+                contexto,
+                _VALIDADE,
+            )
+            com_tarefa = replace(pergunta, variaveis={"tarefa": tarefa.descricao})
+            return [
+                com_tarefa,
+                self.salvar(
+                    "mudar_peso_valor",
+                    _empacotar_mudar_peso(tarefas, origem, expira_em, 0),
+                ),
+            ]
+        # Múltiplas tarefas: envia texto com lista numerada das tarefas
+        resumo = _resumo(tarefas, contexto.usuario.fuso)
+        texto = EnviarTexto(_PEDIR_TAREFA_PESO, variaveis={"resumo": resumo})
+        return [
+            texto,
+            self.salvar(
+                "mudar_peso_tarefa",
+                _empacotar_mudar_peso(tarefas, origem, expira_em, None),
+            ),
+        ]
+
+    async def _passo_mudar_peso_tarefa(
+        self, entrada: Entrada, estado: EstadoConversa, contexto: Contexto
+    ) -> Resultado[list[Acao], list[Erro]]:
+        pacote = _desempacotar_mudar_peso_tarefa(estado.dados)
+        if pacote is None:
+            return Ok([EnviarTexto(_NAO_ENTENDI), LimparEstado()])
+        tarefas, origem, expira_em = pacote
+        if contexto.agora >= expira_em:
+            return Ok([EnviarTexto(_EXPIRADA), LimparEstado()])
+        escolha = _escolha(entrada)
+        if escolha is None:
+            return Ok(self._iniciar_mudar_peso(tarefas, origem, expira_em, contexto))
+        try:
+            indice = int(escolha) - 1
+        except ValueError:
+            return Ok(self._iniciar_mudar_peso(tarefas, origem, expira_em, contexto))
+        if not (0 <= indice < len(tarefas)):
+            return Ok(self._iniciar_mudar_peso(tarefas, origem, expira_em, contexto))
+        # Pergunta o novo peso para a tarefa selecionada
+        tarefa = tarefas[indice]
+        pergunta = self.perguntar(
+            _PEDIR_NOVO_PESO,
+            _OPCOES_PESO,
+            contexto,
+            _VALIDADE,
+        )
+        com_tarefa = replace(pergunta, variaveis={"tarefa": tarefa.descricao})
+        return Ok(
+            [
+                com_tarefa,
+                self.salvar(
+                    "mudar_peso_valor",
+                    _empacotar_mudar_peso(tarefas, origem, expira_em, indice),
+                ),
+            ]
+        )
+
+    async def _passo_mudar_peso_valor(
+        self, entrada: Entrada, estado: EstadoConversa, contexto: Contexto
+    ) -> Resultado[list[Acao], list[Erro]]:
+        pacote = _desempacotar_mudar_peso_valor(estado.dados)
+        if pacote is None:
+            return Ok([EnviarTexto(_NAO_ENTENDI), LimparEstado()])
+        tarefas, origem, expira_em, indice_tarefa = pacote
+        if contexto.agora >= expira_em:
+            return Ok([EnviarTexto(_EXPIRADA), LimparEstado()])
+        escolha = _escolha(entrada)
+        if escolha not in ("1", "2", "3"):
+            # Repete a pergunta do novo peso
+            tarefa = tarefas[indice_tarefa]
+            pergunta = self.perguntar(
+                _PEDIR_NOVO_PESO,
+                _OPCOES_PESO,
+                contexto,
+                _VALIDADE,
+            )
+            com_tarefa = replace(pergunta, variaveis={"tarefa": tarefa.descricao})
+            return Ok([com_tarefa, self.salvar("mudar_peso_valor", estado.dados)])
+        # Mapeia a escolha para o peso
+        peso_map: dict[str, Peso] = {"1": 1, "2": 3, "3": 5}
+        novo_peso = peso_map[escolha]
+        # Atualiza o peso da tarefa
+        tarefas_atualizadas = list(tarefas)
+        tarefas_atualizadas[indice_tarefa] = replace(
+            tarefas_atualizadas[indice_tarefa], peso=novo_peso
+        )
+        tarefa_atualizada = tarefas_atualizadas[indice_tarefa]
+        peso_label = _rotulo_peso(novo_peso)
+        # Volta para a confirmação com as tarefas atualizadas
+        acoes_confirmacao = self._confirmar(tarefas_atualizadas, origem, contexto)
+        # Envia mensagem de confirmação do peso alterado antes de mostrar a confirmação
+        confirmacao_peso = EnviarTexto(
+            _PESO_CONFIRMADO,
+            variaveis={"tarefa": tarefa_atualizada.descricao, "peso_label": peso_label},
+        )
+        return Ok([confirmacao_peso, *acoes_confirmacao])
 
     async def _salvar_tarefas(
         self, tarefas: Sequence[TarefaExtraida], origem: Origem, contexto: Contexto
@@ -190,11 +329,12 @@ def _resumo(tarefas: Sequence[TarefaExtraida], fuso: str) -> str:
     zona = ZoneInfo(fuso)
     linhas: list[str] = []
     for indice, tarefa in enumerate(tarefas, start=1):
+        peso_label = _rotulo_peso(tarefa.peso)
         if tarefa.quando is None:
-            linhas.append(f"{indice}. {tarefa.descricao}")
+            linhas.append(f"{indice}. {tarefa.descricao} ({peso_label})")
         else:
             data = tarefa.quando.astimezone(zona).strftime("%d/%m às %H:%M")
-            linhas.append(f"{indice}. {tarefa.descricao} ({data})")
+            linhas.append(f"{indice}. {tarefa.descricao} ({data}) ({peso_label})")
     return "\n".join(linhas)
 
 
@@ -255,6 +395,45 @@ def _escolha(entrada: Entrada) -> str | None:
     else:
         return None
     for candidato in candidatos:
-        if candidato in {"1", "2", "3"}:
+        if candidato in {"1", "2", "3", "4"}:
             return candidato
     return None
+
+
+def _empacotar_mudar_peso(
+    tarefas: Sequence[TarefaExtraida],
+    origem: Origem,
+    expira_em: datetime,
+    indice_tarefa: int | None,
+) -> DadosEstado:
+    """Empacota dados para o fluxo de mudança de peso."""
+    dados = dict(_empacotar(tarefas, origem, expira_em))
+    if indice_tarefa is not None:
+        dados["peso_idx"] = indice_tarefa
+    return dados
+
+
+def _desempacotar_mudar_peso_tarefa(
+    dados: DadosEstado,
+) -> tuple[list[TarefaExtraida], Origem, datetime] | None:
+    """Desempacota dados do fluxo de mudança de peso (passo de escolher tarefa)."""
+    base = _desempacotar(dados)
+    if base is None:
+        return None
+    tarefas, origem, expira_em = base
+    # Neste passo, peso_idx deve ser None ou ausente
+    return tarefas, origem, expira_em
+
+
+def _desempacotar_mudar_peso_valor(
+    dados: DadosEstado,
+) -> tuple[list[TarefaExtraida], Origem, datetime, int] | None:
+    """Desempacota dados do fluxo de mudança de peso (passo de escolher valor)."""
+    base = _desempacotar(dados)
+    if base is None:
+        return None
+    tarefas, origem, expira_em = base
+    indice_tarefa = dados.get("peso_idx")
+    if not isinstance(indice_tarefa, int) or isinstance(indice_tarefa, bool):
+        return None
+    return tarefas, origem, expira_em, indice_tarefa
