@@ -22,6 +22,7 @@ from tehia.adaptadores.banco.sessao import criar_engine
 from tehia.adaptadores.banco.unidade_trabalho import UnidadeTrabalho
 from tehia.apps.worker.composicao import Portas, montar_processador, registro_de_fluxos
 from tehia.apps.worker.exclusao import montar_apagar_dados
+from tehia.apps.worker.invites import montar_invites
 from tehia.apps.worker.pontos import montar_reminder_completion
 from tehia.apps.worker.tarefas import EfeitosLembrados
 from tehia.modulos._referencia.fluxo_exemplo.fluxo import FluxoNotaRapida
@@ -131,6 +132,7 @@ class Cenario:
                 concluir_onboarding=_concluir_onboarding,
                 reservar_vaga=reservar_vaga_livre,
                 reminder_completion=montar_reminder_completion(sessao, FakeRelogio(AGORA)),
+                invites=montar_invites(sessao),
                 apagar_dados=montar_apagar_dados(sessao),
             )
             producao = registro_de_fluxos(portas)

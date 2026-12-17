@@ -14,6 +14,7 @@ from tehia.modulos.captura.tarefa.casos_de_uso.concluir_tarefa import ConcluirTa
 from tehia.modulos.captura.tarefa.dominio.tarefa import NovaTarefa, Origem
 from tehia.modulos.conversa.app.processar_entrada import Origem as EntryOrigin
 from tehia.modulos.conversa.textos.carregador import Textos
+from tehia.modulos.cutucada.casos_de_uso.invites import InviteService
 from tehia.modulos.pontuacao.casos_de_uso.registrar_pontos import RegistrarPontosCasoDeUso
 from tehia.shared.erros import Erro
 from tehia.shared.ids import UsuarioId
@@ -30,6 +31,7 @@ from tests.fakes.fake_relogio import FakeRelogio
 from tests.fakes.fechamento import FakeDias
 from tests.fakes.ia import FakeIA
 from tests.fakes.identidade import FakeIdentidade
+from tests.fakes.invites import FakeInviteRepository
 from tests.fakes.pausa import FakePausa
 from tests.fakes.perguntas import FakePerguntas
 from tests.fakes.pontos import FakePontuacao
@@ -106,6 +108,7 @@ class CenarioLembrete:
                     ),
                     self.days,
                 ),
+                invites=InviteService(FakeInviteRepository()),
             )
         )
         app = App(connector=InMemoryConnector())
