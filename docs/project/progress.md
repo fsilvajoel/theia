@@ -249,3 +249,7 @@ Testes:
 ## 2026-12-17 - Desafio 2.4 (parcial) (subagente Sonnet, fallback de cota)
 
 - Leitura do voto pelo código da Evolution 2.3.8 (ba3cc35); confirmar o payload real na 2.1. ENQUETE_ATIVA segue false.
+
+## 2026-12-17 - Desafio 3.4 (subagente Sonnet, fallback de cota)
+
+- Teste já existia (tests/integracao/captura/test_captura_encaminhada_sql.py); falta rodar. O banco da Evolution guarda o texto original.
