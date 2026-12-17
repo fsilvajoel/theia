@@ -290,3 +290,7 @@ Testes:
 
 - PR #8 mesclado na `main` (`6a34779`), CI verde.
 - 14 worktrees já incorporadas removidas.
+
+## 2026-12-17 - Desafio 2.5 (subagente Sonnet)
+
+- Commit 2efff5d, mesclado na integracao/onda2; unitários e integração verdes.
