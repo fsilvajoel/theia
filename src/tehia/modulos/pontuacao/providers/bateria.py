@@ -30,3 +30,7 @@ class RepositorioBateria(Protocol):
     async def apagar_do_usuario(self, usuario_id: UUID) -> None:
         """Zera os valores de bateria da pessoa, sem apagar o dia."""
         ...
+
+    async def apagar_todos(self) -> int:
+        """Zera os valores de bateria de todo mundo; devolve quantos havia."""
+        ...

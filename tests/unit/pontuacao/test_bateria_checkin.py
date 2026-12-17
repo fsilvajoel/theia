@@ -3,9 +3,14 @@ from uuid import uuid4
 
 import pytest
 from tests.fakes.bateria import FakeBateria
+from tests.fakes.eventos import FakeEventos
 from tests.fakes.fake_configuracao import FakeConfiguracao
 
-from tehia.modulos.pontuacao.casos_de_uso.bateria import BateriaCasoDeUso, PerguntaDoCheckin
+from tehia.modulos.pontuacao.casos_de_uso.bateria import (
+    ApagarBateriaEncerradaCasoDeUso,
+    BateriaCasoDeUso,
+    PerguntaDoCheckin,
+)
 from tehia.modulos.pontuacao.dominio.bateria import Bateria, ConsentimentoBateria
 from tehia.modulos.pontuacao.dominio.dia import Dia
 from tehia.modulos.pontuacao.fluxos.bateria import FluxoBateria, FluxoConsentimentoBateria
@@ -153,3 +158,26 @@ async def test_resposta_so_muda_a_meta_sem_eventos_nem_log(
     assert resposta.variaveis == {"meta": "10"}
     saida = capsys.readouterr()
     assert "baixa" not in caplog.text + saida.out + saida.err
+
+
+@pytest.mark.parametrize("fim", [None, "data ruim", "2026-12-18"])
+async def test_antes_do_marco_ou_sem_data_valida_nada_e_apagado(fim: str | None) -> None:
+    repositorio, caso = _cenario()
+    await caso.registrar(USUARIO, HOJE, Bateria.CHEIA, True, FIM)
+    eventos = FakeEventos()
+    assert await ApagarBateriaEncerradaCasoDeUso(repositorio, eventos).executar(fim, AGORA) == 0
+    assert len(repositorio.valores) == 1
+    assert eventos.registrados == []
+
+
+async def test_apagamento_no_marco_e_idempotente_e_sem_identificacao() -> None:
+    repositorio, caso = _cenario()
+    await caso.registrar(USUARIO, HOJE, Bateria.CHEIA, True, FIM)
+    eventos = FakeEventos()
+    apagar = ApagarBateriaEncerradaCasoDeUso(repositorio, eventos)
+    assert await apagar.executar("2026-12-17", AGORA) == 1
+    assert await apagar.executar("2026-12-17", AGORA) == 0
+    assert repositorio.valores == {}
+    assert repositorio.dias.dias[(USUARIO, HOJE)].meta == 10
+    [evento] = eventos.registrados
+    assert (evento.usuario_id, dict(evento.dados)) == (None, {"quantidade": 1})

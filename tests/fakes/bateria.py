@@ -43,3 +43,8 @@ class FakeBateria(RepositorioBateria):
     async def apagar_do_usuario(self, usuario_id: UUID) -> None:
         for chave in [chave for chave in self.valores if chave[0] == usuario_id]:
             del self.valores[chave]
+
+    async def apagar_todos(self) -> int:
+        quantidade = len(self.valores)
+        self.valores.clear()
+        return quantidade

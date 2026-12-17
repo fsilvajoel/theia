@@ -96,7 +96,7 @@ from tehia.shared.portas.transcricao import ErroTranscricao, TranscricaoPort
 from tehia.shared.portas.turmas import ReservarVaga
 from tehia.shared.resultado import Err, Ok, Resultado
 
-from .bateria import montar_bateria
+from .bateria import montar_bateria, registrar_apagamento_bateria
 from .checkin import ConvidadosSQL, EnvioCheckin, EscoposCheckinSQL, registrar_checkin
 from .exclusao import montar_apagar_dados
 from .fechamento import CalendarioDesafioFixo, FechamentoNoturno, registrar_fechamento
@@ -546,6 +546,7 @@ def criar_worker(
             return removidos
 
     registrar_limpeza_periodica(app, limpar)
+    registrar_apagamento_bateria(app, engine, partes.config, partes.relogio)
     registrar_checkin(
         app,
         EnvioCheckin(

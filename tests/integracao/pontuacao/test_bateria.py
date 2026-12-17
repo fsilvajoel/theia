@@ -5,10 +5,12 @@ from datetime import UTC, date, datetime
 from uuid import uuid4
 
 import pytest
-from sqlalchemy import delete
+from sqlalchemy import delete, func, select
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession
 
+from tehia.adaptadores.banco.eventos import EventosSQL
 from tehia.adaptadores.banco.sessao import criar_engine
+from tehia.modulos.pontuacao.casos_de_uso.bateria import ApagarBateriaEncerradaCasoDeUso
 from tehia.modulos.pontuacao.dominio.bateria import Bateria, ConsentimentoBateria
 from tehia.modulos.pontuacao.infra.modelo import ConsentimentoBateriaModelo, DiaModelo
 from tehia.modulos.pontuacao.infra.repositorio import (
@@ -62,3 +64,27 @@ async def test_consentimento_pedido_uma_vez_e_bateria_no_dia(engine: AsyncEngine
         dia = await RepositorioDiasSqlAlchemy(s).por_dia(USUARIO, HOJE)
         assert dia is not None
         assert dia.meta == 6
+
+
+async def _com_bateria(sessao: AsyncSession) -> int:
+    consulta = select(func.count()).select_from(DiaModelo).where(DiaModelo.bateria.is_not(None))
+    return (await sessao.execute(consulta)).scalar_one()
+
+
+async def test_apagamento_no_marco_antes_depois_e_repetido(engine: AsyncEngine) -> None:
+    async with AsyncSession(engine) as s:
+        repositorio = RepositorioBateriaSqlAlchemy(s)
+        await repositorio.registrar_bateria(USUARIO, HOJE, Bateria.CHEIA, 11)
+        await s.commit()
+        apagar = ApagarBateriaEncerradaCasoDeUso(repositorio, EventosSQL(s))
+        # Na véspera nada muda.
+        assert await apagar.executar("2026-12-18", AGORA) == 0
+        assert await _com_bateria(s) >= 1
+        assert await apagar.executar("2026-12-17", AGORA) >= 1
+        await s.commit()
+        assert await _com_bateria(s) == 0
+        assert await apagar.executar("2026-12-17", AGORA) == 0
+        await s.commit()
+        dia = await RepositorioDiasSqlAlchemy(s).por_dia(USUARIO, HOJE)
+        assert dia is not None
+        assert dia.meta == 11

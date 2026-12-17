@@ -240,6 +240,15 @@ class RepositorioBateriaSqlAlchemy(RepositorioBateria):
             .values(bateria=None)
         )
 
+    async def apagar_todos(self) -> int:
+        resultado = await self._sessao.execute(
+            update(DiaModelo)
+            .where(DiaModelo.bateria.is_not(None))
+            .values(bateria=None)
+            .returning(DiaModelo.usuario_id)
+        )
+        return len(resultado.all())
+
 
 def _data(valor: str | None) -> date | None:
     return None if valor is None else date.fromisoformat(valor)
