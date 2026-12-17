@@ -10,7 +10,7 @@ Onda 1 na `main` (PR #8). A onda 2 segue na branch `integracao/onda2`, worktree 
 
 | Feature | Tarefa | Branch | Como |
 |---|---|---|---|
-| desafio | 2.5, 4.3, 6.1, 6.2, 6.3 | router/b-onda2 | subagente Sonnet |
+| bateria | desafio 4.5; bateria 1.2, 2.2, 2.3, 3.1 | router/c-onda2 | subagente Sonnet |
 
 ## Próximo passo
 
