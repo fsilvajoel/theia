@@ -1,6 +1,6 @@
 # Estado do projeto
 
-Última atualização: 2026-12-17 · ondas 1 e 2 na `main`
+Última atualização: 2026-12-17 · ondas 1 e 2 na `main`; onda 3 entregue pelo PR #11 (merge pendente)
 
 ## Em uma frase
 
@@ -12,7 +12,7 @@ Lembrete com teto de ritmo e recuperação, turmas com fila e limite diário e c
 |---|---|
 | 1 | Fechada em 17/12 (873 unitários e todos os de integração verdes) |
 | 2 | Concluída em 17/12, com duas parciais (929 unitários e 126 de integração verdes) |
-| 3 | Concluída em 17/12 na `integracao/onda3`, ainda fora da `main` (976 unitários e 128 de integração verdes) |
+| 3 | Entregue pelo [PR #11](https://github.com/fsilvajoel/theia/pull/11) (card do dia 7 e envio). CI verde; merge autorizado, pendente por falha temporária da API do GitHub. 976 unitários e 128 de integração verdes. |
 
 | Feature | Feito | Falta |
 |---|---|---|
@@ -23,14 +23,15 @@ Lembrete com teto de ritmo e recuperação, turmas com fila e limite diário e c
 - Dependem do Joel: desafio 2.1 (voto real de enquete), 10.1 (ensaio com 10 pessoas), revisão da 1.2.
 - Fora desta entrega no desafio: 3.5 (crise), 8 (guildas), 9 (planos e oferta), 10.2 (métrica viral).
 - Não verificado: downgrade das migrações do app (`downgrade base` para nas do Procrastinate, irreversíveis).
-- Cota dos modelos grátis esgotada em 17/12: o código segue com subagentes Sonnet (pedido do Joel).
+- Onda 3 feita por subagentes Claude Sonnet: a cota grátis do OpenRouter esgotou em 17/12 (zera 00:00 UTC, 21h de Brasília).
+- Próxima onda (4): proposta, ainda não aprovada pelo Joel. Ver [handoff.md](handoff.md).
 
 ## Configurar antes de ligar
 
 - `LEMBRETE_ESPACAMENTO_RECUPERACAO_MINUTOS` (1 a 120): sem ela, lembrete com mais de 5 minutos de atraso não é enviado.
 - `LEMBRETE_INTERVALO_REDUZIDO_MINUTOS` (31 ou mais): liga a redução de ritmo.
 - `BATERIA_ENCERRAMENTO`: data de encerramento da fase.
-- `CARDS_ATIVOS`: liga o card do dia 7; exige também `fechamento_ativo`. Falta um envio real de imagem pela Evolution.
+- `CARDS_ATIVOS` (padrão `false`): liga o card do dia 7; exige também `fechamento_ativo`. Falta um envio real de imagem pela Evolution.
 - `ENQUETE_ATIVA`: manter `false` até a 2.1.
 
 ## Escopo desta entrega (decisões do Joel)
@@ -48,6 +49,7 @@ Lembrete com teto de ritmo e recuperação, turmas com fila e limite diário e c
 - Webhook → fila → worker, cadastro com consentimento, captura por texto/áudio/encaminhada, APAGAR/PAUSAR/VOLTAR/AJUDA, pergunta numerada (1/2/3).
 - Lembrete de 3 toques (Fiz / Adiar 15 min / Hoje não), sem IA (`modulos/lembretes/fluxos/lembrete.py`, migração `0010`).
 - Check-in da manhã (`apps/worker/checkin.py`).
+- Card do dia 7 (desafio 7.1 e 7.2, PR #11): gera a imagem 1080×1920 e envia com a cutucada e o link de convite, atrás de `CARDS_ATIVOS`. Migração `0020_cards` (head atual do app).
 
 ## Na `main`
 
@@ -57,7 +59,9 @@ Lembrete com teto de ritmo e recuperação, turmas com fila e limite diário e c
 - [PR #6](https://github.com/fsilvajoel/theia/pull/6): lembrete de 3 toques (17/12).
 - [PR #7](https://github.com/fsilvajoel/theia/pull/7): check-in da manhã e resumo (17/12).
 - [PR #8](https://github.com/fsilvajoel/theia/pull/8): onda 1 (lembrete com teto e recuperação, turmas, correção de peso) (17/12).
-- CI verde na `main` após o PR #8.
+- [PR #9](https://github.com/fsilvajoel/theia/pull/9): docs de status pós-PR #8 (17/12).
+- [PR #10](https://github.com/fsilvajoel/theia/pull/10): onda 2 (17/12).
+- CI verde na `main` após o PR #10.
 - WhatsApp pareado e testado localmente (informado pelo Joel em 17/12; sem log ou roteiro no repositório).
 - Sem deploy: adiado para o futuro por decisão do Joel.
 

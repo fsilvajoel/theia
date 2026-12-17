@@ -1,20 +1,26 @@
-# Handoff (17/12)
+# Handoff (17/12, após a onda 3)
 
 Estado completo em [project-status.md](project-status.md). Este arquivo é só a passagem.
 
 ## Onde está o trabalho
 
-Ondas 1 e 2 na `main`. A onda 3 começa em uma branch nova a partir da `main`. Push, PR e merge na `main` só com o ok do Joel.
+Ondas 1 e 2 na `main` (PRs #8 a #10). Onda 3 (card do dia 7 e envio) entregue pelo [PR #11](https://github.com/fsilvajoel/theia/pull/11): CI verde, merge autorizado, pendente por falha temporária da API do GitHub. Antes de seguir, conferir se o PR #11 já foi mesclado.
 
 ## Rodando
 
-Nada. A onda 3 (desafio 7.1 e 7.2) está pronta na `integracao/onda3`, sem push.
+Nada no ar. `CARDS_ATIVOS` e `bateria_ativa` ficam desligados.
 
 ## Próximo passo
 
-1. **Publicar a onda 3:** push e PR (dependem do ok do Joel). Antes de ligar `cards_ativos`: revisar os textos `[cards]` e testar um envio real de imagem. Quando houver coleta de apelido (guildas), recusar apelido só com números (pode ser telefone).
-2. **Parciais:** desafio 4.5 (comando para o usuário revogar o consentimento da bateria) e bateria 2.3 (a mensagem original fica no banco da Evolution e em `mensagens_pendentes`; falta definir retenção).
-3. Antes de ligar `bateria_ativa`: o Joel aprova os textos de `[checkin.bateria]`.
+1. **Onda 4 (proposta, sem aprovação do Joel):**
+   - (a) Calendário acelerado, 1 dia = 1 hora. O ensaio 10.1 exige; ainda não existe no código.
+   - (b) Comando para o usuário revogar o consentimento da bateria (desafio 4.5).
+   - (c) Conferências locais de compose, `.env` e segredos (deploy-coolify 1.1 e 1.3).
+   - (d) Opcional: governança de prompts (2.1 a 2.3).
+   - Guildas seguem fora do escopo até o Joel decidir.
+2. Antes de ligar `cards_ativos`: revisar os textos `[cards]` e testar um envio real de imagem pela Evolution.
+3. Pendências: bateria 2.3 (a mensagem original fica no banco da Evolution e em `mensagens_pendentes`; falta definir retenção).
+4. Antes de ligar `bateria_ativa`: o Joel aprova os textos de `[checkin.bateria]`.
 
 ## Cuidados
 

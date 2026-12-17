@@ -336,3 +336,8 @@ Testes:
 
 - Desafio 7.2: envio do card no dia 7 com link de convite (commit 39f96d9). Migração 0020_cards testada (sobe, desce, sobe) em banco temporário.
 - 976 unitários e 128 de integração verdes. Não houve envio real de imagem.
+
+## 2026-12-17 - Status da onda 3 (PR #11)
+
+- Onda 3 entregue pelo PR #11 (CI verde). Merge pendente por falha temporária da API do GitHub.
+- Status, handoff e catálogo atualizados: head de migração `0020_cards`; próxima onda (4) proposta, sem aprovação.
