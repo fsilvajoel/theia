@@ -1,64 +1,48 @@
-# Catálogo de avanço (16/12, `origin/main` `77af55c`)
+# Catálogo de avanço (17/12, branch `integracao/mvp-features`)
 
-"Feito" = código e teste. Não significa publicado: hoje nada roda no deploy. Os checkboxes dos `tasks.md` **não** foram atualizados (só `canal-whatsapp` está marcado).
+"Feito" = checkbox marcado no `tasks.md`: código e teste. Nada roda em deploy.
 
 ## Por mudança OpenSpec
 
-| Mudança | Total | Feito | Parcial | Não feito |
-|---|---|---|---|---|
-| canal-whatsapp-ponta-a-ponta | 6 | 6 | 0 | 0 |
-| desafio-ano-novo-2027 | 42 | 12 | 6 | 24 |
-| deploy-coolify-go-live | 8 | 1 (sem teste) | 1 | 6 |
-| lembrete-tres-toques | 9 | 0 | 1 | 8 |
-| revisao-lista-crise | 7 | 0 | 3 | 4 |
-| governanca-prompts-guardrails-ia | 11 | 0 | 4 | 7 |
-| gerenciamento-configuracoes-operacionais | 13 | 0 | 1 | 12 |
-| clarificacao-conversacional-limitada | 9 | 0 | 0 | 9 |
-| flag-bateria-ativa | 6 | 0 | 1 | 5 |
-| **Total** | **111** | **19** | **17** | **75** |
+| Mudança | Total | Feito | Em aberto |
+|---|---|---|---|
+| canal-whatsapp-ponta-a-ponta | 6 | 6 | 0 |
+| lembrete-tres-toques | 9 | 8 | 1 |
+| desafio-ano-novo-2027 | 42 | 15 | 27 |
+| flag-bateria-ativa | 6 | 2 | 4 |
+| deploy-coolify-go-live | 8 | 0 | 8 |
+| revisao-lista-crise | 7 | 0 | 7 |
+| governanca-prompts-guardrails-ia | 11 | 0 | 11 |
+| gerenciamento-configuracoes-operacionais | 13 | 0 | 13 |
+| clarificacao-conversacional-limitada | 9 | 0 | 9 |
+| **Total** | **111** | **31** | **80** |
+
+As cinco últimas não foram reauditadas; a auditoria de 16/12 via parte delas como parcial.
 
 `desafio-ano-novo-2027`, por tarefa:
-- Feito: 1.1, 1.2, 2.2, 2.3, 3.1, 3.2, 3.3, 3.5, 4.1, 4.4, 4.6, 4.8
-- Parcial: 2.4 (voto real), 3.4 (original fica pendente até concluir), 4.2, 4.3 e 4.7 (sem ligação), 5.3 (turma fixa)
-- Não feito: 2.1, 2.5, 4.5, 5.1, 5.2, 6 a 10
-
-## Cards
-
-| Cards | Estado |
-|---|---|
-| MC-01 a MC-21 (motor) | Feito; lista de crise (MC-10) é rascunho; testes de MC-11 vermelhos |
-| FL-01–04, 06–11, 13–19 | Feito; enquete e voto (FL-07/08) só simulados |
-| FL-05, FL-12, FL-20 | Parcial (falta lembrete; e2e do card não existe com o nome citado) |
-| WAI-01, WAI-02 | Feito |
-| WAI-03 (fumaça real) | Sem registro |
-| TD-01, TD-02 | Parcial (sem pontos no "Fiz", sem escolha de meta) |
-| TD-03 a TD-10 | Não feito |
-
-## Ondas (etapa8)
-
-| Onda | Estado |
-|---|---|
-| W0 | Parcial: deploy quebrado, enquete real não testada |
-| W1 | Parcial: faltam 3 toques, teto, recuperação e check-in |
-| W2 | Parcial: fechamento atrás de flag, sem pontos, turma ou ensaio |
-| W3, P1–P3, F5 | Não feito (`portal/` é PWA com dados fictícios) |
+- Feito: 1.1, 2.2, 2.3, 3.1 a 3.4, 4.2, 4.4, 4.6 a 4.8, 5.1 a 5.3
+- Aguarda o Joel: 1.2 (revisão), 2.1 (voto real), 10.1 (ensaio)
+- Parcial: 2.4 (voto real), 4.1 (reversão da migração não verificada), 4.3 (sem pontos no "Fiz")
+- Não feito: 2.5, 4.5, 6, 7
+- Fora desta entrega: 3.5, 8, 9, 10.2
 
 ## Fluxos de ponta a ponta
 
 | Fluxo | Alcançável por mensagem? |
 |---|---|
 | Cadastro, captura, APAGAR/PAUSAR/VOLTAR/AJUDA, pergunta numerada | Sim |
-| Crise | Sim; alerta ao operador não configurado |
-| Fechamento do dia | Registrado, mas a flag não chega ao container |
-| Lembrete | **Não** |
-| Enquete | **Não** (desligada; formato de voto não bate com o da Evolution) |
+| Lembrete de 3 toques | Sim; teto e recuperação dependem de configuração |
+| Peso de tarefa já salva (comando "peso") | Sim |
+| Inscrição na turma | Sim, no aceite do cadastro |
+| Pontos no "Fiz", convite, card, bateria | Não |
+| Enquete | Não (desligada; formato do voto não confirmado) |
 
 # Mapa do código (`src/tehia/`)
 
 | Diretório | O que faz | Estado |
 |---|---|---|
 | `apps/api` | Recebe o webhook, grava, enfileira; `/health` | Pronto |
-| `apps/worker` | Monta o motor e executa a fila | Sem lembrete e check-in |
+| `apps/worker` | Monta o motor e executa a fila | Lembrete e check-in ligados |
 | `adaptadores/banco` | Sessão, transação, repositórios técnicos | Pronto |
 | `adaptadores/evolution` | WhatsApp (enviar, ler webhook, baixar áudio) | Pronto; `enquetes.py` sem uso |
 | `adaptadores/openrouter`, `groq` | IA e transcrição | Prontos (exigem chave) |
@@ -67,10 +51,11 @@
 | `shared/` | Interfaces (`portas`), tipos da conversa, utilitários | Pronto; há arquivos sem uso |
 | `modulos/conversa` | Decide o que fazer com cada mensagem | Pronto |
 | `modulos/usuarios`, `comandos`, `perguntas` | Cadastro, comandos, perguntas abertas | Prontos |
-| `modulos/captura` | Mensagem vira tarefa | Falta ligar concluir e alterar peso |
+| `modulos/captura` | Mensagem vira tarefa | Falta somar pontos ao concluir |
 | `modulos/pontuacao` | Pontos, meta, sequência | Só o fechamento ligado |
+| `modulos/turmas` | Turma, vagas, fila e limite diário | Pronto (na integração) |
 | `modulos/crise` | Detector por palavras (termos em `.toml`, não no código) | Funciona |
-| `modulos/lembretes` | Lembretes | **Vazio** |
+| `modulos/lembretes` | Lembretes de 3 toques, teto e recuperação | Pronto (na integração) |
 | `modulos/_referencia` | Exemplo de padrão | Só testes |
 | `observabilidade` | Filtro de campos nos logs | **Nunca chamado** |
 

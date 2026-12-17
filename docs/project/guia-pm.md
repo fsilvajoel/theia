@@ -1,6 +1,6 @@
 # Guia do PM: produto, status e mapa da documentação
 
-Escrito em 16/12/2026 para quem chega agora ao projeto. Base: [project-status.md](project-status.md) (código auditado em `origin/main` `77af55c`). Este guia aponta para os documentos; não os substitui. Se algo aqui divergir do status, vale o status.
+Escrito em 16/12/2026 para quem chega agora ao projeto. Base: [project-status.md](project-status.md) (atualizado em 17/12 na branch `integracao/mvp-features`). Este guia aponta para os documentos; não os substitui. Se algo aqui divergir do status, vale o status.
 
 ## 1. O produto em poucas linhas
 
@@ -35,24 +35,19 @@ Escrito em 16/12/2026 para quem chega agora ao projeto. Base: [project-status.md
 
 ## 3. Status atual em linguagem de produto
 
-**Em uma frase:** a conversa básica está construída e testada, mas **nada está no ar** e **o lembrete, que é o coração do produto, ainda não existe**.
+**Em uma frase (17/12):** a conversa e o lembrete funcionam em teste, mas **nada está no ar**.
 
 | O usuário consegue... | Hoje |
 |---|---|
-| Se cadastrar com consentimento | Sim, em ambiente de teste |
+| Se cadastrar com consentimento e entrar na turma | Sim, em teste |
 | Mandar tarefa por texto, áudio ou mensagem encaminhada | Sim, em teste (depende de chaves de IA e transcrição) |
-| Usar APAGAR, PAUSAR, VOLTAR, AJUDA | Sim, em teste |
-| Disparar o protocolo de crise | Sim, mas o aviso ao humano não está configurado |
-| **Receber o lembrete de 3 toques** | **Não**: a tarefa é agendada e o disparo é descartado |
-| Responder por enquete do WhatsApp | Não: desligada e incompatível com o formato real |
-| Fechamento do dia, pontos, meta | Parcial, atrás de flag que não chega ao servidor |
-| Guildas, ranking, cards, portal web | Não (o `portal/` é só protótipo com dados fictícios) |
+| Usar APAGAR, PAUSAR, VOLTAR, AJUDA e corrigir o peso | Sim, em teste |
+| Receber o lembrete de 3 toques | Sim, em teste; teto e recuperação estão na branch de integração |
+| Responder por enquete do WhatsApp | Não: desligada até testar um voto real |
+| Ganhar pontos no "Fiz" | Ainda não |
+| Convite, card, bateria do dia, guildas, ranking, portal web | Não (o `portal/` é só protótipo com dados fictícios) |
 
-**Números:** 111 tarefas em 9 mudanças OpenSpec; 19 feitas, 17 parciais, 75 não feitas. Detalhe por mudança e por card em [catalogo.md](catalogo.md).
-
-Atualização de 17/12: o protocolo de crise está fora desta entrega (decisão do Joel, 16/12). Os PRs #6 e #7 (lembrete de 3 toques e check-in da manhã) já estão na `main`. Em 16/12 à noite, os PRs #3 e #4 (imagem Docker, compose e testes) já estão na `main`, com CI verde; ver [project-status.md](project-status.md).
-
-**Bloqueadores do go-live** (lista técnica em [project-status.md](project-status.md)): o lembrete de 3 toques já está na `main`, mas falta o teto de ritmo e a recuperação de atrasos; o teste com um número real de WhatsApp não tem registro. Backup e monitor estão adiados por decisão do Joel. A imagem e os testes deixaram de ser bloqueio, mas ainda não há deploy verificado.
+Números e detalhe em [catalogo.md](catalogo.md). Bloqueadores em [project-status.md](project-status.md).
 
 ## 4. Escopo do MVP
 
