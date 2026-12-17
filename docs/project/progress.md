@@ -360,3 +360,10 @@ Testes:
 - Integração: 129 passaram e 1 foi pulado, todos no banco de desenvolvimento.
 - 10 slides para investidores entregues ao Joel, fora do repositório.
 - Falta o item 3 (envio real no WhatsApp): depende do número de teste.
+
+## 2026-12-17 - Onda 4: teste real no WhatsApp
+
+- Testados com celular real: cadastro, anotação por texto, card do dia 7, lembrete (resposta "Fiz") e resumo.
+- Atraso de 3 a 6 s antes de cada envio (pedido do Joel, contra banimento) e mensagem final do cadastro com o próximo passo.
+- 1.046 unitários verdes; integração não repetida depois desses ajustes. Sem push.
+- Próxima ação: ensaiar o roteiro cronometrado e decidir sobre o push e o PR de `integracao/onda4`.

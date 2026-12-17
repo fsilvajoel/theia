@@ -36,7 +36,7 @@ As cinco últimas não foram reauditadas; a auditoria de 16/12 via parte delas c
 | Inscrição na turma | Sim, no aceite do cadastro |
 | Pontos no "Fiz" | Sim |
 | Convite, bateria | Só com as flags ligadas (desligadas) |
-| Card do dia 7 | Só com `CARDS_ATIVOS` ligado; envio real de imagem não testado (PR #11) |
+| Card do dia 7 | Só com `CARDS_ATIVOS` ligado; envio real de imagem testado em 17/12 (PR #11) |
 | Enquete | Não (desligada; formato do voto não confirmado) |
 
 # Mapa do código (`src/tehia/`)

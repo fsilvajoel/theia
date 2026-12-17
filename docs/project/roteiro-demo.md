@@ -1,6 +1,6 @@
 # Roteiro de demonstração (5 minutos)
 
-Para quem apresenta. Ainda **não ensaiado** com WhatsApp de verdade.
+Para quem apresenta. Em 17/12 foram testados com WhatsApp de verdade: cadastro, anotação por texto, card, lembrete (resposta "Fiz") e resumo. **Ainda não testados:** o roteiro inteiro cronometrado, áudio, `RANKING` e a página no celular.
 
 ## Antes da reunião
 
@@ -25,17 +25,37 @@ Para quem apresenta. Ainda **não ensaiado** com WhatsApp de verdade.
 | 3:45 | "E as pessoas puxam umas às outras. A guilda vê apelido e constância, nunca tarefas." | Mandar `RANKING` e abrir a página |
 | 4:30 | "Turma 1 começa em 02/01, com 150 vagas." | Encerrar |
 
+## Como subir nesta máquina
+
+O `~/tehia-evolution/demo.sh` (fora do repositório) usa o banco `tehia_demo` e já liga as chaves da demonstração. A Evolution precisa estar no ar e a instância já aponta o webhook para a API.
+
+```bash
+cd ~/tehia-evolution
+./demo.sh migrar     # só quando houver migração nova
+./demo.sh api        # um terminal
+./demo.sh worker     # outro terminal
+```
+
+O script usa o código da worktree `integracao/onda4`; depois do merge, informe o checkout com `REPO=<caminho>`. Ele não define `URL_PUBLICA`: sem isso, o ranking não traz um link que o celular abra.
+
 ## Comandos
 
 ```bash
-python -m tehia.apps.worker.demo preparar  --telefone <número>
-python -m tehia.apps.worker.demo disparar  --telefone <número> --evento lembrete
-python -m tehia.apps.worker.demo disparar  --telefone <número> --evento resumo
-python -m tehia.apps.worker.demo disparar  --telefone <número> --evento card
-python -m tehia.apps.worker.demo limpar    --telefone <número>
+./demo.sh demo preparar --telefone <telefone>
+./demo.sh demo disparar --telefone <telefone> --evento lembrete
+./demo.sh demo disparar --telefone <telefone> --evento resumo
+./demo.sh demo disparar --telefone <telefone> --evento card
+./demo.sh demo limpar   --telefone <telefone>
 ```
 
-A forma de subir API, worker e webhook nesta máquina será anotada aqui depois do primeiro ensaio.
+`<telefone>` é o valor gravado em `usuarios.telefone`, não o número digitado.
+
+## O que esperar na tela
+
+- Cada mensagem do bot leva de 3 a 6 segundos ("digitando..."), contra banimento. Conte com isso no tempo da fala.
+- As opções chegam como lista numerada; responda com o número.
+- O lembrete disparado usa uma tarefa de exemplo, não a que foi anotada na hora.
+- Não mande só emoji ou "ok": a resposta hoje é "Não consegui entender isso agora".
 
 ## Se falhar na hora
 

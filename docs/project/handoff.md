@@ -13,8 +13,8 @@ Ondas 1 a 3 na `main` (PRs #8 a #11). A onda 4 é juntada em `integracao/onda4`.
 | 2 | Dados de exemplo e comando que dispara check-in, lembrete, resumo e card | `router/a-demo` | feito em `integracao/onda4` |
 | 7 | Guildas, só o essencial: apelido, criar, entrar, sair, limites, ranking, APAGAR | `router/b-guildas` | feito, incluindo a fase 2 |
 | 8 | Página web do ranking | `router/b-guildas` | feito |
-| 1 | Roteiro de demonstração de 5 minutos | | escrito, sem ensaio |
-| 3 | Envio real do card no WhatsApp (precisa do número de teste do Joel) | | depois de 2 |
+| 1 | Roteiro de demonstração de 5 minutos | | escrito; envios testados, falta ensaiar cronometrado |
+| 3 | Envio real do card no WhatsApp | | feito em 17/12, junto com cadastro, anotação, lembrete e resumo |
 | 5 | Slides da plataforma (10) | | feito, fora do repositório; falta a revisão do Joel |
 
 **Guildas, fase 2 (Joel pediu depois):** bloqueio e aviso do dia 8, ranking de domingo, cutucadas e entrada pelo link de quem não é usuário. Feita. Quem entra pelo link antes do dia 8 precisa reenviar o `ENTRAR` depois.
@@ -32,8 +32,15 @@ Ondas 1 a 3 na `main` (PRs #8 a #11). A onda 4 é juntada em `integracao/onda4`.
 
 - `GUILDAS_ATIVAS`: nova chave, desligada por padrão. `GUILDAS_BLOQUEIO_DIA8` (padrão `true`) só abre no dia 8; para demonstrar antes, `false`.
 - `DEMO_ATIVA`: só no ambiente de demonstração; o comando grava dados falsos.
-- `CARDS_ATIVOS`: revisar os textos `[cards]` e testar um envio real.
+- `CARDS_ATIVOS`: revisar os textos `[cards]` (envio real já testado).
 - `bateria_ativa`: o Joel aprova os textos de `[checkin.bateria]`.
+
+## Ajustes feitos no teste real (17/12)
+
+- Atraso de 3 a 6 s antes de cada envio no WhatsApp. Os envios saem um por vez: 150 lembretes no mesmo horário levariam cerca de 11 minutos. Rever antes da turma 1. Sem teste automatizado.
+- A mensagem final do cadastro agora diz o próximo passo.
+- Em aberto: emoji ou "ok" solto recebe "Não consegui entender isso agora"; título da tarefa pode sair com inicial minúscula.
+- Depois desses dois ajustes rodaram só os unitários (1.046); os de integração não.
 
 ## Cuidados
 

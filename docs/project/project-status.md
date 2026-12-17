@@ -13,7 +13,7 @@ Lembrete com teto de ritmo e recuperação, turmas com fila e limite diário e c
 | 1 | Fechada em 17/12 (873 unitários e todos os de integração verdes) |
 | 2 | Concluída em 17/12, com duas parciais (929 unitários e 126 de integração verdes) |
 | 3 | Na `main` pelo [PR #11](https://github.com/fsilvajoel/theia/pull/11): card do dia 7 e envio (976 unitários e 128 de integração verdes) |
-| 4 | Em `integracao/onda4`, fora da `main`: demonstração para investidores e guildas (1.046 unitários e 129 de integração verdes). O que entra e sai está no [handoff](handoff.md) |
+| 4 | Em `integracao/onda4`, fora da `main`: demonstração para investidores e guildas (1.046 unitários verdes; 129 de integração verdes antes dos ajustes do teste real). Envio real no WhatsApp testado em 17/12. O que entra e sai está no [handoff](handoff.md) |
 
 | Feature | Feito | Falta |
 |---|---|---|
@@ -32,7 +32,7 @@ Lembrete com teto de ritmo e recuperação, turmas com fila e limite diário e c
 - `LEMBRETE_ESPACAMENTO_RECUPERACAO_MINUTOS` (1 a 120): sem ela, lembrete com mais de 5 minutos de atraso não é enviado.
 - `LEMBRETE_INTERVALO_REDUZIDO_MINUTOS` (31 ou mais): liga a redução de ritmo.
 - `BATERIA_ENCERRAMENTO`: data de encerramento da fase.
-- `CARDS_ATIVOS` (padrão `false`): liga o card do dia 7; exige também `fechamento_ativo`. Falta um envio real de imagem pela Evolution.
+- `CARDS_ATIVOS` (padrão `false`): liga o card do dia 7; exige também `fechamento_ativo`. Envio real de imagem pela Evolution testado em 17/12.
 - `ENQUETE_ATIVA`: manter `false` até a 2.1.
 
 ## Escopo desta entrega (decisões do Joel)
