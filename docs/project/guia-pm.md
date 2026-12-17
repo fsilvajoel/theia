@@ -67,7 +67,7 @@ Desafio de Ano Novo: 22 de 42 tarefas técnicas feitas. Detalhe em [catalogo.md]
 
 **Situação das entregas:** PR #12 (onda 4) já está na `main`. PR #13 (estes slides e este guia) está aberto.
 
-**Pontos abertos da demonstração (em aberto, sem prazo):** emoji ou "ok" solto recebe "Não consegui entender isso agora", e título de tarefa pode sair com inicial minúscula.
+**Pontos abertos da demonstração (em correção: emoji e ok sem resposta: o bot passa a responder sempre; título: primeira letra em maiúscula):** emoji ou "ok" solto recebe "Não consegui entender isso agora", e título de tarefa pode sair com inicial minúscula.
 
 ## 4. O que falta
 

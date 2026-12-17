@@ -78,8 +78,8 @@ Lembrete com teto de ritmo e recuperação, turmas com fila e limite diário e c
 ## Decisões pendentes (Joel)
 
 1. Nova data do go-live.
-2. Reter (com consentimento) ou apagar os dados após 22/01, e reescrever a regra em todos os documentos.
-3. Cortar matriz de planos e portal desta fase (guildas essenciais entraram na onda 4).
+2. ~~Reter (com consentimento) ou apagar os dados após 22/01~~: **decidido (17/12): mantidos com consentimento.** Falta reescrever a regra em todos os documentos.
+3. ~~Cortar matriz de planos e portal desta fase~~: **decidido (17/12): fora desta entrega, sem cobrança** (guildas essenciais entraram na onda 4).
 4. Qual métrica de sucesso substitui a conversão, já que o MVP é gratuito.
 5. A `deploy-coolify-go-live` pede backup a cada 6 h e teste de restauração, mas o Joel adiou backup em 16/12. Manter o requisito no change ou tirar?
 
@@ -89,6 +89,20 @@ Lembrete com teto de ritmo e recuperação, turmas com fila e limite diário e c
 9. Revisar os textos novos enviados ao usuário.
 
 Ver [parecer-2026-12-16.md](parecer-2026-12-16.md).
+
+## Decisões de 17/12
+
+Detalhe e estado de cada item em [desafio-21-dias.md](desafio-21-dias.md), seção "Decisões do Joel (17/12)".
+
+- D1. Meta diária escolhida pela pessoa (a fazer no código).
+- D2. Resumo noturno com 3 linhas e pontos (a fazer no código).
+- D3. Meta diária substitui a pergunta das metas de 2027 no dia 1 (a fazer no código).
+- D4. Sem cobrança: oferta do dia 14 fora desta entrega (decidido).
+- D5. Card do dia 21 antes de 02/01, sem oferta (a fazer no código).
+- D6. Dados após 22/01 mantidos com consentimento (decidido; conferir código).
+- D7. Chaves do desafio ligadas em 02/01 (a conferir; ENQUETE_ATIVA segue desligada).
+- D8. Voto real (2.1) e ensaio com 10 pessoas (10.1): datas a confirmar com o Joel.
+- D9. Domingo 03/01 sem ranking, pois as guildas abrem no dia 8 (decidido).
 
 ## Riscos
 
