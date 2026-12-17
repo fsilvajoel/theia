@@ -207,3 +207,4 @@ Testes:
 - ruff com 8 erros antes do reparo.
 
 - desafio 5.3 (17/12): o dia "N de 21" já existia em apps/worker/fechamento.py; testes de borda verdes (23 passed). Os cards ainda não existem (tarefa 7).
+- desafio 5.1 (17/12): falhou de novo; testes verdes, mas o código não inscreve ninguém na turma. Não mesclado.
