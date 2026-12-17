@@ -19,7 +19,7 @@ context: |
     (decisão do Joel, 11/12/2026): a bateria do dia (baixa, média ou cheia), opcional, com
     consentimento de um toque, atrás da flag `bateria_ativa`, apagada ao fim da fase.
   - Nunca alegar que trata TDAH, melhora sintomas ou reduz medicação.
-  - Protocolo de crise fixo, sem IA: palavras-chave → CVV 188 e SAMU 192, pausa lembretes, alerta humano.
+  - Protocolo de crise: fora desta entrega (decisão do Joel, 16/12/2026). Não criar specs nem tarefas de crise; o código existente não é ampliado. Quando voltar: palavras-chave → CVV 188 e SAMU 192, pausa lembretes, alerta humano, sem IA.
   - Comandos APAGAR, PAUSAR, VOLTAR, AJUDA.
   - Áudio: transcrever e descartar, nunca guardar.
   - Lembrete em até 3 toques (Fiz / Adiar 15 min / Hoje não). Pergunta com opções vira enquete no canal

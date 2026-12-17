@@ -12,7 +12,7 @@ Escrito em 16/12/2026 para quem chega agora ao projeto. Base: [project-status.md
 **Regras inegociáveis** (fonte: [CLAUDE.md](../../CLAUDE.md), seção "Regras de produto"):
 1. Nenhum dado de saúde nesta fase: não perguntar diagnóstico, remédio nem humor. Única exceção já decidida: a "bateria do dia" (baixa/média/cheia), opcional e atrás de flag.
 2. Nunca alegar que trata TDAH, melhora sintomas ou reduz medicação.
-3. Protocolo de crise fixo, **sem IA**: palavras-chave disparam mensagem com CVV 188 e SAMU 192, pausam os lembretes e avisam um humano.
+3. Protocolo de crise: **fora desta entrega** (decisão do Joel, 16/12). Quando voltar à pauta, será fixo e **sem IA**: palavras-chave disparam mensagem com CVV 188 e SAMU 192, pausam os lembretes e avisam um humano.
 4. Áudio é transcrito e descartado, nunca guardado.
 5. Lembrete em até 3 toques (Fiz / Adiar 15 min / Hoje não); "Fiz" cancela os próximos. Duas faltas seguidas reduzem o ritmo ("teto inteligente").
 6. A pessoa controla tudo por comandos: APAGAR, PAUSAR, VOLTAR, AJUDA.
@@ -50,9 +50,9 @@ Escrito em 16/12/2026 para quem chega agora ao projeto. Base: [project-status.md
 
 **Números:** 111 tarefas em 9 mudanças OpenSpec; 19 feitas, 17 parciais, 75 não feitas. Detalhe por mudança e por card em [catalogo.md](catalogo.md).
 
-Atualização de 16/12 à noite: a crise saiu do MVP, e os PRs #3 e #4 (imagem Docker, compose e testes) já estão na `main`, com CI verde; ver [project-status.md](project-status.md).
+Atualização de 17/12: o protocolo de crise está fora desta entrega (decisão do Joel, 16/12). Os PRs #6 e #7 (lembrete de 3 toques e check-in da manhã) já estão na `main`. Em 16/12 à noite, os PRs #3 e #4 (imagem Docker, compose e testes) já estão na `main`, com CI verde; ver [project-status.md](project-status.md).
 
-**Bloqueadores do go-live** (lista técnica em [project-status.md](project-status.md)): falta o lembrete de 3 toques, não há backup testado nem monitor, e o teste com um número real de WhatsApp não tem registro. A imagem e os testes deixaram de ser bloqueio, mas ainda não há deploy verificado.
+**Bloqueadores do go-live** (lista técnica em [project-status.md](project-status.md)): o lembrete de 3 toques já está na `main`, mas falta o teto de ritmo e a recuperação de atrasos; o teste com um número real de WhatsApp não tem registro. Backup e monitor estão adiados por decisão do Joel. A imagem e os testes deixaram de ser bloqueio, mas ainda não há deploy verificado.
 
 ## 4. Escopo do MVP
 

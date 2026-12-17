@@ -104,3 +104,38 @@ Testes:
 Notas:
 - O branch `docs/status-2026-12-16` já estava contido na `main`; a atualização saiu de um branch novo a partir de `origin/main`.
 - Lembrete de 3 toques continua sem implementação na `main`.
+
+## 2026-12-17 - Crise fora desta entrega e próximas 3 features
+
+Concluído:
+- Registrado que o protocolo de crise fica fora desta entrega (decisão do Joel, já tomada em 16/12), em `CLAUDE.md`, `openspec/config.yaml`, status, handoff e guia do PM.
+- Status e handoff atualizados: PRs #6 e #7 (lembrete de 3 toques e check-in da manhã) já estão na `main`, o que contradizia o texto de 16/12.
+- Definidas as próximas 3 features: fechar o lembrete de 3 toques; Evolution no ar com teste real de WhatsApp; métricas mínimas do beta.
+
+Arquivos alterados:
+- `CLAUDE.md`
+- `openspec/config.yaml`
+- `docs/project/project-status.md`
+- `docs/project/handoff.md`
+- `docs/project/progress.md`
+- `docs/project/guia-pm.md`
+
+Testes:
+- Não aplicável: alterações exclusivamente documentais. Não rodei o CI nesta atualização.
+
+Notas:
+- O requisito de backup do `deploy-coolify-go-live` conflita com a decisão do Joel de adiar backup (16/12). Pendente de decisão.
+
+## 2026-12-17 - Teste local com WhatsApp registrado
+
+Concluído:
+- Registrado que o Joel pareou o WhatsApp e testou localmente (informado por ele; não reproduzido nem conferido no repositório).
+- Próximas 3 features passam a ser: lembrete de 3 toques, Desafio de Ano Novo e flag da bateria do dia. Deploy adiado.
+
+Arquivos alterados:
+- `docs/project/project-status.md`
+- `docs/project/handoff.md`
+- `docs/project/progress.md`
+
+Testes:
+- Não aplicável: alterações exclusivamente documentais.

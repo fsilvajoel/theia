@@ -1,26 +1,22 @@
-# Handoff (16/12, noite)
+# Handoff (17/12)
 
 Estado completo em [project-status.md](project-status.md). Este arquivo é só a passagem.
 
 ## Contexto
-Os PRs #3 (testes de crise e CI) e #4 (imagem Docker e compose) foram mesclados na `main` (`2649c40`), e o CI da `main` está verde. A branch de trabalho desta sessão é `docs/status-2026-12-17`, a partir de `origin/main`. O branch antigo `docs/adr-0002` está atrás: não auditar por ele.
-
-## Feito nesta sessão
-- PRs #3 e #4 mesclados na `main` (verificado: CI verde após os dois merges).
-- Crise saiu do MVP (decisão do Joel, 16/12). Backup e monitor ficam para depois.
-- Guia do PM, status e progresso atualizados e enviados no PR de documentação.
-- Nenhum código de produto alterado nesta sessão.
+A `main` está em `bbfd626`, com os PRs #6 (lembrete de 3 toques) e #7 (check-in da manhã) já mesclados. Protocolo de crise **fora desta entrega** (decisão do Joel, 16/12), e o status, o guia do PM, o `CLAUDE.md` e o `openspec/config.yaml` foram atualizados nesse sentido.
 
 ## Próximo passo
-1. `openspec/changes/lembrete-tres-toques`: integrar o lembrete de 3 toques (bloqueador 4).
-2. Validar a Evolution em execução (pull da imagem, banco, cache e webhook).
-3. Teste de pareamento e envio com número real (WAI-03), com registro da execução.
-4. Backup com restore e monitor (adiados, não entram na primeira entrega).
+1. `openspec/changes/lembrete-tres-toques`: fechar teto de ritmo e recuperação de atrasos (tarefas 3.1 a 3.3). Sem a parte de crise da 4.1.
+2. `openspec/changes/desafio-ano-novo-2027`: o que falta, sem planos e oferta.
+3. `openspec/changes/flag-bateria-ativa`, depois da meta e do check-in.
+
+WhatsApp pareado e testado localmente pelo Joel (informado em 17/12). Deploy adiado.
 
 ## Cuidados
 - `tests/integracao/test_api.py` fixa a porta 5432, usada pelo Postgres do pilla nesta VM.
 - `compose.dev.yml` é inválido (serviço `evolution` sem imagem).
-- Há 12 worktrees marcadas como "prunable".
+- Os testes não foram rodados depois dos PRs #6 e #7: confirmar o CI da `main` antes de começar.
+- Há worktrees marcadas como "prunable".
 
 ## Ler primeiro
 `CLAUDE.md`, [project-status.md](project-status.md), [catalogo.md](catalogo.md), [parecer-2026-12-16.md](parecer-2026-12-16.md).
