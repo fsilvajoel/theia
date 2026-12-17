@@ -198,7 +198,9 @@ async def test_toque_1_pergunta_envia_e_agenda_toque_2_em_30_min() -> None:
     assert perguntas[0].variaveis == {"tarefa": "Tarefa de teste"}
     assert perguntas[0].expira_em == AGORA + timedelta(hours=12)
     eventos = [a for a in acoes if isinstance(a, RegistrarEvento)]
-    assert eventos == [RegistrarEvento(TipoEvento("lembrete.enviado"), {"toque": 1})]
+    assert eventos == [
+        RegistrarEvento(TipoEvento("lembrete.enviado"), {"toque": 1, "recuperado": False})
+    ]
     agendados = [a for a in acoes if isinstance(a, Agendar)]
     assert len(agendados) == 1
     assert agendados[0].chave == f"lembrete.{TAREFA_ID}.2"

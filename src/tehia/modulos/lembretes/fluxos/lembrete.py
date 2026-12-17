@@ -2,6 +2,7 @@
 
 from dataclasses import dataclass, replace
 from datetime import UTC, datetime, timedelta
+from enum import StrEnum
 from typing import ClassVar, Final
 from uuid import UUID
 
@@ -31,7 +32,24 @@ from tehia.shared.resultado import Ok, Resultado
 _INTERVALO_ADIADO: Final = timedelta(minutes=15)
 _LIMITE_EXPIRACAO: Final = timedelta(hours=2)
 _VALIDADE_PERGUNTA: Final = timedelta(hours=12)
+# Folga normal de fila; acima disso o toque é uma recuperação de atraso.
+_TOLERANCIA_ATRASO: Final = timedelta(minutes=5)
 _INTERVALO_NORMAL_MINUTOS: Final = 30
+
+
+class Pontualidade(StrEnum):
+    NO_HORARIO = "no_horario"
+    RECUPERADO = "recuperado"
+    EXPIRADO = "expirado"
+
+
+def classificar_atraso(devido_em: datetime | None, agora: datetime) -> Pontualidade:
+    """Compara o horário original devido com o relógio do worker (até 2 h ainda vale)."""
+    if devido_em is None or agora - devido_em <= _TOLERANCIA_ATRASO:
+        return Pontualidade.NO_HORARIO
+    if agora - devido_em <= _LIMITE_EXPIRACAO:
+        return Pontualidade.RECUPERADO
+    return Pontualidade.EXPIRADO
 
 
 @dataclass(frozen=True, slots=True)
@@ -81,6 +99,7 @@ _OPCAO_FIZ = "lembrete.opcao_fiz"
 _OPCAO_ADIADO = "lembrete.opcao_adiar"
 _OPCAO_HOJE_NAO = "lembrete.opcao_hoje_nao"
 
+_TEXTO_ATRASADO = "lembrete.toque_atrasado"
 _TEXTO_NADA_PENDENTE = "lembrete.nada_pendente"
 _TEXTO_FIZ = "lembrete.fiz"
 _TEXTO_ADIADO = "lembrete.adiado"
@@ -165,7 +184,8 @@ class FluxoLembrete(FluxoPorPassos):
         if lido is None:
             return Ok([RegistrarEvento(TipoEvento(_TIPO_INVALIDO))])
         tarefa_id, toque, devido_em = lido
-        if devido_em is not None and contexto.agora - devido_em > _LIMITE_EXPIRACAO:
+        pontualidade = classificar_atraso(devido_em, contexto.agora)
+        if pontualidade is Pontualidade.EXPIRADO:
             return Ok([RegistrarEvento(TipoEvento(_TIPO_EXPIRADO), {"toque": toque})])
         texto = await self._tarefas.registrar_toque(
             contexto.usuario.id, tarefa_id, toque, contexto.agora
@@ -184,8 +204,9 @@ class FluxoLembrete(FluxoPorPassos):
                 intervalo_reduzido_minutos = int(intervalo_reduzido_str)
             except ValueError:
                 intervalo_reduzido_minutos = None
+        recuperado = pontualidade is Pontualidade.RECUPERADO
         pergunta = self.perguntar(
-            ChaveTexto(f"lembrete.toque_{toque}"),
+            ChaveTexto(_TEXTO_ATRASADO if recuperado else f"lembrete.toque_{toque}"),
             (
                 ChaveTexto(_OPCAO_FIZ),
                 ChaveTexto(_OPCAO_ADIADO),
@@ -197,7 +218,7 @@ class FluxoLembrete(FluxoPorPassos):
         com_variaveis = replace(pergunta, variaveis={"tarefa": texto})
         acoes: list[Acao] = [
             com_variaveis,
-            RegistrarEvento(TipoEvento(_TIPO_ENVIADO), {"toque": toque}),
+            RegistrarEvento(TipoEvento(_TIPO_ENVIADO), {"toque": toque, "recuperado": recuperado}),
         ]
         if toque < TOQUES_MAXIMOS:
             proximo = calcular_proximo_toque(
