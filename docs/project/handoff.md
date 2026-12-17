@@ -27,20 +27,4 @@ WhatsApp pareado e testado localmente pelo Joel (informado em 17/12). Deploy adi
 |---|---|---|---|
 | desafio | 2.5, 4.3, 6.1, 6.2, 6.3 | router/b-onda2 | subagente Sonnet |
 
-**Desafio 4.2 parcial (peso depois de salvo): sem cota (17/12 ~09:07).** Todos os modelos de construtor esgotados; nada foi escrito. Próxima ação: redespachar `.router/b-onda1-5.plano.md` quando a cota voltar.
-
 **Onda 1 fechada (17/12):** unitários e integração verdes. Não verificado: downgrade das migrações do app (`downgrade base` para nas do Procrastinate, que são irreversíveis).
-
-## Histórico: parado por cota (integracao/mvp-features, 17/12 ~02:30)
-
-Cota diária dos modelos grátis do OpenRouter esgotada às 02:30 (`free-models-per-day-high-balance`). Retomado às 08:55: o Joel informou 337 chamadas disponíveis.
-
-| Tarefa | Onde está (não commitado, na worktree da branch) | Próxima ação |
-|---|---|---|
-| lembrete 3.1 | router/a-ritmo-correcao (sobre router/a-teto-ritmo, que tem defeito) | reparar.sh .router/a-ritmo-correcao.md (8 erros de ruff), commitar, mesclar |
-| desafio 5.1 | router/b-turma-fila | redespachar .router/b-onda1-4.plano.md: ainda sem inscritos, contagens fixas em 0, posição na fila sem trava |
-
-Restante da onda 1: lembrete 3.2, 3.3 (passar o relógio injetado à contagem da 3.1) e 4.2; desafio 5.2, 5.3 e peso depois de salvo (4.2); fechar com testes de integração (3.4) e head único do Alembic (0011 e 0013).
-Ondas 2 e 3: não iniciadas.
-Pulado por depender do Joel: desafio 2.1 e 10.1. A 2.4 depende do formato real do voto (2.1).
-Planos e resultados em .router/ desta worktree (os da primeira rodada estão em ~/code/theia/.router/). Contexto7 indisponível.
