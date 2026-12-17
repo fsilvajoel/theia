@@ -245,3 +245,7 @@ Testes:
 ## 2026-12-17 - Desafio 5.2 (subagente Sonnet, fallback de cota)
 
 - Limite diário e vaga no cadastro (a2a9286). Vaga gravada no aceite, não na 1ª mensagem. Marcar após a integração.
+
+## 2026-12-17 - Desafio 2.4 (parcial) (subagente Sonnet, fallback de cota)
+
+- Leitura do voto pelo código da Evolution 2.3.8 (ba3cc35); confirmar o payload real na 2.1. ENQUETE_ATIVA segue false.
