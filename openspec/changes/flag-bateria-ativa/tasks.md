@@ -13,4 +13,4 @@
 
 ## 3. Validação da spec
 
-- [ ] 3.1 Rodar os testes de TD-03 e do ciclo de vida da bateria; verificar com os comandos unitários e de integração do card TD-03, sem criar um segundo card de feature
+- [x] 3.1 Rodar os testes de TD-03 e do ciclo de vida da bateria; verificar com os comandos unitários e de integração do card TD-03, sem criar um segundo card de feature
