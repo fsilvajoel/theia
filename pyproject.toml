@@ -99,6 +99,7 @@ source_modules = [
     "tehia.modulos.turmas",
     "tehia.modulos.cutucada",
     "tehia.modulos.cards",
+    "tehia.modulos.guildas",
 ]
 ignored_modules = [
     "tehia.modulos._referencia",
@@ -110,6 +111,8 @@ ignore_imports = [
     "tehia.modulos.captura.tarefa.infra.exclusao -> sqlalchemy",
     "tehia.modulos.captura.tarefa.infra.modelo -> sqlalchemy",
     "tehia.modulos.cutucada.infra.exclusao -> sqlalchemy",
+    "tehia.modulos.guildas.infra.exclusao -> sqlalchemy",
+    "tehia.modulos.guildas.infra.repository -> sqlalchemy",
     "tehia.modulos.cutucada.infra.modelo -> sqlalchemy",
     "tehia.modulos.cutucada.infra.repositorio -> sqlalchemy",
     "tehia.modulos.conversa.app.infra.exclusao -> sqlalchemy",
@@ -176,6 +179,7 @@ modules = [
     "tehia.modulos.turmas",
     "tehia.modulos.cutucada",
     "tehia.modulos.cards",
+    "tehia.modulos.guildas",
 ]
 
 [[tool.importlinter.contracts]]
@@ -195,6 +199,7 @@ source_modules = [
     "tehia.modulos.turmas",
     "tehia.modulos.cutucada",
     "tehia.modulos.cards",
+    "tehia.modulos.guildas",
     "tehia.modulos.conversa.estado",
     "tehia.modulos.conversa.textos",
 ]

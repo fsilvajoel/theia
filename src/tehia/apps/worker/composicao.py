@@ -66,6 +66,10 @@ from tehia.modulos.conversa.estado.providers.repositorio import RepositorioEstad
 from tehia.modulos.conversa.textos.carregador import Textos
 from tehia.modulos.crise.deteccao.dominio.detector import DetectorCrise
 from tehia.modulos.cutucada.fluxos.cutucada import FluxoCutucada, RenderText
+from tehia.modulos.guildas.casos_de_uso.guilds import GuildService
+from tehia.modulos.guildas.fluxos.guild import FluxoGuilda
+from tehia.modulos.guildas.infra.repository import SqlGuildRepository
+from tehia.modulos.guildas.providers.repository import GuildRepository
 from tehia.modulos.lembretes.fluxos.lembrete import FluxoLembrete
 from tehia.modulos.perguntas.pergunta.infra.repositorio import PerguntasSQL
 from tehia.modulos.pontuacao.casos_de_uso.bateria import BateriaCasoDeUso
@@ -152,6 +156,7 @@ class Portas:
     invites: InvitesPort
     bateria: BateriaCasoDeUso
     cards: CardRepository
+    guilds: GuildRepository
 
 
 class _DetectorCriseAdaptado:
@@ -201,6 +206,7 @@ def registro_de_fluxos(portas: Portas) -> RegistroFluxos:
                 portas.cards,
                 InviteShareLink(portas.invites, portas.config, _render_with(portas.textos)),
             ),
+            FluxoGuilda(GuildService(portas.guilds), portas.config, _render_with(portas.textos)),
             FluxoConsentimentoBateria(portas.bateria),
             FluxoBateria(portas.bateria, portas.config),
         ],
@@ -410,6 +416,7 @@ def portas_da_sessao(sessao: AsyncSession, compartilhadas: Compartilhadas) -> Po
         invites=montar_invites(sessao),
         bateria=montar_bateria(sessao),
         cards=SqlCardRepository(sessao),
+        guilds=SqlGuildRepository(sessao),
     )
 
 

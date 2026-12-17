@@ -43,6 +43,8 @@ CONTAGENS = {
     "dias": "SELECT count(*) FROM dias WHERE usuario_id = :u",
     "sequencias": "SELECT count(*) FROM sequencias WHERE usuario_id = :u",
     "cards": "SELECT count(*) FROM cards WHERE user_id = :u",
+    "apelidos": "SELECT count(*) FROM apelidos WHERE usuario_id = :u",
+    "membros": "SELECT count(*) FROM membros WHERE usuario_id = :u",
     "consentimentos_bateria": "SELECT count(*) FROM consentimentos_bateria WHERE usuario_id = :u",
     "perguntas": "SELECT count(*) FROM perguntas WHERE usuario_id = :u",
     "estado_conversa": "SELECT count(*) FROM estado_conversa WHERE usuario_id = :u",
@@ -93,6 +95,7 @@ async def _semear(sessao: AsyncSession, telefone: str, criados: list[UsuarioId])
         "c": CANAL,
         "agora": AGORA,
         "tarefa": uuid4(),
+        "guilda": uuid4(),
         "codigo": "".join(secrets.choice(CODE_ALPHABET) for _ in range(6)),
         "id1": uuid4(),
         "id2": uuid4(),
@@ -108,6 +111,10 @@ async def _semear(sessao: AsyncSession, telefone: str, criados: list[UsuarioId])
         "INSERT INTO sequencias (usuario_id, atual) VALUES (:u, 2)",
         "INSERT INTO cards (user_id, challenge_day, tasks_done, days_on_goal, best_streak, "
         "created_at) VALUES (:u, 7, 2, 1, 1, :agora)",
+        "INSERT INTO apelidos (usuario_id, apelido, criado_em) VALUES (:u, 'u' || :codigo, :agora)",
+        "INSERT INTO guildas (id, nome, codigo, token, criada_em) "
+        "VALUES (:guilda, 'Firmes', 'G' || :codigo, :codigo || CAST(:guilda AS text), :agora)",
+        "INSERT INTO membros (guilda_id, usuario_id, entrou_em) VALUES (:guilda, :u, :agora)",
         "INSERT INTO consentimentos_bateria (usuario_id, estado, atualizado_em) "
         "VALUES (:u, 'aceito', :agora)",
         "INSERT INTO perguntas (id, usuario_id, fluxo, opcoes, criada_em, expira_em) "

@@ -23,6 +23,12 @@ def _digits_or_none(valor: str) -> str | None:
     return digits or None
 
 
+def _base_url(valor: str) -> str | None:
+    """Só ``http(s)://``, sem barra no fim."""
+    limpo = valor.strip().rstrip("/")
+    return limpo if limpo.startswith(("https://", "http://")) else None
+
+
 def _hoje_utc() -> date:
     return datetime.now(UTC).date()
 
@@ -63,6 +69,8 @@ class ConfiguracaoSettings(LeituraConfiguracaoPort):
             "fechamento_ativo": lambda: _booleano(settings.FECHAMENTO_ATIVO),
             "cutucada_ativa": lambda: _booleano(settings.CUTUCADA_ATIVA),
             "cards_ativos": lambda: _booleano(settings.CARDS_ATIVOS),
+            "guildas_ativas": lambda: _booleano(settings.GUILDAS_ATIVAS),
+            "url_publica": lambda: _base_url(settings.URL_PUBLICA),
             "numero_tehia": lambda: _digits_or_none(settings.NUMERO_TEHIA),
             "numero_operador": lambda: _ou_nada(settings.NUMERO_OPERADOR),
             "captura.ia_limite_diario": lambda: str(settings.CAPTURA_IA_LIMITE_DIARIO),
