@@ -150,6 +150,10 @@ def _chaves(lista: list[Acao]) -> list[str]:
     return [a.chave for a in lista if isinstance(a, EnviarTexto)]
 
 
+def _textos(lista: list[Acao]) -> list[EnviarTexto]:
+    return [a for a in lista if isinstance(a, EnviarTexto)]
+
+
 def _perguntas(lista: list[Acao]) -> list[Perguntar]:
     return [a for a in lista if isinstance(a, Perguntar)]
 
@@ -210,25 +214,28 @@ async def test_opcao_4_muda_peso_uma_tarefa_pula_para_escolha_peso() -> None:
 
 @pytest.mark.asyncio
 async def test_opcao_4_muda_peso_multiplas_tarefas_pergunta_qual_tarefa() -> None:
-    """Com múltiplas tarefas, opção 4 pergunta qual tarefa ajustar."""
+    """Com múltiplas tarefas, opção 4 envia texto com lista numerada das tarefas."""
     fluxo, _, repo = _fluxo(_tarefas_duas())
     _, estado = await _confirmacao(fluxo, _tarefas_duas())
 
     # Escolhe opção 4 (Mudar peso)
     acoes = _acoes(await fluxo.tratar(_msg("4"), estado, _contexto()))
 
-    # Deve perguntar qual tarefa
-    perguntas = _perguntas(acoes)
-    assert len(perguntas) == 1
-    assert perguntas[0].chave == "captura.peso.pergunta_tarefa"
-    assert perguntas[0].opcoes == ("1", "2")
+    # Deve enviar texto com a lista das tarefas
+    textos = _textos(acoes)
+    assert len(textos) == 1
+    assert textos[0].chave == "captura.peso.pergunta_tarefa"
+    assert "Ligar para o dentista" in textos[0].variaveis["resumo"]
+    assert "Comprar pão" in textos[0].variaveis["resumo"]
+    assert "(média)" in textos[0].variaveis["resumo"]
+    assert "(leve)" in textos[0].variaveis["resumo"]
     assert _salvo(acoes).passo == "mudar_peso_tarefa"
     assert repo.criadas == []
 
 
 @pytest.mark.asyncio
 async def test_mudar_peso_tarefa_invalida_repete_pergunta() -> None:
-    """Número de tarefa inválido repete a pergunta sem salvar."""
+    """Número de tarefa inválido repete a lista sem salvar."""
     fluxo, _, repo = _fluxo(_tarefas_duas())
     _, estado = await _confirmacao(fluxo, _tarefas_duas())
 
@@ -239,10 +246,10 @@ async def test_mudar_peso_tarefa_invalida_repete_pergunta() -> None:
     # Resposta inválida (número fora do intervalo)
     acoes = _acoes(await fluxo.tratar(_msg("5"), estado_tarefa, _contexto()))
 
-    # Deve repetir a pergunta da tarefa
-    perguntas = _perguntas(acoes)
-    assert len(perguntas) == 1
-    assert perguntas[0].chave == "captura.peso.pergunta_tarefa"
+    # Deve repetir a lista das tarefas (EnviarTexto)
+    textos = _textos(acoes)
+    assert len(textos) == 1
+    assert textos[0].chave == "captura.peso.pergunta_tarefa"
     assert _salvo(acoes).passo == "mudar_peso_tarefa"
     assert repo.criadas == []
 
@@ -390,11 +397,9 @@ def test_textos_peso_existem_e_nao_citam_saude_nem_tdah() -> None:
     ]
     for chave in chaves:
         # Renderiza com variáveis dummy
-        vars_dummy = {"tarefa": "Teste", "peso_label": "leve"}
+        vars_dummy = {"tarefa": "Teste", "peso_label": "leve", "resumo": "1. Teste"}
         if "pergunta_novo_peso" in chave:
             vars_dummy = {"tarefa": "Teste"}
-        elif "pergunta_tarefa" in chave:
-            vars_dummy = {}
         elif "opcao_" in chave:
             vars_dummy = {}
         resultado = textos.renderizar(chave, vars_dummy)

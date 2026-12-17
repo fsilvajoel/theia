@@ -68,11 +68,10 @@ descartado = "Tudo bem, não guardei nada."
 expirada = "Essa confirmação já passou e eu não guardei nada. Pode mandar de novo quando quiser."
 
 [captura.peso]
-pergunta_tarefa = "Qual tarefa você quer ajustar? Responda com o número."
-pergunta_novo_peso = """Qual o peso para "{tarefa}"?
-1. Leve (1 ponto)
-2. Média (3 pontos)
-3. Crítica (5 pontos)"""
+pergunta_tarefa = """Qual tarefa você quer ajustar?
+{resumo}
+Responda com o número."""
+pergunta_novo_peso = 'Qual o peso para "{tarefa}"?'
 opcao_leve = "Leve"
 opcao_media = "Média"
 opcao_critica = "Crítica"

@@ -58,11 +58,6 @@ _OPCOES_PESO: Final[tuple[ChaveTexto, ...]] = (
 )
 
 
-def _opcao_numero(n: int) -> ChaveTexto:
-    """Cria uma opção numérica para enquetes dinâmicas (não é chave de texto)."""
-    return ChaveTexto(str(n))
-
-
 _VALIDADE: Final = timedelta(hours=12)
 _PESOS: Final[Mapping[int, Peso]] = {1: 1, 3: 3, 5: 5}
 
@@ -184,16 +179,11 @@ class FluxoCaptura(FluxoPorPassos):
                     _empacotar_mudar_peso(tarefas, origem, expira_em, 0),
                 ),
             ]
-        # Múltiplas tarefas: pergunta qual tarefa
-        opcoes_tarefas = tuple(_opcao_numero(i) for i in range(1, len(tarefas) + 1))
-        pergunta = self.perguntar(
-            _PEDIR_TAREFA_PESO,
-            opcoes_tarefas,
-            contexto,
-            _VALIDADE,
-        )
+        # Múltiplas tarefas: envia texto com lista numerada das tarefas
+        resumo = _resumo(tarefas, contexto.usuario.fuso)
+        texto = EnviarTexto(_PEDIR_TAREFA_PESO, variaveis={"resumo": resumo})
         return [
-            pergunta,
+            texto,
             self.salvar(
                 "mudar_peso_tarefa",
                 _empacotar_mudar_peso(tarefas, origem, expira_em, None),
