@@ -242,6 +242,7 @@ async def test_eco_ativo_ecoa_o_texto_sem_chamar_o_roteador() -> None:
 
 async def test_eco_ativo_com_crise_responde_protocolo_e_nao_ecoa() -> None:
     c = _montar(config={"eco_ativo": "true", "numero_operador": "+5511999999999"})
+    await c.identidade.set_status("evolution", REMETENTE, "ativo", AGORA)
     await c.uc.executar(_msg(f"as vezes {GATILHO}"), origem=ORIGEM)
     textos = Textos.carregar().textos
     enviados = [t for _, t in c.canal.mensagens_enviadas]
@@ -259,6 +260,7 @@ async def test_eco_ativo_ecoa_audio_transcrito() -> None:
 
 async def test_crise_em_audio_transcrito_dispara_o_protocolo() -> None:
     c = _montar(transcricao=GATILHO)
+    await c.identidade.set_status("evolution", REMETENTE, "ativo", AGORA)
     await c.uc.executar(_msg("", tipo="audio"), audio=b"\x01", origem=ORIGEM)
     assert len(c.pausa.pausas) == 1
     assert Textos.carregar().textos["crise.resposta_fixa"] in [
