@@ -11,7 +11,7 @@ class Base(DeclarativeBase):
 
 
 class TarefaModelo(Base):
-    """Espelho da tabela ``tarefas`` das migrações 0006 e 0007."""
+    """Espelho da tabela ``tarefas`` das migrações 0006, 0007 e 0010."""
 
     __tablename__ = "tarefas"
     __table_args__ = (
@@ -19,6 +19,7 @@ class TarefaModelo(Base):
         CheckConstraint("origem IN ('texto', 'audio', 'encaminhada')", name="ck_tarefas_origem"),
         CheckConstraint("status IN ('pendente', 'feita', 'descartada')", name="ck_tarefas_status"),
         CheckConstraint("peso IN (1, 3, 5)", name="ck_tarefas_peso"),
+        CheckConstraint("lembrete_toque BETWEEN 1 AND 3", name="ck_tarefas_lembrete_toque"),
         Index("ix_tarefas_usuario_status", "usuario_id", "status", "criada_em"),
     )
 
@@ -31,3 +32,5 @@ class TarefaModelo(Base):
     quando: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     criada_em: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     concluida_em: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    lembrete_toque: Mapped[int | None] = mapped_column(SmallInteger, nullable=True)
+    lembrete_em: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
