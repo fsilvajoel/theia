@@ -367,3 +367,12 @@ Testes:
 - Atraso de 3 a 6 s antes de cada envio (pedido do Joel, contra banimento) e mensagem final do cadastro com o próximo passo.
 - 1.046 unitários verdes; integração não repetida depois desses ajustes. Sem push.
 - Próxima ação: ensaiar o roteiro cronometrado e decidir sobre o push e o PR de `integracao/onda4`.
+
+## Onda 6 mesclada na main e onda 7 disparada
+
+- Integração da onda 6 (`integracao/onda6`) publicada pelo [PR #25](https://github.com/fsilvajoel/theia/pull/25) e mesclada, depois do [PR #24](https://github.com/fsilvajoel/theia/pull/24) (sincronia).
+- Entraram: pergunta da meta no check-in (tarefa `meta-checkin`, com reserva do construtor, porque o modelo principal estava recusado pelo harness) e promoção da fila de espera (tarefa `promover-fila`).
+- Lint e formatação corrigidos depois da integração (commit `1c909f1`). `make verificar` verde, 1119 unitários.
+- Integração: 3 falhas herdadas do banco de dev compartilhado, presentes também na base.
+- Onda 7 disparada: espaçamento dos envios em massa (lote `onda7-1`). Um plano anterior foi recusado porque `.env.example` é arquivo sensível para o validador; a variável foi para a tarefa de documentação.
+- Próxima ação: aguardar o lote `onda7-1`, mesclar, validar e publicar, se o Joel der o ok.

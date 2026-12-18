@@ -1,64 +1,48 @@
-# Handoff (após merge dos PRs #12 a #15)
+# Handoff
 
 Estado completo em [project-status.md](project-status.md). Este arquivo é só a passagem.
 
 ## Onde está o trabalho
 
-Ondas 1 a 4 na `main` (PRs #8 a #15). Próximo passo: decisões do Joel e itens do próximo bloco. Push, PR e merge na `main` só com o ok do Joel.
+Ondas 1 a 6 na `main` (PRs #8 a #25). Onda 7 (espaçamento de envios em massa) em andamento, no lote `onda7-1`. Push, PR e merge na `main` só com o ok do Joel.
 
-## Onda 5 (`integracao/onda-5`, local, sem push)
+## Onda 6 (mesclada)
 
 | Tarefa | Estado | Quem fez |
 |---|---|---|
-| D2 resumo noturno com 3 linhas e pontos | feito; textos `pontuacao.resumo.pontos_*` pendentes de aprovação do Joel | Nemotron Ultra |
-| D3 card do dia 21, sem oferta (migração `0022_cards_dia21`, PK `(user_id, challenge_day)`) | feito; legenda `cards.legenda_dia21*` pendente de aprovação do Joel | Nemotron Ultra |
-| D1 meta diária escolhida pela pessoa | comando META feito, textos `[checkin.meta]` aprovados pelo Joel; falta a pergunta no check-in e o dia 1 | Nemotron Ultra |
-| D6 bateria apagada no fim da fase | código já apagava (`CRON_APAGAR_BATERIA`); docs alinhados | Claude (docs) |
-| 4.1 downgrade das migrações | verificado até `0001_base` em banco temporário na porta 5433 | Claude |
-| 4.5 revogar consentimento da bateria | feito (comandos "sem bateria" e "parar bateria"); texto `checkin.bateria.revogado` pendente de aprovação do Joel | Nemotron Ultra |
+| Pergunta da meta no check-in (D1, com sugestão pela bateria quando ativa) | pronta, PR #25 | Nemotron 3.5 Super (reserva; o construtor principal estava recusado pelo harness) |
+| Promoção da fila de espera ao abrir vaga (decisão 3) | pronta, PR #25; aviso pelo canal pendente | Nemotron Ultra (construtor) |
+| Lint e formatação após a integração | corrigidos no commit `1c909f1` | Claude |
 
-Chaves ligadas (D7), ENQUETE_ATIVA e ECO_ATIVO seguem fora. Nada foi enviado no WhatsApp.
+Testes: `make verificar` com 1119 unitários verdes. Integração: 3 falhas (`test_lembrete_fiz`, `test_ligacao_worker`, `test_reminder_poll_and_number`) também na base; causa é o banco de dev compartilhado.
 
-## Onda 4: demonstração para investidores
+## Onda 7 (em andamento)
 
-| Nº | Entra | Branch | Estado |
-|---|---|---|---|
-| 2 | Dados de exemplo e comando que dispara check-in, lembrete, resumo e card | `router/a-demo` | feito em `integracao/onda4` |
-| 7 | Guildas, só o essencial: apelido, criar, entrar, sair, limites, ranking, APAGAR | `router/b-guildas` | feito, incluindo a fase 2 |
-| 8 | Página web do ranking | `router/b-guildas` | feito |
-| 1 | Roteiro de demonstração de 5 minutos | | escrito; envios testados, falta ensaiar cronometrado |
-| 3 | Envio real do card no WhatsApp | | feito, junto com cadastro, anotação, lembrete e resumo |
-| 5 | Slides da plataforma (10) | | feito, fora do repositório; falta a revisão do Joel |
+| Tarefa | Estado |
+|---|---|
+| Espaçamento dos envios em massa (check-in, cards e guildas), padrão 2 s por `ESPACAMENTO_ENVIOS_SEGUNDOS` | lote `onda7-1` em execução; branch `router/espacamento-envios` ao fim |
 
-**Guildas, fase 2 (Joel pediu depois):** bloqueio e aviso do dia 8, ranking de domingo, cutucadas e entrada pelo link de quem não é usuário. Feita. Quem entra pelo link antes do dia 8 precisa reenviar o `ENTRAR` depois.
+Depois do lote: mesclar na integração, rodar `make verificar`, publicar PR se o Joel der o ok.
 
-**Sai desta onda (decisão do Joel):**
-- Calendário acelerado (1 dia = 1 hora).
-- Revogação do consentimento da bateria (voltou na onda 5, tarefa 4.5).
-- Conferências de compose, `.env` e segredos.
-- Governança de prompts.
-- Imagens de reserva (item 4).
-- Planos e oferta (9), métrica de convite (10), painel de configurações (11), limite de esclarecimento (12), deploy com backup (13), retenção de mensagens (14).
-- Protocolo de crise (já estava fora).
+## Pendências que dependem do Joel
 
-## Antes de ligar
+- Voto real da enquete (2.1) e ensaio com 10 pessoas (10.1).
+- Cards `cards-dia21` e `cards-dia21b` (33 arquivos não commitados, fora da main): commitar em branch ou descartar com ok explícito.
+- Revisão dos textos novos (pontuação, legenda do dia 21, check-in da bateria).
+- Quando for ligar: `ROTEAMENTO_IA_ATIVO` fica `false` até o Joel decidir.
 
-- `GUILDAS_ATIVAS`: nova chave, desligada por padrão. `GUILDAS_BLOQUEIO_DIA8` (padrão `true`) só abre no dia 8; para demonstrar antes, `false`.
-- `DEMO_ATIVA`: só no ambiente de demonstração; o comando grava dados falsos.
-- `CARDS_ATIVOS`: textos `[cards]` aprovados pelo Joel, como estão (envio real já testado).
-- `bateria_ativa`: textos de `[checkin.bateria]` aprovados pelo Joel, como estão.
+## Pendências de código
 
-## Ajustes feitos no teste real
-
-- Atraso de 3 a 6 s antes de cada envio no WhatsApp. Os envios saem um por vez: 150 lembretes no mesmo horário levariam cerca de 11 minutos. Rever antes da turma 1. Sem teste automatizado.
-- A mensagem final do cadastro agora diz o próximo passo.
-- Feito: emoji ou "ok" solto tem resposta sempre (PR #15); título da tarefa com primeira letra maiúscula (PR #14).
-- Depois desses dois ajustes rodaram só os unitários (1.046); os de integração não.
+- Aviso pelo canal quando a fila de espera é promovida.
+- Meta diária no fim do onboarding (D3), no lugar das metas de 2027.
+- Sugestão de atividades calibrada pela bateria (`modulos/pontuacao`).
+- Teste de integração dos fluxos principais na porta 5433, ao fim da onda 7.
 
 ## Cuidados
 
-- `mesclar.sh` roda do checkout `~/code/theia` e precisa de `--validar "make verificar"`; sem isso roda também os de integração.
+- `mesclar.sh` precisa de `--validar "make verificar"` para rodar os unitários e lint sem os de integração, que hoje têm falhas do banco compartilhado.
 - Postgres do theia na porta 5433; a 5432 é do pilla.
-- Do app há um head de migração (`0020_cards`; a onda 4 adiciona `0021_guildas`); o Procrastinate tem o seu. Usar `alembic upgrade heads`.
+- Do app há um head de migração (`0022_cards_dia21`); o Procrastinate tem o seu. Usar `alembic upgrade heads`.
 - A leitura do voto de enquete foi tirada do código da Evolution 2.3.8 e não foi confirmada com voto real.
-- A worktree `router/b-turma-fila` tem 5 arquivos sem commit de código reprovado: não mesclar. As demais foram removidas.
+- Worker do lote em `.router/` das worktrees: não apagar antes de copiar os logs que interessarem.
+- Telefone de teste `5511988887777` aparece em vários testes da `main`: decidir se troca por um valor sem cara de número real (repo público).
