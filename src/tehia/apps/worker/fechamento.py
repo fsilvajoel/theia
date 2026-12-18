@@ -1,4 +1,4 @@
-"""Fechamento do dia e resumo noturno de até duas linhas (sem pontos).
+"""Fechamento do dia e resumo noturno de até três linhas (com pontos).
 
 Módulo próprio: a composição do worker registra com ``registrar_fechamento``.
 
@@ -134,8 +134,22 @@ def _texto(textos: Textos, chave: str, **variaveis: str) -> str:
     return resultado.valor
 
 
-def montar_resumo(textos: Textos, pendentes: Sequence[str], dia_desafio: int | None) -> str:
-    """O que fica para amanhã e o dia do desafio; pontos estão fora do preview."""
+def montar_resumo(
+    textos: Textos,
+    pendentes: Sequence[str],
+    dia_desafio: int | None,
+    pontos: int,
+    meta: int,
+    na_meta: bool,
+) -> str:
+    """Resumo de até 3 linhas: pontos, o que fica para amanhã, dia do desafio."""
+    # Linha 1: pontos do dia
+    if na_meta:
+        primeira = _texto(textos, "pontuacao.resumo.pontos_na_meta", pontos=str(pontos), meta=str(meta))
+    else:
+        primeira = _texto(textos, "pontuacao.resumo.pontos_abaixo_da_meta", pontos=str(pontos), meta=str(meta))
+
+    # Linha 2: o que fica para amanhã
     lista = "; ".join(_curta(descricao) for descricao in pendentes[:_MAX_TAREFAS])
     restantes = len(pendentes) - _MAX_TAREFAS
     if not pendentes:
@@ -150,7 +164,8 @@ def montar_resumo(textos: Textos, pendentes: Sequence[str], dia_desafio: int | N
     else:
         segunda = _texto(textos, "pontuacao.resumo.para_amanha", tarefas=lista)
 
-    linhas = [segunda]
+    # Linha 3: dia do desafio (só dentro do desafio)
+    linhas = [primeira, segunda]
     if dia_desafio is not None:
         linhas.append(_texto(textos, "pontuacao.resumo.dia_desafio", dia=str(dia_desafio)))
     return "\n".join(linhas)
@@ -202,6 +217,9 @@ class FechamentoNoturno:
                 self.textos,
                 await escopo.pendencias.para_depois(pessoa.id, dia + timedelta(1), pessoa.fuso),
                 await self.calendario.dia_do_desafio(pessoa.id, dia),
+                fechado.pontos,
+                fechado.meta,
+                fechado.na_meta,
             )
             if not await escopo.dias.reservar_resumo(pessoa.id, dia, agora):
                 return False
