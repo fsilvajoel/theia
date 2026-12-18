@@ -51,5 +51,7 @@ class FluxoCard(FluxoPorPassos):
         if numbers is None:
             return Ok([EnviarTexto(_NO_CARD)])
         image = await asyncio.to_thread(render_card, numbers)
-        key, variables = _caption_keys(numbers.challenge_day, await self._share(contexto.usuario.id, contexto.agora))
+        key, variables = _caption_keys(
+            numbers.challenge_day, await self._share(contexto.usuario.id, contexto.agora)
+        )
         return Ok([EnviarImagem(image, key, variables)])

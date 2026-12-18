@@ -1,7 +1,7 @@
 """Testes unitários adicionais para o job DayCards (dias 7 e 21)."""
 
 from contextlib import asynccontextmanager
-from datetime import UTC, date, datetime, timedelta
+from datetime import UTC, date, datetime
 from uuid import uuid4
 
 import pytest
@@ -22,11 +22,10 @@ from tehia.apps.worker.cards import (
     WeekTotals,
 )
 from tehia.apps.worker.fechamento import CalendarioDesafioFixo, Participante
-from tehia.modulos.cards.dominio.numbers import CardNumbers
+from tehia.modulos.conversa.textos.carregador import Textos
 from tehia.modulos.cutucada.casos_de_uso.invites import InviteService
 from tehia.modulos.cutucada.fluxos.cutucada import RenderText
 from tehia.modulos.pontuacao.casos_de_uso.fechar_dia import FecharDiaCasoDeUso
-from tehia.modulos.conversa.textos.carregador import Textos
 from tehia.shared.conversa.acoes import ChaveTexto
 from tehia.shared.ids import UsuarioId
 from tehia.shared.resultado import Ok

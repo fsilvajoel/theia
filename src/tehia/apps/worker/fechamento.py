@@ -145,9 +145,13 @@ def montar_resumo(
     """Resumo de até 3 linhas: pontos, o que fica para amanhã, dia do desafio."""
     # Linha 1: pontos do dia
     if na_meta:
-        primeira = _texto(textos, "pontuacao.resumo.pontos_na_meta", pontos=str(pontos), meta=str(meta))
+        primeira = _texto(
+            textos, "pontuacao.resumo.pontos_na_meta", pontos=str(pontos), meta=str(meta)
+        )
     else:
-        primeira = _texto(textos, "pontuacao.resumo.pontos_abaixo_da_meta", pontos=str(pontos), meta=str(meta))
+        primeira = _texto(
+            textos, "pontuacao.resumo.pontos_abaixo_da_meta", pontos=str(pontos), meta=str(meta)
+        )
 
     # Linha 2: o que fica para amanhã
     lista = "; ".join(_curta(descricao) for descricao in pendentes[:_MAX_TAREFAS])

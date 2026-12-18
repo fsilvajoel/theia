@@ -3,16 +3,13 @@
 from datetime import UTC, date, datetime
 from uuid import uuid4
 
-import pytest
 from tests.fakes.fechamento import FakeDias
 
 from tehia.modulos.pontuacao.casos_de_uso.meta import DefinirMetaCasoDeUso, SugerirMetaCasoDeUso
-from tehia.modulos.pontuacao.dominio.meta import META_PADRAO
 from tehia.modulos.pontuacao.dominio.dia import Dia
 from tehia.modulos.pontuacao.fluxos.meta import FluxoMeta
 from tehia.shared.conversa.acoes import Acao, EnviarTexto, LimparEstado, SalvarEstado
 from tehia.shared.conversa.contexto import Contexto, UsuarioContexto
-from tehia.shared.conversa.entrada import Entrada
 from tehia.shared.conversa.estado import ESPERA_NUMERO
 from tehia.shared.ids import UsuarioId
 from tehia.shared.portas.canal import MensagemRecebida, RespostaOpcao

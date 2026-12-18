@@ -169,7 +169,9 @@ class DayCards:
         await scope.cards.save(user_id, numbers, now)
         return numbers
 
-    async def _send(self, person: Participante, day: date, challenge_day: int, now: datetime) -> bool:
+    async def _send(
+        self, person: Participante, day: date, challenge_day: int, now: datetime
+    ) -> bool:
         async with self.open_scope() as scope:
             if not await scope.source.lock_active(person.id):
                 return False

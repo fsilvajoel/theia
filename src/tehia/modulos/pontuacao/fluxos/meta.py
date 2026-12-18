@@ -19,17 +19,16 @@ from tehia.modulos.pontuacao.casos_de_uso.meta import (
     SugerirMetaCasoDeUso,
     SugerirMetaIn,
 )
-from tehia.modulos.pontuacao.dominio.meta import DIAS_DE_HISTORICO, META_MINIMA, META_PADRAO
+from tehia.modulos.pontuacao.dominio.meta import DIAS_DE_HISTORICO, META_MINIMA
 from tehia.modulos.pontuacao.providers.fechamento import RepositorioDias
 from tehia.shared.conversa.acoes import Acao, ChaveTexto, EnviarTexto, LimparEstado
 from tehia.shared.conversa.contexto import Contexto
 from tehia.shared.conversa.entrada import Entrada
-from tehia.shared.conversa.estado import DadosEstado, EstadoConversa, ESPERA_NUMERO
+from tehia.shared.conversa.estado import ESPERA_NUMERO, DadosEstado, EstadoConversa
 from tehia.shared.conversa.maquina import FluxoPorPassos
 from tehia.shared.erros import Erro
-from tehia.shared.ids import UsuarioId
-from tehia.shared.portas.canal import MensagemRecebida, RespostaOpcao
-from tehia.shared.resultado import Err, Ok, Resultado
+from tehia.shared.portas.canal import MensagemRecebida
+from tehia.shared.resultado import Ok, Resultado
 from tehia.shared.tempo import dia_local
 
 _FLUXO: Final = "meta"
@@ -104,13 +103,22 @@ class FluxoMeta(FluxoPorPassos):
                 "expira_em": (contexto.agora + _VALIDADE).isoformat(),
                 "sugestao": sugestao,
             }
-            return Ok([EnviarTexto(ChaveTexto("checkin.meta.sugestao_historico"), {"meta": str(sugestao)}), self.salvar(_PASSO_MINIMO, dados)])
+            return Ok(
+                [
+                    EnviarTexto(
+                        ChaveTexto("checkin.meta.sugestao_historico"), {"meta": str(sugestao)}
+                    ),
+                    self.salvar(_PASSO_MINIMO, dados),
+                ]
+            )
         # Sem histórico: pergunta direto
         dados = {
             ESPERA_NUMERO: True,
             "expira_em": (contexto.agora + _VALIDADE).isoformat(),
         }
-        return Ok([EnviarTexto(ChaveTexto("checkin.meta.pergunta")), self.salvar(_PASSO_PERGUNTA, dados)])
+        return Ok(
+            [EnviarTexto(ChaveTexto("checkin.meta.pergunta")), self.salvar(_PASSO_PERGUNTA, dados)]
+        )
 
     async def _passo_pergunta(
         self, entrada: Entrada, estado: EstadoConversa, contexto: Contexto
@@ -131,14 +139,21 @@ class FluxoMeta(FluxoPorPassos):
                 "tentativa": numero,
                 ESPERA_NUMERO: False,
             }
-            return Ok([EnviarTexto(ChaveTexto("checkin.meta.minimo")), self.salvar(_PASSO_MINIMO, dados)])
+            return Ok(
+                [EnviarTexto(ChaveTexto("checkin.meta.minimo")), self.salvar(_PASSO_MINIMO, dados)]
+            )
 
         # Grava a meta
         hoje = _hoje(contexto)
         gravou = await self._definir.executar(DefinirMetaIn(contexto.usuario.id, hoje, numero))
         if gravou is None:
             return Ok([EnviarTexto(ChaveTexto("checkin.meta.pulou")), LimparEstado()])
-        return Ok([EnviarTexto(ChaveTexto("checkin.meta.confirmacao"), {"meta": str(gravou)}), LimparEstado()])
+        return Ok(
+            [
+                EnviarTexto(ChaveTexto("checkin.meta.confirmacao"), {"meta": str(gravou)}),
+                LimparEstado(),
+            ]
+        )
 
     async def _passo_minimo(
         self, entrada: Entrada, estado: EstadoConversa, contexto: Contexto
@@ -154,24 +169,45 @@ class FluxoMeta(FluxoPorPassos):
             # Resposta à sugestão do histórico: sim grava, não cai na pergunta
             if texto in ("sim", "s", "yes", "y", "1"):
                 hoje = _hoje(contexto)
-                gravou = await self._definir.executar(DefinirMetaIn(contexto.usuario.id, hoje, sugestao))
+                gravou = await self._definir.executar(
+                    DefinirMetaIn(contexto.usuario.id, hoje, sugestao)
+                )
                 if gravou is None:
                     return Ok([*_resposta("pulou"), LimparEstado()])
-                return Ok([EnviarTexto(ChaveTexto("checkin.meta.confirmacao"), {"meta": str(gravou)}), LimparEstado()])
+                return Ok(
+                    [
+                        EnviarTexto(ChaveTexto("checkin.meta.confirmacao"), {"meta": str(gravou)}),
+                        LimparEstado(),
+                    ]
+                )
             # Não aceitou a sugestão: cai na pergunta normal
             dados: DadosEstado = {
                 ESPERA_NUMERO: True,
-                "expira_em": estado.dados.get("expira_em", (contexto.agora + _VALIDADE).isoformat()),
+                "expira_em": estado.dados.get(
+                    "expira_em", (contexto.agora + _VALIDADE).isoformat()
+                ),
             }
-            return Ok([EnviarTexto(ChaveTexto("checkin.meta.pergunta")), self.salvar(_PASSO_PERGUNTA, dados)])
+            return Ok(
+                [
+                    EnviarTexto(ChaveTexto("checkin.meta.pergunta")),
+                    self.salvar(_PASSO_PERGUNTA, dados),
+                ]
+            )
 
         # Veio de minimo (número < 3): sim grava 3, não encerra
         if texto in ("sim", "s", "yes", "y", "1"):
             hoje = _hoje(contexto)
-            gravou = await self._definir.executar(DefinirMetaIn(contexto.usuario.id, hoje, META_MINIMA))
+            gravou = await self._definir.executar(
+                DefinirMetaIn(contexto.usuario.id, hoje, META_MINIMA)
+            )
             if gravou is None:
                 return Ok([*_resposta("pulou"), LimparEstado()])
-            return Ok([EnviarTexto(ChaveTexto("checkin.meta.confirmacao"), {"meta": str(gravou)}), LimparEstado()])
+            return Ok(
+                [
+                    EnviarTexto(ChaveTexto("checkin.meta.confirmacao"), {"meta": str(gravou)}),
+                    LimparEstado(),
+                ]
+            )
 
         if texto in ("nao", "não", "no", "n", "2"):
             return Ok([*_resposta("pulou"), LimparEstado()])

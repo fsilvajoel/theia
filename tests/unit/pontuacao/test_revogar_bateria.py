@@ -3,19 +3,19 @@
 from datetime import UTC, datetime
 from uuid import uuid4
 
-import pytest
+from tests.fakes.bateria import FakeBateria
+from tests.fakes.fechamento import FakeDias
 
 from tehia.modulos.pontuacao.casos_de_uso.bateria import BateriaCasoDeUso, ConsentimentoBateria
 from tehia.modulos.pontuacao.dominio.bateria import Bateria
-from tehia.modulos.pontuacao.fluxos.revogar_bateria import FLUXO_REVOGAR_BATERIA, FluxoRevogarBateria
-from tests.fakes.bateria import FakeBateria
-from tests.fakes.fechamento import FakeDias
-from tehia.shared.conversa.contexto import Contexto, UsuarioContexto
-from tehia.shared.conversa.entrada import MensagemRecebida
+from tehia.modulos.pontuacao.fluxos.revogar_bateria import (
+    FLUXO_REVOGAR_BATERIA,
+    FluxoRevogarBateria,
+)
+from tehia.shared.conversa.contexto import UsuarioContexto
 from tehia.shared.ids import UsuarioId
 from tehia.shared.portas.canal import MensagemRecebida as CanalMensagemRecebida
 from tehia.shared.resultado import Ok
-
 
 AGORA = datetime(2026, 12, 12, 12, 0, tzinfo=UTC)
 FONE = "5511988887777@s.whatsapp.net"
@@ -59,6 +59,7 @@ async def test_revogar_bateria_chama_revogar_e_responde() -> None:
     assert len(acoes) == 1
     # Verifica que é um EnviarTexto com a chave correta
     from tehia.shared.conversa.acoes import EnviarTexto
+
     assert isinstance(acoes[0], EnviarTexto)
     assert str(acoes[0].chave) == "checkin.bateria.revogado"
 
