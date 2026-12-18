@@ -14,7 +14,7 @@ O sistema SHALL gerar uma imagem vertical (proporção 9:16) com a marca da Tehi
 - **THEN** a pessoa recebe a imagem com os números da primeira semana e o link de cutucada para compartilhar
 
 ### Requirement: Card sem dados sensíveis
-O card MUST NOT conter nome real, telefone, texto de tarefas, bateria do dia nem qualquer referência a TDAH ou saúde. Só pode conter números agregados e o apelido, se houver.
+O card MUST NOT conter nome real, telefone, texto de tarefas nem qualquer referência a TDAH ou saúde. A bateria do dia fica fora do card por decisão de produto, não por ser dado de saúde. Só pode conter números agregados e o apelido, se houver.
 
 #### Scenario: Pessoa sem apelido
 - **WHEN** a pessoa não tem apelido

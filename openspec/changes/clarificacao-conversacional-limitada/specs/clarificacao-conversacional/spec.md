@@ -36,7 +36,7 @@ O limite de tentativas SHALL ser obtido por `ConfiguracaoPort` como parâmetro t
 - **AND** não inicia um ciclo repetitivo nem usa um limite implícito
 
 ### Requirement: Dados e segurança da clarificação
-O contador SHALL guardar somente metadados mínimos de fluxo e etapa; eventos MUST NOT conter texto da pessoa, transcrição, prompt, dado pessoal ou dado de saúde. O protocolo de crise MUST continuar sendo executado deterministicamente antes de clarificação e IA. A clarificação MUST NOT solicitar diagnóstico, medicação, humor ou dados de saúde, exceto a bateria opcional já governada por sua própria flag e consentimento.
+O contador SHALL guardar somente metadados mínimos de fluxo e etapa; eventos MUST NOT conter texto da pessoa, transcrição, prompt, dado pessoal ou dado de saúde. O protocolo de crise MUST continuar sendo executado deterministicamente antes de clarificação e IA. A clarificação MUST NOT solicitar diagnóstico, medicação, humor ou dados de saúde. A bateria do dia não é dado de saúde e segue sua própria flag e consentimento.
 
 #### Scenario: Entrada de crise durante uma etapa ambígua
 - **WHEN** uma entrada corresponde ao protocolo de crise enquanto há clarificação pendente

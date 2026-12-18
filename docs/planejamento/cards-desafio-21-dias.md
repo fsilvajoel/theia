@@ -243,7 +243,7 @@ Onda A pode ser executada em paralelo depois que as portas da base estiverem int
 **Aceite**
 - Produz PNG 1080×1920 em buffer em memória e buffer pode ser lido do início; imagem válida e não vazia.
 - Dia 7 inclui estatísticas dos dias 1–7; dia 21 inclui dias 1–21. Regerar com os mesmos dados produz conteúdo equivalente.
-- Conteúdo permitido: tarefas concluídas em contagem, dias na meta, maior sequência, dia do desafio e apelido opcional. Não exibe nome real, telefone, texto de tarefa, bateria, saúde, comparação negativa ou tarefa faltante.
+- Conteúdo permitido: tarefas concluídas em contagem, dias na meta, maior sequência, dia do desafio e apelido opcional. Não exibe nome real, telefone, texto de tarefa, saúde, comparação negativa ou tarefa faltante. A bateria do dia fica fora do card por decisão de produto, não por ser dado de saúde.
 - Pouca atividade resulta em mensagem acolhedora sem culpa; ausência de apelido não bloqueia a geração.
 - No marco do dia 7, a imagem é acompanhada de cutucada/link compartilhável pronto; no dia 21, segue o fluxo de oferta separado do TD-09. Quem envia o convite é sempre a pessoa.
 - Envio ocorre uma vez por usuário/marco, respeita flag/consentimento/canal; imagem não é gravada em disco ou storage permanente e falha de envio é observável e recuperável.

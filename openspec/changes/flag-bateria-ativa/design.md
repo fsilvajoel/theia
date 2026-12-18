@@ -34,7 +34,7 @@ Alternativa descartada: tratar a ativação administrativa da flag como consenti
 
 O gerenciamento do sistema mantém a data de encerramento da fase. Sem data válida, `bateria_ativa` não pode ser habilitada; no marco configurado, remover os valores de bateria armazenados. A execução é idempotente e deixa evidência operacional sem conteúdo nem identificador da pessoa. A regra se aplica mesmo se outros dados forem mantidos mediante consentimento.
 
-Alternativa descartada: inferir que consentimento de retenção geral inclui bateria ou fixar a data no código, por seu caráter próximo de dado de saúde e a necessidade de gestão explícita da fase.
+Alternativa descartada: inferir que consentimento de retenção geral inclui bateria ou fixar a data no código, por exigir gestão explícita da fase, como qualquer dado com prazo de apagamento.
 
 ## Risks / Trade-offs
 
