@@ -1,6 +1,6 @@
 # Estado do projeto
 
-Ondas 1 a 6 na `main`; onda 7 (espaçamento de envios) em andamento.
+Ondas 1 a 7 na `main`; não há lote em andamento.
 
 ## Em uma frase
 
@@ -16,7 +16,7 @@ Lembrete com teto de ritmo e recuperação, turmas com fila e promoção, pergun
 | 4 | Na `main` pelo [PR #12](https://github.com/fsilvajoel/theia/pull/12) (demonstração e guildas), com os ajustes dos [PRs #13](https://github.com/fsilvajoel/theia/pull/13), [#14](https://github.com/fsilvajoel/theia/pull/14) e [#15](https://github.com/fsilvajoel/theia/pull/15). Envio real no WhatsApp testado |
 | 5 | Na `main` pelo [PR #21](https://github.com/fsilvajoel/theia/pull/21): resumo de 3 linhas, card do dia 21, meta diária (comando), revogar bateria |
 | 6 | Na `main` pelo [PR #25](https://github.com/fsilvajoel/theia/pull/25): pergunta da meta no check-in e promoção da fila de espera. Decisões registradas pelo [PR #24](https://github.com/fsilvajoel/theia/pull/24) |
-| 7 | Em andamento: espaçamento dos envios em massa (decisão 9), lote `onda7-1` |
+| 7 | Na `main` pelo [PR #27](https://github.com/fsilvajoel/theia/pull/27): espaçamento dos envios em massa (decisão 9). CI verde; 1126 unitários, exit 0 |
 
 Verificação da onda 6 na integração: `make verificar` com 1119 testes unitários, exit 0. Testes de integração: 1249 passaram e 3 falharam (`test_lembrete_fiz`, `test_ligacao_worker`, `test_reminder_poll_and_number`). As mesmas 3 falham na base anterior, por estado do banco de dev compartilhado. Ainda não verificado no CI com Postgres próprio.
 
