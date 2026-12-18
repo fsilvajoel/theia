@@ -91,6 +91,7 @@ class _Cenario:
             config=FakeConfiguracao(
                 valores={"numero_operador": "+5511999999999", **(config or {})}
             ),
+            dias=FakeDias(),
             textos=Textos.carregar(),
             extrator=FakeExtrator(),
             tarefas=FakeRepositorioTarefas(),

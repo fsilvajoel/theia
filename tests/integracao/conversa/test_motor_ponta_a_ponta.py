@@ -36,6 +36,7 @@ from tehia.modulos.conversa.app.registro import RegistroFluxos
 from tehia.modulos.conversa.estado.infra.repositorio import RepositorioEstadoSQL
 from tehia.modulos.conversa.textos.carregador import Textos
 from tehia.modulos.perguntas.pergunta.infra.repositorio import PerguntasSQL
+from tehia.modulos.pontuacao.infra.repositorio import RepositorioDiasSqlAlchemy
 from tehia.modulos.usuarios.usuario.infra.identidade import IdentidadeSQL
 from tehia.modulos.usuarios.usuario.infra.modelo import UsuarioModelo
 from tehia.modulos.usuarios.usuario.infra.pausa import PausaSQL
@@ -140,6 +141,7 @@ class Cenario:
                 reminder_completion=montar_reminder_completion(sessao, FakeRelogio(AGORA)),
                 invites=montar_invites(sessao),
                 bateria=montar_bateria(sessao),
+                dias=RepositorioDiasSqlAlchemy(sessao),
                 cards=SqlCardRepository(sessao),
                 guilds=FakeGuildRepository(),
                 apagar_dados=montar_apagar_dados(sessao),

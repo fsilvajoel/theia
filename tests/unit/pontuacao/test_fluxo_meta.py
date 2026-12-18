@@ -76,9 +76,15 @@ async def test_com_historico_oferece_sugestao() -> None:
     """Com histórico, o fluxo oferece a sugestao_historico e espera sim/não."""
     repositorio, fluxo = _cenario()
     # Cria histórico: 3 dias fechados com 8 pontos cada (média 8, diferente do padrão 10)
-    repositorio.dias[(USUARIO, date(2026, 12, 14))] = Dia(USUARIO, date(2026, 12, 14), 8, pontos=8, fechado_em=AGORA)
-    repositorio.dias[(USUARIO, date(2026, 12, 15))] = Dia(USUARIO, date(2026, 12, 15), 8, pontos=8, fechado_em=AGORA)
-    repositorio.dias[(USUARIO, date(2026, 12, 16))] = Dia(USUARIO, date(2026, 12, 16), 8, pontos=8, fechado_em=AGORA)
+    repositorio.dias[(USUARIO, date(2026, 12, 14))] = Dia(
+        USUARIO, date(2026, 12, 14), 8, pontos=8, fechado_em=AGORA
+    )
+    repositorio.dias[(USUARIO, date(2026, 12, 15))] = Dia(
+        USUARIO, date(2026, 12, 15), 8, pontos=8, fechado_em=AGORA
+    )
+    repositorio.dias[(USUARIO, date(2026, 12, 16))] = Dia(
+        USUARIO, date(2026, 12, 16), 8, pontos=8, fechado_em=AGORA
+    )
 
     resultado = await fluxo.iniciar(_msg("meta"), _contexto())
     assert isinstance(resultado, Ok)
@@ -111,7 +117,11 @@ async def test_numero_5_grava_meta_5_e_confirma() -> None:
     [salvar] = [a for a in inicio.valor if isinstance(a, SalvarEstado)]
 
     # Responde com 5
-    estado_salvo = type("Estado", (), {"passo": salvar.passo, "dados": salvar.dados, "expirado": lambda self, agora: False})()
+    estado_salvo = type(
+        "Estado",
+        (),
+        {"passo": salvar.passo, "dados": salvar.dados, "expirado": lambda self, agora: False},
+    )()
     # O fluxo usa tratar, então vamos simular
     resultado = await fluxo.tratar(_msg("5"), estado_salvo, _contexto())
     assert isinstance(resultado, Ok)
@@ -129,14 +139,22 @@ async def test_numero_2_responde_minimo_e_sim_grava_3() -> None:
     repositorio, fluxo = _cenario()
     inicio = await fluxo.iniciar(_msg("meta"), _contexto())
     [salvar] = [a for a in inicio.valor if isinstance(a, SalvarEstado)]
-    estado = type("Estado", (), {"passo": salvar.passo, "dados": salvar.dados, "expirado": lambda self, agora: False})()
+    estado = type(
+        "Estado",
+        (),
+        {"passo": salvar.passo, "dados": salvar.dados, "expirado": lambda self, agora: False},
+    )()
 
     # Responde 2 -> minimo
     resultado = await fluxo.tratar(_msg("2"), estado, _contexto())
     assert isinstance(resultado, Ok)
     assert _chaves_enviar(resultado.valor) == ["checkin.meta.minimo"]
     [salvar2] = [a for a in resultado.valor if isinstance(a, SalvarEstado)]
-    estado2 = type("Estado", (), {"passo": salvar2.passo, "dados": salvar2.dados, "expirado": lambda self, agora: False})()
+    estado2 = type(
+        "Estado",
+        (),
+        {"passo": salvar2.passo, "dados": salvar2.dados, "expirado": lambda self, agora: False},
+    )()
 
     # Responde sim -> grava 3
     resultado2 = await fluxo.tratar(_msg("sim"), estado2, _contexto())
@@ -151,11 +169,15 @@ async def test_numero_2_responde_minimo_e_nao_pula() -> None:
     """Número < 3 responde minimo; não responde pulou sem gravar."""
     repositorio, fluxo = _cenario()
     # Simula estado no passo "minimo" com tentativa 2
-    estado_minimo = type("Estado", (), {
-        "passo": "minimo",
-        "dados": {"expira_em": (AGORA).isoformat(), "tentativa": 2, ESPERA_NUMERO: False},
-        "expirado": lambda self, agora: False,
-    })()
+    estado_minimo = type(
+        "Estado",
+        (),
+        {
+            "passo": "minimo",
+            "dados": {"expira_em": (AGORA).isoformat(), "tentativa": 2, ESPERA_NUMERO: False},
+            "expirado": lambda self, agora: False,
+        },
+    )()
     resultado = await fluxo.tratar(_msg("não"), estado_minimo, _contexto())
     assert isinstance(resultado, Ok)
     assert _chaves_enviar(resultado.valor) == ["checkin.meta.pulou"]
@@ -168,7 +190,11 @@ async def test_texto_nao_numero_responde_invalida_mantem_estado() -> None:
     _, fluxo = _cenario()
     inicio = await fluxo.iniciar(_msg("meta"), _contexto())
     [salvar] = [a for a in inicio.valor if isinstance(a, SalvarEstado)]
-    estado = type("Estado", (), {"passo": salvar.passo, "dados": salvar.dados, "expirado": lambda self, agora: False})()
+    estado = type(
+        "Estado",
+        (),
+        {"passo": salvar.passo, "dados": salvar.dados, "expirado": lambda self, agora: False},
+    )()
 
     resultado = await fluxo.tratar(_msg("abc"), estado, _contexto())
     assert isinstance(resultado, Ok)
@@ -183,7 +209,11 @@ async def test_palavra_pular_encerra_sem_gravar() -> None:
     repositorio, fluxo = _cenario()
     inicio = await fluxo.iniciar(_msg("meta"), _contexto())
     [salvar] = [a for a in inicio.valor if isinstance(a, SalvarEstado)]
-    estado = type("Estado", (), {"passo": salvar.passo, "dados": salvar.dados, "expirado": lambda self, agora: False})()
+    estado = type(
+        "Estado",
+        (),
+        {"passo": salvar.passo, "dados": salvar.dados, "expirado": lambda self, agora: False},
+    )()
 
     resultado = await fluxo.tratar(_msg("pular"), estado, _contexto())
     assert isinstance(resultado, Ok)
@@ -195,13 +225,23 @@ async def test_palavra_pular_encerra_sem_gravar() -> None:
 async def test_sugestao_historico_sim_grava_sugestao() -> None:
     """Com histórico, resposta 'sim' à sugestão grava a sugestão."""
     repositorio, fluxo = _cenario()
-    repositorio.dias[(USUARIO, date(2026, 12, 14))] = Dia(USUARIO, date(2026, 12, 14), 8, pontos=8, fechado_em=AGORA)
-    repositorio.dias[(USUARIO, date(2026, 12, 15))] = Dia(USUARIO, date(2026, 12, 15), 8, pontos=8, fechado_em=AGORA)
-    repositorio.dias[(USUARIO, date(2026, 12, 16))] = Dia(USUARIO, date(2026, 12, 16), 8, pontos=8, fechado_em=AGORA)
+    repositorio.dias[(USUARIO, date(2026, 12, 14))] = Dia(
+        USUARIO, date(2026, 12, 14), 8, pontos=8, fechado_em=AGORA
+    )
+    repositorio.dias[(USUARIO, date(2026, 12, 15))] = Dia(
+        USUARIO, date(2026, 12, 15), 8, pontos=8, fechado_em=AGORA
+    )
+    repositorio.dias[(USUARIO, date(2026, 12, 16))] = Dia(
+        USUARIO, date(2026, 12, 16), 8, pontos=8, fechado_em=AGORA
+    )
 
     inicio = await fluxo.iniciar(_msg("meta"), _contexto())
     [salvar] = [a for a in inicio.valor if isinstance(a, SalvarEstado)]
-    estado = type("Estado", (), {"passo": salvar.passo, "dados": salvar.dados, "expirado": lambda self, agora: False})()
+    estado = type(
+        "Estado",
+        (),
+        {"passo": salvar.passo, "dados": salvar.dados, "expirado": lambda self, agora: False},
+    )()
 
     # Responde sim
     resultado = await fluxo.tratar(_msg("sim"), estado, _contexto())
@@ -215,13 +255,23 @@ async def test_sugestao_historico_sim_grava_sugestao() -> None:
 async def test_sugestao_historico_nao_cai_na_pergunta() -> None:
     """Com histórico, resposta 'não' à sugestão cai na pergunta normal."""
     repositorio, fluxo = _cenario()
-    repositorio.dias[(USUARIO, date(2026, 12, 14))] = Dia(USUARIO, date(2026, 12, 14), 8, pontos=8, fechado_em=AGORA)
-    repositorio.dias[(USUARIO, date(2026, 12, 15))] = Dia(USUARIO, date(2026, 12, 15), 8, pontos=8, fechado_em=AGORA)
-    repositorio.dias[(USUARIO, date(2026, 12, 16))] = Dia(USUARIO, date(2026, 12, 16), 8, pontos=8, fechado_em=AGORA)
+    repositorio.dias[(USUARIO, date(2026, 12, 14))] = Dia(
+        USUARIO, date(2026, 12, 14), 8, pontos=8, fechado_em=AGORA
+    )
+    repositorio.dias[(USUARIO, date(2026, 12, 15))] = Dia(
+        USUARIO, date(2026, 12, 15), 8, pontos=8, fechado_em=AGORA
+    )
+    repositorio.dias[(USUARIO, date(2026, 12, 16))] = Dia(
+        USUARIO, date(2026, 12, 16), 8, pontos=8, fechado_em=AGORA
+    )
 
     inicio = await fluxo.iniciar(_msg("meta"), _contexto())
     [salvar] = [a for a in inicio.valor if isinstance(a, SalvarEstado)]
-    estado = type("Estado", (), {"passo": salvar.passo, "dados": salvar.dados, "expirado": lambda self, agora: False})()
+    estado = type(
+        "Estado",
+        (),
+        {"passo": salvar.passo, "dados": salvar.dados, "expirado": lambda self, agora: False},
+    )()
 
     resultado = await fluxo.tratar(_msg("não"), estado, _contexto())
     assert isinstance(resultado, Ok)
@@ -239,7 +289,11 @@ async def test_dia_ja_fechado_responde_pulou() -> None:
 
     inicio = await fluxo.iniciar(_msg("meta"), _contexto())
     [salvar] = [a for a in inicio.valor if isinstance(a, SalvarEstado)]
-    estado = type("Estado", (), {"passo": salvar.passo, "dados": salvar.dados, "expirado": lambda self, agora: False})()
+    estado = type(
+        "Estado",
+        (),
+        {"passo": salvar.passo, "dados": salvar.dados, "expirado": lambda self, agora: False},
+    )()
 
     resultado = await fluxo.tratar(_msg("5"), estado, _contexto())
     assert isinstance(resultado, Ok)
@@ -252,7 +306,11 @@ async def test_voto_em_enquete_nao_e_tratado_como_texto() -> None:
     repositorio, fluxo = _cenario()
     inicio = await fluxo.iniciar(_msg("meta"), _contexto())
     [salvar] = [a for a in inicio.valor if isinstance(a, SalvarEstado)]
-    estado = type("Estado", (), {"passo": salvar.passo, "dados": salvar.dados, "expirado": lambda self, agora: False})()
+    estado = type(
+        "Estado",
+        (),
+        {"passo": salvar.passo, "dados": salvar.dados, "expirado": lambda self, agora: False},
+    )()
 
     # RespostaOpcao não é processada como número (o _texto retorna "")
     resultado = await fluxo.tratar(_voto("1"), estado, _contexto())

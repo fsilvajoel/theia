@@ -86,6 +86,7 @@ def _portas() -> tuple[Portas, FakeCanal, FakePausa, FakeEventos]:
         unidade_trabalho=_Uow(),
         relogio=FakeRelogio(AGORA),
         config=FakeConfiguracao(valores={"numero_operador": "+5511999999999"}),
+        dias=FakeDias(),
         textos=Textos.carregar(),
         extrator=FakeExtrator(),
         tarefas=FakeRepositorioTarefas(),

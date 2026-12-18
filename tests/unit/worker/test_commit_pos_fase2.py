@@ -112,6 +112,7 @@ def _montar(sessao: Sessao, canal: FakeCanal, config: dict[str, str]) -> Portas:
         unidade_trabalho=sessao,
         relogio=FakeRelogio(AGORA),
         config=FakeConfiguracao(valores=config),
+        dias=FakeDias(),
         textos=Textos.carregar(),
         extrator=FakeExtrator(),
         tarefas=FakeRepositorioTarefas(),
