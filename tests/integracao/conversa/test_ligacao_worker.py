@@ -131,5 +131,5 @@ async def test_mensagens_do_webhook_passam_pelo_motor_ate_salvar_a_tarefa(
             ),
             {"nome": nome},
         )
-        assert [tuple(linha) for linha in linhas.all()] == [("comprar pão", 1, "pendente")]
+        assert [tuple(linha) for linha in linhas.all()] == [("Comprar pão", 1, "pendente")]
     assert mensagens.pendentes == {}

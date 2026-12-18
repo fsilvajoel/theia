@@ -24,7 +24,7 @@ def test_item_valido_com_quando_em_utc_e_peso_tres_eh_aceito() -> None:
 
     assert motivos == []
     assert tarefas == [
-        TarefaExtraida(descricao="levar o filho na creche", quando=QUANDO_UTC, peso=3)
+        TarefaExtraida(descricao="Levar o filho na creche", quando=QUANDO_UTC, peso=3)
     ]
 
 
@@ -141,3 +141,27 @@ def test_tarefa_extraida_direta_recusa_quando_sem_fuso() -> None:
             quando=datetime(2027, 1, 2, 9, 0),  # noqa: DTZ001
             peso=3,
         )
+
+
+def test_descricao_em_minuscula_ganha_inicial_maiuscula() -> None:
+    tarefas, motivos = validar_extracao([_item(descricao="ligar para o dentista")])
+
+    assert motivos == []
+    assert tarefas[0].descricao == "Ligar para o dentista"
+
+
+def test_descricao_com_espacos_nas_pontas_eh_aparada_e_capitalizada() -> None:
+    assert TarefaExtraida(descricao="  ligar para o dentista \n").descricao == (
+        "Ligar para o dentista"
+    )
+
+
+@pytest.mark.parametrize("texto", ["Ligar para o dentista", "[TELEFONE] ligar", "[EMAIL] enviar"])
+def test_descricao_que_ja_comeca_em_maiuscula_ou_colchete_nao_muda(texto: str) -> None:
+    assert TarefaExtraida(descricao=texto).descricao == texto
+
+
+def test_limite_de_120_caracteres_continua_valendo_apos_capitalizar() -> None:
+    assert len(TarefaExtraida(descricao="a" * 120).descricao) == 120
+    with pytest.raises(ValueError, match="120"):
+        TarefaExtraida(descricao="a" * 121)

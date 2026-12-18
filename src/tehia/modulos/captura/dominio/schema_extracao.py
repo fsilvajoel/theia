@@ -39,6 +39,10 @@ class TarefaExtraida:
     def __post_init__(self) -> None:
         if not isinstance(self.descricao, str) or not self.descricao.strip():
             raise ValueError("descricao vazia ou inválida: use de 1 a 120 caracteres")
+        # Apara as pontas e põe só a primeira letra em maiúscula (sem
+        # str.capitalize, que baixaria o restante, como [TELEFONE]).
+        texto = self.descricao.strip()
+        object.__setattr__(self, "descricao", texto[0].upper() + texto[1:])
         if len(self.descricao) > MAXIMO_DESCRICAO:
             raise ValueError("descricao acima de 120 caracteres não é aceita")
         if self.quando is not None:
