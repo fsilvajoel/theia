@@ -73,7 +73,7 @@ Desafio de Ano Novo: 22 de 42 tarefas técnicas feitas. Detalhe em [catalogo.md]
 
 **Decisões com o Joel** (de [project-status.md](project-status.md) e [handoff.md](handoff.md)):
 1. Nova data do go-live.
-2. Reter (com consentimento) ou apagar os dados após 22/01, e reescrever a regra em todos os documentos.
+2. Após 22/01, a bateria é apagada no fim da fase (decidido em 17/12). Ajustar a regra nos documentos que ainda dizem "mantidos".
 3. Cortar a matriz de planos e o portal desta fase.
 4. Qual métrica de sucesso substitui a conversão de 10%, já que o MVP é gratuito.
 5. Manter ou tirar o requisito de backup a cada 6 h do change de deploy (backup adiado em 16/12).
