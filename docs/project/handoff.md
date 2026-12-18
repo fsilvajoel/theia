@@ -39,7 +39,7 @@ Ondas 1 a 3 na `main` (PRs #8 a #11). A onda 4 é juntada em `integracao/onda4`.
 
 - Atraso de 3 a 6 s antes de cada envio no WhatsApp. Os envios saem um por vez: 150 lembretes no mesmo horário levariam cerca de 11 minutos. Rever antes da turma 1. Sem teste automatizado.
 - A mensagem final do cadastro agora diz o próximo passo.
-- Em aberto: emoji ou "ok" solto recebe "Não consegui entender isso agora"; título da tarefa pode sair com inicial minúscula.
+- Em correção: emoji ou "ok" solto passa a ter resposta sempre (sem "Não consegui entender isso agora"); título da tarefa ganha primeira letra maiúscula. Correções em worktrees `router/ack-emoji` e `router/capitalizar-descricao`, ainda sem PR.
 - Depois desses dois ajustes rodaram só os unitários (1.046); os de integração não.
 
 ## Cuidados

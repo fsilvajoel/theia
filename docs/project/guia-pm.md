@@ -1,179 +1,120 @@
 # Guia do PM: produto, status e mapa da documentação
 
-Escrito em 16/12/2026 para quem chega agora ao projeto. Base: [project-status.md](project-status.md) (atualizado em 17/12 na `main`, após o PR #8). Este guia aponta para os documentos; não os substitui. Se algo aqui divergir do status, vale o status.
+## Comece pelos slides
+
+**[Apresentação para investidores (PDF, 10 slides)](../apresentacao/tehia-investidores.pdf)**: abre direto no navegador, pelo GitHub. Versão de 17/12.
+
+| Slide | Assunto |
+|---|---|
+| 1 | O que é a Tehia |
+| 2 | O problema |
+| 3 | A conversa no WhatsApp |
+| 4 | O ciclo diário |
+| 5 | Como a pessoa volta depois de falhar |
+| 6 | Guildas e convite |
+| 7 | Desafio 21 dias |
+| 8 | Planos e custo |
+| 9 | O que está pronto e o que falta |
+| 10 | Metas do piloto e riscos |
+
+As telas de conversa e o ranking dos slides são ilustrativos. Custos são estimativa, e as metas ainda não foram medidas.
+
+Atualizado em 17/12/2026 para quem chega agora ao projeto. Base: [project-status.md](project-status.md) e [handoff.md](handoff.md), ambos de 17/12. Este guia aponta para os documentos; não os substitui. Se algo aqui divergir do status, vale o status.
 
 ## 1. O produto em poucas linhas
 
-- **Problema:** adultos com TDAH esquecem compromissos e tarefas, e apps de organização exigem justamente o que falha (lembrar de abrir o app). Apps de saúde mental retêm muito pouco.
+- **Problema:** adultos com TDAH esquecem compromissos e tarefas. Apps de organização exigem justamente o que falha: lembrar de abrir o app.
 - **Público:** adultos (18+) com TDAH no Brasil que usam WhatsApp todo dia. Menores ficam fora.
-- **Proposta:** a **Tehia**, uma "secretária digital" que mora no WhatsApp. A pessoa manda texto, áudio ou encaminha uma mensagem; a Tehia transforma em tarefa e lembra na hora certa, com tom acolhedor e sem culpa.
-- **Lançamento planejado:** o **Desafio 21 dias de 2027** (02 a 22/01), uma turma de até 150 pessoas, com inscrições a partir de 26/12. Hoje o canal é o WhatsApp **não oficial** (Evolution API); a troca pela API oficial da Meta está prevista para janeiro.
+- **Proposta:** a **Tehia**, uma "secretária digital" que mora no WhatsApp. A pessoa manda texto, áudio ou encaminha uma mensagem. A Tehia transforma em tarefa e lembra na hora certa, sem culpa.
+- **Lançamento planejado:** o Desafio 21 dias de 2027, com turma de até 150 pessoas (datas do plano original: 02 a 22/01; a confirmar nos status). Hoje o canal é o WhatsApp **não oficial** (Evolution API). A troca pela API oficial da Meta está prevista para janeiro.
 
-**Regras inegociáveis** (fonte: [CLAUDE.md](../../CLAUDE.md), seção "Regras de produto"):
-1. Nenhum dado de saúde nesta fase: não perguntar diagnóstico, remédio nem humor. Única exceção já decidida: a "bateria do dia" (baixa/média/cheia), opcional e atrás de flag.
-2. Nunca alegar que trata TDAH, melhora sintomas ou reduz medicação.
-3. Protocolo de crise: **fora desta entrega** (decisão do Joel, 16/12). Quando voltar à pauta, será fixo e **sem IA**: palavras-chave disparam mensagem com CVV 188 e SAMU 192, pausam os lembretes e avisam um humano.
+**Regras de produto** (fonte: [CLAUDE.md](../../CLAUDE.md)):
+1. Nenhum dado de saúde nesta fase: sem diagnóstico, remédio ou humor. Única exceção decidida: a "bateria do dia", opcional.
+2. Nunca dizer que trata TDAH, melhora sintomas ou reduz medicação.
+3. Protocolo de crise fica **fora desta entrega** (decisão do Joel, 16/12).
 4. Áudio é transcrito e descartado, nunca guardado.
-5. Lembrete em até 3 toques (Fiz / Adiar 15 min / Hoje não); "Fiz" cancela os próximos. Duas faltas seguidas reduzem o ritmo ("teto inteligente").
+5. Lembrete em até 3 toques (Fiz / Adiar 15 min / Hoje não). Duas faltas seguidas reduzem o ritmo.
 6. A pessoa controla tudo por comandos: APAGAR, PAUSAR, VOLTAR, AJUDA.
 
-## 2. Glossário rápido
+## 2. Status em 17/12 (linguagem de produto)
 
-| Termo | Significado |
-|---|---|
-| **Ondas W0–W3** | Fases de entrega de dezembro: W0 testes rápidos, W1 base (lembrete, captura, crise), W2 beta fechado, W3 campanha de inscrições. Ver [etapa8 §1](../etapa8_implementacaoMVP.md) |
-| **P0–P3** | Entregas do Desafio (P0 = W2 enxuta; P1 card do dia 7 e bateria; P2 guildas e ranking; P3 oferta paga e planos). Vêm da mudança `desafio-ano-novo-2027` |
-| **F5** | Transição para a versão oficial em janeiro (Meta Business, parecer jurídico, psicólogos) |
-| **OpenSpec** | Ferramenta onde cada mudança de comportamento vira uma pasta com proposta, desenho, especificação e lista de tarefas, em `openspec/changes/` |
-| **ADR** | *Architecture Decision Record*: registro curto de uma decisão técnica, em [`docs/adrs/`](../adrs/) |
-| **Cards** | Pacotes de trabalho com ID (MC = motor de conversa, FL = fluxos, WAI = integração WhatsApp, TD = Desafio 21 dias) |
-| **Flag** | Chave liga/desliga de uma funcionalidade (ex.: `bateria_ativa`, `enquete_ativa`). Permite subir código desligado e ligar depois |
-| **Enquete / resposta numerada** | Como a Tehia faz perguntas com opções: enquete do WhatsApp, com "responda 1, 2 ou 3" como reserva |
-| **Go-live da base** | Primeira abertura real para um grupo pequeno (10 pessoas) |
-| **Evolution API** | Conector não oficial do WhatsApp; risco de banimento do número |
-| **D3/D7/D14/D30** | Retenção: % de pessoas ainda ativas no dia 3, 7, 14, 30 |
+Termos: **onda** é um bloco de entrega; **PR** é um pedido para juntar um trabalho à `main` (código principal); **flag** é um interruptor que liga ou desliga uma função.
 
-## 3. Status atual em linguagem de produto
-
-**Em uma frase (17/12):** a conversa e o lembrete funcionam em teste, mas **nada está no ar**.
+**Em uma frase:** ondas 1 a 3 estão na `main`, e a onda 4 (demonstração para investidores) foi mergeada na `main` pelo PR #12. **Nada está no ar**: não há deploy, por decisão do Joel.
 
 | O usuário consegue... | Hoje |
 |---|---|
 | Se cadastrar com consentimento e entrar na turma | Sim, em teste |
-| Mandar tarefa por texto, áudio ou mensagem encaminhada | Sim, em teste (depende de chaves de IA e transcrição) |
+| Mandar tarefa por texto, áudio ou encaminhada | Sim, em teste (depende de chaves de IA e transcrição) |
 | Usar APAGAR, PAUSAR, VOLTAR, AJUDA e corrigir o peso | Sim, em teste |
-| Receber o lembrete de 3 toques | Sim, em teste; com teto de ritmo e recuperação |
+| Receber o lembrete de 3 toques | Sim, em teste; com teto de ritmo e recuperação de atrasados |
+| Receber check-in da manhã e resumo | Sim, no código e testado |
+| Receber o card do dia 7 com convite | Sim, desligado por padrão; envio real no WhatsApp testado em 17/12 |
+| Entrar em guilda, criar, sair e ver ranking | Sim, no código, desligado por padrão; só abre no dia 8, salvo ajuste para demonstração |
+| Ver o ranking numa página web | Sim, feito na onda 4. O portal completo segue como protótipo |
 | Responder por enquete do WhatsApp | Não: desligada até testar um voto real |
-| Ganhar pontos no "Fiz" | Ainda não |
-| Convite, card, bateria do dia, guildas, ranking, portal web | Não (o `portal/` é só protótipo com dados fictícios) |
+| Ganhar pontos no "Fiz" | Ainda não (a confirmar: não aparece nos status) |
+| Usar a bateria do dia | Não ligada; os textos aguardam aprovação do Joel |
+| Pagar ou assinar um plano | Não: o MVP é gratuito |
 
-Números e detalhe em [catalogo.md](catalogo.md). Bloqueadores em [project-status.md](project-status.md).
+Desafio de Ano Novo: 22 de 42 tarefas técnicas feitas. Detalhe em [catalogo.md](catalogo.md). Bloqueios em [project-status.md](project-status.md).
 
-## 4. Escopo do MVP
+## 3. Onda 4 e a apresentação para investidores
 
-**Decisões do Joel em 16/12 (prevalecem sobre qualquer documento):**
-- O MVP é **gratuito**: sem pagamento nem oferta paga.
-- **Fora do MVP:** oferta paga por Pix; "quebra isso" (quebrar tarefa com IA); check-in de remédio e de humor; relatório ao psicólogo e resumo pré-consulta; aliado familiar; resumo semanal.
+**Foco atual (Joel, 17/12):** material para investidores. Entrou na onda 4: dados de exemplo com comando de demonstração, guildas essenciais e fase 2, página web do ranking, envio real do card no WhatsApp (feito em 17/12), roteiro de 5 minutos (falta ensaiar cronometrado) e os slides (falta a revisão do Joel). Ficou fora: calendário acelerado, planos e oferta, painel de configurações, deploy com backup e protocolo de crise, entre outros.
 
-**Dentro (núcleo já assumido pelos documentos vigentes):** cadastro com consentimento, captura de tarefas, lembrete de 3 toques com teto, comandos de controle. O protocolo de crise saiu do MVP (16/12).
+**Ajuste do teste real (17/12):** cada envio no WhatsApp espera de 3 a 6 s. Sem isso, 150 lembretes no mesmo horário levariam cerca de 11 minutos. Rever antes da turma 1.
 
-**Preview para o cliente final** (simulado em 16/12, com WhatsApp e IA falsos):
-- **Mostrável hoje:** cadastro, crise, APAGAR/PAUSAR/VOLTAR/AJUDA, tarefa por texto, áudio e mensagem encaminhada, resposta numerada.
-- **Com pouco trabalho:** lembrete com Fiz/Adiar, check-in da manhã, resumo noturno (sem a linha de pontos). O portal só como maquete.
-- **Cuidados:** hoje a Tehia responde "Anotado" e não lembra; frases como "vou morrer de rir" disparam o protocolo de crise.
-- **Para testar no WhatsApp real:** chip pareado, chaves de IA e transcrição, número do operador e um servidor no ar.
+**Situação das entregas:** PR #12 (onda 4) já está na `main`. PR #13 (estes slides e este guia) está aberto.
 
-**A decidir (nada decidido ainda):** o restante não foi classificado. O [parecer](parecer-2026-12-16.md) **sugere** manter/adiar/cortar (ex.: adiar enquete, pontos, bateria, áudio opcional; cortar guildas, ranking, planos, portal). É sugestão, não decisão. Atenção: o parecer ainda lista "oferta por Pix manual" em "manter", o que caiu com a decisão de hoje.
+**Pontos abertos da demonstração (em correção: emoji e ok sem resposta: o bot passa a responder sempre; título: primeira letra em maiúscula):** emoji ou "ok" solto recebe "Não consegui entender isso agora", e título de tarefa pode sair com inicial minúscula.
 
-## 5. Calendário e riscos
+## 4. O que falta
 
-| Marco | Plano original ([etapa8](../etapa8_implementacaoMVP.md)) | Situação |
-|---|---|---|
-| Go-live da base (10 pessoas) | 17/12 | **Inviável**; nova data a decidir. O parecer sugere testar com 3–4 pessoas e abrir por volta de 21–23/12 |
-| Beta e congelamento do dia 1 | 17–20/12 | Em risco (depende do go-live) |
-| Inscrições | 26/12 | Em risco; o parecer sugere reduzir a turma ou adiar o Desafio se não houver estabilidade em 26/12 |
-| Desafio 21 dias | 02–22/01/2027 | Mantido nos documentos |
-| Guildas/ranking (P2) | 09/01 | Sugerido cortar; não decidido |
-| Oferta paga (P3, dia 14) | 15/01 | **Fora** (MVP gratuito) |
-| Transição para canal oficial (F5) | 05–31/01 | Não iniciada |
+**Decisões com o Joel** (de [project-status.md](project-status.md) e [handoff.md](handoff.md)):
+1. Nova data do go-live.
+2. Reter (com consentimento) ou apagar os dados após 22/01, e reescrever a regra em todos os documentos.
+3. Cortar a matriz de planos e o portal desta fase.
+4. Qual métrica de sucesso substitui a conversão de 10%, já que o MVP é gratuito.
+5. Manter ou tirar o requisito de backup a cada 6 h do change de deploy (backup adiado em 16/12).
+6. Vaga na turma: hoje é gravada no aceite do cadastro, e a spec diz na primeira mensagem. Beta consome vagas da turma 1, e a fila de espera não é avisada.
+7. Mensagens encaminhadas: o banco guarda o texto original. Aceitar ou limpar periodicamente?
+8. Regras do lembrete (ausência, atraso e expiração) a confirmar. Detalhe em [handoff.md](handoff.md).
+9. Revisar os textos novos enviados ao usuário.
 
-**Riscos de produto:** banimento do número (canal não oficial derruba o piloto); lista de crise sem revisão de psicólogo e com falsos positivos que pausam a pessoa; regra de retenção de dados contraditória; servidor doméstico (queda de luz/internet, ver [deploy](../deploy_homeserver_coolify.md) §5).
+**Pendências de execução:**
+- Ensaiar o roteiro de 5 minutos, cronometrado.
+- Teste com voto real de enquete (depende do Joel).
+- Ensaio com 10 pessoas (depende do Joel).
+- Deploy no Coolify adiado. A Evolution ainda não foi validada no servidor.
+- Falta o item 4.1 do lembrete (parte de crise, fora do escopo).
 
-## 6. Decisões em aberto e contradições (onde o PM mais ajuda)
+## 5. Riscos
 
-**Pendentes com o Joel** (de [project-status.md](project-status.md)): nova data do go-live; reter ou apagar dados após 22/01; manter a crise no MVP e quem revisa a lista; cortar guildas, planos e portal; **qual métrica de sucesso substitui a conversão de 10%**, já que não há cobrança.
+- WhatsApp não oficial: banimento derruba o piloto.
+- Sem backup, uma falha do servidor perde os dados do piloto.
+- Contradições entre documentos (planos, retenção de dados, bateria do dia) seguem em aberto; detalhe em [parecer-2026-12-16.md](parecer-2026-12-16.md).
 
-**Contradições já registradas** (tabela em [parecer-2026-12-16.md](parecer-2026-12-16.md)): retenção LGPD, dado de saúde, crise no MVP, metas de conversão (5/10/20%), idioma do código, portal, hospedagem, textos velhos.
+**A confirmar:**
+- O [project-status.md](project-status.md) ainda diz que a onda 4 está fora da `main`. O PR #12 mostra que foi mergeada.
+- Convite por link: o status cita o link no card e nas guildas, mas não diz se o fluxo está pronto.
 
-**Contradições adicionais encontradas neste levantamento (ainda não registradas):**
+## 6. Mapa da documentação
 
-| Tema | Conflito |
+| Pergunta do PM | Onde ler |
 |---|---|
-| Plano grátis/premium | A mudança [desafio-ano-novo-2027](../../openspec/changes/desafio-ano-novo-2027/proposal.md) define planos (premium com 3 toques, áudio, encaminhada) e Pix manual; conflita com o MVP gratuito de hoje |
-| Google Agenda | [etapa3 §13.5](../etapa3_planoMVP.md) diz "mantida no MVP (decisão do Joel)"; etapa8 manda para F5 e a mudança do Desafio a exclui |
-| Aliado familiar | etapa3 §13.4 recomenda "já no MVP"; decisão de hoje o tira |
-| Bateria do dia | [CLAUDE.md](../../CLAUDE.md), `openspec/config.yaml` e a mudança `flag-bateria-ativa` dizem "apagada ao fim da fase"; etapa8 §9 decidiu manter dados com consentimento |
-| Mockups | [telas](../telas/README.md) mostram "quebra isso" (agora fora) e botões (hoje o canal usa enquete/número) |
-| Lembrete | etapa3 §3.3 usa "Adiar 30 min"; regra vigente é 15 min |
-| "Check-in da manhã" | Entregável da W1 sem especificação própria; não confundir com o check-in de remédio/humor, que está fora |
-| Dia 1 do Desafio | etapa8 §5 prevê "quebrar metas em ações da semana"; precisa ficar claro se isso usa IA (o "quebra isso" saiu) |
-| Specs vigentes | CLAUDE.md diz que as specs vigentes ficam em `openspec/specs/`, mas a pasta está vazia: nada foi arquivado, então nenhuma mudança é "vigente" formalmente |
-| Referência quebrada | `openspec/config.yaml` ainda aponta para `docs/arquitetura/motor_arquitetura.md`, removido hoje |
-| Nome da marca | [marca](../marca/README.md) fala em "Téia" e risco de registro no INPI para "TEIA"; o produto se chama Tehia |
-| Custos | A [planilha](../custos_MVP_WhatsApp.xlsx) (07/12) calcula equilíbrio com assinatura paga (ARPU R$21); não reflete o MVP gratuito |
-| Status em CLAUDE.md | A seção "Estado (11/12)" ainda traz go-live em 17/12 e conversão de 10% |
+| Onde estamos hoje? | [project-status.md](project-status.md) (fonte oficial) |
+| O que foi feito e o que vem a seguir? | [handoff.md](handoff.md) |
+| Quanto falta, tarefa a tarefa? | [catalogo.md](catalogo.md) |
+| Regras do produto | [CLAUDE.md](../../CLAUDE.md) |
+| O que cortar (sugestões) | [parecer-2026-12-16.md](parecer-2026-12-16.md) |
+| Mudança do Desafio | [desafio-ano-novo-2027](../../openspec/changes/desafio-ano-novo-2027/proposal.md) |
 
-## 7. Métricas e hipóteses
+Mudanças de comportamento viram propostas em `openspec/changes/`, e decisões técnicas viram ADR em [docs/adrs/](../adrs/). O PM basta ler o `proposal.md` de cada mudança e propor ajustes em texto.
 
-- **Hipóteses originais** (H1–H7, com metas): [etapa3 §1](../etapa3_planoMVP.md). As ligadas a pagamento (H5), clínico (H3, H4) e custo da API oficial (H6) não se aplicam a este MVP gratuito sem dado de saúde.
-- **North-star proposta:** semanas ativas com 1+ tarefa concluída por usuário ([etapa3 §6](../etapa3_planoMVP.md)).
-- **Métricas previstas para o beta e o Desafio** ([etapa8 §3 e §5](../etapa8_implementacaoMVP.md)): resposta ao 1º toque, % "Hoje não", horas de suporte, custo por ativo/dia, D3 ≥ 60% (inferência), D7, D14, zero perda de lembrete em 48 h.
-- **Lacuna:** sem conversão, falta o critério de "seguir / ajustar / parar" ao fim do Desafio. Também não há painel de métricas: a observabilidade prevista (Grafana, ADR 0013) não está ligada, e nada roda em produção para gerar dados.
-- [metrics.md](metrics.md) mede o avanço do **desenvolvimento** (tarefas), não do produto.
+## 7. Primeiras ações sugeridas ao PM
 
-## 8. Mapa da documentação
-
-Legenda: **V** = vigente · **P** = parcialmente desatualizado · **H** = histórico (contexto, não decisão).
-
-| Pergunta do PM | Onde ler | Confiança |
-|---|---|---|
-| Onde estamos hoje? | [project-status.md](project-status.md) | V (único status oficial) |
-| Quanto falta, tarefa a tarefa? | [catalogo.md](catalogo.md) | V (os checkboxes nos `tasks.md` **não** estão atualizados) |
-| O que está torto e o que cortar? | [parecer-2026-12-16.md](parecer-2026-12-16.md) | V como diagnóstico; recomendações são sugestões |
-| O que foi feito e quando? | [progress.md](progress.md), [handoff.md](handoff.md) | V (handoff é técnico) |
-| Regras do produto | [CLAUDE.md](../../CLAUDE.md) | V nas regras; P no "Estado" |
-| Plano de entrega e calendário | [etapa8_implementacaoMVP.md](../etapa8_implementacaoMVP.md) | P (datas vencidas, oferta paga e conversão) |
-| Visão de MVP, jornadas, hipóteses, jurídico | [etapa3_planoMVP.md](../etapa3_planoMVP.md) | H (prevê remédio, humor, clínico, Pix; use §1, §6, §9, §10 como referência) |
-| Especificação do Desafio (pontos, guildas, planos) | [desafio-ano-novo-2027](../../openspec/changes/desafio-ano-novo-2027/proposal.md) | P (planos e oferta conflitam com o MVP gratuito) |
-| Lembrete (o núcleo) | [lembrete-tres-toques](../../openspec/changes/lembrete-tres-toques/proposal.md) | V (não implementado) |
-| Crise | [revisao-lista-crise](../../openspec/changes/revisao-lista-crise/proposal.md) | V |
-| Deploy, backup, plano B | [deploy_homeserver_coolify.md](../deploy_homeserver_coolify.md), [deploy-coolify-go-live](../../openspec/changes/deploy-coolify-go-live/proposal.md) | V |
-| Outras mudanças OpenSpec (clarificação, configurações, prompts, bateria) | [openspec/changes/](../../openspec/changes/) | V como proposta; o parecer sugere estacionar |
-| Decisões técnicas | [docs/adrs/](../adrs/) (0001–0014 aceitas; 0015–0028 propostas) | V; o PM só precisa de 0009–0012, 0014, 0025–0027 |
-| Cards do Desafio | [cards-desafio-21-dias.md](../planejamento/cards-desafio-21-dias.md) | P |
-| Como testar localmente | [testes-manuais-locais.md](../planejamento/testes-manuais-locais.md), [s14-fumaca-ponta-a-ponta.md](../planejamento/s14-fumaca-ponta-a-ponta.md) | H / P (contagem de testes antiga) |
-| Telas e tom de conversa | [telas/README.md](../telas/README.md), etapa3 §3.3 | P (ver contradições) |
-| Marca e personagem | [marca/README.md](../marca/README.md) | P (nome e registro em aberto) |
-| Custos e ponto de equilíbrio | [custos_MVP_WhatsApp.xlsx](../custos_MVP_WhatsApp.xlsx) | H (modelo pago, 07/12) |
-
-**Material de produto removido hoje** (pesquisa, concorrentes, modelo de negócio). Está no histórico do git; leia sem restaurar, por exemplo `git show 77af55c:docs/projetoTDH.md`:
-
-| Caminho (no commit `77af55c`) | Conteúdo |
-|---|---|
-| `docs/projetoTDH.md` | Mercado, concorrentes, canvas, unit economics, go-to-market, caso BeConfident |
-| `docs/pesquisa/sintese_decisao.md` | Síntese crítica da pesquisa (11/12): o que muda e o que permanece |
-| `docs/pesquisa/riscos_oportunidades.md` | Riscos e oportunidades consolidados |
-| `docs/pesquisa/meu_assessor.md` | Concorrente brasileiro mais próximo |
-| `docs/pesquisa/evidencias_clinicas.md`, `acompanhamento_tdah.md` | Evidência clínica e limites do que se pode alegar |
-| `docs/pesquisa/vertente_5.md` | Psicólogos e coaches como canal |
-
-Os demais removidos (`docs/ia/`, `motor_arquitetura.md`, cards antigos, `statusNemotron.md`) são técnicos ou inválidos; o PM pode ignorar.
-
-**Ordem de leitura sugerida (cerca de 2 h):**
-1. Este guia e [project-status.md](project-status.md).
-2. [CLAUDE.md](../../CLAUDE.md) (regras de produto).
-3. [parecer-2026-12-16.md](parecer-2026-12-16.md) e [catalogo.md](catalogo.md).
-4. [etapa8](../etapa8_implementacaoMVP.md) §1, §3–§5 e §9.
-5. Propostas OpenSpec de [lembrete](../../openspec/changes/lembrete-tres-toques/proposal.md) e do [Desafio](../../openspec/changes/desafio-ano-novo-2027/proposal.md).
-6. [etapa3](../etapa3_planoMVP.md) §1–§4 e §6, e as [telas](../telas/README.md), para o tom.
-7. Se quiser contexto de mercado: `projetoTDH.md` e `sintese_decisao.md` pelo histórico.
-
-## 9. Como as mudanças entram no projeto
-
-1. **Decisão de produto:** do Joel. Hoje é registrada em [project-status.md](project-status.md) e propagada aos documentos afetados.
-2. **Mudança de comportamento:** vira uma proposta OpenSpec (`openspec/changes/<nome>/`: por quê, o quê, fora de escopo, tarefas). É revisada, implementada e, ao final, arquivada; só então passa a valer como especificação em `openspec/specs/`.
-3. **Decisão técnica:** vira ADR em [`docs/adrs/`](../adrs/).
-4. **Execução:** em cards, feitos por agentes de IA com revisão; código novo entra desligado atrás de flag quando for arriscado.
-5. **Registro:** [progress.md](progress.md) ganha uma entrada por tarefa concluída; [handoff.md](handoff.md) diz o próximo passo.
-
-O PM não precisa usar a ferramenta OpenSpec: basta ler o `proposal.md` de cada mudança e propor ajustes em texto.
-
-## 10. Primeiras ações sugeridas ao PM
-
-1. Fechar com o Joel a **métrica de sucesso** do MVP gratuito (substituta da conversão de 10%) e o critério seguir/ajustar/parar ao fim do Desafio.
-2. Transformar as sugestões do parecer em **decisão de escopo**: classificar cada item como dentro, preview (cruzando com a análise em curso) ou fora.
-3. Propor a **nova data do go-live** e o impacto no calendário (inscrições em 26/12, Desafio em 02/01, tamanho da turma).
-4. Resolver as contradições da seção 6, começando por planos/Pix na mudança do Desafio e pela retenção de dados (inclusive a bateria).
-5. Definir **quem revisa a lista de crise** (psicólogo) antes de abrir para pessoas de fora.
-6. Pedir a atualização das peças que o usuário vê: textos de consentimento e termo de uso, telas sem "quebra isso", landing de inscrição.
-7. Decidir o destino da planilha de custos e do modelo de negócio pós-Desafio, já que o MVP não cobra.
+1. Fechar com o Joel a métrica de sucesso do MVP gratuito e o critério de seguir, ajustar ou parar ao fim do Desafio.
+2. Propor a nova data do go-live e o impacto no calendário e no tamanho da turma.
+3. Definir quem revisa a lista de crise antes de abrir para pessoas de fora.
+4. Pedir a revisão dos slides e dos textos que o usuário vê: consentimento, termo de uso e landing de inscrição.

@@ -28,6 +28,12 @@ W0 e W1 são a base; W2 a W3 preparam o dia 1 do Desafio; P1 a P3 são entregas 
 
 Os 10 cards técnicos de execução P0–P3, com DoR/DoD, aceite, dependências, testes e estratégia de paralelismo, estão em [`planejamento/cards-desafio-21-dias.md`](planejamento/cards-desafio-21-dias.md).
 
+**Estado em 17/12 (P0 a P3)**, conforme `project-status.md` e `handoff.md`. [I] = correspondência inferida entre os nomes das ondas do status e P0 a P3; "a confirmar" = o status não informa.
+- **P0** (W2 enxuta, 17–20/12): em andamento. Lembrete com teto e recuperação, turmas com vagas e fila e correção de peso estão na `main` (PR #8) [I]; onda 2 concluída com duas parciais (PR #10) [I]. Fechar dia, resumo noturno, coringa/resgate e captura encaminhada: a confirmar. Ensaio com 10 pessoas depende do Joel. Nada está no ar: deploy adiado.
+- **P1** (até 07/01): card do dia 7 na `main` (PR #11), atrás de flag e desligado por padrão; envio real testado em 17/12. Bateria do dia: 1.1, 1.2, 2.1, 2.2 e 3.1 feitos, 2.3 parcial; textos aguardam aprovação do Joel. "Wrapped" como card do dia 7 (decisão de 11/12): a confirmar.
+- **P2** (até 08/01, liberação em 09/01): apelido, guildas e página web do ranking feitos, incluindo a fase 2 (bloqueio e aviso do dia 8, ranking de domingo, cutucadas, entrada pelo link). Mergeados na `main` pelo PR #12 (commit `6f93e7e`), atrás de flag desligada por padrão.
+- **P3** (até 13/01): planos e oferta paga saem desta entrega (MVP gratuito, decisão do Joel). Oferta do dia 14 e card do dia 21: a confirmar.
+
 ## 2. W0 e W1, a base em 7 dias (dia a dia)
 
 **Stack da base** (homeserver com Coolify, Docker Compose):
@@ -56,7 +62,7 @@ Os 10 cards técnicos de execução P0–P3, com DoR/DoD, aceite, dependências,
 
 Sobra pouca folga: a W1 tem 5 dias úteis de fato, e o dia 13/12 divide W0 e W1 [I]. Se o teste do enquete atrasar, a reserva numérica segue como padrão e o go-live não muda.
 
-**Fora da base (de propósito):** Google Agenda (vai para F5), remédio, humor além da bateria do dia, relatório ao psicólogo, aliado, pagamento automático e painel completo (o Next.js do ADR 0014 vem em janeiro). **(aprovado em 11/12/2026)** cards compartilháveis e a página de ranking deixam esta lista e entram nas ondas P1 e P2; "Wrapped" na forma de card do dia 7 e do dia 21.
+**Fora da base (de propósito):** Google Agenda (vai para F5), remédio, humor além da bateria do dia, relatório ao psicólogo, aliado, pagamento automático e painel completo (o Next.js do ADR 0014 vem em janeiro). **(aprovado em 11/12/2026)** cards compartilháveis e a página de ranking deixaram esta lista e entram nas ondas P1 e P2; "Wrapped" na forma de card do dia 7 e do dia 21.
 
 **Modelo de dados mínimo (só o que a W1 usa):** `usuarios` (telefone, nome, fuso, horario_checkin, status, consentiu_em), `tarefas` (texto, origem texto/áudio, status), `lembretes` (tarefa, quando, toque 1–3, status), `eventos` (tipo, quando: enviado, respondido, fiz, adiou, hoje_nao, apagar), `custos` (chamadas de LLM e transcrição), `config` (flags e parâmetros, no lugar do painel). **(aprovado em 11/12/2026)** `perguntas` (id, usuário, id da mensagem no canal, opções, criada_em, expira_em, respondida_em), necessária ao `perguntar`. Sem guardar áudio: transcreve e descarta. A tabela `metas` (até 3 metas de 2027) depende da pergunta em aberto da seção 9.
 Tabelas das ondas seguintes, só citadas: **W2** `pontos_eventos`, `dias`, `sequencias`, `turmas`, `fila_espera`, `convites`; **P2** `guildas`, `membros`, apelidos; **P3** `planos`; **P1** a bateria fica em `dias` (campo opcional).
