@@ -6,11 +6,11 @@ ranking por pessoa, guilda e semana); se o canal recusar, a reserva é desfeita.
 A chave leva o id da pessoa, então o APAGAR a remove.
 """
 
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from contextlib import AbstractAsyncContextManager
 from dataclasses import dataclass
 from datetime import date, datetime, time
-from typing import Final, Protocol
+from typing import Final, Protocol, cast
 from zoneinfo import ZoneInfo
 
 import structlog
@@ -21,6 +21,7 @@ from tehia.modulos.conversa.app.providers.registro_execucao import RegistroExecu
 from tehia.modulos.conversa.textos.carregador import Textos
 from tehia.modulos.guildas.casos_de_uso.guilds import GuildService
 from tehia.modulos.guildas.fluxos.guild import guilds_locked, ranking_message
+from tehia.settings import Settings
 from tehia.shared.conversa.acoes import ChaveTexto, TipoEvento
 from tehia.shared.ids import UsuarioId
 from tehia.shared.portas.canal import CanalPort
@@ -29,6 +30,7 @@ from tehia.shared.portas.leitura_configuracao import LeituraConfiguracaoPort
 from tehia.shared.portas.relogio import RelogioPort
 from tehia.shared.resultado import Err
 
+from .espacamento import aguardar_espacamento
 from .fechamento import Participante, ParticipantesPort
 
 TASK_NAME: Final = "enviar_guildas"
@@ -87,6 +89,16 @@ class GuildMessages:
     textos: Textos
     relogio: RelogioPort
     config: LeituraConfiguracaoPort
+    espacamento_segundos: float | None = None
+    """Quando preenchido, intervalo entre envios; None lê de Settings."""
+
+    def _espacamento_segundos(self) -> float:
+        if self.espacamento_segundos is not None:
+            return self.espacamento_segundos
+        try:
+            return float(Settings().ESPACAMENTO_ENVIOS_SEGUNDOS)
+        except Exception:  # p. ex. testes de unidade sem banco configurado
+            return 2.0
 
     async def run(self) -> GuildReport:
         """A falha de uma pessoa não impede as demais; a próxima rodada tenta de novo."""
@@ -94,12 +106,14 @@ class GuildMessages:
         if value is None or value.strip().lower() not in {"1", "true", "sim"}:
             return GuildReport()
         now = self.relogio.agora()
+        espacamento = self._espacamento_segundos()
         sent = failures = 0
         for person in await self.enrolled.listar_ativos():
             if not _inside(_local(now, person), NOTICE_WINDOW):
                 continue
             try:
-                sent += await self._notify_unlocked(person, now)
+                if await self._notify_unlocked(person, now, espacamento):
+                    sent += 1
             except Exception as error:  # isolamento por pessoa: a contagem vira erro do job
                 failures += 1
                 self._log(error)
@@ -108,7 +122,7 @@ class GuildMessages:
             if local.weekday() != _SUNDAY or not _inside(local, RANKING_WINDOW):
                 continue
             try:
-                sent += await self._send_rankings(person, local.date(), now)
+                sent += await self._send_rankings(person, local.date(), now, espacamento)
             except Exception as error:
                 failures += 1
                 self._log(error)
@@ -117,17 +131,27 @@ class GuildMessages:
     def _log(self, error: Exception) -> None:
         structlog.get_logger().error("guildas", evento="guildas.falha", tipo=type(error).__name__)
 
-    async def _notify_unlocked(self, person: Participante, now: datetime) -> bool:
+    async def _notify_unlocked(
+        self, person: Participante, now: datetime, espacamento: float
+    ) -> bool:
         async with self.open_scope() as scope:
             # Só no próprio dia 8 da turma.
             if await scope.guilds.opens_on(person.id) != _local(now, person).date():
                 return False
             text = self._render(_UNLOCKED, {})
             return await self._send_once(
-                scope, person, f"guildas.liberadas:{person.id}", text, "guildas.liberadas", now
+                scope,
+                person,
+                f"guildas.liberadas:{person.id}",
+                text,
+                "guildas.liberadas",
+                now,
+                espacamento,
             )
 
-    async def _send_rankings(self, person: Participante, today: date, now: datetime) -> int:
+    async def _send_rankings(
+        self, person: Participante, today: date, now: datetime, espacamento: float
+    ) -> int:
         async with self.open_scope() as scope:
             if guilds_locked(self.config, await scope.guilds.opens_on(person.id), today):
                 return 0
@@ -137,9 +161,11 @@ class GuildMessages:
                 ranking = await scope.guilds.ranking(guild, now)
                 text = self._render(_RANKING, ranking_message(self._render, ranking, nickname))
                 key = f"guildas.ranking:{guild.id}:{person.id}:{today.isoformat()}"
-                sent += await self._send_once(
-                    scope, person, key, text, "guildas.ranking_enviado", now
+                enviado = await self._send_once(
+                    scope, person, key, text, "guildas.ranking_enviado", now, espacamento
                 )
+                if enviado:
+                    sent += 1
             return sent
 
     async def _send_once(
@@ -150,6 +176,7 @@ class GuildMessages:
         text: str,
         event: str,
         now: datetime,
+        espacamento: float,
     ) -> bool:
         if not await scope.active.lock_active(person.id):
             return False
@@ -166,6 +193,7 @@ class GuildMessages:
             EventoDominio(tipo=TipoEvento(event), usuario_id=person.id, ocorrido_em=now, dados={})
         )
         await scope.unidade_trabalho.commit()
+        await aguardar_espacamento(espacamento)
         return True
 
     def _render(self, key: ChaveTexto, variables: Mapping[str, str]) -> str:
@@ -178,9 +206,24 @@ class GuildMessages:
 def register_guild_messages(app: App, job: GuildMessages, cron: str = CRON) -> None:
     """Registra o periódico; ``queueing_lock`` evita rodadas empilhadas."""
 
-    @app.periodic(cron=cron)
-    @app.task(name=TASK_NAME, queue="default", queueing_lock=TASK_NAME, lock=TASK_NAME)
     async def enviar_guildas(timestamp: int) -> None:
         report = await job.run()
         if report.failures:
             raise RuntimeError(f"enviar_guildas: {report.failures} falha(s)")
+
+    # O decorator empilhado do procrastinate dispara um erro interno do mypy
+    # 1.15.0 ao inferir os tipos de ``app.periodic``. Aplica-se como chamada
+    # com ``cast`` para contornar: o registro da tarefa e do periódico ocorre
+    # por efeito colateral (igual ao decorador original), sem mudar o
+    # comportamento em tempo de execução.
+    cast(
+        "Callable[[Callable[[int], object]], Callable[[int], object]]",
+        app.periodic(cron=cron),
+    )(
+        app.task(
+            name=TASK_NAME,
+            queue="default",
+            queueing_lock=TASK_NAME,
+            lock=TASK_NAME,
+        )(enviar_guildas)
+    )
