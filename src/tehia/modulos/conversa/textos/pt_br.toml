@@ -109,6 +109,10 @@ progresso = "Feito! Hoje você está com {pontos} de {meta} pontos."
 resgate_concluido = "Sua sequência voltou. Que bom ver você seguindo!"
 
 [pontuacao.resumo]
+# PENDENTE DE APROVAÇÃO DO JOEL
+pontos_na_meta = "Hoje você fez {pontos} de {meta} pontos."
+# PENDENTE DE APROVAÇÃO DO JOEL
+pontos_abaixo_da_meta = "Hoje você fez {pontos} pontos; sua meta era {meta}."
 para_amanha = "Fica para amanhã: {tarefas}."
 para_amanha_mais = "Fica para amanhã: {tarefas} e mais {quantidade}."
 nada_pendente = "Nada ficou para amanhã."

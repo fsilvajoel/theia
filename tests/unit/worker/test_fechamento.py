@@ -143,7 +143,7 @@ async def test_envia_uma_vez_so_mesmo_reexecutando() -> None:
     assert mundo.canal.mensagens_enviadas == [
         (
             pessoa.destino,
-            "Fica para amanhã: Pagar boleto.\nDia 3 de 21 do desafio.",
+            "Hoje você fez 0 pontos; sua meta era 10.\nFica para amanhã: Pagar boleto.\nDia 3 de 21 do desafio.",
         )
     ]
     assert [(e.tipo, dict(e.dados)) for e in mundo.eventos.registrados] == [
@@ -217,17 +217,39 @@ async def test_falha_de_uma_pessoa_nao_impede_as_outras() -> None:
     assert [destino for destino, _ in mundo.canal.mensagens_enviadas] == [boa.destino]
 
 
-def test_resumo_tem_no_maximo_duas_linhas_e_nenhum_ponto() -> None:
+def test_resumo_dentro_do_desafio_tem_tres_linhas_com_pontos() -> None:
     pendentes = ["Ligar\npara o banco", "x" * 200, "Comprar pão.", "quarta", "quinta"]
 
-    texto = montar_resumo(Textos.carregar(), pendentes, 21)
+    texto = montar_resumo(Textos.carregar(), pendentes, 21, 8, 10, False)
+
+    linhas = texto.split("\n")
+    assert len(linhas) == 3
+    assert linhas[0] == "Hoje você fez 8 pontos; sua meta era 10."
+    assert linhas[1].startswith("Fica para amanhã: Ligar para o banco; ")
+    assert linhas[1].endswith("; Comprar pão e mais 2.")
+    assert linhas[2] == "Dia 21 de 21 do desafio."
+
+
+def test_resumo_dentro_do_desafio_meta_batida() -> None:
+    pendentes = ["Ligar\npara o banco", "x" * 200, "Comprar pão.", "quarta", "quinta"]
+
+    texto = montar_resumo(Textos.carregar(), pendentes, 21, 12, 10, True)
+
+    linhas = texto.split("\n")
+    assert len(linhas) == 3
+    assert linhas[0] == "Hoje você fez 12 de 10 pontos."
+    assert linhas[2] == "Dia 21 de 21 do desafio."
+
+
+def test_resumo_fora_do_desafio_tem_duas_linhas_com_pontos() -> None:
+    pendentes = ["Ligar\npara o banco", "Comprar pão."]
+
+    texto = montar_resumo(Textos.carregar(), pendentes, None, 8, 10, False)
 
     linhas = texto.split("\n")
     assert len(linhas) == 2
-    assert "pontos" not in texto
-    assert linhas[0].startswith("Fica para amanhã: Ligar para o banco; ")
-    assert linhas[0].endswith("; Comprar pão e mais 2.")
-    assert linhas[1] == "Dia 21 de 21 do desafio."
+    assert linhas[0] == "Hoje você fez 8 pontos; sua meta era 10."
+    assert linhas[1] == "Fica para amanhã: Ligar para o banco; Comprar pão."
 
 
 @pytest.mark.parametrize(

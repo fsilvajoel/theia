@@ -105,11 +105,12 @@ async def test_execucoes_concorrentes_e_repetidas_enviam_um_resumo(
 
     [texto] = [texto for destino, texto in canal.mensagens_enviadas if destino == telefone]
     linhas = texto.split("\n")
-    assert "pontos" not in texto
-    assert "sem data" in linhas[0]
-    assert "amanhã" in linhas[0]
+    assert len(linhas) == 3
+    assert "pontos" in linhas[0]
+    assert "sem data" in linhas[1]
+    assert "amanhã" in linhas[1]
     assert "mês que vem" not in texto
-    assert linhas[1] == "Dia 3 de 21 do desafio."
+    assert linhas[2] == "Dia 3 de 21 do desafio."
     async with AsyncSession(engine) as sessao:
         [dia] = (
             await sessao.execute(select(DiaModelo).where(DiaModelo.usuario_id == usuario))
