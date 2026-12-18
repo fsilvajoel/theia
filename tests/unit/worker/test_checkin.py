@@ -1,4 +1,4 @@
-"""Job de check-in: horário no fuso, idempotência, falhas e texto das pendências."""
+"""Job de check-in: horário no fuso, idempotência, falhas, bateria e meta do dia."""
 
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
@@ -9,9 +9,11 @@ from uuid import uuid4
 import pytest
 from procrastinate import App
 from procrastinate.testing import InMemoryConnector
+from tests.fakes.bateria import FakeBateria
 from tests.fakes.eventos import FakeEventos
 from tests.fakes.fake_canal import FakeCanal
 from tests.fakes.fake_relogio import FakeRelogio
+from tests.fakes.fechamento import FakeDias
 from tests.fakes.registro_execucao import FakeRegistroExecucao
 
 from tehia.apps.worker.checkin import (
@@ -21,15 +23,33 @@ from tehia.apps.worker.checkin import (
     EnvioCheckin,
     EscopoCheckin,
     PerguntaBateriaPort,
+    PerguntaMetaPort,
+    PerguntaMetaSQL,
     RelatorioCheckin,
     dia_do_checkin,
     montar_texto,
     registrar_checkin,
 )
 from tehia.modulos.conversa.textos.carregador import Textos
+from tehia.modulos.pontuacao.casos_de_uso.bateria import BateriaCasoDeUso
+from tehia.modulos.pontuacao.casos_de_uso.meta import (
+    DefinirMetaCasoDeUso,
+    SugerirMetaCasoDeUso,
+)
+from tehia.modulos.pontuacao.dominio.bateria import Bateria, ConsentimentoBateria
+from tehia.modulos.pontuacao.dominio.dia import Dia
+from tehia.modulos.pontuacao.fluxos.meta import FluxoMeta
+from tehia.shared.conversa.acoes import (
+    ChaveTexto,
+    EnviarTexto,
+    LimparEstado,
+    SalvarEstado,
+)
+from tehia.shared.conversa.contexto import Contexto, UsuarioContexto
+from tehia.shared.conversa.estado import ESPERA_NUMERO, DadosEstado, EstadoConversa
 from tehia.shared.ids import UsuarioId
-from tehia.shared.portas.canal import ErroCanal, ReciboEnvio
-from tehia.shared.resultado import Err, Resultado
+from tehia.shared.portas.canal import ErroCanal, MensagemRecebida, ReciboEnvio
+from tehia.shared.resultado import Err, Ok, Resultado
 
 FUSO = "America/Sao_Paulo"
 HORARIO = time(9, 0)
@@ -66,6 +86,9 @@ class Mundo:
     eventos: FakeEventos = field(default_factory=FakeEventos)
     canal: FakeCanal = field(default_factory=FakeCanal)
     bateria: PerguntaBateriaPort | None = None
+    meta: PerguntaMetaPort | None = None
+    dias: FakeDias = field(default_factory=FakeDias)
+    estado: "EstadoGravado | None" = None
 
     async def listar_ativos(self) -> list[Convidado]:
         return self.convidados
@@ -101,6 +124,7 @@ class Mundo:
             eventos=self.eventos,
             unidade_trabalho=UnidadeFalsa(),
             bateria=self.bateria,
+            meta=self.meta,
         )
 
     def job(self, agora: datetime) -> EnvioCheckin:
@@ -112,6 +136,66 @@ class Mundo:
             textos=Textos.carregar(),
             relogio=relogio,
         )
+
+
+class EstadoGravado:
+    """Fake de ``RepositorioEstado`` que guarda o que o check-in salvou."""
+
+    def __init__(self) -> None:
+        self.salvamentos: list[tuple[UsuarioId, str, str, dict[str, object], datetime]] = []
+
+    async def salvar(
+        self,
+        usuario_id: UsuarioId,
+        fluxo: str,
+        passo: str,
+        dados: DadosEstado,
+        agora: datetime,
+    ) -> EstadoConversa:
+        self.salvamentos.append((usuario_id, fluxo, passo, dict(dados), agora))
+        return EstadoConversa(
+            usuario_id=usuario_id,
+            fluxo=fluxo,
+            passo=passo,
+            dados=dict(dados),
+            atualizado_em=agora,
+            expira_em=agora + timedelta(hours=2),
+        )
+
+    async def obter(self, usuario_id: UsuarioId, agora: datetime) -> EstadoConversa | None:
+        return None
+
+    async def limpar(self, usuario_id: UsuarioId) -> None:
+        return None
+
+    async def remover_expirados(self, agora: datetime) -> int:
+        return 0
+
+
+def mundo_com_meta() -> tuple[Mundo, EstadoGravado]:
+    """Mundo pronto para testar a pergunta de meta do check-in."""
+    mundo = Mundo()
+    estado = EstadoGravado()
+    mundo.estado = estado
+    mundo.meta = PerguntaMetaSQL(mundo.dias, mundo.canal, Textos.carregar(), estado)
+    return mundo, estado
+
+
+class _FalsoPerguntador:
+    """Marca a ordem em que bateria e meta são chamadas pelo check-in."""
+
+    def __init__(self, ordem: list[str], nome: str) -> None:
+        self._ordem = ordem
+        self._nome = nome
+
+    async def perguntar(
+        self,
+        usuario_id: UsuarioId,
+        destino: str,
+        fuso: str,
+        agora: datetime,
+    ) -> None:
+        self._ordem.append(self._nome)
 
 
 @pytest.mark.parametrize(
@@ -369,3 +453,109 @@ def test_periodica_roda_a_cada_cinco_minutos() -> None:
     [periodica] = app.periodic_registry.periodic_tasks.values()
     assert (periodica.task.name, periodica.cron) == (NOME_TAREFA_CHECKIN, CRON_CHECKIN)
     assert periodica.task.queueing_lock == NOME_TAREFA_CHECKIN
+
+
+async def test_checkin_pergunta_meta_depois_da_bateria() -> None:
+    """O check-in pergunta a bateria primeiro e a meta depois."""
+    ordem: list[str] = []
+    mundo = Mundo(
+        bateria=_FalsoPerguntador(ordem, "bateria"),
+        meta=_FalsoPerguntador(ordem, "meta"),
+    )
+    mundo.convidado()
+
+    relatorio = await mundo.job(AGORA).executar()
+
+    assert relatorio == RelatorioCheckin(1, 0)
+    assert ordem == ["bateria", "meta"]
+
+
+async def test_checkin_meta_com_bateria_envia_sugestao_calibrada() -> None:
+    """Com a flag ligada e bateria informada, a pergunta traz a meta sugerida pela bateria."""
+    mundo, estado = mundo_com_meta()
+    pessoa = mundo.convidado()
+    usuario = pessoa.id
+    ontem = DIA - timedelta(days=1)
+    mundo.dias.dias[(usuario, ontem)] = Dia(usuario, ontem, 10, pontos=10, fechado_em=AGORA)
+    repositorio_bateria = FakeBateria(mundo.dias)
+    repositorio_bateria.consentimentos[usuario] = ConsentimentoBateria.ACEITO
+    caso = BateriaCasoDeUso(repositorio_bateria, repositorio_bateria.dias)
+    assert await caso.registrar(usuario, DIA, Bateria.BAIXA, True, "2027-03-01") == 6
+
+    relatorio = await mundo.job(AGORA).executar()
+
+    assert relatorio == RelatorioCheckin(1, 0)
+    enviados = [texto for _, texto in mundo.canal.mensagens_enviadas]
+    assert any("6 pontos" in texto for texto in enviados)
+    [salvamento] = estado.salvamentos
+    assert salvamento[0] == usuario
+    assert salvamento[1] == "meta"
+    assert salvamento[2] == "pergunta"
+    assert salvamento[3].get(ESPERA_NUMERO) is True
+
+
+async def test_checkin_meta_sem_bateria_envia_meta_atual() -> None:
+    """Sem bateria informada, a pergunta traz a meta atual da pessoa."""
+    mundo, _estado = mundo_com_meta()
+    pessoa = mundo.convidado()
+    mundo.dias.dias[(pessoa.id, DIA)] = Dia(pessoa.id, DIA, 15)
+
+    relatorio = await mundo.job(AGORA).executar()
+
+    assert relatorio == RelatorioCheckin(1, 0)
+    enviados = [texto for _, texto in mundo.canal.mensagens_enviadas]
+    assert any("15 pontos" in texto for texto in enviados)
+
+
+# --- resposta "pular" no fluxo META -----------------------------------------
+
+AGORA_META = datetime(2026, 12, 17, 12, 0, tzinfo=UTC)
+HOJE_META = date(2026, 12, 17)
+USUARIO_META = UsuarioId(uuid4())
+
+
+def _msg_meta(texto: str) -> MensagemRecebida:
+    return MensagemRecebida(
+        canal="evolution",
+        id_externo="m1",
+        remetente="5511988887777@s.whatsapp.net",
+        tipo="texto",
+        texto=texto,
+        encaminhada=False,
+        recebida_em=AGORA_META.isoformat(),
+    )
+
+
+def _contexto_meta() -> Contexto:
+    usuario = UsuarioContexto(USUARIO_META, "ativo", "America/Sao_Paulo", "x")
+    return Contexto(usuario=usuario, agora=AGORA_META, id_entrada="m1", flags={})
+
+
+async def test_resposta_pulou_mantem_meta_atual() -> None:
+    """'pular' responde checkin.meta.pulou e mantém a meta atual da pessoa."""
+    repositorio = FakeDias()
+    repositorio.dias[(USUARIO_META, HOJE_META)] = Dia(USUARIO_META, HOJE_META, 10)
+    fluxo = FluxoMeta(
+        SugerirMetaCasoDeUso(repositorio),
+        DefinirMetaCasoDeUso(repositorio),
+        repositorio,
+    )
+    inicio = await fluxo.iniciar(_msg_meta("qualquer coisa"), _contexto_meta())
+    assert isinstance(inicio, Ok)
+    [salvar] = [a for a in inicio.valor if isinstance(a, SalvarEstado)]
+
+    estado = EstadoConversa(
+        usuario_id=USUARIO_META,
+        fluxo="meta",
+        passo=salvar.passo,
+        dados=dict(salvar.dados),
+        atualizado_em=AGORA_META,
+        expira_em=AGORA_META + timedelta(hours=2),
+    )
+    resultado = await fluxo.tratar(_msg_meta("pular"), estado, _contexto_meta())
+    assert isinstance(resultado, Ok)
+    chaves = [a.chave for a in resultado.valor if isinstance(a, EnviarTexto)]
+    assert chaves == [ChaveTexto("checkin.meta.pulou")]
+    assert any(isinstance(a, LimparEstado) for a in resultado.valor)
+    # A meta atual é mantida: nada é gravado nem alterado.
+    assert repositorio.dias[(USUARIO_META, HOJE_META)].meta == 10

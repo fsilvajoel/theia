@@ -31,3 +31,11 @@ class RepositorioTurmas(Protocol):
     ) -> int:
         """Põe a pessoa no fim da fila e devolve a posição dela."""
         ...
+
+    async def primeiro_da_fila(self, turma_id: TurmaId) -> UsuarioId | None:
+        """Usuário de menor id na fila de espera da turma; ``None`` se a fila estiver vazia."""
+        ...
+
+    async def sair_da_fila(self, turma_id: TurmaId, usuario_id: UsuarioId) -> None:
+        """Remove o usuário da fila de espera da turma."""
+        ...

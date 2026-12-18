@@ -1,6 +1,6 @@
 from datetime import datetime
 
-from sqlalchemy import func, insert, select
+from sqlalchemy import delete, func, insert, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from tehia.modulos.turmas.dominio.turma import Turma, TurmaId
@@ -100,3 +100,21 @@ class RepositorioTurmasSqlAlchemy(RepositorioTurmas):
             .where(FilaEsperaModelo.turma_id == turma_id)
         )
         return resultado.scalar_one()
+
+    async def primeiro_da_fila(self, turma_id: TurmaId) -> UsuarioId | None:
+        resultado = await self._sessao.execute(
+            select(FilaEsperaModelo.usuario_id)
+            .where(FilaEsperaModelo.turma_id == turma_id)
+            .order_by(FilaEsperaModelo.id.asc())
+            .limit(1)
+        )
+        usuario_id = resultado.scalar_one_or_none()
+        return UsuarioId(usuario_id) if usuario_id is not None else None
+
+    async def sair_da_fila(self, turma_id: TurmaId, usuario_id: UsuarioId) -> None:
+        await self._sessao.execute(
+            delete(FilaEsperaModelo).where(
+                FilaEsperaModelo.turma_id == turma_id,
+                FilaEsperaModelo.usuario_id == usuario_id,
+            )
+        )

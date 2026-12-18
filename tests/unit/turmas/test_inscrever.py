@@ -57,6 +57,12 @@ class FakeRepositorioTurmas(RepositorioTurmas):
         self.fila.append(usuario_id)
         return len(self.fila)
 
+    async def primeiro_da_fila(self, turma_id: TurmaId) -> UsuarioId | None:
+        return self.fila[0] if self.fila else None
+
+    async def sair_da_fila(self, turma_id: TurmaId, usuario_id: UsuarioId) -> None:
+        self.fila.remove(usuario_id)
+
 
 def _cenario(
     vagas: int, limite: int = 1000

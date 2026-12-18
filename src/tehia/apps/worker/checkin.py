@@ -26,15 +26,22 @@ from tehia.adaptadores.banco.unidade_trabalho import UnidadeTrabalho
 from tehia.modulos.conversa.app.infra.registro_execucao import RegistroExecucaoSQL
 from tehia.modulos.conversa.app.processar_entrada import UnidadeTrabalhoPort
 from tehia.modulos.conversa.app.providers.registro_execucao import RegistroExecucao
+from tehia.modulos.conversa.estado.infra.repositorio import RepositorioEstadoSQL
+from tehia.modulos.conversa.estado.providers.repositorio import RepositorioEstado
 from tehia.modulos.conversa.textos.carregador import Textos
+from tehia.modulos.pontuacao.dominio.meta import META_PADRAO
+from tehia.modulos.pontuacao.infra.repositorio import RepositorioDiasSqlAlchemy
+from tehia.modulos.pontuacao.providers.fechamento import RepositorioDias
 from tehia.modulos.usuarios.usuario.infra.modelo import UsuarioModelo
-from tehia.shared.conversa.acoes import TipoEvento
+from tehia.shared.conversa.acoes import ChaveTexto, TipoEvento
+from tehia.shared.conversa.estado import ESPERA_NUMERO, DadosEstado
 from tehia.shared.ids import UsuarioId
 from tehia.shared.portas.canal import CanalPort
 from tehia.shared.portas.eventos import EventoDominio, EventosPort
 from tehia.shared.portas.leitura_configuracao import LeituraConfiguracaoPort
 from tehia.shared.portas.relogio import RelogioPort
 from tehia.shared.resultado import Err
+from tehia.shared.tempo import dia_local
 
 from .bateria import PerguntaBateriaSQL
 from .fechamento import PendenciasPort, _curta, _texto
@@ -43,6 +50,10 @@ from .fechamento_sql import PendenciasSQL
 NOME_TAREFA_CHECKIN: Final = "enviar_checkins"
 CRON_CHECKIN: Final = "*/5 * * * *"
 JANELA_CHECKIN: Final = timedelta(hours=2)
+
+_FLUXO_META: Final = "meta"
+_PASSO_META_PERGUNTA: Final = "pergunta"
+VALIDADE_META: Final = timedelta(hours=2)
 
 _MAX_TAREFAS: Final = 3
 
@@ -79,9 +90,16 @@ class EscopoCheckin:
     eventos: EventosPort
     unidade_trabalho: UnidadeTrabalhoPort
     bateria: "PerguntaBateriaPort | None" = None
+    meta: "PerguntaMetaPort | None" = None
 
 
 class PerguntaBateriaPort(Protocol):
+    async def perguntar(
+        self, usuario_id: UsuarioId, destino: str, fuso: str, agora: datetime
+    ) -> None: ...
+
+
+class PerguntaMetaPort(Protocol):
     async def perguntar(
         self, usuario_id: UsuarioId, destino: str, fuso: str, agora: datetime
     ) -> None: ...
@@ -188,6 +206,8 @@ class EnvioCheckin:
                 await self._perguntar_bateria(
                     escopo.bateria, escopo.unidade_trabalho, pessoa, agora
                 )
+            if escopo.meta is not None:
+                await self._perguntar_meta(escopo.meta, escopo.unidade_trabalho, pessoa, agora)
             return True
 
     async def _perguntar_bateria(
@@ -205,6 +225,23 @@ class EnvioCheckin:
             await unidade_trabalho.rollback()
             structlog.get_logger().error(
                 "checkin", evento="checkin.bateria_falha", tipo=type(erro).__name__
+            )
+
+    async def _perguntar_meta(
+        self,
+        meta: "PerguntaMetaPort",
+        unidade_trabalho: UnidadeTrabalhoPort,
+        pessoa: Convidado,
+        agora: datetime,
+    ) -> None:
+        """Opcional: o check-in já saiu, então a falha aqui não conta nem repete o envio."""
+        try:
+            await meta.perguntar(pessoa.id, pessoa.destino, pessoa.fuso, agora)
+            await unidade_trabalho.commit()
+        except Exception as erro:
+            await unidade_trabalho.rollback()
+            structlog.get_logger().error(
+                "checkin", evento="checkin.meta_falha", tipo=type(erro).__name__
             )
 
 
@@ -285,4 +322,56 @@ class EscoposCheckinSQL:
                 eventos=EventosSQL(sessao),
                 unidade_trabalho=UnidadeTrabalho(sessao),
                 bateria=PerguntaBateriaSQL(sessao, self._canal, self._textos, self._config),
+                meta=PerguntaMetaSQL(
+                    RepositorioDiasSqlAlchemy(sessao),
+                    self._canal,
+                    self._textos,
+                    RepositorioEstadoSQL(sessao),
+                ),
             )
+
+
+class PerguntaMetaSQL(PerguntaMetaPort):
+    """Pergunta a meta do dia no check-in, depois da pergunta da bateria.
+
+    O texto carrega a meta do dia local da pessoa. Quando a bateria já foi
+    informada hoje, ``dia.meta`` traz a sugestão calibrada pela bateria
+    (baixa, média ou cheia). Sem bateria informada, traz a meta atual da
+    pessoa (ou o padrão, quando ainda não há meta para o dia).
+    A resposta da pessoa é tratada pelo fluxo META existente a partir do
+    estado salvo aqui.
+    """
+
+    def __init__(
+        self,
+        dias: RepositorioDias,
+        canal: CanalPort,
+        textos: Textos,
+        repositorio_estado: RepositorioEstado,
+    ) -> None:
+        self._dias = dias
+        self._canal = canal
+        self._textos = textos
+        self._repositorio_estado = repositorio_estado
+
+    async def perguntar(
+        self, usuario_id: UsuarioId, destino: str, fuso: str, agora: datetime
+    ) -> None:
+        hoje = date.fromisoformat(dia_local(agora, fuso))
+        dia = await self._dias.por_dia(usuario_id, hoje)
+        meta = dia.meta if dia is not None else META_PADRAO
+        renderizado = self._textos.renderizar(
+            ChaveTexto("checkin.meta.sugestao_historico"), {"meta": str(meta)}
+        )
+        if isinstance(renderizado, Err):
+            raise RuntimeError(renderizado.erro.codigo)
+        envio = await self._canal.enviar_texto(destino, renderizado.valor)
+        if isinstance(envio, Err):
+            raise RuntimeError(envio.erro.codigo)
+        dados: DadosEstado = {
+            ESPERA_NUMERO: True,
+            "expira_em": (agora + VALIDADE_META).isoformat(),
+        }
+        await self._repositorio_estado.salvar(
+            usuario_id, _FLUXO_META, _PASSO_META_PERGUNTA, dados, agora
+        )
