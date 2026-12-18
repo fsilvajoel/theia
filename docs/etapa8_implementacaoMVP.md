@@ -9,7 +9,7 @@ _Escrito em 07/12/2026; reorganizado em ondas em 11/12/2026. Go-live da base em 
 4. Repositório: github.com/fsilvajoel/theia.
 5. **Decisões de 11/12 (Joel):** go-live da base em 17/12 (antes 14/12); beta de 17 a 20/12; o congelamento de 20/12 vale só para o que entra no dia 1 do Desafio (02/01), e o que vier depois entra atrás de flag; ORM **SQLAlchemy 2 + Alembic** (no lugar de "migrações em SQL"); inscrições em 26/12, Desafio de 02 a 22/01/2027, teto de 150 na turma 1.
 6. **Painel Next.js do ADR 0014 fica para janeiro.** Até lá, configuração e flags por variável de ambiente ou tabela SQL; a base só tem API e worker. Atualização de 17/12: o protocolo de crise está fora desta entrega (decisão do Joel, 16/12); as menções a crise nas tabelas abaixo são do plano original e não são requisito do go-live.
-7. **Bateria do dia (aprovado em 11/12/2026):** sai da P0 e vai para a P1, opcional e atrás de flag. É exceção à regra "não perguntar humor", já decidida pelo Joel na proposta.
+7. **Bateria do dia (aprovado em 11/12/2026):** sai da P0 e vai para a P1, opcional e atrás de flag. É percepção do usuário, tratada como dado comum (decisão do Joel, 17/12): não é dado de saúde.
 
 ## 1. Visão das ondas
 
@@ -62,7 +62,7 @@ Os 10 cards técnicos de execução P0–P3, com DoR/DoD, aceite, dependências,
 
 Sobra pouca folga: a W1 tem 5 dias úteis de fato, e o dia 13/12 divide W0 e W1 [I]. Se o teste do enquete atrasar, a reserva numérica segue como padrão e o go-live não muda.
 
-**Fora da base (de propósito):** Google Agenda (vai para F5), remédio, humor além da bateria do dia, relatório ao psicólogo, aliado, pagamento automático e painel completo (o Next.js do ADR 0014 vem em janeiro). **(aprovado em 11/12/2026)** cards compartilháveis e a página de ranking deixaram esta lista e entram nas ondas P1 e P2; "Wrapped" na forma de card do dia 7 e do dia 21.
+**Fora da base (de propósito):** Google Agenda (vai para F5), remédio, humor, relatório ao psicólogo, aliado, pagamento automático e painel completo (o Next.js do ADR 0014 vem em janeiro). **(aprovado em 11/12/2026)** cards compartilháveis e a página de ranking deixaram esta lista e entram nas ondas P1 e P2; "Wrapped" na forma de card do dia 7 e do dia 21.
 
 **Modelo de dados mínimo (só o que a W1 usa):** `usuarios` (telefone, nome, fuso, horario_checkin, status, consentiu_em), `tarefas` (texto, origem texto/áudio, status), `lembretes` (tarefa, quando, toque 1–3, status), `eventos` (tipo, quando: enviado, respondido, fiz, adiou, hoje_nao, apagar), `custos` (chamadas de LLM e transcrição), `config` (flags e parâmetros, no lugar do painel). **(aprovado em 11/12/2026)** `perguntas` (id, usuário, id da mensagem no canal, opções, criada_em, expira_em, respondida_em), necessária ao `perguntar`. Sem guardar áudio: transcreve e descarta. A tabela `metas` (até 3 metas de 2027) depende da pergunta em aberto da seção 9.
 Tabelas das ondas seguintes, só citadas: **W2** `pontos_eventos`, `dias`, `sequencias`, `turmas`, `fila_espera`, `convites`; **P2** `guildas`, `membros`, apelidos; **P3** `planos`; **P1** a bateria fica em `dias` (campo opcional).
@@ -118,7 +118,7 @@ Servidor: o homeserver do Joel (sem mensalidade); nobreak ~R$500–900 se ainda 
 | Áudio com transcrição ruim | Sempre confirmar a lista antes de salvar |
 | IA erra data de mensagem encaminhada | Data absoluta na confirmação; nada é salvo sem confirmação |
 | Custo de LLM fugir | Limite por usuário por dia e registro de custo por chamada |
-| Dado de saúde aparecer | A Tehia não pergunta (exceto a bateria opcional, **proposta**) e não registra; se a pessoa contar, responde de forma neutra |
+| Dado de saúde aparecer | A Tehia não pergunta diagnóstico, remédio nem humor e não registra; se a pessoa contar, responde de forma neutra. A bateria do dia não é dado de saúde (percepção do usuário, opcional, dado comum) |
 | Sem painel até janeiro | Flags por variável de ambiente ou tabela SQL; desligar flag é o rollback |
 
 ## 9. Pendências de decisão do Joel

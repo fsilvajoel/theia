@@ -79,7 +79,7 @@ A tabela `turmas` (inicio, vagas, limite_onboarding_dia) tem a turma 1 em 02/01 
 - [Voto da enquete não chega ou atrasa na Evolution] → teste de viabilidade no primeiro dia; reserva numérica sempre aceita.
 - [Banimento do número com o pico viral] → teto por turma, onboarding em lotes, só opt-in, cutucada enviada pelo usuário, número reserva aquecido (etapa 8).
 - [A IA erra a data de uma encaminhada] → data absoluta sempre exibida na confirmação; nada é salvo sem confirmação.
-- [Bateria do dia é dado próximo de saúde] → opcional, com consentimento de um toque, sem comentário clínico, fora do card e do ranking, apagada ao fim da fase.
+- [Bateria do dia confundida com dado de saúde] → não é dado de saúde, é percepção do usuário; opcional, com consentimento de um toque, sem comentário clínico, fora do card e do ranking, apagada ao fim da fase.
 - [Usuário infla pesos ou define meta baixa] → meta mínima de 3, ranking com teto de 100% por dia e baseado em dias na meta. Aceitamos que os pontos são autodeclarados.
 - [O prazo não cabe porque a base ainda não existe] → ondas P0 a P3. Se a P0 atrasar, a bateria já está na P1 (a meta segue só pelo histórico); o primeiro corte é a enquete (fica a numeração).
 - [Custo de IA com usuários grátis] → áudio e encaminhada só no premium depois do desafio; limite diário de chamadas por usuário (base).

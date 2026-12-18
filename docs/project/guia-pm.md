@@ -29,7 +29,7 @@ Atualizado em 17/12/2026 para quem chega agora ao projeto. Base: [project-status
 - **Lançamento planejado:** o Desafio 21 dias de 2027, com turma de até 150 pessoas (datas do plano original: 02 a 22/01; a confirmar nos status). Hoje o canal é o WhatsApp **não oficial** (Evolution API). A troca pela API oficial da Meta está prevista para janeiro.
 
 **Regras de produto** (fonte: [CLAUDE.md](../../CLAUDE.md)):
-1. Nenhum dado de saúde nesta fase: sem diagnóstico, remédio ou humor. Única exceção decidida: a "bateria do dia", opcional.
+1. Nenhum dado de saúde nesta fase: sem diagnóstico, remédio ou humor. A "bateria do dia" não é dado de saúde: é percepção do usuário, opcional, tratada como dado comum (decisão de 17/12).
 2. Nunca dizer que trata TDAH, melhora sintomas ou reduz medicação.
 3. Protocolo de crise fica **fora desta entrega** (decisão do Joel, 16/12).
 4. Áudio é transcrito e descartado, nunca guardado.

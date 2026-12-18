@@ -76,7 +76,7 @@ Cada capacidade de IA habilitada SHALL ter testes sintéticos para renderizaçã
 - **THEN** ela permanece desabilitada e nenhuma chamada é feita
 
 ### Requirement: Limites de produto e dados
-As capacidades SHALL obedecer à regra de não coletar dados de saúde nesta fase e MUST NOT alegar tratar TDAH, melhorar sintomas ou reduzir medicação. A bateria do dia é a única exceção e só pode ser processada sob `bateria_ativa` e consentimento individual de um toque. O áudio MUST ser transcrito e descartado, sem retenção.
+As capacidades SHALL obedecer à regra de não coletar dados de saúde nesta fase e MUST NOT alegar tratar TDAH, melhorar sintomas ou reduzir medicação. A bateria do dia não é dado de saúde: é percepção do usuário, tratada como dado comum, e só pode ser processada sob `bateria_ativa` e consentimento individual de um toque. O áudio MUST ser transcrito e descartado, sem retenção.
 
 #### Scenario: Capacidade tenta coletar dado de saúde
 - **WHEN** um prompt, schema ou fluxo proposto solicita diagnóstico, medicação ou humor

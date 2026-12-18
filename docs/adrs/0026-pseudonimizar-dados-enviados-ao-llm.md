@@ -8,7 +8,7 @@ decision-makers: Joel
 
 ## Contexto e problema
 
-O fluxo `captura` (frente 2, FL-12) envia texto do usuário para um LLM (via `IAPort`) para extrair tarefas estruturadas. O texto pode conter telefone, e-mail ou outros identificadores pessoais. Nesta fase (WhatsApp não oficial), **nenhum dado de saúde** é coletado (regras do projeto: não perguntar diagnóstico, remédio nem humor; exceção da "bateria do dia" é P1 atrás de flag e não entra aqui). Como proteger a privacidade enviando o mínimo necessário ao LLM?
+O fluxo `captura` (frente 2, FL-12) envia texto do usuário para um LLM (via `IAPort`) para extrair tarefas estruturadas. O texto pode conter telefone, e-mail ou outros identificadores pessoais. Nesta fase (WhatsApp não oficial), **nenhum dado de saúde** é coletado (regras do projeto: não perguntar diagnóstico, remédio nem humor; a "bateria do dia" não é dado de saúde, é dado comum de P1 atrás de flag e não entra aqui). Como proteger a privacidade enviando o mínimo necessário ao LLM?
 
 ## Fatores de decisão
 
@@ -54,4 +54,4 @@ Na revisão, conferir se `pseudonimizar` é chamada antes de `IAPort.completar`,
 
 * `docs/planejamento/cards-fluxos-conversacao.md` — FL-09, FL-10, FL-11, FL-12.
 * `docs/planejamento/cards-motor-conversacao.md` — Contrato final, MC-14 (etapa 5, flag `roteamento_ia_ativo` desligada).
-* Regras do projeto (CLAUDE.md) — nenhum dado de saúde, exceção da bateria do dia.
+* Regras do projeto (CLAUDE.md) — nenhum dado de saúde; a bateria do dia não é dado de saúde (decisão do Joel, 17/12).
