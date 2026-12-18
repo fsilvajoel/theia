@@ -30,7 +30,7 @@ Todos os dias valem a rotina: check-in da manhã, captura de tarefas, lembretes 
 | 15 | Rotina diária. | Rotina diária | Sem evento definido | `specs/pontuacao-tarefas` |
 | 16 (17/01, domingo) | Recebe o ranking da guilda, como no dia 9. | Igual ao dia 9 | Pronto na main (chave desligada) | `specs/guildas` |
 | 17 a 20 | Rotina diária. | Rotina diária | Sem evento definido (4 dias) | `specs/pontuacao-tarefas` |
-| 21 (22/01) | Recebe o card final, "sua retrospectiva do desafio", e a oferta com preço de fundador. **D5:** o card do dia 21 entra antes de 02/01, sem oferta (a fazer no código). **D4:** a oferta não entra (decidido). | O código só gera o card do dia 7 (o dia está fixo em 7). Card do dia 21 e oferta não existem. | Não feito | `specs/desafio-21-dias`; `specs/cards-compartilhaveis` |
+| 21 (22/01) | Recebe o card final, "sua retrospectiva do desafio", e a oferta com preço de fundador. **D5:** o card do dia 21 sai em 22/01, no dia 21 do calendário, sem oferta (a fazer no código). **D4:** a oferta não entra (decidido). | O código só gera o card do dia 7 (o dia está fixo em 7). Card do dia 21 e oferta não existem. | Não feito | `specs/desafio-21-dias`; `specs/cards-compartilhaveis` |
 
 Em qualquer dia, com as chaves ligadas: convite e cutucada (a Tehia monta a mensagem pronta e a pessoa envia pelo próprio WhatsApp). O convite entra pelo código ENTRAR e registra quem convidou. Estado: pronto na main, atrás de `CUTUCADA_ATIVA` (desligada). Fonte: `specs/cutucada`.
 
@@ -67,15 +67,7 @@ Dias sem evento definido na spec: **14** (dias 2, 3, 4, 5, 6, 10, 11, 12, 13, 15
 
 ## 5. Pontos a confirmar pelo Joel
 
-1. Meta diária: a pessoa deve poder escolher a meta (como diz a spec) ou basta a sugerida pelo histórico (como está no código)?
-2. Resumo noturno: manter 3 linhas com pontos (spec) ou as 2 linhas sem pontos (código)?
-3. Dia 1: entra a pergunta das metas de 2027, ou a meta diária de pontos a substitui? A etapa 8 deixa isso em aberto.
-4. Oferta paga: preço A/B (R$19,90 e R$29,90) ou preço de fundador? E ela entra no dia 14 (15/01) ou só no dia 21?
-5. Card do dia 21 e oferta: entram antes de 02/01 ou ficam para 13/01 (onda P3), como no calendário original?
-6. Dados após 22/01: apagar tudo, como promete o termo, ou manter com consentimento? A bateria tem data de encerramento, então isso afeta a regra.
-7. Chaves a ligar antes do dia 1: `FECHAMENTO_ATIVO`, `CUTUCADA_ATIVA`, `CARDS_ATIVOS`, `GUILDAS_ATIVAS`, `BATERIA_ATIVA`. Quais ficam ligadas em 02/01?
-8. Voto da enquete (tarefa 2.1) e ensaio acelerado do beta (tarefa 10.1): quando o Joel faz?
-9. Domingo 03/01 (dia 2) fica sem ranking porque as guildas abrem no dia 8. Está certo assim?
+Nenhum ponto aberto para o Joel. As perguntas de 17/12 foram respondidas: ver "Decisões do Joel (17/12)" acima (D1 a D9). Pendências de código seguem em cada item da tabela.
 
 ## Decisões do Joel (17/12)
 
@@ -83,8 +75,8 @@ Dias sem evento definido na spec: **14** (dias 2, 3, 4, 5, 6, 10, 11, 12, 13, 15
 - D2. Resumo noturno com 3 linhas, incluindo pontos. Estado: a fazer no código (hoje 2 linhas sem pontos).
 - D3. Dia 1: a meta diária de pontos substitui a pergunta das metas de 2027. Estado: decidido; a fazer no código.
 - D4. Sem cobrança nesta entrega: a oferta do dia 14 não entra. Estado: decidido.
-- D5. Card do dia 21 entra antes de 02/01, sem oferta. Estado: a fazer no código.
-- D6. Após 22/01, os dados são mantidos com consentimento (não apagados). Estado: decidido; a conferir código de retenção.
-- D7. Todas as chaves do desafio ficam ligadas em 02/01. Estado: a conferir. Nota: ENQUETE_ATIVA continua desligada até a validação do voto real (tarefa 2.1), salvo nova decisão do Joel.
-- D8. Voto real da enquete (2.1) e ensaio com 10 pessoas (10.1): datas a confirmar com o Joel. A resposta dele foi "aceito sugestão", mas a sugestão não está registrada; não invente data. Estado: a confirmar.
+- D5. Card do dia 21 sai em 22/01 (dia 21 do calendário), sem oferta. Estado: a fazer no código.
+- D6. Após 22/01, a bateria é apagada no fim da fase, como manda o CLAUDE.md e o texto do consentimento. Estado: decidido (17/12, resposta do Joel); ajustar a regra no código e nos docs que ainda dizem "mantidos".
+- D7. Chaves do desafio ligadas em 02/01, exceto ENQUETE_ATIVA e ECO_ATIVO, que ficam desligadas até a validação do voto real (tarefa 2.1). Estado: decidido (17/12).
+- D8. Voto real da enquete (2.1) e ensaio com 10 pessoas (10.1): até 20/12, antes do congelamento. Estado: decidido (17/12).
 - D9. Domingo 03/01 (dia 2) sem ranking, porque as guildas abrem no dia 8. Estado: decidido.
