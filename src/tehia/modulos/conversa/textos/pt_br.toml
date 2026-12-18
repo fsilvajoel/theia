@@ -136,6 +136,14 @@ opcao_pular = "Pular"
 sugestao = "Combinado. Que tal mirar em {meta} pontos hoje?"
 pulou = "Tudo bem, seguimos sem isso hoje."
 
+[checkin.meta]
+pergunta = "Quantos pontos você quer fazer hoje? Pode ser pouco: o importante é dar um passo. Responda só com o número, a partir de 3."
+confirmacao = "Combinado. Sua meta de hoje é {meta} pontos."
+invalida = "Não entendi esse número. Manda só o número, por exemplo 5."
+minimo = "A meta mínima é 3 pontos. Quer manter 3?"
+sugestao_historico = "Pelos seus últimos dias, {meta} pontos parece um bom ponto de partida. Quer esse número?"
+pulou = "Tudo bem, seguimos com a meta de ontem."
+
 [lembrete]
 toque_1 = "Hora de: {tarefa}"
 toque_2 = "Lembrete rapidinho: {tarefa}"

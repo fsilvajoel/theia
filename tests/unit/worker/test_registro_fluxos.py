@@ -65,6 +65,7 @@ FLUXOS_DE_PRODUCAO = {
     "bateria_consentimento",
     "bateria",
     "peso",
+    "meta",
 }
 
 
@@ -140,6 +141,7 @@ class _Cenario:
             cards=FakeCards(),
             guilds=FakeGuildRepository(),
             apagar_dados=_apagar,
+            dias=FakeDias(),
         )
         self.processador = montar_processador(self.portas)
 
