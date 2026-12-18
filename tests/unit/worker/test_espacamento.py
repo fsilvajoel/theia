@@ -44,20 +44,19 @@ async def test_valor_configurado_espera_o_configurado(
     assert dormidos == [segundos]
 
 
-def _settings_base(monkeypatch: pytest.MonkeyPatch) -> dict[str, str]:
-    return {
-        "DATABASE_URL": "postgresql+psycopg://localhost:5432/tehia",
-        "EVOLUTION_API_KEY": "x",
-        "WEBHOOK_APIKEY": "x",
-        "CHAVE_MESTRA": "x",
-    }
-
-
 def test_settings_lida_da_variavel_de_ambiente(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("DATABASE_URL", "postgresql+psycopg://localhost:5432/tehia")
+    monkeypatch.setenv("EVOLUTION_API_KEY", "x")
+    monkeypatch.setenv("WEBHOOK_APIKEY", "x")
+    monkeypatch.setenv("CHAVE_MESTRA", "x")
     monkeypatch.setenv("ESPACAMENTO_ENVIOS_SEGUNDOS", "3.5")
-    assert Settings(**_settings_base(monkeypatch)).ESPACAMENTO_ENVIOS_SEGUNDOS == 3.5
+    assert Settings().ESPACAMENTO_ENVIOS_SEGUNDOS == 3.5
 
 
 def test_settings_padrao_dois_segundos(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("DATABASE_URL", "postgresql+psycopg://localhost:5432/tehia")
+    monkeypatch.setenv("EVOLUTION_API_KEY", "x")
+    monkeypatch.setenv("WEBHOOK_APIKEY", "x")
+    monkeypatch.setenv("CHAVE_MESTRA", "x")
     monkeypatch.delenv("ESPACAMENTO_ENVIOS_SEGUNDOS", raising=False)
-    assert Settings(**_settings_base(monkeypatch)).ESPACAMENTO_ENVIOS_SEGUNDOS == 2.0
+    assert Settings().ESPACAMENTO_ENVIOS_SEGUNDOS == 2.0

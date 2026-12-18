@@ -8,11 +8,11 @@ sem os dias fechados, o card sairia com números errados.
 """
 
 import asyncio
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from contextlib import AbstractAsyncContextManager
 from dataclasses import dataclass
 from datetime import date, datetime, time, timedelta
-from typing import Callable, cast, Final, Protocol
+from typing import Final, Protocol, cast
 
 import structlog
 from procrastinate import App
@@ -26,6 +26,7 @@ from tehia.modulos.conversa.textos.carregador import Textos
 from tehia.modulos.cutucada.dominio.links import entry_link, share_link
 from tehia.modulos.cutucada.fluxos.cutucada import RenderText
 from tehia.modulos.pontuacao.casos_de_uso.fechar_dia import FecharDiaCasoDeUso, FecharDiaIn
+from tehia.settings import Settings
 from tehia.shared.conversa.acoes import ChaveTexto, TipoEvento
 from tehia.shared.ids import UsuarioId
 from tehia.shared.portas.canal import CanalPort
@@ -35,7 +36,6 @@ from tehia.shared.portas.leitura_configuracao import LeituraConfiguracaoPort
 from tehia.shared.portas.relogio import RelogioPort
 from tehia.shared.resultado import Err
 from tehia.shared.tempo import dia_local
-from tehia.settings import Settings
 
 from .espacamento import aguardar_espacamento
 from .fechamento import (

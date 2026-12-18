@@ -6,11 +6,11 @@ ranking por pessoa, guilda e semana); se o canal recusar, a reserva é desfeita.
 A chave leva o id da pessoa, então o APAGAR a remove.
 """
 
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from contextlib import AbstractAsyncContextManager
 from dataclasses import dataclass
 from datetime import date, datetime, time
-from typing import Callable, cast, Final, Protocol
+from typing import Final, Protocol, cast
 from zoneinfo import ZoneInfo
 
 import structlog
@@ -21,6 +21,7 @@ from tehia.modulos.conversa.app.providers.registro_execucao import RegistroExecu
 from tehia.modulos.conversa.textos.carregador import Textos
 from tehia.modulos.guildas.casos_de_uso.guilds import GuildService
 from tehia.modulos.guildas.fluxos.guild import guilds_locked, ranking_message
+from tehia.settings import Settings
 from tehia.shared.conversa.acoes import ChaveTexto, TipoEvento
 from tehia.shared.ids import UsuarioId
 from tehia.shared.portas.canal import CanalPort
@@ -28,7 +29,6 @@ from tehia.shared.portas.eventos import EventoDominio, EventosPort
 from tehia.shared.portas.leitura_configuracao import LeituraConfiguracaoPort
 from tehia.shared.portas.relogio import RelogioPort
 from tehia.shared.resultado import Err
-from tehia.settings import Settings
 
 from .espacamento import aguardar_espacamento
 from .fechamento import Participante, ParticipantesPort

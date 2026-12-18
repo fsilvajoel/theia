@@ -9,11 +9,11 @@ pessoa + dia local, marcada antes do envio; se o canal recusar, a marca é
 desfeita para a próxima rodada tentar de novo.
 """
 
-from collections.abc import AsyncIterator, Sequence
+from collections.abc import AsyncIterator, Callable, Sequence
 from contextlib import AbstractAsyncContextManager, asynccontextmanager
 from dataclasses import dataclass
 from datetime import date, datetime, time, timedelta
-from typing import Callable, cast, Final, Protocol
+from typing import Final, Protocol, cast
 from zoneinfo import ZoneInfo
 
 import structlog
@@ -33,6 +33,7 @@ from tehia.modulos.pontuacao.dominio.meta import META_PADRAO
 from tehia.modulos.pontuacao.infra.repositorio import RepositorioDiasSqlAlchemy
 from tehia.modulos.pontuacao.providers.fechamento import RepositorioDias
 from tehia.modulos.usuarios.usuario.infra.modelo import UsuarioModelo
+from tehia.settings import Settings
 from tehia.shared.conversa.acoes import ChaveTexto, TipoEvento
 from tehia.shared.conversa.estado import ESPERA_NUMERO, DadosEstado
 from tehia.shared.ids import UsuarioId
@@ -42,7 +43,6 @@ from tehia.shared.portas.leitura_configuracao import LeituraConfiguracaoPort
 from tehia.shared.portas.relogio import RelogioPort
 from tehia.shared.resultado import Err
 from tehia.shared.tempo import dia_local
-from tehia.settings import Settings
 
 from .bateria import PerguntaBateriaSQL
 from .espacamento import aguardar_espacamento
