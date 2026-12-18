@@ -1,10 +1,10 @@
-# Handoff (17/12, onda 4 em andamento)
+# Handoff (17/12, após merge dos PRs #12 a #15)
 
 Estado completo em [project-status.md](project-status.md). Este arquivo é só a passagem.
 
 ## Onde está o trabalho
 
-Ondas 1 a 3 na `main` (PRs #8 a #11). A onda 4 é juntada em `integracao/onda4`. Push, PR e merge na `main` só com o ok do Joel.
+Ondas 1 a 4 na `main` (PRs #8 a #15). Próximo passo: decisões do Joel e itens do próximo bloco. Push, PR e merge na `main` só com o ok do Joel.
 
 ## Onda 4: demonstração para investidores (fechar em 17/12)
 
@@ -39,7 +39,7 @@ Ondas 1 a 3 na `main` (PRs #8 a #11). A onda 4 é juntada em `integracao/onda4`.
 
 - Atraso de 3 a 6 s antes de cada envio no WhatsApp. Os envios saem um por vez: 150 lembretes no mesmo horário levariam cerca de 11 minutos. Rever antes da turma 1. Sem teste automatizado.
 - A mensagem final do cadastro agora diz o próximo passo.
-- Em correção: emoji ou "ok" solto passa a ter resposta sempre (sem "Não consegui entender isso agora"); título da tarefa ganha primeira letra maiúscula. Correções em worktrees `router/ack-emoji` e `router/capitalizar-descricao`, ainda sem PR.
+- Feito: emoji ou "ok" solto tem resposta sempre (PR #15); título da tarefa com primeira letra maiúscula (PR #14).
 - Depois desses dois ajustes rodaram só os unitários (1.046); os de integração não.
 
 ## Cuidados

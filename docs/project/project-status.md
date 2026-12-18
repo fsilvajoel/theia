@@ -1,6 +1,6 @@
 # Estado do projeto
 
-Última atualização: 2026-12-17 · ondas 1 a 3 na `main`; onda 4 em andamento
+Última atualização: 2026-12-17 (pós-merge) · ondas 1 a 4 na `main`
 
 ## Em uma frase
 
@@ -13,7 +13,7 @@ Lembrete com teto de ritmo e recuperação, turmas com fila e limite diário e c
 | 1 | Fechada em 17/12 (873 unitários e todos os de integração verdes) |
 | 2 | Concluída em 17/12, com duas parciais (929 unitários e 126 de integração verdes) |
 | 3 | Na `main` pelo [PR #11](https://github.com/fsilvajoel/theia/pull/11): card do dia 7 e envio (976 unitários e 128 de integração verdes) |
-| 4 | Em `integracao/onda4`, fora da `main`: demonstração para investidores e guildas (1.046 unitários verdes; 129 de integração verdes antes dos ajustes do teste real). Envio real no WhatsApp testado em 17/12. O que entra e sai está no [handoff](handoff.md) |
+| 4 | Na `main` pelo [PR #12](https://github.com/fsilvajoel/theia/pull/12) (demonstração e guildas), com os ajustes dos [PRs #13](https://github.com/fsilvajoel/theia/pull/13) (slides e guia do PM), [#14](https://github.com/fsilvajoel/theia/pull/14) (título com maiúscula) e [#15](https://github.com/fsilvajoel/theia/pull/15) (resposta a emoji e "ok"). Envio real no WhatsApp testado em 17/12. O que entra e sai está no [handoff](handoff.md) |
 
 | Feature | Feito | Falta |
 |---|---|---|
@@ -63,6 +63,10 @@ Lembrete com teto de ritmo e recuperação, turmas com fila e limite diário e c
 - [PR #9](https://github.com/fsilvajoel/theia/pull/9): docs de status pós-PR #8 (17/12).
 - [PR #10](https://github.com/fsilvajoel/theia/pull/10): onda 2 (17/12).
 - [PR #11](https://github.com/fsilvajoel/theia/pull/11): onda 3, card do dia 7 (17/12).
+- [PR #12](https://github.com/fsilvajoel/theia/pull/12): onda 4, demonstração e guildas (17/12). Sem o commit `df72d1d` (slides); recuperado no PR #13.
+- [PR #13](https://github.com/fsilvajoel/theia/pull/13): slides da plataforma, guia do PM, mapa do desafio e decisões de 17/12.
+- [PR #14](https://github.com/fsilvajoel/theia/pull/14): título da tarefa com primeira letra maiúscula (o teste de integração foi ajustado no mesmo PR; CI verde).
+- [PR #15](https://github.com/fsilvajoel/theia/pull/15): emoji e "ok" solto recebem resposta, sem IA (CI verde).
 - CI verde nos PRs #10 e #11.
 - WhatsApp pareado e testado localmente (informado pelo Joel em 17/12; sem log ou roteiro no repositório).
 - Sem deploy: adiado para o futuro por decisão do Joel.
