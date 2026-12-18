@@ -143,7 +143,7 @@ async def test_envia_uma_vez_so_mesmo_reexecutando() -> None:
     assert mundo.canal.mensagens_enviadas == [
         (
             pessoa.destino,
-            "Hoje você fez 0 pontos; sua meta era 10.\n"
+            "Hoje você fez 0 pontos. Sua meta era 10, e tudo bem: amanhã tem mais.\n"
             "Fica para amanhã: Pagar boleto.\n"
             "Dia 3 de 21 do desafio.",
         )
@@ -226,7 +226,7 @@ def test_resumo_dentro_do_desafio_tem_tres_linhas_com_pontos() -> None:
 
     linhas = texto.split("\n")
     assert len(linhas) == 3
-    assert linhas[0] == "Hoje você fez 8 pontos; sua meta era 10."
+    assert linhas[0] == "Hoje você fez 8 pontos. Sua meta era 10, e tudo bem: amanhã tem mais."
     assert linhas[1].startswith("Fica para amanhã: Ligar para o banco; ")
     assert linhas[1].endswith("; Comprar pão e mais 2.")
     assert linhas[2] == "Dia 21 de 21 do desafio."
@@ -250,7 +250,7 @@ def test_resumo_fora_do_desafio_tem_duas_linhas_com_pontos() -> None:
 
     linhas = texto.split("\n")
     assert len(linhas) == 2
-    assert linhas[0] == "Hoje você fez 8 pontos; sua meta era 10."
+    assert linhas[0] == "Hoje você fez 8 pontos. Sua meta era 10, e tudo bem: amanhã tem mais."
     assert linhas[1] == "Fica para amanhã: Ligar para o banco; Comprar pão."
 
 
