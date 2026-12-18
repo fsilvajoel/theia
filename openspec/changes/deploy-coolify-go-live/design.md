@@ -7,7 +7,7 @@ O ambiente é Docker Compose no homeserver, gerenciado pelo Coolify, com deploy 
 ## Goals / Non-Goals
 
 **Goals:**
-- Tornar os marcos 17/12, 17–20/12 e 20/12 verificáveis.
+- Tornar os marcos go-live, beta e congelamento verificáveis.
 - Confirmar deploy sem expor Evolution ou Redis e com configuração de chave pelo nome vigente.
 - Demonstrar backup de 6 em 6 horas e restauração testada antes do go-live.
 
@@ -25,7 +25,7 @@ Alternativa descartada: aceitar ambos os nomes, pois perpetua ambiguidade e pode
 
 ### 2. Marcos com evidência segura
 
-Go-live em 17/12 exige healthchecks, fumaça operacional autorizada, backup restaurado, monitor/heartbeat e operação manual definida. Beta de 17 a 20/12 verifica estabilidade e incidentes; congelamento em 20/12 restringe mudanças ao escopo já previsto para o dia 1. Evidências registram status, timestamps e referências de execução, nunca segredos, telefone, conversa ou dump.
+Go-live exige healthchecks, fumaça operacional autorizada, backup restaurado, monitor/heartbeat e operação manual definida. Beta verifica estabilidade e incidentes; congelamento restringe mudanças ao escopo já previsto para o dia 1. Evidências registram status, timestamps e referências de execução, nunca segredos, telefone, conversa ou dump.
 
 Alternativa descartada: tratar o push/deploy automático como prova suficiente de prontidão.
 

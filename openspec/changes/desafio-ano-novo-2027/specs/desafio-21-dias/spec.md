@@ -21,7 +21,7 @@ A pessoa SHALL entrar no desafio apenas enviando a primeira mensagem para a Tehi
 - **THEN** a pessoa recebe uma mensagem de que o onboarding dela começa no dia seguinte
 
 ### Requirement: Calendário do desafio
-O desafio SHALL começar na data de início da turma (02/01/2027 na turma 1) e durar 21 dias. Cada pessoa MUST ver em qual dia do desafio está.
+O desafio SHALL começar na data de início da turma (configurada por turma) e durar 21 dias. Cada pessoa MUST ver em qual dia do desafio está.
 
 #### Scenario: Dia do desafio no resumo
 - **WHEN** o resumo noturno é enviado no quinto dia

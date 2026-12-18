@@ -1,6 +1,6 @@
 # Cards técnicos — Desafio 21 dias (P0–P3)
 
-_Planejamento de 11/12/2026. Status: TD-01 em implementação parcial; demais cards propostos para execução após a base W0–W1. Fonte de produto: `openspec/changes/desafio-ano-novo-2027/`; decisões e calendário: `docs/etapa8_implementacaoMVP.md`. Cada card é uma entrega vertical, não uma autorização para alterar contratos ainda propostos._
+_Planejamento. Status: TD-01 em implementação parcial; demais cards propostos para execução após a base W0–W1. Fonte de produto: `openspec/changes/desafio-ano-novo-2027/`; decisões e cronograma: `docs/etapa8_implementacaoMVP.md`. Cada card é uma entrega vertical, não uma autorização para alterar contratos ainda propostos._
 
 ## Como usar esta fila
 
@@ -65,7 +65,7 @@ Onda A pode ser executada em paralelo depois que as portas da base estiverem int
 
 **Dependências:** base W0–W1; persistência de tarefa e fluxo de confirmação da frente FL; evento/entrada de “Fiz” e idempotência do motor. Sem dependência de IA adicional: o peso proposto vem da saída validada da captura e deve sempre ser confirmado/corrigível.
 
-**Estado em 11/12/2026:** domínio do peso e caso de uso de conclusão/pontuação estão parcialmente implementados, com validação de dono, estado e peso persistido. A conexão ao fluxo real de captura e à resposta “Fiz” continua pendente das frentes FL/MC; não considerar o card pronto nem concluído.
+**Estado:** domínio do peso e caso de uso de conclusão/pontuação estão parcialmente implementados, com validação de dono, estado e peso persistido. A conexão ao fluxo real de captura e à resposta “Fiz” continua pendente das frentes FL/MC; não considerar o card pronto nem concluído.
 
 **DoR específico**
 - [ ] `tarefas` existe e sua propriedade `peso` não está sendo implementada em paralelo por FL; combinar uma única alteração de schema/caso de uso.
@@ -169,7 +169,7 @@ Onda A pode ser executada em paralelo depois que as portas da base estiverem int
 **Dependências:** identidade e onboarding da frente FL; `RelogioPort`, `ConfiguracaoPort`, transação SQLAlchemy e comando de roteamento. Não inclui envio de cutucadas nem guildas.
 
 **DoR específico**
-- [ ] Turma 1 configurada para início em 02/01/2027, 150 vagas e limite diário de onboarding acordado/configurável; não hard-code em fluxo.
+- [ ] Turma 1 configurada para início no dia 1 do Desafio, 150 vagas e limite diário de onboarding acordado/configurável; não hard-code em fluxo.
 - [ ] Política de “inscrito” versus “onboarding iniciado/concluído” e idempotência da primeira mensagem estão documentadas.
 - [ ] A operação concorrente de duas inscrições na última vaga está protegida no banco (constraint/locking), não apenas em validação Python.
 
@@ -404,4 +404,4 @@ As referências abaixo fundamentam os gates técnicos do DoR/DoD; elas não subs
 - Pillow — codificar imagem num `BytesIO` passando explicitamente o formato, sem criar arquivo persistente: [exemplo de save em memória](https://github.com/python-pillow/Pillow/blob/main/Tests/benchmarks.py).
 - FastAPI — responder HTML com `HTMLResponse` e manter status 404 para rota não encontrada: [custom response](https://fastapi.tiangolo.com/advanced/custom-response/), [404](https://fastapi.tiangolo.com/tutorial/frontend/).
 
-**Context7 e versões:** consultado localmente em 11/12/2026 via `ctx7 docs`. O índice não tinha snapshots exatos de Alembic 1.13 e FastAPI 0.115 e serviu documentação atual; SQLAlchemy foi consultado para série 2.0, Procrastinate para 3.x e Pillow sem versão no manifesto. O card correspondente deve repetir a consulta, validar a versão efetivamente travada e registrar eventual incompatibilidade antes de codificar.
+**Context7 e versões:** consultado localmente via `ctx7 docs`. O índice não tinha snapshots exatos de Alembic 1.13 e FastAPI 0.115 e serviu documentação atual; SQLAlchemy foi consultado para série 2.0, Procrastinate para 3.x e Pillow sem versão no manifesto. O card correspondente deve repetir a consulta, validar a versão efetivamente travada e registrar eventual incompatibilidade antes de codificar.

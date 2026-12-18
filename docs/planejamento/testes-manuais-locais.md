@@ -1,4 +1,4 @@
-# Testes manuais locais da Tehia (12/12/2026, leva 3)
+# Testes manuais locais da Tehia (leva 3)
 
 Base lida: `theia-wt-merge`, branch `integracao/leva3`, commit `6ad2573`. O motor está ligado no worker, com TD-01, TD-02, APAGAR completo, MC-21 e FL-15.
 Tudo foi rodado de verdade: webhook → fila → worker → motor → Evolution falsa, no banco `tehia_manual`, com valores fictícios e sem nenhum serviço externo.
@@ -78,7 +78,7 @@ Opções: `NUM=55119...` troca o remetente (pessoa nova). `ENQUETE_ATIVA=true ./
 7. **Evolution do compose incompleta** (*inferência*, já apontada na leva 2): só `AUTHENTICATION_API_KEY`, sem banco/redis nem webhook configurado.
 8. Resolvidos desde a leva 2: o `env.py` lê `DATABASE_URL`, `FilaProcrastinate.cancelar` cancela de fato, e a captura está registrada como fluxo padrão.
 
-## Roteiro (comandos do script; resultados obtidos em 12/12)
+## Roteiro (comandos do script)
 
 Abreviação: `S=./tehia-local.sh`.
 
@@ -92,7 +92,7 @@ Abreviação: `S=./tehia-local.sh`.
 - **R8 sem chaves:** `$S msg "comprar pão amanhã às 9h"` e `$S encaminhada "reunião sexta 10h"` → "Não consegui entender isso agora. Pode escrever de outro jeito?". `$S audio` → "Não consegui ouvir esse áudio agora…". A Evolution falsa entrega um áudio fictício; sem Groq, cai na reserva.
 - **R9 fechamento:** `FECHAMENTO_ATIVO=true $S subir`, cadastrar alguém e "envelhecer" o cadastro:
   `docker exec theia-postgres-1 psql -U tehia -d tehia_manual -c "update usuarios set criado_em = now() - interval '3 days'"`.
-  Em até 5 min (o job roda a cada 5 min): `select dia_local, meta, pontos, situacao, resumo_enviado_em from dias` → `2026-12-11 | 10 | 0 | sem_sequencia | (vazio)`. Fora da janela 23:55–01:55 o dia fecha sem mandar resumo, como previsto. O resumo sai só se o teste for feito nessa janela (*não verificado*). Com o desafio começando em 02/01, o resumo não mostra o "dia N".
+  Em até 5 min (o job roda a cada 5 min): `select dia_local, meta, pontos, situacao, resumo_enviado_em from dias` → `2026-12-11 | 10 | 0 | sem_sequencia | (vazio)`. Fora da janela 23:55–01:55 o dia fecha sem mandar resumo, como previsto. O resumo sai só se o teste for feito nessa janela (*não verificado*). Com o desafio ainda não iniciado, o resumo não mostra o "dia N".
 - **R10 segurança** (curl direto, API do script no ar): sem `X-API-Key` → 401; corpo `nao-json` → 400; mesmo id duas vezes depois de processado → `duplicado:true`.
 - **R11 testes:** `cd ~/code/theia-wt-merge && uv run pytest -m "not integracao" -q -p no:cacheprovider` → `695 passed`.
 

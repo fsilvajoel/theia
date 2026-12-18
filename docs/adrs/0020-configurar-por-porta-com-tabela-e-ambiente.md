@@ -8,7 +8,7 @@ decision-makers: Joel
 
 ## Contexto e problema
 
-Até o painel de controle existir (janeiro, ADR 0014), a configuração e as flags (`eco_ativo`, `bateria_ativa`, etc.) precisam ser lidas de algum lugar. Como prover configuração que possa ser alterada sem deploy?
+Até o painel de controle existir (pós-MVP, ADR 0014), a configuração e as flags (`eco_ativo`, `bateria_ativa`, etc.) precisam ser lidas de algum lugar. Como prover configuração que possa ser alterada sem deploy?
 
 ## Fatores de decisão
 
@@ -22,7 +22,7 @@ Nenhuma alternativa foi apresentada.
 
 ## Resultado da decisão
 
-Opção escolhida: "porta `ConfiguracaoPort`; adaptador lê tabela `configuracoes` (chave, valor JSONB, alterado_em) com cache de 30 s e cai para env; script `python -m tehia.cli config set CHAVE VALOR`", porque permite ligar/desligar flags sem deploy, até o painel de janeiro.
+Opção escolhida: "porta `ConfiguracaoPort`; adaptador lê tabela `configuracoes` (chave, valor JSONB, alterado_em) com cache de 30 s e cai para env; script `python -m tehia.cli config set CHAVE VALOR`", porque permite ligar/desligar flags sem deploy, até o painel do pós-MVP.
 
 Regras:
 
@@ -35,7 +35,7 @@ Regras:
 ### Consequências
 
 * Bom, porque flags podem ser ligadas/desligadas sem deploy.
-* Bom, porque o painel de janeiro só ganha telas, não muda a porta.
+* Bom, porque o painel do pós-MVP só ganha telas, não muda a porta.
 * Ruim, porque o cache de 30 s pode demorar a refletir mudanças na tabela.
 
 ### Confirmação

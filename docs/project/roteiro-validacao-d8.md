@@ -1,10 +1,10 @@
-# Roteiro de validação D8 (até 20/12)
+# Roteiro de validação D8
 
 Dois itens que dependem de gente: voto real da enquete (desafio 2.1) e ensaio em tempo real com 10 pessoas (10.1). Nada aqui foi executado: nenhuma mensagem real foi enviada.
 
 ## 2.1 Voto real da enquete
 
-### Conferido sem envio (17/12)
+### Conferido sem envio
 
 - O `adaptadores/evolution/voto.py` lê `message.pollUpdateMessage.vote.selectedOptions` quando `messageType` é `pollUpdateMessage`. Isso bate com o código-fonte da Evolution API 2.3.8 (`whatsapp.baileys.service.ts`, tratamento de `pollUpdateMessage` em `messages.upsert`): a Evolution decifra o voto e troca os hashes por nomes de opção.
 - Envio: `sendPoll` com `name`, `selectableCount: 1` e `values`, como em `cliente.py`.
@@ -54,4 +54,4 @@ Em tempo real, sem calendário acelerado (D8). Ninguém foi convidado; quem conv
 - [ ] Anotar falhas, mensagens duplicadas e atrasos de lembrete.
 - [ ] Perguntar a cada pessoa: algum texto soou como culpa? Foi insistente demais?
 - [ ] Conferir no banco que APAGAR removeu os dados e que a bateria respeitou a data de encerramento.
-- [ ] Decidir com o Joel o que bloqueia o dia 02/01.
+- [ ] Decidir com o Joel o que bloqueia o dia 1 do Desafio.

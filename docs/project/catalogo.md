@@ -1,4 +1,4 @@
-# Catálogo de avanço (17/12, `main`, após o PR #8)
+# Catálogo de avanço (`main`, após o PR #8)
 
 "Feito" = checkbox marcado no `tasks.md`: código e teste. Nada roda em deploy.
 
@@ -17,7 +17,7 @@
 | clarificacao-conversacional-limitada | 9 | 0 | 9 |
 | **Total** | **111** | **41** | **70** |
 
-As cinco últimas não foram reauditadas; a auditoria de 16/12 via parte delas como parcial.
+As cinco últimas não foram reauditadas; a auditoria anterior via parte delas como parcial.
 
 `desafio-ano-novo-2027`, por tarefa:
 - Feito: 1.1, 2.2, 2.3, 2.5, 3.1 a 3.4, 4.2 a 4.4, 4.6 a 4.8, 5.1 a 5.3, 6, 7.1 e 7.2 (entregues pelo PR #11)
@@ -36,7 +36,7 @@ As cinco últimas não foram reauditadas; a auditoria de 16/12 via parte delas c
 | Inscrição na turma | Sim, no aceite do cadastro |
 | Pontos no "Fiz" | Sim |
 | Convite, bateria | Só com as flags ligadas (desligadas) |
-| Card do dia 7 | Só com `CARDS_ATIVOS` ligado; envio real de imagem testado em 17/12 (PR #11) |
+| Card do dia 7 | Só com `CARDS_ATIVOS` ligado; envio real de imagem testado (PR #11) |
 | Enquete | Não (desligada; formato do voto não confirmado) |
 
 # Mapa do código (`src/tehia/`)

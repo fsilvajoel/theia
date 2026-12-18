@@ -17,8 +17,8 @@ O serviço SHALL ser implantado pelo Coolify a partir do Compose associado à br
 - **WHEN** a configuração efetiva do Compose é validada
 - **THEN** Evolution e Redis não publicam portas para a internet
 
-### Requirement: Go-live em 17/12
-A operação MUST concluir o checklist de go-live em 17/12 antes de admitir os dez participantes iniciais. O checklist SHALL comprovar healthchecks, fumaça sintética autorizada, heartbeat/monitor, backup restaurado e procedimento manual de contingência. MUST NOT considerar deploy verde sozinho como go-live.
+### Requirement: Go-live da base
+A operação MUST concluir o checklist de go-live antes de admitir os dez participantes iniciais. O checklist SHALL comprovar healthchecks, fumaça sintética autorizada, heartbeat/monitor, backup restaurado e procedimento manual de contingência. MUST NOT considerar deploy verde sozinho como go-live.
 
 #### Scenario: Gate de go-live incompleto
 - **WHEN** qualquer evidência obrigatória de prontidão ou restauração estiver ausente
@@ -29,10 +29,10 @@ A operação MUST concluir o checklist de go-live em 17/12 antes de admitir os d
 - **THEN** a base pode iniciar o piloto controlado, com evidência sem dados pessoais ou segredos
 
 ### Requirement: Beta e congelamento
-O sistema SHALL operar em beta de 17/12 a 20/12, com registro de incidentes e verificação de estabilidade. Em 20/12, MUST congelar apenas mudanças destinadas ao dia 1 do Desafio, conforme escopo aprovado; trabalho posterior só pode ser liberado atrás de flag aprovada.
+O sistema SHALL operar em beta, com registro de incidentes e verificação de estabilidade. No congelamento, MUST congelar apenas mudanças destinadas ao dia 1 do Desafio, conforme escopo aprovado; trabalho posterior só pode ser liberado atrás de flag aprovada.
 
 #### Scenario: Alteração após congelamento
-- **WHEN** uma mudança não prevista para o dia 1 é proposta após o congelamento de 20/12
+- **WHEN** uma mudança não prevista para o dia 1 é proposta após o congelamento
 - **THEN** ela não entra no caminho crítico do dia 1 e exige flag desligada por padrão e aceite operacional
 
 ### Requirement: Backup a cada seis horas e restauração
@@ -43,7 +43,7 @@ O Postgres SHALL ter backup agendado em intervalos de no máximo 6 h, criptograf
 - **THEN** o gate de operação sinaliza falha e não declara backup vigente
 
 #### Scenario: Restauração pré-go-live
-- **WHEN** a cópia é restaurada num banco de teste antes de 17/12
+- **WHEN** a cópia é restaurada num banco de teste antes do go-live
 - **THEN** o operador confirma integridade mínima sem expor o conteúdo na evidência
 
 ### Requirement: Credenciais não versionadas

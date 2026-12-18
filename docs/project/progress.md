@@ -108,8 +108,8 @@ Notas:
 ## 2026-12-17 - Crise fora desta entrega e próximas 3 features
 
 Concluído:
-- Registrado que o protocolo de crise fica fora desta entrega (decisão do Joel, já tomada em 16/12), em `CLAUDE.md`, `openspec/config.yaml`, status, handoff e guia do PM.
-- Status e handoff atualizados: PRs #6 e #7 (lembrete de 3 toques e check-in da manhã) já estão na `main`, o que contradizia o texto de 16/12.
+- Registrado que o protocolo de crise fica fora desta entrega (decisão do Joel, já tomada), em `CLAUDE.md`, `openspec/config.yaml`, status, handoff e guia do PM.
+- Status e handoff atualizados: PRs #6 e #7 (lembrete de 3 toques e check-in da manhã) já estão na `main`, o que contradizia o texto anterior.
 - Definidas as próximas 3 features: fechar o lembrete de 3 toques; Evolution no ar com teste real de WhatsApp; métricas mínimas do beta.
 
 Arquivos alterados:
@@ -124,7 +124,7 @@ Testes:
 - Não aplicável: alterações exclusivamente documentais. Não rodei o CI nesta atualização.
 
 Notas:
-- O requisito de backup do `deploy-coolify-go-live` conflita com a decisão do Joel de adiar backup (16/12). Pendente de decisão.
+- O requisito de backup do `deploy-coolify-go-live` conflita com a decisão do Joel de adiar backup. Pendente de decisão.
 
 ## 2026-12-17 - Teste local com WhatsApp registrado
 
@@ -206,10 +206,10 @@ Concluído:
 Testes:
 - ruff com 8 erros antes do reparo.
 
-- desafio 5.3 (17/12): o dia "N de 21" já existia em apps/worker/fechamento.py; testes de borda verdes (23 passed). Os cards ainda não existem (tarefa 7).
-- desafio 5.1 (17/12): falhou de novo; testes verdes, mas o código não inscreve ninguém na turma. Não mesclado.
-- desafio 4.2 (17/12): lote b-onda1-5 não rodou, cota de construtor esgotada; nenhum código.
-- lembrete 3.1 (17/12): reparo parou por cota com 8 erros de ruff. Não mesclado.
+- desafio 5.3: o dia "N de 21" já existia em apps/worker/fechamento.py; testes de borda verdes (23 passed). Os cards ainda não existem (tarefa 7).
+- desafio 5.1: falhou de novo; testes verdes, mas o código não inscreve ninguém na turma. Não mesclado.
+- desafio 4.2: lote b-onda1-5 não rodou, cota de construtor esgotada; nenhum código.
+- lembrete 3.1: reparo parou por cota com 8 erros de ruff. Não mesclado.
 
 ## 2026-12-17 - Bateria 2.1: data de encerramento (subagente Sonnet, fallback de cota)
 
@@ -278,7 +278,7 @@ Testes:
 
 - Unitários (873) e integração verdes; correção do esquema esperado em `test_tarefas.py`.
 - Onda 2: o agente de 2.5, 4.3 e 6 parou com a sessão, sem commit.
-- Checkboxes do desafio 1.1, 2.2, 2.3, 3.1, 3.2, 3.3, 4.4, 4.6 e 4.8 marcados com base na auditoria de 16/12 e na suíte de hoje (sem nova auditoria item a item).
+- Checkboxes do desafio 1.1, 2.2, 2.3, 3.1, 3.2, 3.3, 4.4, 4.6 e 4.8 marcados com base na auditoria anterior e na suíte de hoje (sem nova auditoria item a item).
 
 ## 2026-12-17 - Consolidação na main local
 

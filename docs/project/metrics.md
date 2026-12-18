@@ -1,6 +1,6 @@
 # Métricas
 
-Contagem manual em 16/12 (OpenSpec, verificada no código).
+Contagem manual (OpenSpec, verificada no código).
 
 Tarefas concluídas: 19 de 111 (mais 17 parciais)
 

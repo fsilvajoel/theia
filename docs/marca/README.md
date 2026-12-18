@@ -1,4 +1,4 @@
-# Téia: marca (propostas, 07/12/2026)
+# Téia: marca (propostas)
 
 Prancha: `prancha_identidade.png` (paleta, tipografia, slogans, grafia). As propostas A–D de símbolo abstrato foram descartadas e removidas (recuperáveis pelo histórico do git).
 
@@ -28,9 +28,9 @@ Não destacar "IA" na marca (te.ia) por causa da regra da Meta contra assistente
 `fonte/`: `persona.py` (personagem), `glyphs.py` e `render.sh` (precisa de fonttools e da fonte Nunito).
 São propostas para escolher a direção; um designer deve refinar a escolhida antes de registrar a marca no INPI.
 
-## Variante "Tehia" (07/12/2026)
+## Variante "Tehia"
 Apenas o wordmark `svg/wordmark_tehia.svg` foi mantido (as variantes A e D foram removidas).
-Disponibilidade verificada no navegador em 07/12: INPI "TEHIA" exata 0 resultados; mas "TEIA" tem registros em vigor nas classes 9 (919338739), 35 e 44 (924159294), e "TeIA" da AEC (cl. 9/35/38 e 42 em recurso). Como o INPI compara pela fonética, o risco é de alto (classe 9) a médio/alto (42 e 44). tehia.com.br e chamaatehia.com.br livres; tehia.app e tehia.ai sem registro; tehia.com registrado (BrandBucket, provavelmente à venda); @tehia ocupado no Instagram e no TikTok (contas pequenas).
+Disponibilidade verificada no navegador: INPI "TEHIA" exata 0 resultados; mas "TEIA" tem registros em vigor nas classes 9 (919338739), 35 e 44 (924159294), e "TeIA" da AEC (cl. 9/35/38 e 42 em recurso). Como o INPI compara pela fonética, o risco é de alto (classe 9) a médio/alto (42 e 44). tehia.com.br e chamaatehia.com.br livres; tehia.app e tehia.ai sem registro; tehia.com registrado (BrandBucket, provavelmente à venda); @tehia ocupado no Instagram e no TikTok (contas pequenas).
 
-## Personagem (07/12/2026), direção aprovada pelo Joel: "amiga parceira"
+## Personagem, direção aprovada pelo Joel: "amiga parceira"
 Os símbolos abstratos foram descartados. A personagem adotada está em `personagem/` (SVG e PNG de 512 px): coque com lápis, com 4 expressões para figurinhas. Fonte em `fonte/persona.py`.

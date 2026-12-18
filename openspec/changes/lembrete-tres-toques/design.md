@@ -55,4 +55,4 @@ A guarda de crise existente interrompe o fluxo normal, pausa lembretes e envia a
 
 ## Configuration
 
-Os parâmetros de redução após duas ausências e espaçamento de recuperação são governados por `gerenciamento-configuracoes-operacionais`. Antes do painel de janeiro, podem ser definidos pelo mecanismo operacional de configuração S9 (`ConfiguracaoPort`, tabela SQL ou ambiente), com validação e registro de alteração.
+Os parâmetros de redução após duas ausências e espaçamento de recuperação são governados por `gerenciamento-configuracoes-operacionais`. Antes do painel pós-MVP, podem ser definidos pelo mecanismo operacional de configuração S9 (`ConfiguracaoPort`, tabela SQL ou ambiente), com validação e registro de alteração.

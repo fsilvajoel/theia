@@ -2,7 +2,7 @@
 
 ## Context
 
-A ADR 0014 aceita um módulo de painel com API FastAPI e telas Next.js, acesso só por administradores com MFA e registro de toda alteração. O painel foi adiado para janeiro. Enquanto isso, S9 descreve `ConfiguracaoPort`, tabela `configuracoes` e configuração por ambiente. Os parâmetros precisam ter um contrato comum, sem acoplamento de módulos a tabelas do painel.
+A ADR 0014 aceita um módulo de painel com API FastAPI e telas Next.js, acesso só por administradores com MFA e registro de toda alteração. O painel foi adiado para depois do MVP. Enquanto isso, S9 descreve `ConfiguracaoPort`, tabela `configuracoes` e configuração por ambiente. Os parâmetros precisam ter um contrato comum, sem acoplamento de módulos a tabelas do painel.
 
 ## Goals / Non-Goals
 
@@ -59,7 +59,7 @@ Alternativa descartada: um único toggle administrativo que habilite coleta de b
 
 ## Risks / Trade-offs
 
-- Como o painel fica para janeiro, o caminho temporário S9 exige operação controlada e validação manual até a UI estar pronta.
+- Como o painel fica para depois do MVP, o caminho temporário S9 exige operação controlada e validação manual até a UI estar pronta.
 - Configuração dinâmica pode alterar comportamento em produção; alterações precisam de trilha auditável e possibilidade de rollback para a versão anterior.
 - A política de acesso/MFA e a proteção de chaves permanecem dependentes da implementação da ADR 0014; esta change não reduz esses requisitos.
 
@@ -67,7 +67,7 @@ Alternativa descartada: um único toggle administrativo que habilite coleta de b
 
 1. Definir o esquema tipado e os validadores usando S9/`ConfiguracaoPort`.
 2. Configurar e testar os valores operacionais por tabela/ambiente antes de habilitar cada feature.
-3. Quando o painel entrar em janeiro, expor a edição via API administrativa com MFA e auditoria, sem mudar os consumidores.
+3. Quando o painel entrar, expor a edição via API administrativa com MFA e auditoria, sem mudar os consumidores.
 
 ## Open Questions
 

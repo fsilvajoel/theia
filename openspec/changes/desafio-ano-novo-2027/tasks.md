@@ -36,11 +36,11 @@ Pré-requisito: base (W0–W1, `docs/etapa8_implementacaoMVP.md`) com webhook, p
 
 ## 5. Desafio e turmas (P0)
 
-- [x] 5.1 Migrações de `turmas` e `fila_espera`, com a turma 1 em 02/01/2027 e 150 vagas; verificar com teste de lotação e fila de espera
+- [x] 5.1 Migrações de `turmas` e `fila_espera`, com a turma 1 e 150 vagas; verificar com teste de lotação e fila de espera
 - [x] 5.2 Limite diário de onboarding da turma; verificar com teste em que o 31º do dia fica para o dia seguinte
 - [x] 5.3 Dia do desafio ("dia N de 21") disponível para o resumo e os cards; verificar com teste de cálculo nas bordas (dia 1 e dia 21)
 
-## 6. Cutucada de convite (P0, atrás de flag até 24/12; senão link `wa.me` fixo)
+## 6. Cutucada de convite (P0, atrás de flag; senão link `wa.me` fixo)
 
 - [x] 6.1 Migração de `convites` e geração de código base32 sem caracteres ambíguos; verificar com teste de unicidade e alfabeto
 - [x] 6.2 Montagem dos links `wa.me/?text=` e `wa.me/<numero>?text=ENTRAR <codigo>` e dos textos sem menção a saúde; verificar com testes de codificação e de texto proibido
@@ -66,13 +66,13 @@ Pré-requisito: base (W0–W1, `docs/etapa8_implementacaoMVP.md`) com webhook, p
 
 - [ ] 9.1 Migração de `planos` e função pura `pode(usuario, recurso, agora)`; verificar com testes de tabela (desafio, completo válido, completo vencido, grátis)
 - [ ] 9.2 Aplicar `pode` em áudio, encaminhada, toques 2 e 3 e limite de 3 lembretes por dia; verificar com testes dos cenários da spec de planos
-- [ ] 9.3 Ativação manual do plano (SQL até o painel existir, em janeiro), com validade; verificar com teste de ativação e de vencimento sem perda de histórico
+- [ ] 9.3 Ativação manual do plano (SQL até o painel existir, pós-MVP), com validade; verificar com teste de ativação e de vencimento sem perda de histórico
 - [ ] 9.4 Oferta no dia 14 e card do dia 21 com preço de fundador; verificar com teste de agendamento e do texto sem cobrança automática
 
 ## 10. Integração
 
-- [ ] 10.1 Ensaio no beta da W2 (17–20/12) com 10 pessoas e o calendário acelerado (1 dia = 1 hora); verificar com o relatório de eventos mostrando pontos, resumo, card e ranking de ponta a ponta
-- [ ] 10.2 Métrica de ciclo viral (entradas por convite / ativos) no painel (janeiro) ou por consulta SQL; verificar com consulta sobre os dados do ensaio
+- [ ] 10.1 Ensaio no beta da W2 com 10 pessoas e o calendário acelerado (1 dia = 1 hora); verificar com o relatório de eventos mostrando pontos, resumo, card e ranking de ponta a ponta
+- [ ] 10.2 Métrica de ciclo viral (entradas por convite / ativos) no painel (pós-MVP) ou por consulta SQL; verificar com consulta sobre os dados do ensaio
 
 ## Workflow follow-up
 

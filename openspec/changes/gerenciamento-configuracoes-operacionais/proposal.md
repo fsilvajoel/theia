@@ -2,7 +2,7 @@
 
 ## Why
 
-O Joel definiu que as políticas de lembretes, o fim da fase da bateria e os metadados de revisão da crise devem ser configuráveis no projeto, em vez de valores fixos no código. A ADR 0014 (`docs/adrs/0014-criar-modulo-de-painel-de-controle.md`) escolhe um módulo de painel com acesso administrativo, MFA e auditoria; o card S9 prevê `ConfiguracaoPort`, tabela SQL e configuração por ambiente até o painel de janeiro.
+O Joel definiu que as políticas de lembretes, o fim da fase da bateria e os metadados de revisão da crise devem ser configuráveis no projeto, em vez de valores fixos no código. A ADR 0014 (`docs/adrs/0014-criar-modulo-de-painel-de-controle.md`) escolhe um módulo de painel com acesso administrativo, MFA e auditoria; o card S9 prevê `ConfiguracaoPort`, tabela SQL e configuração por ambiente até o painel do pós-MVP.
 
 ## What Changes
 
@@ -29,4 +29,4 @@ O Joel definiu que as políticas de lembretes, o fim da fase da bateria e os met
 
 - Depende de S4/S6/S9 e da ADR 0014 em `docs/adrs/0014-criar-modulo-de-painel-de-controle.md`.
 - Fornece configuração para `lembrete-tres-toques`, `flag-bateria-ativa` e `revisao-lista-crise`; não substitui os requisitos de cada capability.
-- No período sem painel, mantém o fluxo operacional S9; a UI do painel é planejada para janeiro conforme ADR 0014.
+- No período sem painel, mantém o fluxo operacional S9; a UI do painel é planejada para depois do MVP conforme ADR 0014.

@@ -46,5 +46,5 @@ Antes do piloto, conferir os limites no console do Groq e testar o áudio do Wha
 
 ## Mais informações
 
-* Há relato, não confirmado na página oficial, de redução do plano gratuito em 14/12/2026.
+* Há relato, não confirmado na página oficial, de redução do plano gratuito.
 * O Gemini gratuito foi descartado porque usa os dados para treino.
