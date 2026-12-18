@@ -132,6 +132,7 @@ def test_ordem_das_etapas_e_registro_dos_fluxos() -> None:
         "crise",
         "proativo",
         "opcao",
+        "ack",
         "comando",
         "fluxo_ativo",
         "cadastro",
