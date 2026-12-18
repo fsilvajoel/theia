@@ -4,13 +4,12 @@ Secretária digital no WhatsApp para adultos com TDAH no Brasil. Fundador: Joel 
 
 ## Estado do MVP
 - Planejamento completo em `docs/`. Implementação do MVP em ondas (W0–W3, depois P1–P3 e F5), com go-live da base, beta e congelamento só para o que entra no dia 1 do Desafio; o resto entra atrás de flag.
-- Decisão de stack: **base em Python**, não n8n. FastAPI (webhook) + Postgres (fila simples de lembretes) + Evolution API (WhatsApp não oficial, só nesta fase) + Docker Compose no homeserver do Joel, gerenciado pelo **Coolify** (deploy a cada push na `main`). Ver `docs/deploy_homeserver_coolify.md`: WhatsApp sem webhook público (rede interna), Cloudflare Tunnel só para landing/admin, backup a cada 6 h, plano B para queda de luz/internet (worker recupera lembretes atrasados até 2 h, sem rajada). O canal fica atrás de uma interface (porta) para trocar pela Meta Cloud API oficial na versão oficial sem reescrever o domínio.
+- Decisão de stack: **base em Python**, não n8n. FastAPI (webhook) + Postgres (fila simples de lembretes) + Evolution API (WhatsApp não oficial, só nesta fase) + Docker Compose no homeserver do Joel, gerenciado pelo **Coolify** (deploy a cada push na `main`). Ver `docs/deploy_homeserver_coolify.md`: WhatsApp sem webhook público (rede interna), Cloudflare Tunnel só para landing/admin, plano B para queda de luz/internet (worker recupera lembretes atrasados até 2 h, sem rajada). O canal fica atrás de uma interface (porta) para trocar pela Meta Cloud API oficial na versão oficial sem reescrever o domínio.
 - Conversão mínima do piloto: 10%.
 
 ## Regras de produto que o código deve respeitar
 - Nesta fase (WhatsApp não oficial): **nenhum dado de saúde**. Não perguntar diagnóstico, remédio nem humor. A "bateria do dia" (baixa, média ou cheia) não é dado de saúde: é percepção do usuário, opcional, com consentimento de um toque, tratada como dado comum, atrás da flag `bateria_ativa` e apagada ao fim da fase como os demais dados (decisão do Joel). Quanto mais bateria a pessoa informa no início do dia, mais atividades a Tehia sugere.
 - Nunca alegar que trata TDAH, melhora sintomas ou reduz medicação.
-- **Protocolo de crise: fora desta entrega** (decisão do Joel). Não propor nem abrir trabalho de crise (lista, revisão, alerta, gate de psicólogo) enquanto ele não voltar à pauta. O código existente não foi removido e não é ampliado. Quando voltar, a regra é: palavras-chave → mensagem com CVV 188 e SAMU 192, pausa lembretes, alerta para revisão humana, sem IA.
 - Não guardar áudio: transcrever e descartar.
 - Lembrete em até 3 toques (Fiz / Adiar 15 min / Hoje não); responder "Fiz" cancela os próximos toques. Pergunta com opções: no canal não oficial vai como **enquete** do WhatsApp, com resposta numerada (1/2/3) como reserva, porque botões são instáveis; no canal oficial vira botão. A resposta é interpretada por código, sem IA (mudança `desafio-ano-novo-2027`).
 - Teto inteligente: 2 lembretes sem resposta seguidos → reduzir ritmo.
@@ -24,7 +23,7 @@ Secretária digital no WhatsApp para adultos com TDAH no Brasil. Fundador: Joel 
 ## Mapa dos documentos
 - `docs/etapa3_planoMVP.md`: plano do MVP, riscos, checklist jurídico, ajustes (seção 13).
 - `docs/etapa8_implementacaoMVP.md`: plano vigente da implementação, em ondas W0–W3, P1–P3 e F5.
-- `docs/deploy_homeserver_coolify.md`: deploy, exposição, backup e plano B.
+- `docs/deploy_homeserver_coolify.md`: deploy, exposição e plano B.
 - `docs/marca/`: logo e personagem da Tehia.
 - `docs/custos_MVP_WhatsApp.xlsx`: custos e ponto de equilíbrio.
 

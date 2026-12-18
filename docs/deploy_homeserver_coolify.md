@@ -37,6 +37,9 @@ Externos: PostgreSQL no Supabase (ADR 0009, domínio + fila), OpenRouter (ADR 00
 - Sem port forwarding no roteador. IP de casa nunca aparece.
 
 ## 4. Backup
+
+> Adiado por decisão do Joel: não é requisito do go-live nesta fase. A tabela abaixo é a proposta para quando voltar à pauta.
+
 | O quê | Como | Frequência | Retenção |
 |---|---|---|---|
 | Postgres (Supabase) | Backup do próprio Supabase [verificar o que o plano inclui] e `pg_dump` agendado para bucket S3 compatível (Cloudflare R2 ou Backblaze B2), criptografado | a cada 6 h | 14 dias |

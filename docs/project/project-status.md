@@ -4,7 +4,7 @@ Ondas 1 a 7 na `main` (PRs #8 a #29). Não há lote de código em andamento. Pr�
 
 ## Em uma frase
 
-Todo o escopo de código do MVP gratuito está na `main`, com testes unitários verdes (1133, `make verificar` com exit 0). **Nada está no ar**: falta subir o Compose no Coolify, parear o WhatsApp no servidor, backup e restauração.
+Todo o escopo de código do MVP gratuito está na `main`, com testes unitários verdes (1133, `make verificar` com exit 0). **Nada está no ar**: falta subir o Compose no Coolify e parear o WhatsApp no servidor. Backup adiado por decisão do Joel.
 
 ## Onde estamos
 
@@ -24,17 +24,15 @@ Complementos: PR #23 (datas removidas dos documentos), #24 (decisões da onda 6)
 
 ## Pendências reais antes do lançamento
 
-**Deploy (próxima onda).** Detalhe em `openspec/changes/deploy-coolify-go-live/tasks.md` (2 de 8 feitos: mapeamento do Compose e ausência de segredos).
+**Deploy (próxima onda).** Detalhe em `openspec/changes/deploy-coolify-go-live/tasks.md` (2 de 6 feitos: mapeamento do Compose e ausência de segredos).
 - Subir o Compose no Coolify apontado à `main` e validar portas e redes.
 - Parear o WhatsApp no servidor e confirmar que a Evolution aceita `AUTHENTICATION_API_KEY`.
-- Backup do Postgres e teste de restauração. O Joel adiou o backup; o change ainda o exige (a 6 h). Decidir: manter ou tirar.
 - Monitor externo e checklist de go-live. O heartbeat do worker ainda não existe no código (`HEARTBEAT_URL` é lida, mas nenhuma tarefa a chama).
 
 **Código.**
 - Aviso pelo canal quando alguém sai da fila de espera (a promoção já funciona).
 - Meta diária no fim do onboarding (D3), no lugar das metas de 2027.
 - Sugestão de atividades calibrada pela bateria.
-- `docker-compose.yml` não repassa `ESPACAMENTO_ENVIOS_SEGUNDOS` aos serviços (vale o padrão 2); incluir se quiser ajustar pelo Coolify.
 
 **Depende do Joel.**
 - Voto real da enquete (desafio 2.1) e ensaio com 10 pessoas em tempo real (10.1), antes do congelamento.
@@ -62,7 +60,7 @@ Roteiros para validar antes: [roteiro-validacao-d8.md](roteiro-validacao-d8.md).
 
 - O MVP é **gratuito**: sem pagamento nem oferta paga. Métrica de sucesso: voltar no 3º dia (decisão 5).
 - **Fora desta entrega:** protocolo de crise (o código existente não é removido nem ampliado), oferta por Pix, "quebra isso" com IA, check-in de remédio e humor, relatório ao psicólogo, aliado familiar, resumo semanal, planos, métrica viral, fase 2 das guildas, painel de configurações, clarificação conversacional.
-- Backup e monitor: adiados pelo Joel, mas entram no deploy (ver acima).
+- Backup: adiado pelo Joel e fora do go-live. Monitor: entra no deploy (ver acima).
 - Bateria apagada no fim da fase, após o Desafio (D6). Mensagem encaminhada: original guardado na Evolution por 30 dias, com limpeza diária (decisão 6).
 
 ## Funciona no código (testado, sem deploy)
@@ -82,7 +80,7 @@ Decisões de produto das ondas 5 a 7 (D1 a D9) em [desafio-21-dias.md](desafio-2
 ## Riscos
 
 - WhatsApp não oficial: banimento derruba o piloto.
-- Sem backup testado, uma falha do servidor perde os dados do piloto.
+- Sem backup, uma falha do servidor perde os dados do piloto (risco aceito pelo Joel).
 - Servidor em casa: queda de luz ou internet derruba os lembretes (plano B em `docs/deploy_homeserver_coolify.md`).
 - Envio em massa: mitigado pelo espaçamento da onda 7.
 

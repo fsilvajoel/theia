@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Define gates operacionais seguros para deploy, go-live, beta, congelamento e backup da base da Tehia.
+Define gates operacionais seguros para deploy, go-live, beta e congelamento da Tehia. Backup do Postgres está fora desta mudança, por decisão do Joel.
 
 ## ADDED Requirements
 
@@ -18,10 +18,10 @@ O serviço SHALL ser implantado pelo Coolify a partir do Compose associado à br
 - **THEN** Evolution e Redis não publicam portas para a internet
 
 ### Requirement: Go-live da base
-A operação MUST concluir o checklist de go-live antes de admitir os dez participantes iniciais. O checklist SHALL comprovar healthchecks, fumaça sintética autorizada, heartbeat/monitor, backup restaurado e procedimento manual de contingência. MUST NOT considerar deploy verde sozinho como go-live.
+A operação MUST concluir o checklist de go-live antes de admitir os dez participantes iniciais. O checklist SHALL comprovar healthchecks, fumaça sintética autorizada, heartbeat/monitor e procedimento manual de contingência. MUST NOT considerar deploy verde sozinho como go-live.
 
 #### Scenario: Gate de go-live incompleto
-- **WHEN** qualquer evidência obrigatória de prontidão ou restauração estiver ausente
+- **WHEN** qualquer evidência obrigatória de prontidão estiver ausente
 - **THEN** o go-live permanece bloqueado e o item pendente é comunicado ao responsável
 
 #### Scenario: Go-live aprovado
@@ -34,17 +34,6 @@ O sistema SHALL operar em beta, com registro de incidentes e verificação de es
 #### Scenario: Alteração após congelamento
 - **WHEN** uma mudança não prevista para o dia 1 é proposta após o congelamento
 - **THEN** ela não entra no caminho crítico do dia 1 e exige flag desligada por padrão e aceite operacional
-
-### Requirement: Backup a cada seis horas e restauração
-O Postgres SHALL ter backup agendado em intervalos de no máximo 6 h, criptografado e com retenção conforme política aprovada. A operação MUST testar restauração em banco isolado antes do go-live. Evidência MUST conter horário, resultado e retenção confirmada, mas MUST NOT conter credenciais, dados pessoais ou dump.
-
-#### Scenario: Intervalo de backup excedido
-- **WHEN** a última cópia válida tem mais de 6 h ou o job falhou
-- **THEN** o gate de operação sinaliza falha e não declara backup vigente
-
-#### Scenario: Restauração pré-go-live
-- **WHEN** a cópia é restaurada num banco de teste antes do go-live
-- **THEN** o operador confirma integridade mínima sem expor o conteúdo na evidência
 
 ### Requirement: Credenciais não versionadas
 O fluxo de deploy MUST guardar segredos somente no gerenciador de variáveis do Coolify ou cofre aprovado. MUST NOT versionar `.env`, chaves, exports de configuração ou credenciais em logs, PRs e evidências.

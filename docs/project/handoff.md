@@ -10,9 +10,9 @@ Testes: `make verificar` com 1133 unitários, exit 0. Integração: 3 falhas her
 
 ## Próximos passos
 
-1. Deploy: Compose no Coolify, pareamento do WhatsApp no servidor, backup e restauração, monitor e checklist de go-live.
-2. Código: aviso da promoção da fila de espera; meta diária no fim do onboarding (D3); sugestão de atividades pela bateria; repassar `ESPACAMENTO_ENVIOS_SEGUNDOS` no `docker-compose.yml`; tarefa periódica de heartbeat (`HEARTBEAT_URL`).
-3. Depende do Joel: voto real da enquete (2.1), ensaio com 10 pessoas (10.1), revisão da etapa 8, manter ou tirar o backup do change de deploy.
+1. Deploy: Compose no Coolify, pareamento do WhatsApp no servidor, monitor e checklist de go-live. Backup fora do escopo, por decisão do Joel.
+2. Código: aviso da promoção da fila de espera; meta diária no fim do onboarding (D3); sugestão de atividades pela bateria; tarefa periódica de heartbeat (`HEARTBEAT_URL`). Cards prontos em `openspec/changes/`.
+3. Depende do Joel: voto real da enquete (2.1), ensaio com 10 pessoas (10.1) e revisão da etapa 8.
 
 ## Cuidados
 
