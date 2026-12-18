@@ -1,5 +1,7 @@
 # Projeto TDH: Etapa 3, plano de MVP
 
+_**Plano original, de referência de tom e hipóteses.** Onde divergir do estado atual (crise fora desta entrega, sem remédio nem humor, MVP gratuito, retenção da bateria apagada no fim da fase), vale `docs/project/project-status.md`._
+
 _Somente planejamento: nada será desenvolvido nesta etapa. Base: etapas 1 e 2. Legenda: [premissa] = estimativa a validar; [verificar] = confirmar em fonte oficial antes de usar._
 
 ---
