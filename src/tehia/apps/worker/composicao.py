@@ -75,6 +75,9 @@ from tehia.modulos.lembretes.fluxos.lembrete import FluxoLembrete
 from tehia.modulos.perguntas.pergunta.infra.repositorio import PerguntasSQL
 from tehia.modulos.pontuacao.casos_de_uso.bateria import BateriaCasoDeUso
 from tehia.modulos.pontuacao.fluxos.bateria import FluxoBateria, FluxoConsentimentoBateria
+from tehia.modulos.pontuacao.fluxos.revogar_bateria import FluxoRevogarBateria
+from tehia.modulos.pontuacao.infra.repositorio import RepositorioDiasSqlAlchemy
+from tehia.modulos.pontuacao.providers.fechamento import RepositorioDias
 from tehia.modulos.usuarios.fluxos.onboarding import ConcluirOnboarding, FluxoOnboarding
 from tehia.modulos.usuarios.usuario.infra.casos_de_uso import (
     ConcluirOnboarding as ConcluirOnboardingSQL,
@@ -105,7 +108,7 @@ from tehia.shared.portas.turmas import ReservarVaga
 from tehia.shared.resultado import Err, Ok, Resultado
 
 from .bateria import montar_bateria, registrar_apagamento_bateria
-from .cards import DaySevenCards, InviteShareLink, register_cards
+from .cards import DayCards, InviteShareLink, register_cards
 from .cards_sql import CardScopesSQL, EnrolledSQL
 from .checkin import ConvidadosSQL, EnvioCheckin, EscoposCheckinSQL, registrar_checkin
 from .exclusao import montar_apagar_dados
@@ -114,6 +117,7 @@ from .fechamento_sql import EscoposSQL, ParticipantesSQL
 from .guilds import GuildMessages, register_guild_messages
 from .guilds_sql import GuildMembersSQL, GuildScopesSQL
 from .invites import montar_invites
+from .meta import montar_fluxo_meta
 from .peso import montar_fluxo_peso
 from .pontos import montar_reminder_completion
 from .processador import ConsumidorMensagens, EntregaMotor, ProcessadorEco, ProcessadorMensagem
@@ -160,6 +164,7 @@ class Portas:
     bateria: BateriaCasoDeUso
     cards: CardRepository
     guilds: GuildRepository
+    dias: RepositorioDias
 
 
 class _DetectorCriseAdaptado:
@@ -218,6 +223,8 @@ def registro_de_fluxos(portas: Portas) -> RegistroFluxos:
             guild_flow,
             FluxoConsentimentoBateria(portas.bateria),
             FluxoBateria(portas.bateria, portas.config),
+            FluxoRevogarBateria(portas.bateria),
+            montar_fluxo_meta(portas.dias),
         ],
         comandos=COMANDOS_PADRAO,
     )
@@ -427,6 +434,7 @@ def portas_da_sessao(sessao: AsyncSession, compartilhadas: Compartilhadas) -> Po
         bateria=montar_bateria(sessao),
         cards=SqlCardRepository(sessao),
         guilds=SqlGuildRepository(sessao),
+        dias=RepositorioDiasSqlAlchemy(sessao),
     )
 
 
@@ -602,7 +610,7 @@ def criar_worker(
     )
     register_cards(
         app,
-        DaySevenCards(
+        DayCards(
             participants=EnrolledSQL(engine, TURMA_ATUAL),
             open_scope=CardScopesSQL(
                 engine, partes.relogio, partes.config, _render_with(partes.textos)

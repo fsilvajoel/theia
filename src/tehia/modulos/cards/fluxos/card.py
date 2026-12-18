@@ -18,16 +18,22 @@ from tehia.shared.resultado import Ok, Resultado
 # Link de cutucada da pessoa; None quando não há número da Tehia configurado.
 ShareLink = Callable[[UsuarioId, datetime], Awaitable[str | None]]
 
-_CAPTION = ChaveTexto("cards.legenda")
-_CAPTION_WITHOUT_LINK = ChaveTexto("cards.legenda_sem_link")
+_CAPTION_DIA7 = ChaveTexto("cards.legenda")
+_CAPTION_DIA7_SEM_LINK = ChaveTexto("cards.legenda_sem_link")
+_CAPTION_DIA21 = ChaveTexto("cards.legenda_dia21")
+_CAPTION_DIA21_SEM_LINK = ChaveTexto("cards.legenda_dia21_sem_link")
 _NO_CARD = ChaveTexto("cards.indisponivel")
 
 
-def card_caption(link: str | None) -> tuple[ChaveTexto, dict[str, str]]:
-    """Chave e variáveis da legenda, iguais no envio do dia 7 e no reenvio."""
+def _caption_keys(challenge_day: int, link: str | None) -> tuple[ChaveTexto, dict[str, str]]:
+    """Chave e variáveis da legenda conforme o dia do desafio."""
+    if challenge_day == 21:
+        if link is None:
+            return _CAPTION_DIA21_SEM_LINK, {}
+        return _CAPTION_DIA21, {"link": link}
     if link is None:
-        return _CAPTION_WITHOUT_LINK, {}
-    return _CAPTION, {"link": link}
+        return _CAPTION_DIA7_SEM_LINK, {}
+    return _CAPTION_DIA7, {"link": link}
 
 
 class FluxoCard(FluxoPorPassos):
@@ -41,9 +47,11 @@ class FluxoCard(FluxoPorPassos):
     async def iniciar(
         self, entrada: Entrada, contexto: Contexto
     ) -> Resultado[list[Acao], list[Erro]]:
-        numbers = await self._cards.get(contexto.usuario.id)
+        numbers = await self._cards.get_latest(contexto.usuario.id)
         if numbers is None:
             return Ok([EnviarTexto(_NO_CARD)])
         image = await asyncio.to_thread(render_card, numbers)
-        key, variables = card_caption(await self._share(contexto.usuario.id, contexto.agora))
+        key, variables = _caption_keys(
+            numbers.challenge_day, await self._share(contexto.usuario.id, contexto.agora)
+        )
         return Ok([EnviarImagem(image, key, variables)])

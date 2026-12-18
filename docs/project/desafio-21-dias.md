@@ -71,12 +71,12 @@ Nenhum ponto aberto para o Joel. As perguntas de 17/12 foram respondidas: ver "D
 
 ## Decisões do Joel (17/12)
 
-- D1. Meta diária de pontos escolhida pela própria pessoa. Estado: a fazer no código (hoje só sugere pelo histórico).
-- D2. Resumo noturno com 3 linhas, incluindo pontos. Estado: a fazer no código (hoje 2 linhas sem pontos).
+- D1. Meta diária de pontos escolhida pela própria pessoa. Estado: feito na onda 5 (comando META, `[checkin.meta]`, textos aprovados pelo Joel via coordenação em 17/12); falta a pergunta no check-in e o dia 1 (D3).
+- D2. Resumo noturno com 3 linhas, incluindo pontos. Estado: feito na onda 5 (3 linhas com pontos). Textos novos `pontuacao.resumo.pontos_*` PENDENTES de aprovação do Joel.
 - D3. Dia 1: a meta diária de pontos substitui a pergunta das metas de 2027. Estado: decidido; a fazer no código.
 - D4. Sem cobrança nesta entrega: a oferta do dia 14 não entra. Estado: decidido.
-- D5. Card do dia 21 sai em 22/01 (dia 21 do calendário), sem oferta. Estado: a fazer no código.
-- D6. Após 22/01, a bateria é apagada no fim da fase, como manda o CLAUDE.md e o texto do consentimento. Estado: decidido (17/12, resposta do Joel); ajustar a regra no código e nos docs que ainda dizem "mantidos".
+- D5. Card do dia 21 sai em 22/01 (dia 21 do calendário), sem oferta. Estado: feito na onda 5 (migração 0022, job de cards dos dias 7 e 21). Legenda do dia 21 PENDENTE de aprovação do Joel.
+- D6. Após 22/01, a bateria é apagada no fim da fase, como manda o CLAUDE.md e o texto do consentimento. Estado: decidido (17/12, resposta do Joel); código já apagava (`CRON_APAGAR_BATERIA`, "15 * * * *"); docs alinhados na onda 5.
 - D7. Chaves do desafio ligadas em 02/01, exceto ENQUETE_ATIVA e ECO_ATIVO, que ficam desligadas até a validação do voto real (tarefa 2.1). Estado: decidido (17/12).
 - D8. Voto real da enquete (2.1) e ensaio com 10 pessoas (10.1): até 20/12, antes do congelamento. O ensaio é em tempo real, sem calendário acelerado (decisão do Joel, 17/12). Estado: decidido (17/12).
 - D9. Domingo 03/01 (dia 2) sem ranking, porque as guildas abrem no dia 8. Estado: decidido.

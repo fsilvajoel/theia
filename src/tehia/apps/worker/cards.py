@@ -1,10 +1,10 @@
-"""Card do dia 7, com o link de cutucada, para cada pessoa inscrita e ativa.
+"""Cards dos dias 7 e 21, com o link de cutucada, para cada pessoa inscrita e ativa.
 
-Roda a cada poucos minutos e envia na janela depois do corte do dia 7 no fuso
-da pessoa. Os números são gravados e o envio é reservado antes de enviar (um
-card por pessoa; se o canal recusar, a reserva é desfeita). A imagem não é
-guardada. Precisa de ``cards_ativos`` e de ``fechamento_ativo``: sem os dias
-fechados, o card sairia com números errados.
+Roda a cada poucos minutos e envia na janela depois do corte do dia correspondente
+no fuso da pessoa. Os números são gravados e o envio é reservado antes de enviar
+(um card por pessoa e dia do desafio; se o canal recusar, a reserva é desfeita).
+A imagem não é guardada. Precisa de ``cards_ativos`` e de ``fechamento_ativo``:
+sem os dias fechados, o card sairia com números errados.
 """
 
 import asyncio
@@ -18,7 +18,7 @@ import structlog
 from procrastinate import App
 
 from tehia.modulos.cards.dominio.numbers import CardNumbers
-from tehia.modulos.cards.fluxos.card import ShareLink, card_caption
+from tehia.modulos.cards.fluxos.card import ShareLink, _caption_keys
 from tehia.modulos.cards.infra.renderer import render_card
 from tehia.modulos.cards.providers.repository import CardRepository
 from tehia.modulos.conversa.app.processar_entrada import UnidadeTrabalhoPort
@@ -48,7 +48,7 @@ from .fechamento import (
 NOME_TAREFA_CARDS: Final = "enviar_cards"
 CRON_CARDS: Final = "*/5 * * * *"
 FLAG_CARDS: Final = "cards_ativos"
-CARD_DAY: Final = 7
+CARD_DAYS: Final = (7, 21)
 
 _INVITE = ChaveTexto("cutucada.convite")
 
@@ -114,7 +114,7 @@ class CardReport:
 
 
 @dataclass(frozen=True, slots=True)
-class DaySevenCards:
+class DayCards:
     participants: ParticipantesPort
     open_scope: OpenCardScope
     calendar: CalendarioDesafioPort
@@ -141,9 +141,10 @@ class DaySevenCards:
                     continue
                 if date.fromisoformat(dia_local(person.criado_em, person.fuso)) > day:
                     continue
-                if await self.calendar.dia_do_desafio(person.id, day) != CARD_DAY:
+                challenge_day = await self.calendar.dia_do_desafio(person.id, day)
+                if challenge_day not in CARD_DAYS:
                     continue
-                sent += await self._send(person, day, now)
+                sent += await self._send(person, day, challenge_day, now)
             except Exception as error:  # isolamento por pessoa: a contagem vira erro do job
                 failures += 1
                 structlog.get_logger().error(
@@ -152,15 +153,15 @@ class DaySevenCards:
         return CardReport(sent, failures)
 
     async def _numbers(
-        self, scope: CardScope, user_id: UsuarioId, day: date, now: datetime
+        self, scope: CardScope, user_id: UsuarioId, day: date, challenge_day: int, now: datetime
     ) -> CardNumbers:
-        stored = await scope.cards.get(user_id)
+        stored = await scope.cards.get(user_id, challenge_day)
         if stored is not None:
             return stored
         await scope.close_day.executar(FecharDiaIn(user_id, day))
-        totals = await scope.source.totals(user_id, day - timedelta(days=CARD_DAY - 1), day)
+        totals = await scope.source.totals(user_id, day - timedelta(days=challenge_day - 1), day)
         numbers = CardNumbers(
-            challenge_day=CARD_DAY,
+            challenge_day=challenge_day,
             tasks_done=totals.tasks_done,
             days_on_goal=totals.days_on_goal,
             best_streak=totals.best_streak,
@@ -168,21 +169,23 @@ class DaySevenCards:
         await scope.cards.save(user_id, numbers, now)
         return numbers
 
-    async def _send(self, person: Participante, day: date, now: datetime) -> bool:
+    async def _send(
+        self, person: Participante, day: date, challenge_day: int, now: datetime
+    ) -> bool:
         async with self.open_scope() as scope:
             if not await scope.source.lock_active(person.id):
                 return False
-            numbers = await self._numbers(scope, person.id, day, now)
+            numbers = await self._numbers(scope, person.id, day, challenge_day, now)
             image = await asyncio.to_thread(render_card, numbers)
-            key, variables = card_caption(await scope.share(person.id, now))
+            key, variables = _caption_keys(challenge_day, await scope.share(person.id, now))
             caption = self._render(key, variables)
-            reserved = await scope.cards.reserve_send(person.id, now)
+            reserved = await scope.cards.reserve_send(person.id, challenge_day, now)
             await scope.unidade_trabalho.commit()
             if not reserved:
                 return False
             delivery = await self.canal.enviar_imagem(person.destino, image, caption)
             if isinstance(delivery, Err):
-                await scope.cards.release_send(person.id)
+                await scope.cards.release_send(person.id, challenge_day)
                 await scope.unidade_trabalho.commit()
                 raise RuntimeError(delivery.erro.codigo)
             await scope.eventos.registrar(
@@ -190,7 +193,7 @@ class DaySevenCards:
                     tipo=TipoEvento("card.enviado"),
                     usuario_id=person.id,
                     ocorrido_em=now,
-                    dados={"challenge_day": CARD_DAY},
+                    dados={"challenge_day": challenge_day},
                 )
             )
             await scope.unidade_trabalho.commit()
@@ -203,7 +206,7 @@ class DaySevenCards:
         return result.valor
 
 
-def register_cards(app: App, job: DaySevenCards, cron: str = CRON_CARDS) -> None:
+def register_cards(app: App, job: DayCards, cron: str = CRON_CARDS) -> None:
     """Registra o periódico; ``queueing_lock`` evita rodadas empilhadas."""
 
     @app.periodic(cron=cron)

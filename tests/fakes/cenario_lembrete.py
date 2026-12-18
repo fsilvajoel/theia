@@ -97,6 +97,7 @@ class CenarioLembrete:
                 unidade_trabalho=_Uow(),
                 relogio=self.relogio,
                 config=self.config,
+                dias=self.days,
                 textos=Textos.carregar(),
                 extrator=self.extrator,
                 tarefas=self.tarefas,

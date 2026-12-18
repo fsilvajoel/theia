@@ -26,6 +26,7 @@ COMANDOS_PADRAO: Final[Mapping[str, str]] = MappingProxyType(
         "voltar": "voltar",
         "ajuda": "ajuda",
         "peso": "peso",
+        "meta": "meta",
         "cutucar": "cutucada",
         "cutucar alguem": "cutucada",
         "convidar": "cutucada",
@@ -35,6 +36,8 @@ COMANDOS_PADRAO: Final[Mapping[str, str]] = MappingProxyType(
         "incentivar um amigo": "cutucada",
         "card": "card",
         "meu card": "card",
+        "sem bateria": "bateria_revogar",
+        "parar bateria": "bateria_revogar",
     }
 )
 

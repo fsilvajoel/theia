@@ -1,6 +1,6 @@
 # Estado do projeto
 
-Última atualização: 2026-12-17 (pós-merge) · ondas 1 a 4 na `main`
+Última atualização: 2026-12-18 · ondas 1 a 4 na `main`; onda 5 em `integracao/onda-5` (local)
 
 ## Em uma frase
 
@@ -23,7 +23,7 @@ Lembrete com teto de ritmo e recuperação, turmas com fila e limite diário e c
 
 - Dependem do Joel: desafio 2.1 (voto real de enquete) e 10.1 (ensaio com 10 pessoas em tempo real), até 20/12; revisão da 1.2.
 - Fora desta entrega no desafio: 3.5 (crise), a fase 2 das guildas (8), 9 (planos e oferta), 10.2 (métrica viral).
-- Não verificado: downgrade das migrações do app (`downgrade base` para nas do Procrastinate, irreversíveis).
+- Verificado em 18/12 (onda 5): downgrade das migrações do app até `0001_base` e novo upgrade, em banco temporário na porta 5433 (as do Procrastinate são irreversíveis e ficam fora).
 - Onda 3 feita por subagentes Claude Sonnet: a cota grátis do OpenRouter esgotou em 17/12 (zera 00:00 UTC, 21h de Brasília).
 - Foco atual (Joel, 17/12): material para apresentar a investidores. Guildas essenciais voltaram ao escopo (onda 4).
 
@@ -58,7 +58,7 @@ Roteiros para validar antes: [roteiro-validacao-d8.md](roteiro-validacao-d8.md) 
 - Webhook → fila → worker, cadastro com consentimento, captura por texto/áudio/encaminhada, APAGAR/PAUSAR/VOLTAR/AJUDA, pergunta numerada (1/2/3).
 - Lembrete de 3 toques (Fiz / Adiar 15 min / Hoje não), sem IA (`modulos/lembretes/fluxos/lembrete.py`, migração `0010`).
 - Check-in da manhã (`apps/worker/checkin.py`).
-- Card do dia 7 (desafio 7.1 e 7.2, PR #11): gera a imagem 1080×1920 e envia com a cutucada e o link de convite, atrás de `CARDS_ATIVOS`. Migração `0020_cards` (head atual do app).
+- Card do dia 7 (desafio 7.1 e 7.2, PR #11): gera a imagem 1080×1920 e envia com a cutucada e o link de convite, atrás de `CARDS_ATIVOS`. Migração `0020_cards`; head atual do app: `0022_cards_dia21`.
 
 ## Na `main`
 
@@ -90,7 +90,7 @@ Roteiros para validar antes: [roteiro-validacao-d8.md](roteiro-validacao-d8.md) 
 ## Decisões pendentes (Joel)
 
 1. Nova data do go-live.
-2. ~~Reter (com consentimento) ou apagar os dados após 22/01~~: **decidido (17/12): a bateria é apagada no fim da fase**, como manda o CLAUDE.md. Falta ajustar o código e os docs que ainda dizem "mantidos".
+2. ~~Reter (com consentimento) ou apagar os dados após 22/01~~: **decidido (17/12): a bateria é apagada no fim da fase**, como manda o CLAUDE.md. O código já apagava (`CRON_APAGAR_BATERIA`); docs alinhados na onda 5.
 3. ~~Cortar matriz de planos e portal desta fase~~: **decidido (17/12): fora desta entrega, sem cobrança** (guildas essenciais entraram na onda 4).
 4. Qual métrica de sucesso substitui a conversão, já que o MVP é gratuito.
 5. A `deploy-coolify-go-live` pede backup a cada 6 h e teste de restauração, mas o Joel adiou backup em 16/12. Manter o requisito no change ou tirar?
@@ -106,12 +106,12 @@ Ver [parecer-2026-12-16.md](parecer-2026-12-16.md).
 
 Detalhe e estado de cada item em [desafio-21-dias.md](desafio-21-dias.md), seção "Decisões do Joel (17/12)".
 
-- D1. Meta diária escolhida pela pessoa (a fazer no código).
-- D2. Resumo noturno com 3 linhas e pontos (a fazer no código).
+- D1. Meta diária escolhida pela pessoa (onda 5: comando META feito; pergunta no check-in e no dia 1 pendentes).
+- D2. Resumo noturno com 3 linhas e pontos (feito na onda 5; textos novos pendentes de aprovação).
 - D3. Meta diária substitui a pergunta das metas de 2027 no dia 1 (a fazer no código).
 - D4. Sem cobrança: oferta do dia 14 fora desta entrega (decidido).
-- D5. Card do dia 21 sai em 22/01 (dia 21 do calendário), sem oferta (a fazer no código).
-- D6. Bateria apagada no fim da fase, após 22/01 (decidido; ajustar código e docs).
+- D5. Card do dia 21 sai em 22/01, sem oferta (feito na onda 5; legenda pendente de aprovação).
+- D6. Bateria apagada no fim da fase, após 22/01 (decidido; código já apagava, docs alinhados).
 - D7. Chaves do desafio ligadas em 02/01, exceto ENQUETE_ATIVA e ECO_ATIVO (decidido).
 - D8. Voto real (2.1) e ensaio com 10 pessoas (10.1, em tempo real): até 20/12 (decidido).
 - D9. Domingo 03/01 sem ranking, pois as guildas abrem no dia 8 (decidido).

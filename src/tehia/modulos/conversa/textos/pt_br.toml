@@ -109,6 +109,10 @@ progresso = "Feito! Hoje você está com {pontos} de {meta} pontos."
 resgate_concluido = "Sua sequência voltou. Que bom ver você seguindo!"
 
 [pontuacao.resumo]
+# PENDENTE DE APROVAÇÃO DO JOEL
+pontos_na_meta = "Hoje você fez {pontos} de {meta} pontos."
+# PENDENTE DE APROVAÇÃO DO JOEL
+pontos_abaixo_da_meta = "Hoje você fez {pontos} pontos; sua meta era {meta}."
 para_amanha = "Fica para amanhã: {tarefas}."
 para_amanha_mais = "Fica para amanhã: {tarefas} e mais {quantidade}."
 nada_pendente = "Nada ficou para amanhã."
@@ -131,6 +135,16 @@ opcao_cheia = "Cheia"
 opcao_pular = "Pular"
 sugestao = "Combinado. Que tal mirar em {meta} pontos hoje?"
 pulou = "Tudo bem, seguimos sem isso hoje."
+# PENDENTE DE APROVAÇÃO DO JOEL
+revogado = "Pronto, não vou mais perguntar sobre a sua bateria. Se mudar de ideia, é só pedir."
+
+[checkin.meta]
+pergunta = "Quantos pontos você quer fazer hoje? Pode ser pouco: o importante é dar um passo. Responda só com o número, a partir de 3."
+confirmacao = "Combinado. Sua meta de hoje é {meta} pontos."
+invalida = "Não entendi esse número. Manda só o número, por exemplo 5."
+minimo = "A meta mínima é 3 pontos. Quer manter 3?"
+sugestao_historico = "Pelos seus últimos dias, {meta} pontos parece um bom ponto de partida. Quer esse número?"
+pulou = "Tudo bem, seguimos com a meta de ontem."
 
 [lembrete]
 toque_1 = "Hora de: {tarefa}"
@@ -149,6 +163,10 @@ nada_pendente = "Esse lembrete já foi resolvido. Tudo certo por aqui."
 [cards]
 legenda = "Aqui está o card da sua primeira semana de desafio.\n\nQuer chamar alguém? Toque aqui, escolha o contato e envie:\n{link}\n\nPara ver de novo, mande CARD."
 legenda_sem_link = "Aqui está o card da sua primeira semana de desafio.\n\nPara ver de novo, mande CARD."
+# PENDENTE DE APROVAÇÃO DO JOEL
+legenda_dia21 = "Aqui está o card dos seus 21 dias de desafio.\n\nQuer chamar alguém? Toque aqui, escolha o contato e envie:\n{link}\n\nPara ver de novo, mande CARD."
+# PENDENTE DE APROVAÇÃO DO JOEL
+legenda_dia21_sem_link = "Aqui está o card dos seus 21 dias de desafio.\n\nPara ver de novo, mande CARD."
 indisponivel = "Ainda não tenho um card seu por aqui. Ele é feito no fim do dia 7 do desafio."
 
 [cutucada]

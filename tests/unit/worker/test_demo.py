@@ -128,8 +128,12 @@ class World:
         await self.days.liberar_resumo(user_id, date.fromisoformat(day))
 
     async def delete_card(self, user_id: UsuarioId) -> None:
-        self.cards.stored.pop(user_id, None)
-        self.cards.reserved.pop(user_id, None)
+        keys_to_remove = [k for k in self.cards.stored if k[0] == user_id]
+        for k in keys_to_remove:
+            self.cards.stored.pop(k, None)
+        keys_to_remove = [k for k in self.cards.reserved if k[0] == user_id]
+        for k in keys_to_remove:
+            self.cards.reserved.pop(k, None)
 
     async def has_guild_room(self, user_id: UsuarioId) -> bool:
         return self.guild_room
