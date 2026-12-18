@@ -64,6 +64,7 @@ FLUXOS_DE_PRODUCAO = {
     "card",
     "bateria_consentimento",
     "bateria",
+    "bateria_revogar",
     "peso",
     "meta",
 }

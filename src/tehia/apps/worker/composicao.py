@@ -75,6 +75,7 @@ from tehia.modulos.lembretes.fluxos.lembrete import FluxoLembrete
 from tehia.modulos.perguntas.pergunta.infra.repositorio import PerguntasSQL
 from tehia.modulos.pontuacao.casos_de_uso.bateria import BateriaCasoDeUso
 from tehia.modulos.pontuacao.fluxos.bateria import FluxoBateria, FluxoConsentimentoBateria
+from tehia.modulos.pontuacao.fluxos.revogar_bateria import FluxoRevogarBateria
 from tehia.modulos.pontuacao.fluxos.meta import FluxoMeta
 from tehia.modulos.pontuacao.infra.repositorio import RepositorioDiasSqlAlchemy
 from tehia.modulos.pontuacao.providers.fechamento import RepositorioDias
@@ -223,6 +224,7 @@ def registro_de_fluxos(portas: Portas) -> RegistroFluxos:
             guild_flow,
             FluxoConsentimentoBateria(portas.bateria),
             FluxoBateria(portas.bateria, portas.config),
+            FluxoRevogarBateria(portas.bateria),
             montar_fluxo_meta(portas.dias),
         ],
         comandos=COMANDOS_PADRAO,
