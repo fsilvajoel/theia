@@ -122,7 +122,7 @@ Princípios: minimizar dados (não guardar áudio nem conversa bruta além do ne
 | **Twilio** | Muito estável, bons SDKs, sandbox rápido | Taxa por mensagem somada à da Meta, cobrança em US$ |
 | **360dialog** | Barato (mensalidade fixa, sem mark-up por mensagem) [verificar] | Pouco além da API, suporte básico |
 | **BSPs brasileiros (Blip, Zenvia, Take, Gupshup BR)** | Suporte em pt-BR, nota em R$, alguns têm construtor de fluxo | Mensalidades mais altas, contrato com fidelidade, menos flexíveis |
-| **APIs não oficiais (Evolution API, Baileys, WPPConnect, Z-API)** | Quase sem custo (R$0 + VPS ~R$50; Z-API a partir de R$97/número) e rápido | Violam os termos da Meta, risco de banimento e de LGPD. **Decisão do Joel (07/12/2026): usar só na Fase 1 de validação**, com as salvaguardas da seção 12 |
+| **APIs não oficiais (Evolution API, Baileys, WPPConnect, Z-API)** | Quase sem custo (R$0 + VPS ~R$50; Z-API a partir de R$97/número) e rápido | Violam os termos da Meta, risco de banimento e de LGPD. **Decisão do Joel: usar só na Fase 1 de validação**, com as salvaguardas da seção 12 |
 
 ### 5.2 Caminhos de stack
 
@@ -133,7 +133,7 @@ Princípios: minimizar dados (não guardar áudio nem conversa bruta além do ne
 | **C. Código enxuto** | Node/Python (FastAPI) + Postgres + fila (Redis/cron) + Cloud API + LLM, em nuvem com região SP | Controle, segurança, custo menor por usuário, base para V2 | Mais caro e lento no início; exige dev sênior | R$40–80 mil; 8–10 semanas |
 | **D. Plataforma de chatbot (Blip, Botpress, Typebot)** | Construtor visual + BSP do mesmo fornecedor | Fluxos visuais rápidos, suporte | Lembretes proativos e lógica de sequência ficam difíceis; lock-in; mensalidade | R$15–35 mil; 4–6 semanas |
 
-**Recomendação (revisada 07/12/2026):** A (2 semanas, 20–30 pessoas) → Fase 1: B com API não oficial (Evolution API + base em Python, ver etapa8), até 100 usuários e sem dados de saúde reais → Fase 2: migrar para API oficial (Meta Cloud API direto, ou 360dialog acima de ~500 usuários) antes do piloto com dados de saúde e clínicos → C só se as métricas passarem os critérios de sucesso. Detalhes na seção 12.
+**Recomendação (revisada):** A (2 semanas, 20–30 pessoas) → Fase 1: B com API não oficial (Evolution API + base em Python, ver etapa8), até 100 usuários e sem dados de saúde reais → Fase 2: migrar para API oficial (Meta Cloud API direto, ou 360dialog acima de ~500 usuários) antes do piloto com dados de saúde e clínicos → C só se as métricas passarem os critérios de sucesso. Detalhes na seção 12.
 
 ## 6. Métricas e critérios
 
@@ -231,7 +231,7 @@ Sem contar remuneração do fundador. O caminho A sozinho custa menos de R$5 mil
 ## 11. Próximos passos antes de desenvolver
 
 1. **Entrevistas de descoberta:** 15–20 adultos com TDAH e 8–10 clínicos (dor, rotina, disposição a pagar, leitura do relatório).
-2. **Validar o custo do WhatsApp:** feito em custos_MVP_WhatsApp.xlsx (07/12/2026). Falta confirmar o rate card oficial da Meta em R$ e medir o volume real de mensagens por usuário na Fase 1.
+2. **Validar o custo do WhatsApp:** feito em custos_MVP_WhatsApp.xlsx. Falta confirmar o rate card oficial da Meta em R$ e medir o volume real de mensagens por usuário na Fase 1.
 3. **Contratar parecer jurídico** (SaMD, CFM/CFP, LGPD) e começar a RIPD.
 4. **Escrever os roteiros conversacionais** completos e o protocolo de crise; revisar com psicólogo.
 5. **Definir nome, persona e tom** (sem culpa, curto, com botões) e testar 2–3 variações com usuários.
@@ -240,7 +240,7 @@ Sem contar remuneração do fundador. O caminho A sozinho custa menos de R$5 mil
 8. **Fechar os critérios de decisão** (seção 6) por escrito antes do piloto, para evitar viés na leitura dos resultados.
 9. **Escolher o provedor oficial da Fase 2** (Meta direto ou 360dialog) com base no volume medido na Fase 1. Twilio e Blip Go ficaram mais caros na planilha.
 
-## 12. Fases de acesso ao WhatsApp e modelo de entrada (revisado 07/12/2026)
+## 12. Fases de acesso ao WhatsApp e modelo de entrada (revisado)
 
 ### Fase 1: validação com API não oficial
 - **Stack:** Evolution API auto-hospedada (sobre Baileys) + FastAPI + Postgres (Supabase) + Procrastinate + LLM barato + transcrição, no homeserver com Coolify (ver etapa8 e deploy). Z-API como alternativa gerenciada.
@@ -262,7 +262,7 @@ Sem contar remuneração do fundador. O caminho A sozinho custa menos de R$5 mil
 - Contrato direto por elegível (R$3–8 por colaborador/mês) é viável: com ativação de 5–20%, a margem fica em ~R$3,60–4,30 por elegível a R$5.
 - No Wellhub, o repasse por usuário ativo precisa passar de ~R$5,14/mês para cobrir o custo variável. Não entra no MVP; abordar depois do piloto, com dados de D30.
 
-## 13. Ajustes do MVP após a conversa de 07/12/2026
+## 13. Ajustes do MVP após a conversa de decisão
 
 ### 13.1 Plataforma x WhatsApp
 **Decisão: MVP só no WhatsApp, com uma "plataforma" mínima.** O maior trunfo para quem tem TDAH é não precisar abrir nada; uma plataforma pede justamente o que esse público falha em fazer (lembrar de entrar). Construir os dois dobra escopo, custo e tempo antes de provar a retenção pelo WhatsApp.

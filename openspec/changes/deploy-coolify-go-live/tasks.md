@@ -13,6 +13,6 @@
 
 ## 3. Go-live, beta e congelamento
 
-- [ ] 3.1 Montar checklist de go-live para 17/12 com healthcheck, smoke sintético, monitor, contingência e autorização; verificar com execução dos testes de health/API/worker e registro dos gates pendentes
-- [ ] 3.2 Registrar beta de 17–20/12 e congelamento de 20/12, separando mudanças do dia 1 e itens posteriores atrás de flag; verificar com teste de configuração de flags/defaults e revisão do escopo de release
+- [ ] 3.1 Montar checklist de go-live com healthcheck, smoke sintético, monitor, contingência e autorização; verificar com execução dos testes de health/API/worker e registro dos gates pendentes
+- [ ] 3.2 Registrar beta e congelamento, separando mudanças do dia 1 e itens posteriores atrás de flag; verificar com teste de configuração de flags/defaults e revisão do escopo de release
 - [ ] 3.3 Confirmar no ambiente de teste que a versão da Evolution aceita o nome `AUTHENTICATION_API_KEY`; verificar com teste de autenticação sem imprimir ou registrar o valor do segredo

@@ -41,8 +41,8 @@ O sistema SHALL reconhecer mensagens encaminhadas e interpretá-las como pedido 
 Como a mensagem encaminhada não traz a data em que foi escrita, o sistema MUST interpretar datas relativas ("amanhã", "sexta") a partir do momento em que recebe a mensagem e MUST sempre exibir a data absoluta na confirmação.
 
 #### Scenario: "Amanhã" encaminhado
-- **WHEN** uma mensagem encaminhada diz "amanhã" e chega em 15/01
-- **THEN** a confirmação mostra "16/01" explicitamente e oferece a opção de mudar
+- **WHEN** uma mensagem encaminhada diz "amanhã" e chega num dia qualquer
+- **THEN** a confirmação mostra a data resolvida explicitamente e oferece a opção de mudar
 
 ### Requirement: Confirmação antes de salvar
 Nenhuma tarefa capturada SHALL ser salva ou agendada sem a confirmação da pessoa, feita por uma pergunta com opções (Salvar / Mudar / Descartar).

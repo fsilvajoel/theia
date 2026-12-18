@@ -1,6 +1,6 @@
 # Roteiro de demonstração (5 minutos)
 
-Para quem apresenta. Em 17/12 foram testados com WhatsApp de verdade: cadastro, anotação por texto, card, lembrete (resposta "Fiz") e resumo. **Ainda não testados:** o roteiro inteiro cronometrado, áudio, `RANKING` e a página no celular.
+Para quem apresenta. Foram testados com WhatsApp de verdade: cadastro, anotação por texto, card, lembrete (resposta "Fiz") e resumo. **Ainda não testados:** o roteiro inteiro cronometrado, áudio, `RANKING` e a página no celular.
 
 ## Antes da reunião
 
@@ -23,7 +23,7 @@ Para quem apresenta. Em 17/12 foram testados com WhatsApp de verdade: cadastro, 
 | 2:30 | "Cada tarefa vale pontos. Sem culpa: falhou um dia, tem coringa." | Disparar `resumo` |
 | 3:00 | "No dia 7 ela entrega algo para postar." | Disparar `card` |
 | 3:45 | "E as pessoas puxam umas às outras. A guilda vê apelido e constância, nunca tarefas." | Mandar `RANKING` e abrir a página |
-| 4:30 | "Turma 1 começa em 02/01, com 150 vagas." | Encerrar |
+| 4:30 | "Turma 1 começa no dia 1 do Desafio, com 150 vagas." | Encerrar |
 
 ## Como subir nesta máquina
 

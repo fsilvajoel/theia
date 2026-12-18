@@ -8,7 +8,7 @@ decision-makers: Joel
 
 ## Contexto e problema
 
-As ADRs 0003, 0004, 0006, 0007 e 0008 foram escritas para TypeScript. A decisão de 07/12 trocou a base para Python. Como traduzir essas regras para Python, sem editá-las, mantendo os mesmos princípios de arquitetura?
+As ADRs 0003, 0004, 0006, 0007 e 0008 foram escritas para TypeScript. A decisão de base em Python substituiu a anterior. Como traduzir essas regras para Python, sem editá-las, mantendo os mesmos princípios de arquitetura?
 
 ## Fatores de decisão
 

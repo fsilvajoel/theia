@@ -1,6 +1,6 @@
 # Etapa 0: pesquisa do canal Muse e posicionamento
 
-_17/12/2026. Só pesquisa: sem contato com a Meta, sem cadastro, sem código. Marcas: [OFICIAL] página da Meta ou do portal de desenvolvedores, lida diretamente; [IMPRENSA] imprensa, blogs, fornecedores ou resumo de busca, não confirmado na fonte._
+_Só pesquisa: sem contato com a Meta, sem cadastro, sem código. Marcas: [OFICIAL] página da Meta ou do portal de desenvolvedores, lida diretamente; [IMPRENSA] imprensa, blogs, fornecedores ou resumo de busca, não confirmado na fonte._
 
 ## 1. Resumo executivo
 
@@ -9,8 +9,8 @@ _17/12/2026. Só pesquisa: sem contato com a Meta, sem cadastro, sem código. Ma
 - O conector é "o Muse chama a Tehia" (o usuário pede, aprova, o Muse executa). Nada oficial diz que o parceiro pode mandar mensagem proativa pelo chat do Muse. Lembrete proativo da Tehia continuaria saindo pelo número da Tehia.
 - Diretriz oficial: o conector precisa "completar a tarefa" e "agregar valor além do navegador". Isso favorece o enquadramento do Joel: a Tehia entra com o que o Muse não tem, não com lembrete genérico.
 - A Meta não responde pedidos individuais de status e pode remover o conector a qualquer momento [IMPRENSA, via resumo das políticas]. Risco de dependência alto: o Muse deve ser um canal a mais, nunca o único.
-- Não há regra oficial lida sobre dados de saúde em conectores. A "bateria do dia" é percepção do usuário, não dado de saúde (decisão do Joel, 17/12): pode ir em qualquer canal, inclusive o Muse.
-- Decisão do Joel (17/12): a Tehia é um motor com canais (app próprio, WhatsApp próprio e Muse). Validar rápido, com conector customizado antes do diretório oficial.
+- Não há regra oficial lida sobre dados de saúde em conectores. A "bateria do dia" é percepção do usuário, não dado de saúde (decisão do Joel): pode ir em qualquer canal, inclusive o Muse.
+- Decisão do Joel: a Tehia é um motor com canais (app próprio, WhatsApp próprio e Muse). Validar rápido, com conector customizado antes do diretório oficial.
 - Recomendação: a Tehia não compete em lembrete. Oferece o "motor de ritmo" (gamificação sem culpa, metas, guildas, bateria opcional) como conector de poucas ferramentas, e mantém o canal próprio.
 
 ## 2. Fontes
@@ -75,7 +75,7 @@ O Muse já traz (acesso parceiro a elas: só indireto, via o próprio Muse chama
 
 O que a Tehia precisaria entregar como diferencial (não depende do Muse):
 - Gamificação sem culpa (pontos, sequências com perdão, recompensa por retomar).
-- "Bateria do dia" (opcional, consentimento, flag) e ritmo adaptado; pode ir em qualquer canal, inclusive o Muse (decisão do Joel, 17/12).
+- "Bateria do dia" (opcional, consentimento, flag) e ritmo adaptado; pode ir em qualquer canal, inclusive o Muse (decisão do Joel).
 - Metas e quebra de tarefas, e rede de guildas (social) no app da Tehia.
 - Estado e histórico próprios: o Muse "esquece" por superfície; a Tehia é a memória estruturada de tarefas e progresso.
 
@@ -123,7 +123,7 @@ Opções que o PRD pode detalhar depois:
 | Concorrentes de nicho no Brasil | Pesquisa de mercado dedicada |
 | LGPD: papéis, base legal, retenção, subprocessadores | Parecer jurídico |
 
-## 7. Decisões do Joel (17/12)
+## 7. Decisões do Joel
 
 1. **Tehia como motor com canais.** O app próprio é o centro; o WhatsApp (via Muse ou próprio) é canal. Pendente: até quando o bot Evolution continua.
 2. **Validar rápido.** Primeiro o conector customizado (sem revisão da Meta); o diretório oficial fica para depois.

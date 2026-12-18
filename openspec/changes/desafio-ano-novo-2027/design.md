@@ -5,12 +5,12 @@
 - Motivação e escopo: ver `proposal.md`. Requisitos: ver `specs/`.
 - **Ainda não há código no repositório.** A base (W0–W1, `docs/etapa8_implementacaoMVP.md`: onboarding, comandos, crise, captura por texto/áudio, agendador com 3 toques, check-in) está prevista, mas não implementada. Esta mudança **depende da base** e se apoia nela.
 - Stack e decisões vigentes: Python/FastAPI, Postgres no Supabase (ADR 0009), fila Procrastinate (ADR 0010), LLM via OpenRouter (ADR 0011), transcrição com Groq (ADR 0012), módulos por agregado com portas (ADRs 0002–0008), Evolution API atrás da porta do canal.
-- Calendário: inscrições em 26/12, desafio de 02/01 a 22/01/2027, congelamento de funcionalidades em 20/12 para o que entra no dia 1.
+- Marcos: inscrições, desafio de 21 dias e congelamento de funcionalidades para o que entra no dia 1.
 
 ## Goals / Non-Goals
 
 **Goals:**
-- Entregar em ondas alinhadas ao calendário do desafio, para que nem tudo precise estar pronto em 02/01.
+- Entregar em ondas alinhadas ao calendário do desafio, para que nem tudo precise estar pronto no dia 1.
 - Manter o domínio sem conhecer o canal: nenhuma regra de pontos, guilda ou plano sabe se a pergunta virou enquete ou botão.
 - Regras de pontos, sequência, ranking e plano em funções puras e testáveis, sem IA.
 
@@ -22,14 +22,14 @@
 ## Decisions
 
 ### 1. Entrega em ondas
-| Onda | Prazo | Conteúdo |
-|---|---|---|
-| **P0** | 20/12 (congelamento) | perguntas com opções (enquete + reserva), captura encaminhada, peso e pontos, meta pelo histórico, resumo noturno, turma com vagas, cutucada de convite para o desafio (atrás de flag até 24/12; se não ficar pronta, link `wa.me` fixo) |
-| **P1** | 07/01 | card do dia 7; bateria do dia (opcional, atrás da flag `bateria_ativa`) |
-| **P2** | 08/01 | apelido, guildas, ranking no WhatsApp e na web, cutucada de guilda |
-| **P3** | 13/01 | oferta do dia 14, planos (regras de acesso), card do dia 21 |
+| Onda | Conteúdo |
+|---|---|
+| **P0** | perguntas com opções (enquete + reserva), captura encaminhada, peso e pontos, meta pelo histórico, resumo noturno, turma com vagas, cutucada de convite para o desafio (atrás de flag; se não ficar pronta, link `wa.me` fixo) |
+| **P1** | card do dia 7; bateria do dia (opcional, atrás da flag `bateria_ativa`) |
+| **P2** | apelido, guildas, ranking no WhatsApp e na web, cutucada de guilda |
+| **P3** | oferta do dia 14, planos (regras de acesso), card do dia 21 |
 
-Alternativa considerada: tudo para 02/01. Descartada porque a base ainda não existe e o prazo é de cerca de 3 semanas.
+Alternativa considerada: tudo para o dia 1 do Desafio. Descartada porque a base ainda não existe e o prazo é de cerca de 3 semanas.
 
 ### 2. Módulos por agregado
 Novos módulos: `captura`, `pontuacao`, `desafio`, `guildas`, `cutucada`, `cards`, `planos`. Cada um tem casos de uso como orquestradores (ADR 0008) e consulta os outros por interface (ADR 0006). A porta do canal ganha `perguntar(destino, pergunta_id, texto, opcoes)` e o evento de entrada `RespostaOpcao(pergunta_id, indice)`.
@@ -69,10 +69,10 @@ A imagem 1080×1920 é gerada em memória com Pillow, usando um template de fund
 - Códigos de 6 caracteres em base32 sem caracteres ambíguos. A tabela `convites` guarda quem convidou (atribuição).
 
 ### 11. Política de acesso central
-Uma função pura `pode(usuario, recurso, agora) -> bool` considera, nesta ordem: participante dentro do período do desafio → tudo liberado; plano completo válido → tudo; senão, a regra do grátis. A tabela `planos` (usuário, tipo, valido_ate) é ativada manualmente (SQL até o painel existir, em janeiro). Todos os módulos consultam só essa função.
+Uma função pura `pode(usuario, recurso, agora) -> bool` considera, nesta ordem: participante dentro do período do desafio → tudo liberado; plano completo válido → tudo; senão, a regra do grátis. A tabela `planos` (usuário, tipo, valido_ate) é ativada manualmente (SQL até o painel existir, pós-MVP). Todos os módulos consultam só essa função.
 
 ### 12. Turmas
-A tabela `turmas` (inicio, vagas, limite_onboarding_dia) tem a turma 1 em 02/01 com 150 vagas. A `fila_espera` guarda quem chegou depois. A data e as vagas são configuráveis por tabela SQL até o painel existir (janeiro, ADR 0014).
+A tabela `turmas` (inicio, vagas, limite_onboarding_dia) tem a turma 1 com 150 vagas. A `fila_espera` guarda quem chegou depois. A data e as vagas são configuráveis por tabela SQL até o painel existir (pós-MVP, ADR 0014).
 
 ## Risks / Trade-offs
 
@@ -87,10 +87,10 @@ A tabela `turmas` (inicio, vagas, limite_onboarding_dia) tem a turma 1 em 02/01 
 ## Migration Plan
 
 - Migrações Alembic (SQLAlchemy 2) novas e aditivas, sem alterar tabelas da base.
-- Cada onda fica atrás de uma chave (`guildas_ativas`, `cards_ativos`, `bateria_ativa`, `enquete_ativa`). Até o painel existir (janeiro, ADR 0014), as chaves ficam em variável de ambiente ou tabela SQL de configuração. Desligar a chave é o rollback, sem novo deploy da base.
-- Decidido (Joel, 17/12): após 22/01 a bateria é apagada no fim da fase (job `CRON_APAGAR_BATERIA`, "15 * * * *"). O apagamento prometido no termo inclui `dias.bateria`, convites e guildas de quem não migrar.
+- Cada onda fica atrás de uma chave (`guildas_ativas`, `cards_ativos`, `bateria_ativa`, `enquete_ativa`). Até o painel existir (pós-MVP, ADR 0014), as chaves ficam em variável de ambiente ou tabela SQL de configuração. Desligar a chave é o rollback, sem novo deploy da base.
+- Decidido (Joel): após o Desafio a bateria é apagada no fim da fase (job `CRON_APAGAR_BATERIA`, "15 * * * *"). O apagamento prometido no termo inclui `dias.bateria`, convites e guildas de quem não migrar.
 
 ## Open Questions
 
 - Visual final dos cards (cores, ilustração da Tehia): depende da escolha da versão da personagem em `docs/marca/`, sem efeito no comportamento.
-- Textos finais das cutucadas e do aviso de guildas liberadas: serão revisados no beta da W2 (17–20/12).
+- Textos finais das cutucadas e do aviso de guildas liberadas: serão revisados no beta da W2.

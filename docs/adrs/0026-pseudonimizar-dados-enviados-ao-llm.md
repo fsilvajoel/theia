@@ -54,4 +54,4 @@ Na revisão, conferir se `pseudonimizar` é chamada antes de `IAPort.completar`,
 
 * `docs/planejamento/cards-fluxos-conversacao.md` — FL-09, FL-10, FL-11, FL-12.
 * `docs/planejamento/cards-motor-conversacao.md` — Contrato final, MC-14 (etapa 5, flag `roteamento_ia_ativo` desligada).
-* Regras do projeto (CLAUDE.md) — nenhum dado de saúde; a bateria do dia não é dado de saúde (decisão do Joel, 17/12).
+* Regras do projeto (CLAUDE.md) — nenhum dado de saúde; a bateria do dia não é dado de saúde (decisão do Joel).

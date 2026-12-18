@@ -46,4 +46,4 @@ Antes do piloto, testar os dois modelos com um conjunto de frases em português 
 
 ## Mais informações
 
-* Preços consultados em 11/12/2026, sem a taxa do OpenRouter.
+* Preços consultados à época da decisão, sem a taxa do OpenRouter.

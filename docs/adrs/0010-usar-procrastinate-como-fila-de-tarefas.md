@@ -41,7 +41,7 @@ Regras:
 * Ruim, porque no Celery, agendamento longo e cancelamento exigem mais cuidado; o adaptador futuro terá de agendar a partir do banco.
 * Ruim, porque enfileirar na mesma transação do domínio deixa de ser possível com um broker externo, e o outbox passa a ser necessário.
 
-### Nota (11/12/2026)
+### Nota
 
 O ORM e as migrações do domínio são **SQLAlchemy 2 + Alembic**. O Procrastinate mantém o schema próprio de tabelas. O worker não expõe `/health` HTTP: usa `procrastinate healthchecks` e heartbeat externo.
 

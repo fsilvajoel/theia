@@ -1,6 +1,6 @@
 # PRD: conector da Tehia com o Muse
 
-_Rascunho de 17/12/2026. Decisões de produto ficam com o Joel. Legenda: [C] confirmado em fonte pública; [H] hipótese não confirmada._
+_Rascunho. Decisões de produto ficam com o Joel. Legenda: [C] confirmado em fonte pública; [H] hipótese não confirmada._
 
 ## 1. Resumo e problema
 
@@ -50,7 +50,7 @@ Usuário ──(texto/voz)──> Muse (WhatsApp ou app)
         Domínio Tehia (captura, tarefas, lembretes)  ──> Postgres
                            │ lembrete vence
                            ▼
-        CanalPort ──> Evolution (hoje) / Meta Cloud API (janeiro) ──> WhatsApp da Tehia
+        CanalPort ──> Evolution (hoje) / Meta Cloud API (versão oficial) ──> WhatsApp da Tehia
 ```
 
 O que cada lado faz:
@@ -114,7 +114,7 @@ A Tehia chama a Meta Model API (modelos Muse Spark) no lugar de OpenRouter, para
 
 Justificativa: é a opção de menor risco e menor esforço que entrega valor real, não toca em dado de saúde, mantém lembrete no canal próprio (que é o produto) e preserva a troca Evolution para Meta Cloud API. Opções B e C aumentam risco sem garantia de entrega do lembrete.
 
-Momento: o congelamento de 20/12 e o Desafio de 02/01 não incluem este item; entra depois, atrás de flag.
+Momento: o congelamento e o Desafio não incluem este item; entra depois, atrás de flag.
 
 ## 6. Riscos e mitigações
 
@@ -168,12 +168,12 @@ Momento: o congelamento de 20/12 e o Desafio de 02/01 não incluem este item; en
 
 ## 8. Perguntas em aberto para o Joel
 
-1. Seguir com a Etapa 0 (só pesquisa e contato com o programa do Muse) ou arquivar até depois do Desafio de 02/01?
+1. Seguir com a Etapa 0 (só pesquisa e contato com o programa do Muse) ou arquivar até depois do Desafio?
 2. Aceita a recomendação da opção A (só tarefas) ou quer testar valor com a opção B mais ambiciosa?
 3. A Tehia pode ser descrita no Muse como assistente de tarefas e lembretes, sem citar TDAH no texto do conector, para reduzir risco de enquadramento como saúde?
 4. Quem solicita a participação no programa da Meta (conta de empresa/CNPJ da Tehia)? Já existe conta Meta Business verificada?
 5. O vínculo por código de uso único via WhatsApp é aceitável, ou prefere login web (exige tela nova)?
-6. Há limite de orçamento ou prazo para esse piloto? Depende do resultado do beta de 17 a 20/12?
+6. Há limite de orçamento ou prazo para esse piloto? Depende do resultado do beta?
 7. Usar o Muse como provedor de IA (opção D) deve ser avaliado em separado, ou fica fora?
 8. O consentimento LGPD do Muse entra no onboarding atual ou como termo adicional na hora do vínculo?
 

@@ -2,7 +2,7 @@
 
 ## Why
 
-A base precisa estar disponível no homeserver para o go-live de 17/12, passar pelo beta de 17 a 20/12 e congelar mudanças do dia 1 em 20/12. `docs/deploy_homeserver_coolify.md` define Coolify, Compose, segredos, rede e backup; `docs/etapa8_implementacaoMVP.md` §2 fixa calendário e restauração de backup antes do go-live. Há também uma divergência de nome de variável: o Compose deve usar `AUTHENTICATION_API_KEY`, não o nome antigo `EVOLUTION_API_KEY`.
+A base precisa estar disponível no homeserver para o go-live, passar pelo beta e congelar mudanças do dia 1. `docs/deploy_homeserver_coolify.md` define Coolify, Compose, segredos, rede e backup; `docs/etapa8_implementacaoMVP.md` §2 fixa calendário e restauração de backup antes do go-live. Há também uma divergência de nome de variável: o Compose deve usar `AUTHENTICATION_API_KEY`, não o nome antigo `EVOLUTION_API_KEY`.
 
 ## What Changes
 
