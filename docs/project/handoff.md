@@ -4,7 +4,7 @@ Estado completo em [project-status.md](project-status.md). Este arquivo é só a
 
 ## Onde está o trabalho
 
-Ondas 1 a 6 na `main` (PRs #8 a #25). Onda 7 (espaçamento de envios em massa) em andamento, no lote `onda7-1`. Push, PR e merge na `main` só com o ok do Joel.
+Ondas 1 a 7 na `main` (PRs #8 a #27). Não há lote em andamento. Push, PR e merge na `main` só com o ok do Joel.
 
 ## Onda 6 (mesclada)
 
@@ -16,13 +16,13 @@ Ondas 1 a 6 na `main` (PRs #8 a #25). Onda 7 (espaçamento de envios em massa) e
 
 Testes: `make verificar` com 1119 unitários verdes. Integração: 3 falhas (`test_lembrete_fiz`, `test_ligacao_worker`, `test_reminder_poll_and_number`) também na base; causa é o banco de dev compartilhado.
 
-## Onda 7 (em andamento)
+## Onda 7 (mesclada, PR #27)
 
-| Tarefa | Estado |
-|---|---|
-| Espaçamento dos envios em massa (check-in, cards e guildas), padrão 2 s por `ESPACAMENTO_ENVIOS_SEGUNDOS` | lote `onda7-1` em execução; branch `router/espacamento-envios` ao fim |
+| Tarefa | Estado | Quem fez |
+|---|---|---|
+| Espaçamento dos envios em massa (check-in, cards e guildas), padrão 2 s por `ESPACAMENTO_ENVIOS_SEGUNDOS` | pronta, PR #27 | Nemotron 3.5 Super VL (reserva do construtor; lote `onda7-1`); reparo do teste pelo `reparar.sh` |
 
-Depois do lote: mesclar na integração, rodar `make verificar`, publicar PR se o Joel der o ok.
+Testes: `make verificar` com 1126 unitários, exit 0. CI do PR #27 verde. Integração: as mesmas 3 falhas herdadas do banco de dev compartilhado.
 
 ## Pendências que dependem do Joel
 
