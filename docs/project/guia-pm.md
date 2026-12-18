@@ -54,7 +54,7 @@ Termos: **onda** é um bloco de entrega; **PR** é um pedido para juntar um trab
 | Ver o ranking numa página web | Sim, feito na onda 4. O portal completo segue como protótipo |
 | Responder por enquete do WhatsApp | Não: desligada até testar um voto real |
 | Ganhar pontos no "Fiz" | Ainda não (a confirmar: não aparece nos status) |
-| Usar a bateria do dia | Não ligada; os textos aguardam aprovação do Joel |
+| Usar a bateria do dia | Não ligada; os textos foram aprovados pelo Joel em 17/12, como estão |
 | Pagar ou assinar um plano | Não: o MVP é gratuito |
 
 Desafio de Ano Novo: 22 de 42 tarefas técnicas feitas. Detalhe em [catalogo.md](catalogo.md). Bloqueios em [project-status.md](project-status.md).

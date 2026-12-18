@@ -78,5 +78,5 @@ Nenhum ponto aberto para o Joel. As perguntas de 17/12 foram respondidas: ver "D
 - D5. Card do dia 21 sai em 22/01 (dia 21 do calendário), sem oferta. Estado: a fazer no código.
 - D6. Após 22/01, a bateria é apagada no fim da fase, como manda o CLAUDE.md e o texto do consentimento. Estado: decidido (17/12, resposta do Joel); ajustar a regra no código e nos docs que ainda dizem "mantidos".
 - D7. Chaves do desafio ligadas em 02/01, exceto ENQUETE_ATIVA e ECO_ATIVO, que ficam desligadas até a validação do voto real (tarefa 2.1). Estado: decidido (17/12).
-- D8. Voto real da enquete (2.1) e ensaio com 10 pessoas (10.1): até 20/12, antes do congelamento. Estado: decidido (17/12).
+- D8. Voto real da enquete (2.1) e ensaio com 10 pessoas (10.1): até 20/12, antes do congelamento. O ensaio é em tempo real, sem calendário acelerado (decisão do Joel, 17/12). Estado: decidido (17/12).
 - D9. Domingo 03/01 (dia 2) sem ranking, porque as guildas abrem no dia 8. Estado: decidido.
