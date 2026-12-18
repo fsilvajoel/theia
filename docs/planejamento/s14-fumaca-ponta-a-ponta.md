@@ -1,6 +1,6 @@
 # S14 — Fumaça de ponta a ponta (smoke test)
 
-**Status:** pronto para execução manual — depende do operador (QR do WhatsApp + Evolution configurada)
+**Status:** roteiro para o ambiente do deploy (Coolify). Depende do operador: QR do WhatsApp pareado no servidor e Evolution configurada. Localmente o WhatsApp já foi pareado e testado pelo Joel.
 
 ## Objetivo
 

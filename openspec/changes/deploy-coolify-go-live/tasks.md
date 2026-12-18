@@ -2,9 +2,9 @@
 
 ## 1. Compose e configuração segura
 
-- [ ] 1.1 Conferir o mapeamento do Compose para `AUTHENTICATION_API_KEY`, removendo dependência do nome antigo sem divulgar valores; verificar com teste/inspeção de configuração renderizada e busca por nomes antigos nos arquivos ativos
+- [x] 1.1 Conferir o mapeamento do Compose para `AUTHENTICATION_API_KEY`, removendo dependência do nome antigo sem divulgar valores; verificar com teste/inspeção de configuração renderizada e busca por nomes antigos nos arquivos ativos
 - [ ] 1.2 Validar portas e redes dos serviços Evolution/Redis e o deploy Coolify apontado à `main`; verificar com `docker compose config -q` e checklist de rede sem credenciais
-- [ ] 1.3 Verificar exclusão de `.env` e ausência de segredos no diff/artefatos; verificar com `git check-ignore .env`, revisão de diff e varredura segura de nomes/chaves de teste, nunca valores reais
+- [x] 1.3 Verificar exclusão de `.env` e ausência de segredos no diff/artefatos; verificar com `git check-ignore .env`, revisão de diff e varredura segura de nomes/chaves de teste, nunca valores reais
 
 ## 2. Backup e recuperação
 

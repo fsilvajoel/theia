@@ -19,7 +19,7 @@
 
 As telas de conversa e o ranking dos slides são ilustrativos. Custos são estimativa, e as metas ainda não foram medidas.
 
-Atualizado para quem chega agora ao projeto. Base: [project-status.md](project-status.md) e [handoff.md](handoff.md), ambos atuais. Este guia aponta para os documentos; não os substitui. Se algo aqui divergir do status, vale o status.
+Para quem chega agora ao projeto. Base: [project-status.md](project-status.md) e [handoff.md](handoff.md). Este guia aponta para os documentos; não os substitui. Se algo aqui divergir do status, vale o status.
 
 ## 1. O produto em poucas linhas
 
@@ -40,64 +40,44 @@ Atualizado para quem chega agora ao projeto. Base: [project-status.md](project-s
 
 Termos: **onda** é um bloco de entrega; **PR** é um pedido para juntar um trabalho à `main` (código principal); **flag** é um interruptor que liga ou desliga uma função.
 
-**Em uma frase:** ondas 1 a 3 estão na `main`, e a onda 4 (demonstração para investidores) foi mergeada na `main` pelo PR #12. **Nada está no ar**: não há deploy, por decisão do Joel.
+**Em uma frase:** as ondas 1 a 7 estão na `main`, com testes verdes. **Nada está no ar.** A próxima onda é o deploy no Coolify (mudança `deploy-coolify-go-live`).
 
 | O usuário consegue... | Hoje |
 |---|---|
 | Se cadastrar com consentimento e entrar na turma | Sim, em teste |
-| Mandar tarefa por texto, áudio ou encaminhada | Sim, em teste (depende de chaves de IA e transcrição) |
+| Mandar tarefa por texto, áudio ou encaminhada | Sim, em teste (depende das chaves de IA e transcrição) |
 | Usar APAGAR, PAUSAR, VOLTAR, AJUDA e corrigir o peso | Sim, em teste |
-| Receber o lembrete de 3 toques | Sim, em teste; com teto de ritmo e recuperação de atrasados |
-| Receber check-in da manhã e resumo | Sim, no código e testado |
-| Receber o card do dia 7 com convite | Sim, desligado por padrão; envio real no WhatsApp testado |
-| Entrar em guilda, criar, sair e ver ranking | Sim, no código, desligado por padrão; só abre no dia 8, salvo ajuste para demonstração |
-| Ver o ranking numa página web | Sim, feito na onda 4. O portal completo segue como protótipo |
+| Receber o lembrete de 3 toques | Sim, com teto de ritmo e recuperação de atrasados |
+| Receber check-in da manhã (com a pergunta da meta) e resumo noturno de 3 linhas | Sim, atrás de flags |
+| Ganhar pontos no "Fiz" e definir a meta diária (comando META) | Sim |
+| Receber os cards dos dias 7 e 21 com convite | Sim, desligado por padrão; envio real testado |
+| Entrar em guilda, criar, sair e ver ranking (inclusive em página web) | Sim, desligado por padrão; só abre no dia 8 |
+| Entrar na fila de espera e ser promovido quando abre vaga | Sim; o aviso da promoção pelo canal ainda não existe |
 | Responder por enquete do WhatsApp | Não: desligada até testar um voto real |
-| Ganhar pontos no "Fiz" | Ainda não (a confirmar: não aparece nos status) |
-| Usar a bateria do dia | Não ligada; os textos foram aprovados pelo Joel, como estão |
+| Usar a bateria do dia | Atrás de flag, desligada; apagada no fim da fase |
 | Pagar ou assinar um plano | Não: o MVP é gratuito |
 
-Desafio de Ano Novo: 22 de 42 tarefas técnicas feitas. Detalhe em [catalogo.md](catalogo.md). Bloqueios em [project-status.md](project-status.md).
+Desafio de Ano Novo: 32 de 42 tarefas técnicas feitas. Detalhe em [catalogo.md](catalogo.md).
 
-## 3. Onda 4 e a apresentação para investidores
+## 3. Apresentação para investidores
 
-**Foco atual (Joel):** material para investidores. Entrou na onda 4: dados de exemplo com comando de demonstração, guildas essenciais e fase 2, página web do ranking, envio real do card no WhatsApp (feito), roteiro de 5 minutos (falta ensaiar cronometrado) e os slides (falta a revisão do Joel). Ficou fora: calendário acelerado, planos e oferta, painel de configurações, deploy com backup e protocolo de crise, entre outros.
+Foco do Joel: material para investidores. Os slides estão em PDF e o roteiro de 5 minutos em [roteiro-demo.md](roteiro-demo.md); falta ensaiar o roteiro cronometrado. Os envios em massa esperam um intervalo configurável (padrão 2 s) para reduzir o risco de bloqueio.
 
-**Ajuste do teste real:** cada envio no WhatsApp espera de 3 a 6 s. Sem isso, 150 lembretes no mesmo horário levariam cerca de 11 minutos. Rever antes da turma 1.
+## 4. O que falta para o lançamento
 
-**Situação das entregas:** PR #12 (onda 4) já está na `main`. PR #13 (estes slides e este guia) está aberto.
+- **Deploy no Coolify** (próxima onda): subir o Compose, parear o WhatsApp no servidor, backup e restauração, monitor. Em configuração pelo Joel.
+- **Aviso pelo canal** quando alguém sai da fila de espera.
+- **Meta diária no fim do onboarding** (D3), no lugar das metas de 2027.
+- **Sugestão de atividades pela bateria.**
+- **Com o Joel:** voto real da enquete (2.1), ensaio com 10 pessoas (10.1) e decidir manter ou tirar o backup de 6 h do change de deploy.
 
-**Pontos abertos da demonstração (em correção: emoji e ok sem resposta: o bot passa a responder sempre; título: primeira letra em maiúscula):** emoji ou "ok" solto recebe "Não consegui entender isso agora", e título de tarefa pode sair com inicial minúscula.
-
-## 4. O que falta
-
-**Decisões com o Joel** (de [project-status.md](project-status.md) e [handoff.md](handoff.md)):
-1. Nova data do go-live.
-2. Após o Desafio, a bateria é apagada no fim da fase (decidido). Docs alinhados ao código na onda 5 (`CRON_APAGAR_BATERIA`).
-3. Cortar a matriz de planos e o portal desta fase.
-4. Qual métrica de sucesso substitui a conversão de 10%, já que o MVP é gratuito.
-5. Manter ou tirar o requisito de backup a cada 6 h do change de deploy (backup adiado).
-6. Vaga na turma: hoje é gravada no aceite do cadastro, e a spec diz na primeira mensagem. Beta consome vagas da turma 1, e a fila de espera não é avisada.
-7. Mensagens encaminhadas: o banco guarda o texto original. Aceitar ou limpar periodicamente?
-8. Regras do lembrete (ausência, atraso e expiração) a confirmar. Detalhe em [handoff.md](handoff.md).
-9. Revisar os textos novos enviados ao usuário.
-
-**Pendências de execução:**
-- Ensaiar o roteiro de 5 minutos, cronometrado.
-- Teste com voto real de enquete (depende do Joel).
-- Ensaio com 10 pessoas (depende do Joel).
-- Deploy no Coolify adiado. A Evolution ainda não foi validada no servidor.
-- Falta o item 4.1 do lembrete (parte de crise, fora do escopo).
+Decisões já tomadas (escopo, métrica, retenção, regras do lembrete): [project-status.md](project-status.md) e [decisoes-onda-6.md](decisoes-onda-6.md).
 
 ## 5. Riscos
 
 - WhatsApp não oficial: banimento derruba o piloto.
-- Sem backup, uma falha do servidor perde os dados do piloto.
-- Contradições entre documentos (planos, retenção de dados, bateria do dia) seguem em aberto; detalhe em [parecer-2026-12-16.md](parecer-2026-12-16.md).
-
-**A confirmar:**
-- O [project-status.md](project-status.md) ainda diz que a onda 4 está fora da `main`. O PR #12 mostra que foi mergeada.
-- Convite por link: o status cita o link no card e nas guildas, mas não diz se o fluxo está pronto.
+- Sem backup testado, uma falha do servidor perde os dados do piloto.
+- Servidor em casa: queda de luz ou internet derruba os lembretes (plano B em `docs/deploy_homeserver_coolify.md`).
 
 ## 6. Mapa da documentação
 
@@ -106,15 +86,15 @@ Desafio de Ano Novo: 22 de 42 tarefas técnicas feitas. Detalhe em [catalogo.md]
 | Onde estamos hoje? | [project-status.md](project-status.md) (fonte oficial) |
 | O que foi feito e o que vem a seguir? | [handoff.md](handoff.md) |
 | Quanto falta, tarefa a tarefa? | [catalogo.md](catalogo.md) |
+| Mapa dia a dia do Desafio | [desafio-21-dias.md](desafio-21-dias.md) |
+| Como subir no servidor | [deploy_homeserver_coolify.md](../deploy_homeserver_coolify.md) |
 | Regras do produto | [CLAUDE.md](../../CLAUDE.md) |
-| O que cortar (sugestões) | [parecer-2026-12-16.md](parecer-2026-12-16.md) |
 | Mudança do Desafio | [desafio-ano-novo-2027](../../openspec/changes/desafio-ano-novo-2027/proposal.md) |
 
 Mudanças de comportamento viram propostas em `openspec/changes/`, e decisões técnicas viram ADR em [docs/adrs/](../adrs/). O PM basta ler o `proposal.md` de cada mudança e propor ajustes em texto.
 
 ## 7. Primeiras ações sugeridas ao PM
 
-1. Fechar com o Joel a métrica de sucesso do MVP gratuito e o critério de seguir, ajustar ou parar ao fim do Desafio.
-2. Propor a nova data do go-live e o impacto no calendário e no tamanho da turma.
-3. Definir quem revisa a lista de crise antes de abrir para pessoas de fora.
-4. Pedir a revisão dos slides e dos textos que o usuário vê: consentimento, termo de uso e landing de inscrição.
+1. Acompanhar o deploy (checklist do go-live) e a validação do WhatsApp no servidor.
+2. Definir o tamanho da turma e a abertura de inscrições depois do deploy estável.
+3. Pedir a revisão dos slides e dos textos que o usuário vê: consentimento, termo de uso e landing de inscrição.

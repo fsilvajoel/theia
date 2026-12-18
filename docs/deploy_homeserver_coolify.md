@@ -2,6 +2,8 @@
 
 _Decisão do Joel: hospedar no servidor de casa, gerenciado pelo Coolify, em vez de contratar um VPS. Vale para a fase não oficial (MVP e Desafio). Legenda: [I] inferência, [verificar] confirmar._
 
+**Estado:** é a próxima onda (`openspec/changes/deploy-coolify-go-live`). O Coolify está sendo configurado pelo Joel; nada está no ar. O `docker-compose.yml` já foi validado localmente (`docker compose config -q`).
+
 ## 1. Como fica
 
 ```
@@ -18,13 +20,13 @@ Externos: PostgreSQL no Supabase (ADR 0009, domínio + fila), OpenRouter (ADR 00
           Groq (ADR 0012), Grafana (ADR 0013)
 ```
 
-**Ponto importante:** o WhatsApp não precisa de webhook público. A Evolution abre conexão de saída com o WhatsApp e chama a API pela rede interna do Docker (`http://api:8000/webhook/evolution`). Então **nada do WhatsApp fica exposto na internet**. O túnel só serve para a landing de inscrição (e, em janeiro, o painel de controle). O banco, o LLM e a transcrição são conexões de saída para os provedores externos.
+**Ponto importante:** o WhatsApp não precisa de webhook público. A Evolution abre conexão de saída com o WhatsApp e chama a API pela rede interna do Docker (`http://api:8000/webhook/evolution`). Então **nada do WhatsApp fica exposto na internet**. O túnel só serve para a landing de inscrição (e, depois do MVP, o painel de controle). O banco, o LLM e a transcrição são conexões de saída para os provedores externos.
 
 ## 2. Coolify
 1. No Coolify, criar um projeto `tehia` e um recurso **Docker Compose** a partir do GitHub `fsilvajoel/theia` (branch `main`, arquivo `docker-compose.yml` na raiz).
-2. Variáveis de ambiente no Coolify (nunca no repositório): `DATABASE_URL` do Supabase (conexão direta ou pooler em modo sessão, ADR 0009), `AUTHENTICATION_API_KEY`, `EVOLUTION_DB_PASSWORD` (só letras e números), `WEBHOOK_APIKEY`, `CHAVE_MESTRA`, e as chaves do LLM e da transcrição (OpenRouter e Groq), tudo por variável de ambiente até o painel existir. Configuração e flags (`bateria_ativa`, `enquete_ativa` etc.) ficam em variável de ambiente ou tabela SQL (`config`). Quando o painel entrar (pós-MVP, ADR 0014), as chaves migram para o banco cifradas, e a chave de cifragem e o segredo de sessão do painel passam a ser variáveis também.
+2. Variáveis de ambiente no Coolify (nunca no repositório): `DATABASE_URL` do Supabase (conexão direta ou pooler em modo sessão, ADR 0009), `AUTHENTICATION_API_KEY`, `EVOLUTION_DB_PASSWORD` (só letras e números), `WEBHOOK_APIKEY`, `CHAVE_MESTRA`, e as chaves do LLM e da transcrição (OpenRouter e Groq), tudo por variável de ambiente até o painel existir. Configuração e flags (`BATERIA_ATIVA`, `ENQUETE_ATIVA` etc.) ficam em variável de ambiente (o adaptador por tabela existe no código, mas não está ligado). A lista das chaves do dia 1 está em `docs/project/project-status.md`. O Compose ainda não repassa `ESPACAMENTO_ENVIOS_SEGUNDOS` (vale o padrão de 2 s). Quando o painel entrar (pós-MVP, ADR 0014), as chaves migram para o banco cifradas, e a chave de cifragem e o segredo de sessão do painel passam a ser variáveis também.
 3. Volumes nomeados para `evolution_instances` e `evolution_db` (banco próprio da Evolution, no Compose). **A sessão do WhatsApp mora nele:** se esse volume se perder, é preciso parear o QR de novo. O Postgres do app não tem volume aqui, pois está no Supabase. O serviço `evolution-webhook` cria a instância e configura o webhook a cada deploy (termina com código 0).
-4. Healthchecks nos serviços: `/health` na API; o worker não tem `/health` HTTP e usa `procrastinate healthchecks` mais o heartbeat externo (item 4 da seção 5) e restart `unless-stopped`.
+4. Healthchecks nos serviços: `/health` na API; o worker não tem `/health` HTTP e usa `procrastinate healthchecks` mais o heartbeat externo (item 4 da seção 5; **o envio do heartbeat ainda não existe no código**: `HEARTBEAT_URL` é lida, mas nenhuma tarefa a chama) e restart `unless-stopped`.
 5. Deploy automático a cada push na `main` (webhook do GitHub no Coolify).
 6. Não publicar portas da Evolution nem do Redis.
 

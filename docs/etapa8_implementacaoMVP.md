@@ -1,11 +1,11 @@
 # Projeto TDH: Etapa 8, ondas de implementação do MVP da Tehia
 
-_Plano do MVP em ondas. Nome da assistente: **Tehia** (personagem em `marca/personagem/`; versão coque com lápis). Legenda: [I] inferência, [verificar] confirmar, **(aprovado pelo Joel)** vem da mudança `openspec/changes/desafio-ano-novo-2027/`, aprovada pelo Joel mas ainda não implementada nem arquivada._
+_Plano do MVP em ondas. Nome da assistente: **Tehia** (personagem em `marca/personagem/`; versão coque com lápis). Legenda: [I] inferência, [verificar] confirmar, **(aprovado pelo Joel)** vem da mudança `openspec/changes/desafio-ano-novo-2027/`. Estado atual do que foi feito: `docs/project/project-status.md`. Este plano é a referência original de ondas; onde divergir do status, vale o status._
 
 **Decisões:**
 1. **Base em Python** (decisão do Joel): FastAPI + PostgreSQL no Supabase (ADR 0009) + Procrastinate (ADR 0010) + Evolution API. O código é aproveitado na versão oficial, trocando só o adaptador de canal pela API oficial. As escolhas de banco, fila, LLM, transcrição, observabilidade e painel seguem os ADRs 0009 a 0014 (`docs/adrs/`).
 2. **Hospedagem no homeserver do Joel com Coolify** (decisão do Joel). Detalhes em `deploy_homeserver_coolify.md`.
-3. **Conversão mínima de 10%** na oferta paga do fim do Desafio (recomendação assumida).
+3. **MVP gratuito, sem oferta paga** (decisão do Joel). A métrica de sucesso é voltar no 3º dia (decisão 5 da onda 6, `docs/project/decisoes-onda-6.md`). As menções a oferta, conversão e preço abaixo são do plano original e não são requisito desta entrega.
 4. Repositório: github.com/fsilvajoel/theia.
 5. **Decisões do Joel:** go-live da base e beta antes da entrega; o congelamento vale só para o que entra no dia 1 do Desafio, e o que vier depois entra atrás de flag; ORM **SQLAlchemy 2 + Alembic** (no lugar de "migrações em SQL"); teto de 150 na turma 1.
 6. **Painel Next.js do ADR 0014 fica para depois do MVP.** Até lá, configuração e flags por variável de ambiente ou tabela SQL; a base só tem API e worker. Atualização: o protocolo de crise está fora desta entrega (decisão do Joel); as menções a crise nas tabelas abaixo são do plano original e não são requisito do go-live.
@@ -28,11 +28,12 @@ W0 e W1 são a base; W2 a W3 preparam o dia 1 do Desafio; P1 a P3 são entregas 
 
 Os 10 cards técnicos de execução P0–P3, com DoR/DoD, aceite, dependências, testes e estratégia de paralelismo, estão em [`planejamento/cards-desafio-21-dias.md`](planejamento/cards-desafio-21-dias.md).
 
-**Estado do MVP (P0 a P3)**, conforme `project-status.md` e `handoff.md`. [I] = correspondência inferida entre os nomes das ondas do status e P0 a P3; "a confirmar" = o status não informa.
-- **P0** (W2 enxuta): em andamento. Lembrete com teto e recuperação, turmas com vagas e fila e correção de peso estão na `main` (PR #8) [I]; onda 2 concluída com duas parciais (PR #10) [I]. Fechar dia, resumo noturno, coringa/resgate e captura encaminhada: a confirmar. Ensaio com 10 pessoas depende do Joel. Nada está no ar: deploy adiado.
-- **P1**: card do dia 7 na `main` (PR #11), atrás de flag e desligado por padrão; envio real testado. Bateria do dia: 1.1, 1.2, 2.1, 2.2 e 3.1 feitos, 2.3 parcial; textos aguardam aprovação do Joel. "Wrapped" como card do dia 7 (decisão do Joel): a confirmar.
-- **P2** (liberação no dia 8 do Desafio): apelido, guildas e página web do ranking feitos, incluindo a fase 2 (bloqueio e aviso do dia 8, ranking de domingo, cutucadas, entrada pelo link). Mergeados na `main` pelo PR #12 (commit `6f93e7e`), atrás de flag desligada por padrão.
-- **P3**: planos e oferta paga saem desta entrega (MVP gratuito, decisão do Joel). Oferta do dia 14 e card do dia 21: a confirmar.
+**Estado do MVP (P0 a P3):** ondas 1 a 7 na `main` (PRs #8 a #29); nada está no ar. Próxima onda: deploy no Coolify (`openspec/changes/deploy-coolify-go-live`).
+- **P0** (W2 enxuta): feito. Lembrete com teto e recuperação, turmas com vagas, fila e promoção, peso, pontos no "Fiz", meta diária (comando e pergunta no check-in), fechamento às 23h55, resumo noturno de 3 linhas, coringa e resgate, captura encaminhada. Falta o ensaio com 10 pessoas (depende do Joel).
+- **P1**: card do dia 7 e bateria do dia feitos, atrás de flag, desligados por padrão; envio real de imagem testado.
+- **P2**: apelido, guildas essenciais, página web do ranking, bloqueio e aviso do dia 8, ranking de domingo e cutucadas feitos, atrás de flag.
+- **P3**: planos e oferta fora desta entrega (MVP gratuito). Card do dia 21 feito, sem oferta.
+- **Envios em massa:** espaçados por `ESPACAMENTO_ENVIOS_SEGUNDOS` (onda 7).
 
 ## 2. W0 e W1, a base (passo a passo)
 
@@ -60,11 +61,11 @@ Os 10 cards técnicos de execução P0–P3, com DoR/DoD, aceite, dependências,
 | **Passo 6** (W1) | **[crítico]** **Agendador:** tarefas do Procrastinate por lembrete, canceláveis por chave; **3 toques** (19h, +30 min, +1 h) sobre `perguntar`; **teto inteligente**; **recuperação de atrasos**; **check-in da manhã** | **[crítico]** Testar lembretes reais por 24 h | Worker e regras de escalonamento; recuperação de atrasos até 2 h; tabela de eventos para métricas |
 | **Passo 7** (W1) | **Go-live da base** com 10 pessoas; backup restaurado; monitor externo com alerta; número reserva aquecido | **[crítico]** Convidar os 10 e operar; testar a restauração do backup; configurar o monitor; landing e túnel | Roteiro de convite e FAQ; checklist de estabilidade; consultas de monitoramento. Início da W2 no mesmo dia |
 
-Sobra pouca folga: a W1 tem 5 dias úteis de fato, e o passo 3 divide W0 e W1 [I]. Se o teste do enquete atrasar, a reserva numérica segue como padrão e o go-live não muda.
+Se o teste da enquete atrasar, a reserva numérica segue como padrão e o go-live não muda.
 
 **Fora da base (de propósito):** Google Agenda (vai para F5), remédio, humor, relatório ao psicólogo, aliado, pagamento automático e painel completo (o Next.js do ADR 0014 vem depois do MVP). **(aprovado pelo Joel)** cards compartilháveis e a página de ranking deixaram esta lista e entram nas ondas P1 e P2; "Wrapped" na forma de card do dia 7 e do dia 21.
 
-**Modelo de dados mínimo (só o que a W1 usa):** `usuarios` (telefone, nome, fuso, horario_checkin, status, consentiu_em), `tarefas` (texto, origem texto/áudio, status), `lembretes` (tarefa, quando, toque 1–3, status), `eventos` (tipo, quando: enviado, respondido, fiz, adiou, hoje_nao, apagar), `custos` (chamadas de LLM e transcrição), `config` (flags e parâmetros, no lugar do painel). **(aprovado pelo Joel)** `perguntas` (id, usuário, id da mensagem no canal, opções, criada_em, expira_em, respondida_em), necessária ao `perguntar`. Sem guardar áudio: transcreve e descarta. A tabela `metas` (até 3 metas de 2027) depende da pergunta em aberto da seção 9.
+**Modelo de dados mínimo (só o que a W1 usa):** `usuarios` (telefone, nome, fuso, horario_checkin, status, consentiu_em), `tarefas` (texto, origem texto/áudio, status), `lembretes` (tarefa, quando, toque 1–3, status), `eventos` (tipo, quando: enviado, respondido, fiz, adiou, hoje_nao, apagar), `custos` (chamadas de LLM e transcrição), `config` (flags e parâmetros, no lugar do painel). **(aprovado pelo Joel)** `perguntas` (id, usuário, id da mensagem no canal, opções, criada_em, expira_em, respondida_em), necessária ao `perguntar`. Sem guardar áudio: transcreve e descarta. A tabela `metas` (até 3 metas de 2027) deixa de ser necessária com a D3 (meta diária de pontos).
 Tabelas das ondas seguintes, só citadas: **W2** `pontos_eventos`, `dias`, `sequencias`, `turmas`, `fila_espera`, `convites`; **P2** `guildas`, `membros`, apelidos; **P3** `planos`; **P1** a bateria fica em `dias` (campo opcional).
 
 ## 3. W2, P0 enxuta e beta fechado
@@ -87,12 +88,12 @@ Tabelas das ondas seguintes, só citadas: **W2** `pontos_eventos`, `dias`, `sequ
 - Teto de **150 pessoas na turma 1** (vagas limitadas, verdadeiro), com fila de espera.
 
 ## 5. Desafio 21 dias
-- Dia 1: escolher as metas de 2027 e quebrar em ações da semana (ver pergunta em aberto sobre meta de 2027 vs meta diária de pontos).
+- Dia 1: escolher a meta diária de pontos, que substitui a pergunta das metas de 2027 (D3).
 - Diário: check-in da manhã, lembretes, captura, resumo noturno.
 - **Dia 7 (P1):** card do dia 7 e bateria do dia atrás de flag. **(aprovado pelo Joel.)**
 - **Guildas e ranking (P2, liberação no dia 8).** **(aprovado pelo Joel.)**
-- **Dia 14 (P3): oferta paga por Pix**, enviada no dia 14 (A/B R$19,90 x R$29,90; anual parcelado como âncora; ver pendências sobre o preço de fundador). Decisão: conversão ≥ 10% segue; 5–10% repete com público de psicólogos; < 5% revê proposta ou preço. Card do dia 21 e regras de planos **(aprovado pelo Joel)**; a política de planos só vale depois do Desafio, pois no Desafio todos usam o completo.
-- Medir: D7, D14, % de lembretes respondidos, custo por ativo, conversão ≥ 10%.
+- **Dia 14 (P3): oferta paga por Pix**, enviada no dia 14 (A/B R$19,90 x R$29,90; anual parcelado como âncora; ver pendências sobre o preço de fundador). (Fora desta entrega: sem cobrança no MVP.) Card do dia 21 e regras de planos **(aprovado pelo Joel)**; a política de planos só vale depois do Desafio, pois no Desafio todos usam o completo.
+- Medir: voltar no 3º dia, D7, D14, % de lembretes respondidos, custo por ativo.
 - Ao fim: apagar os dados da fase, como prometido no termo. Decidido pelo Joel: a bateria é apagada após o Desafio (job `CRON_APAGAR_BATERIA`); a migração só de quem consentir fica para a versão oficial.
 
 ## 6. F5, transição para a versão oficial (em paralelo)
@@ -110,7 +111,7 @@ Servidor: o homeserver do Joel (sem mensalidade); nobreak ~R$500–900 se ainda 
 | Risco | Plano |
 |---|---|
 | Joel sem tempo para programar | O Claude Code escreve o código no repositório; Joel revisa, faz o deploy pelo Coolify e testa. Caminho crítico do Joel marcado na seção 2 |
-| Prazo apertado: base ainda sem código e go-live da base pendente | Ondas; o primeiro corte da W2 é a bateria (já na P1), o segundo é a enquete (fica a numeração); o que passar do congelamento entra atrás de flag |
+| Go-live da base pendente: o código está na `main`, falta o deploy | Ondas; o primeiro corte da W2 é a bateria (já na P1), o segundo é a enquete (fica a numeração); o que passar do congelamento entra atrás de flag |
 | Voto da enquete não chega ou atrasa na Evolution | Teste na W0; reserva numérica sempre aceita |
 | Banimento do número com o pico viral | Teto de 150, lotes, só opt-in, cutucada enviada pelo usuário, número reserva aquecido |
 | Queda de luz ou internet em casa | Nobreak, internet reserva, recuperação de atrasos, monitor externo e VPS reserva frio (ver deploy_homeserver_coolify.md) |
@@ -121,13 +122,6 @@ Servidor: o homeserver do Joel (sem mensalidade); nobreak ~R$500–900 se ainda 
 | Dado de saúde aparecer | A Tehia não pergunta diagnóstico, remédio nem humor e não registra; se a pessoa contar, responde de forma neutra. A bateria do dia não é dado de saúde (percepção do usuário, opcional, dado comum) |
 | Sem painel no MVP | Flags por variável de ambiente ou tabela SQL; desligar flag é o rollback |
 
-## 9. Pendências de decisão do Joel
-- **Decididos pelo Joel:** (a) manter os dados após o Desafio **com consentimento** (substitui "apagar os dados da fase" da seção 5, que precisa ser reescrita, e o termo de uso deve refletir isso); (b) branches `router/portal-*` ficam congeladas; (c) o "indique um amigo" continua, como cutucada de convite; (d) o chip já está pronto, então o pareamento do QR segue o caminho crítico.
-- **Em aberto:** oferta A/B R$19,90 x R$29,90 desta etapa vs preço de fundador da proposta (dia 14 e card do dia 21); metas de 2027 do onboarding vs meta diária de pontos; banco da Evolution.
-- **Antigas pendências, já respondidas (manter só como histórico):**
-- **Dados após o Desafio:** manter com consentimento? Isso contradiz "apagar os dados da fase" da seção 5, marcada **[a revisar]** (e o termo de uso, a escrever, precisa refletir a regra final).
-- **Metas de 2027 do onboarding vs meta diária de pontos** **(aprovado pelo Joel)**: o onboarding pede até 3 metas de 2027; a mudança acrescenta uma meta diária de pontos. São a mesma coisa, coexistem ou uma substitui a outra? Em aberto.
-- **Branches `router/portal-*`:** ficam congeladas? (A mudança descarta o portal Next.js para esta fase.)
-- **Chip pareado:** o chip já foi comprado e está pareado? É o primeiro item do caminho crítico.
-- **Oferta:** A/B R$19,90 x R$29,90 desta etapa vs preço de fundador da proposta (dia 14 e card do dia 21).
-- **"Indique um amigo":** só existia na etapa 7, que foi removida; manter como cutucada de convite **(aprovado pelo Joel)** ou descartar?
+## 9. Decisões do Joel e pendências
+- **Decididas:** MVP gratuito, sem oferta nem planos nesta entrega; bateria apagada no fim da fase (D6); "indique um amigo" segue como cutucada de convite; metas de 2027 do onboarding são substituídas pela meta diária de pontos (D3, a fazer no código); branches `router/portal-*` congeladas; chip pronto, pareamento no servidor segue o caminho crítico. As demais estão em `docs/project/decisoes-onda-6.md` e `docs/project/desafio-21-dias.md` (D1 a D9).
+- **Em aberto:** voto real da enquete (2.1) e ensaio com 10 pessoas (10.1); manter ou tirar o backup a cada 6 h do change de deploy; banco da Evolution (original da encaminhada guardado por 30 dias, com limpeza diária, decisão 6).

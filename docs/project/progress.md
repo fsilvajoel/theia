@@ -376,3 +376,10 @@ Testes:
 - Integração: 3 falhas herdadas do banco de dev compartilhado, presentes também na base.
 - Onda 7 disparada: espaçamento dos envios em massa (lote `onda7-1`). Um plano anterior foi recusado porque `.env.example` é arquivo sensível para o validador; a variável foi para a tarefa de documentação.
 - Próxima ação: aguardar o lote `onda7-1`, mesclar, validar e publicar, se o Joel der o ok.
+
+## Documentação alinhada antes do deploy
+
+- Status, handoff, catálogo, métricas, guia do PM, mapa do Desafio, etapa 8 e doc de deploy atualizados para o estado pós-onda 7 (PRs #8 a #29).
+- Removidos documentos superados: `situaçaoprojeto.md`, `parecer-2026-12-16.md` e `planejamento/testes-manuais-locais.md`.
+- Marcadas as tarefas 1.1 e 1.3 do change de deploy (Compose renderiza com `AUTHENTICATION_API_KEY`; `.env` ignorado e sem segredos no repositório).
+- Próxima onda: deploy no Coolify.

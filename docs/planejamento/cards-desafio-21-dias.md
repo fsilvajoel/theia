@@ -1,6 +1,6 @@
 # Cards técnicos — Desafio 21 dias (P0–P3)
 
-_Planejamento. Status: TD-01 em implementação parcial; demais cards propostos para execução após a base W0–W1. Fonte de produto: `openspec/changes/desafio-ano-novo-2027/`; decisões e cronograma: `docs/etapa8_implementacaoMVP.md`. Cada card é uma entrega vertical, não uma autorização para alterar contratos ainda propostos._
+_Planejamento original, já executado: os cards de pontuação, cards compartilháveis, guildas e bateria estão na `main` (ondas 1 a 7); planos e oferta (P3) ficaram fora desta entrega. Estado atual: `docs/project/project-status.md` e `docs/project/catalogo.md`. Fonte de produto: `openspec/changes/desafio-ano-novo-2027/`; decisões e cronograma: `docs/etapa8_implementacaoMVP.md`. Cada card é uma entrega vertical, não uma autorização para alterar contratos ainda propostos._
 
 ## Como usar esta fila
 
