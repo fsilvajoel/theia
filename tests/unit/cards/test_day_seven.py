@@ -1,4 +1,4 @@
-"""Envio do card do dia 7: agendamento, falhas, reenvio e texto."""
+"""Envio dos cards dos dias 7 e 21: agendamento, falhas, reenvio e texto."""
 
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
@@ -24,7 +24,7 @@ from tehia.apps.worker.cards import (
     NOME_TAREFA_CARDS,
     CardReport,
     CardScope,
-    DaySevenCards,
+    DayCards,
     InviteShareLink,
     WeekTotals,
     register_cards,
@@ -47,7 +47,9 @@ from tehia.shared.resultado import Err, Ok, Resultado
 
 FUSO = "America/Sao_Paulo"
 # Dia 7 do desafio: 08/01/2027; 23h55 em São Paulo (UTC-3).
-CUTOFF = datetime(2027, 1, 9, 2, 55, tzinfo=UTC)
+CUTOFF_DIA7 = datetime(2027, 1, 9, 2, 55, tzinfo=UTC)
+# Dia 21 do desafio: 22/01/2027; 23h55 em São Paulo (UTC-3).
+CUTOFF_DIA21 = datetime(2027, 1, 23, 2, 55, tzinfo=UTC)
 TEXTOS = Textos.carregar()
 
 
@@ -107,7 +109,7 @@ class World:
         self.people.append(person)
         return person
 
-    def job(self, now: datetime, values: dict[str, str] | None = None) -> DaySevenCards:
+    def job(self, now: datetime, values: dict[str, str] | None = None) -> DayCards:
         clock = FakeRelogio(now)
         config = FakeConfiguracao(
             {
@@ -132,7 +134,7 @@ class World:
                 unidade_trabalho=Uow(),
             )
 
-        return DaySevenCards(
+        return DayCards(
             participants=self,
             open_scope=open_scope,
             calendar=CalendarioDesafioFixo(config),
@@ -144,10 +146,10 @@ class World:
 
 
 @pytest.mark.asyncio
-async def test_sends_one_card_with_invite_link_and_stores_numbers() -> None:
+async def test_sends_day_seven_card_with_invite_link_and_stores_numbers() -> None:
     world = World()
     person = world.person()
-    job = world.job(CUTOFF)
+    job = world.job(CUTOFF_DIA7)
 
     assert await job.run() == CardReport(sent=1)
     assert await job.run() == CardReport()
@@ -157,21 +159,47 @@ async def test_sends_one_card_with_invite_link_and_stores_numbers() -> None:
     assert image.startswith(b"\x89PNG")
     assert "https://wa.me/?text=" in caption
     assert "ENTRAR" in unquote(unquote(caption))
-    assert world.cards.stored[person.id] == CardNumbers(7, 2, 0, 1)
+    assert world.cards.stored[(person.id, 7)] == CardNumbers(7, 2, 0, 1)
     assert world.ranges == [(date(2027, 1, 2), date(2027, 1, 8))]
+
+
+@pytest.mark.asyncio
+async def test_sends_day_twentyone_card_without_offer_and_stores_numbers() -> None:
+    world = World()
+    person = world.person()
+    job = world.job(CUTOFF_DIA21)
+
+    assert await job.run() == CardReport(sent=1)
+    assert await job.run() == CardReport()
+
+    [(destination, image, caption)] = world.canal.imagens_enviadas
+    assert destination == person.destino
+    assert image.startswith(b"\x89PNG")
+    assert "https://wa.me/?text=" in caption
+    assert "ENTRAR" in unquote(unquote(caption))
+    # Dia 21: legenda não cita oferta nem preço
+    assert "oferta" not in caption.lower()
+    assert "preço" not in caption.lower()
+    assert "pagamento" not in caption.lower()
+    assert world.cards.stored[(person.id, 21)] == CardNumbers(21, 2, 0, 1)
+    assert world.ranges == [(date(2027, 1, 2), date(2027, 1, 22))]
 
 
 @pytest.mark.parametrize(
     "now",
     [
-        CUTOFF - timedelta(minutes=1),
-        CUTOFF + timedelta(hours=2, minutes=1),
-        CUTOFF - timedelta(days=1),
-        CUTOFF + timedelta(days=1),
+        CUTOFF_DIA7 - timedelta(minutes=1),
+        CUTOFF_DIA7 + timedelta(hours=2, minutes=1),
+        CUTOFF_DIA7 - timedelta(days=1),
+        CUTOFF_DIA7 + timedelta(days=1),
+        CUTOFF_DIA21 - timedelta(minutes=1),
+        CUTOFF_DIA21 + timedelta(hours=2, minutes=1),
+        CUTOFF_DIA21 - timedelta(days=1),
+        CUTOFF_DIA21 + timedelta(days=1),
     ],
 )
 @pytest.mark.asyncio
-async def test_nothing_outside_day_seven_window(now: datetime) -> None:
+async def test_nothing_outside_card_windows(now: datetime) -> None:
     world = World()
     world.person()
 
@@ -189,7 +217,8 @@ async def test_flags_off_send_nothing(values: dict[str, str]) -> None:
     world = World()
     world.person()
 
-    assert await world.job(CUTOFF, values).run() == CardReport()
+    assert await world.job(CUTOFF_DIA7, values).run() == CardReport()
+    assert await world.job(CUTOFF_DIA21, values).run() == CardReport()
     assert world.canal.imagens_enviadas == []
 
 
@@ -197,18 +226,23 @@ async def test_flags_off_send_nothing(values: dict[str, str]) -> None:
 async def test_paused_and_late_signup_get_nothing() -> None:
     world = World()
     world.inactive.add(world.person().id)
-    world.person(created=CUTOFF + timedelta(hours=1))
+    # Pessoa que entra depois do dia 7 mas antes do dia 21
+    late_person = world.person(created=CUTOFF_DIA7 + timedelta(hours=1))
 
-    assert await world.job(CUTOFF + timedelta(hours=1)).run() == CardReport()
-    assert world.canal.imagens_enviadas == []
-    assert world.cards.stored == {}
+    # Dia 7: não recebe (entrou tarde)
+    assert await world.job(CUTOFF_DIA7 + timedelta(hours=1)).run() == CardReport()
+    # Dia 21: recebe (entrou antes do dia 21)
+    assert await world.job(CUTOFF_DIA21 + timedelta(hours=1)).run() == CardReport(sent=1)
+    assert len(world.canal.imagens_enviadas) == 1
+    assert (late_person.id, 21) in world.cards.stored
+    assert (late_person.id, 7) not in world.cards.stored
 
 
 @pytest.mark.asyncio
 async def test_refused_send_is_retried_without_duplicate() -> None:
     world = World(canal=FailingCanal())
     world.person()
-    job = world.job(CUTOFF)
+    job = world.job(CUTOFF_DIA7)
 
     assert await job.run() == CardReport(failures=1)
     assert await job.run() == CardReport(sent=1)
@@ -216,9 +250,25 @@ async def test_refused_send_is_retried_without_duplicate() -> None:
     assert len(world.canal.imagens_enviadas) == 1
 
 
+@pytest.mark.asyncio
+async def test_idempotent_resend_day_seven_and_day_twentyone() -> None:
+    world = World()
+    person = world.person()
+    job7 = world.job(CUTOFF_DIA7)
+    job21 = world.job(CUTOFF_DIA21)
+
+    assert await job7.run() == CardReport(sent=1)
+    assert await job7.run() == CardReport()  # idempotente
+    assert await job21.run() == CardReport(sent=1)
+    assert await job21.run() == CardReport()  # idempotente
+    assert len(world.canal.imagens_enviadas) == 2
+    assert (person.id, 7) in world.cards.stored
+    assert (person.id, 21) in world.cards.stored
+
+
 def test_periodic_task_is_registered() -> None:
     app = App(connector=InMemoryConnector())
-    register_cards(app, World().job(CUTOFF))
+    register_cards(app, World().job(CUTOFF_DIA7))
 
     assert NOME_TAREFA_CARDS in app.tasks
     assert [task.cron for task in app.periodic_registry.periodic_tasks.values()] == [CRON_CARDS]
@@ -226,7 +276,7 @@ def test_periodic_task_is_registered() -> None:
 
 def _context(user_id: UsuarioId) -> Contexto:
     user = UsuarioContexto(id=user_id, status="ativo", fuso=FUSO, destino="destino")
-    return Contexto(usuario=user, agora=CUTOFF, id_entrada="e1", flags={})
+    return Contexto(usuario=user, agora=CUTOFF_DIA7, id_entrada="e1", flags={})
 
 
 def _message(text: str) -> MensagemRecebida:
@@ -240,10 +290,10 @@ def _flow(cards: FakeCards, number: str | None = None) -> FluxoCard:
 
 
 @pytest.mark.asyncio
-async def test_resend_regenerates_from_stored_numbers() -> None:
+async def test_resend_regenerates_from_stored_numbers_day_seven() -> None:
     user_id = UsuarioId(uuid4())
     numbers = CardNumbers(7, 12, 4, 3)
-    cards = FakeCards(stored={user_id: numbers})
+    cards = FakeCards(stored={(user_id, 7): numbers})
 
     result = await _flow(cards).iniciar(_message("card"), _context(user_id))
 
@@ -253,10 +303,38 @@ async def test_resend_regenerates_from_stored_numbers() -> None:
 
 
 @pytest.mark.asyncio
+async def test_resend_regenerates_from_stored_numbers_day_twentyone() -> None:
+    user_id = UsuarioId(uuid4())
+    numbers = CardNumbers(21, 50, 15, 7)
+    cards = FakeCards(stored={(user_id, 21): numbers})
+
+    result = await _flow(cards).iniciar(_message("card"), _context(user_id))
+
+    assert result == Ok(
+        [EnviarImagem(render_card(numbers), ChaveTexto("cards.legenda_dia21_sem_link"), {})]
+    )
+
+
+@pytest.mark.asyncio
 async def test_resend_without_stored_card_explains() -> None:
     result = await _flow(FakeCards()).iniciar(_message("card"), _context(UsuarioId(uuid4())))
 
     assert result == Ok([EnviarTexto(ChaveTexto("cards.indisponivel"))])
+
+
+@pytest.mark.asyncio
+async def test_resend_picks_latest_card_when_both_days_stored() -> None:
+    user_id = UsuarioId(uuid4())
+    numbers7 = CardNumbers(7, 12, 4, 3)
+    numbers21 = CardNumbers(21, 50, 15, 7)
+    cards = FakeCards(stored={(user_id, 7): numbers7, (user_id, 21): numbers21})
+
+    result = await _flow(cards).iniciar(_message("card"), _context(user_id))
+
+    # Deve enviar o card mais recente (dia 21)
+    assert result == Ok(
+        [EnviarImagem(render_card(numbers21), ChaveTexto("cards.legenda_dia21_sem_link"), {})]
+    )
 
 
 @pytest.mark.parametrize(("flag", "handled"), [("true", True), ("false", False)])

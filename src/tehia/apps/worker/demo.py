@@ -29,7 +29,7 @@ from tehia.shared.portas.leitura_configuracao import LeituraConfiguracaoPort
 from tehia.shared.portas.relogio import RelogioPort
 from tehia.shared.resultado import Err, Resultado
 
-from .cards import DaySevenCards, OpenCardScope
+from .cards import DayCards, OpenCardScope
 from .checkin import AbrirEscopoCheckin, Convidado, ConvidadosPort, EnvioCheckin
 from .demo_data import (
     DemoPlan,
@@ -279,7 +279,7 @@ async def _closing(ports: DemoPorts, account: Account, event: Event) -> str:
         ).executar()
         return _report(summary.enviados, summary.falhas, "Resumo")
     await ports.store.delete_card(account.id)
-    cards = await DaySevenCards(
+    cards = await DayCards(
         participants=OnlyParticipant(ports.enrolled, account.id, since),
         open_scope=ports.card_scopes(clock, config),
         calendar=calendar,

@@ -1,4 +1,4 @@
-"""Ligação do card do dia 7 ao Postgres: uma sessão por pessoa."""
+"""Ligação dos cards dos dias 7 e 21 ao Postgres: uma sessão por pessoa."""
 
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager

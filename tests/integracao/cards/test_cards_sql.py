@@ -45,20 +45,21 @@ async def test_one_card_per_person_reserve_and_delete(session: AsyncSession) -> 
     user_id = UsuarioId(uuid4())
     numbers = CardNumbers(7, 2, 1, 3)
 
-    assert await repository.get(user_id) is None
+    assert await repository.get(user_id, 7) is None
     await repository.save(user_id, numbers, NOW)
     await repository.save(user_id, CardNumbers(7, 9, 9, 9), NOW)
-    assert await repository.get(user_id) == numbers
+    assert await repository.get(user_id, 7) == numbers
 
-    assert await repository.reserve_send(user_id, NOW)
-    assert not await repository.reserve_send(user_id, NOW)
-    await repository.release_send(user_id)
-    assert await repository.reserve_send(user_id, NOW)
+    assert await repository.reserve_send(user_id, 7, NOW)
+    assert not await repository.reserve_send(user_id, 7, NOW)
+    await repository.release_send(user_id, 7)
+    assert await repository.reserve_send(user_id, 7, NOW)
 
     await ApagadorCardsSQL(session).apagar(
         TitularDados(usuario_id=user_id, canal="evolution", telefone="x")
     )
-    assert await repository.get(user_id) is None
+    assert await repository.get(user_id, 7) is None
+    assert await repository.get(user_id, 21) is None
 
 
 async def test_week_totals_and_active_lock(session: AsyncSession) -> None:

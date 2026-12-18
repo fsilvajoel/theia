@@ -21,7 +21,7 @@ class RecordingSession(AsyncSession):
 
 
 @pytest.mark.asyncio
-async def test_deleter_removes_only_the_owner_card() -> None:
+async def test_deleter_removes_all_cards_for_user() -> None:
     session = RecordingSession()
     user_id = UsuarioId(uuid4())
 
