@@ -6,6 +6,19 @@ Estado completo em [project-status.md](project-status.md). Este arquivo é só a
 
 Ondas 1 a 4 na `main` (PRs #8 a #15). Próximo passo: decisões do Joel e itens do próximo bloco. Push, PR e merge na `main` só com o ok do Joel.
 
+## Onda 5 (18/12, `integracao/onda-5`, local, sem push)
+
+| Tarefa | Estado | Quem fez |
+|---|---|---|
+| D2 resumo noturno com 3 linhas e pontos | feito; textos `pontuacao.resumo.pontos_*` pendentes de aprovação do Joel | Nemotron Ultra |
+| D3 card do dia 21 em 22/01, sem oferta (migração `0022_cards_dia21`, PK `(user_id, challenge_day)`) | feito; legenda `cards.legenda_dia21*` pendente de aprovação do Joel | Nemotron Ultra |
+| D1 meta diária escolhida pela pessoa | comando META feito, textos `[checkin.meta]` aprovados pelo Joel; falta a pergunta no check-in e o dia 1 | Nemotron Ultra |
+| D6 bateria apagada no fim da fase | código já apagava (`CRON_APAGAR_BATERIA`); docs alinhados | Claude (docs) |
+| 4.1 downgrade das migrações | verificado até `0001_base` em banco temporário na porta 5433 | Claude |
+| 4.5 revogar consentimento da bateria | feito (comandos "sem bateria" e "parar bateria"); texto `checkin.bateria.revogado` pendente de aprovação do Joel | Nemotron Ultra |
+
+Chaves ligadas (D7), ENQUETE_ATIVA e ECO_ATIVO seguem fora. Nada foi enviado no WhatsApp.
+
 ## Onda 4: demonstração para investidores (fechar em 17/12)
 
 | Nº | Entra | Branch | Estado |
@@ -21,7 +34,7 @@ Ondas 1 a 4 na `main` (PRs #8 a #15). Próximo passo: decisões do Joel e itens 
 
 **Sai desta onda (decisão do Joel):**
 - Calendário acelerado (1 dia = 1 hora).
-- Revogação do consentimento da bateria.
+- Revogação do consentimento da bateria (voltou na onda 5, tarefa 4.5).
 - Conferências de compose, `.env` e segredos.
 - Governança de prompts.
 - Imagens de reserva (item 4).

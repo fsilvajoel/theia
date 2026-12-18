@@ -111,6 +111,7 @@ async def test_numero_5_grava_meta_5_e_confirma() -> None:
     repositorio, fluxo = _cenario()
     # Inicia sem histórico -> pergunta
     inicio = await fluxo.iniciar(_msg("meta"), _contexto())
+    assert isinstance(inicio, Ok)
     [salvar] = [a for a in inicio.valor if isinstance(a, SalvarEstado)]
 
     # Responde com 5
@@ -135,6 +136,7 @@ async def test_numero_2_responde_minimo_e_sim_grava_3() -> None:
     """Número < 3 responde minimo; sim grava 3."""
     repositorio, fluxo = _cenario()
     inicio = await fluxo.iniciar(_msg("meta"), _contexto())
+    assert isinstance(inicio, Ok)
     [salvar] = [a for a in inicio.valor if isinstance(a, SalvarEstado)]
     estado = type(
         "Estado",
@@ -186,6 +188,7 @@ async def test_texto_nao_numero_responde_invalida_mantem_estado() -> None:
     """Texto livre responde invalida e mantém o estado esperando número."""
     _, fluxo = _cenario()
     inicio = await fluxo.iniciar(_msg("meta"), _contexto())
+    assert isinstance(inicio, Ok)
     [salvar] = [a for a in inicio.valor if isinstance(a, SalvarEstado)]
     estado = type(
         "Estado",
@@ -205,6 +208,7 @@ async def test_palavra_pular_encerra_sem_gravar() -> None:
     """A palavra 'pular' responde pulou sem gravar."""
     repositorio, fluxo = _cenario()
     inicio = await fluxo.iniciar(_msg("meta"), _contexto())
+    assert isinstance(inicio, Ok)
     [salvar] = [a for a in inicio.valor if isinstance(a, SalvarEstado)]
     estado = type(
         "Estado",
@@ -233,6 +237,7 @@ async def test_sugestao_historico_sim_grava_sugestao() -> None:
     )
 
     inicio = await fluxo.iniciar(_msg("meta"), _contexto())
+    assert isinstance(inicio, Ok)
     [salvar] = [a for a in inicio.valor if isinstance(a, SalvarEstado)]
     estado = type(
         "Estado",
@@ -263,6 +268,7 @@ async def test_sugestao_historico_nao_cai_na_pergunta() -> None:
     )
 
     inicio = await fluxo.iniciar(_msg("meta"), _contexto())
+    assert isinstance(inicio, Ok)
     [salvar] = [a for a in inicio.valor if isinstance(a, SalvarEstado)]
     estado = type(
         "Estado",
@@ -285,6 +291,7 @@ async def test_dia_ja_fechado_responde_pulou() -> None:
     repositorio.dias[(USUARIO, HOJE)] = Dia(USUARIO, HOJE, 10, pontos=10, fechado_em=AGORA)
 
     inicio = await fluxo.iniciar(_msg("meta"), _contexto())
+    assert isinstance(inicio, Ok)
     [salvar] = [a for a in inicio.valor if isinstance(a, SalvarEstado)]
     estado = type(
         "Estado",
@@ -302,6 +309,7 @@ async def test_voto_em_enquete_nao_e_tratado_como_texto() -> None:
     """RespostaOpcao (voto de enquete) é ignorada no fluxo (entrada não é MensagemRecebida)."""
     repositorio, fluxo = _cenario()
     inicio = await fluxo.iniciar(_msg("meta"), _contexto())
+    assert isinstance(inicio, Ok)
     [salvar] = [a for a in inicio.valor if isinstance(a, SalvarEstado)]
     estado = type(
         "Estado",

@@ -88,7 +88,7 @@ A tabela `turmas` (inicio, vagas, limite_onboarding_dia) tem a turma 1 em 02/01 
 
 - Migrações Alembic (SQLAlchemy 2) novas e aditivas, sem alterar tabelas da base.
 - Cada onda fica atrás de uma chave (`guildas_ativas`, `cards_ativos`, `bateria_ativa`, `enquete_ativa`). Até o painel existir (janeiro, ADR 0014), as chaves ficam em variável de ambiente ou tabela SQL de configuração. Desligar a chave é o rollback, sem novo deploy da base.
-- [a revisar] Dados mantidos após 22/01 com consentimento (decisão de 11/12); a regra de apagar os dados da fase está em revisão. Hoje, o apagamento prometido no termo inclui `dias.bateria`, convites e guildas de quem não migrar.
+- Decidido (Joel, 17/12): após 22/01 a bateria é apagada no fim da fase (job `CRON_APAGAR_BATERIA`, "15 * * * *"). O apagamento prometido no termo inclui `dias.bateria`, convites e guildas de quem não migrar.
 
 ## Open Questions
 

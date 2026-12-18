@@ -6,13 +6,13 @@ from uuid import uuid4
 from tests.fakes.bateria import FakeBateria
 from tests.fakes.fechamento import FakeDias
 
-from tehia.modulos.pontuacao.casos_de_uso.bateria import BateriaCasoDeUso, ConsentimentoBateria
-from tehia.modulos.pontuacao.dominio.bateria import Bateria
+from tehia.modulos.pontuacao.casos_de_uso.bateria import BateriaCasoDeUso
+from tehia.modulos.pontuacao.dominio.bateria import Bateria, ConsentimentoBateria
 from tehia.modulos.pontuacao.fluxos.revogar_bateria import (
     FLUXO_REVOGAR_BATERIA,
     FluxoRevogarBateria,
 )
-from tehia.shared.conversa.contexto import UsuarioContexto
+from tehia.shared.conversa.contexto import Contexto, UsuarioContexto
 from tehia.shared.ids import UsuarioId
 from tehia.shared.portas.canal import MensagemRecebida as CanalMensagemRecebida
 from tehia.shared.resultado import Ok
@@ -21,17 +21,8 @@ AGORA = datetime(2026, 12, 12, 12, 0, tzinfo=UTC)
 FONE = "5511988887777@s.whatsapp.net"
 
 
-class _ContextoFake:
-    def __init__(self, usuario_id: UsuarioId) -> None:
-        self.usuario = UsuarioContexto(
-            id=usuario_id, status="ativo", fuso="America/Sao_Paulo", destino=FONE
-        )
-        self.agora = AGORA
-        self.flags = {"bateria_ativa": True}
-
-
 async def test_revogar_bateria_chama_revogar_e_responde() -> None:
-    """O fluxo chama BateriaCasoDeUso.revogar uma vez e responde com a chave checkin.bateria.revogado."""
+    """Revogar chama bateria.revogar e responde com a chave de revogado."""
     usuario_id = UsuarioId(uuid4())
     repositorio = FakeBateria()
     repositorio.consentimentos[usuario_id] = ConsentimentoBateria.ACEITO
@@ -50,7 +41,17 @@ async def test_revogar_bateria_chama_revogar_e_responde() -> None:
         encaminhada=False,
         recebida_em=AGORA.isoformat(),
     )
-    contexto = _ContextoFake(usuario_id)
+    contexto = Contexto(
+        usuario=UsuarioContexto(
+            id=usuario_id,
+            status="ativo",
+            fuso="America/Sao_Paulo",
+            destino=FONE,
+        ),
+        agora=AGORA,
+        id_entrada="m1",
+        flags={"bateria_ativa": True},
+    )
 
     resultado = await fluxo.iniciar(entrada, contexto)
 
@@ -86,7 +87,17 @@ async def test_revogar_bateria_sem_consentimento_previo_ainda_revogar() -> None:
         encaminhada=False,
         recebida_em=AGORA.isoformat(),
     )
-    contexto = _ContextoFake(usuario_id)
+    contexto = Contexto(
+        usuario=UsuarioContexto(
+            id=usuario_id,
+            status="ativo",
+            fuso="America/Sao_Paulo",
+            destino=FONE,
+        ),
+        agora=AGORA,
+        id_entrada="m1",
+        flags={"bateria_ativa": True},
+    )
 
     resultado = await fluxo.iniciar(entrada, contexto)
 

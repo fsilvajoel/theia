@@ -1,6 +1,7 @@
 """Testes de integração para o card do dia 21 no Postgres."""
 
 import os
+from collections.abc import AsyncGenerator
 from datetime import UTC, date, datetime, timedelta
 from uuid import uuid4
 
@@ -22,7 +23,7 @@ NOW = datetime(2027, 1, 23, 2, 55, tzinfo=UTC)
 
 
 @pytest.fixture
-async def session() -> AsyncSession:
+async def session() -> AsyncGenerator[AsyncSession]:
     """Nada é commitado: a transação é desfeita no fim."""
     url = os.environ.get(
         "TEHIA_TEST_DATABASE_URL", "postgresql+psycopg://tehia:tehia@localhost:5433/tehia"

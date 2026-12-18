@@ -143,7 +143,9 @@ async def test_envia_uma_vez_so_mesmo_reexecutando() -> None:
     assert mundo.canal.mensagens_enviadas == [
         (
             pessoa.destino,
-            "Hoje você fez 0 pontos; sua meta era 10.\nFica para amanhã: Pagar boleto.\nDia 3 de 21 do desafio.",
+            "Hoje você fez 0 pontos; sua meta era 10.\n"
+            "Fica para amanhã: Pagar boleto.\n"
+            "Dia 3 de 21 do desafio.",
         )
     ]
     assert [(e.tipo, dict(e.dados)) for e in mundo.eventos.registrados] == [

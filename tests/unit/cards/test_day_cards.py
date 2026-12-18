@@ -1,5 +1,6 @@
 """Testes unitários adicionais para o job DayCards (dias 7 e 21)."""
 
+from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from datetime import UTC, date, datetime
 from uuid import uuid4
@@ -93,7 +94,7 @@ class World:
         days, points = FakeDias(), FakePontuacao()
 
         @asynccontextmanager
-        async def open_scope():
+        async def open_scope() -> AsyncIterator[CardScope]:
             yield CardScope(
                 source=self,
                 cards=self.cards,
@@ -118,7 +119,7 @@ class World:
 async def test_day_twenty_totals_cover_days_one_to_twentyone() -> None:
     """Os totais do dia 21 cobrem os dias 1 a 21."""
     world = World()
-    person = world.person()
+    world.person()
     job = world.job(CUTOFF_DIA21)
 
     assert await job.run() == CardReport(sent=1)
@@ -131,7 +132,7 @@ async def test_day_twenty_totals_cover_days_one_to_twentyone() -> None:
 async def test_day_twenty_no_offer_in_caption() -> None:
     """O card do dia 21 não cita oferta nem preço."""
     world = World()
-    person = world.person()
+    world.person()
     job = world.job(CUTOFF_DIA21)
 
     assert await job.run() == CardReport(sent=1)
@@ -171,7 +172,7 @@ async def test_only_one_card_per_day_per_person() -> None:
 async def test_day_twenty_card_uses_same_poke_link_as_day_seven() -> None:
     """O card do dia 21 reaproveita o mesmo link de cutucada do dia 7."""
     world = World()
-    person = world.person()
+    world.person()
     job7 = world.job(CUTOFF_DIA7)
     job21 = world.job(CUTOFF_DIA21)
 

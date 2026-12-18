@@ -93,7 +93,7 @@ Tabelas das ondas seguintes, só citadas: **W2** `pontos_eventos`, `dias`, `sequ
 - **Guildas e ranking (P2, liberação em 09/01).** **(aprovado em 11/12/2026.)**
 - **Dia 14 (P3): oferta paga por Pix**, enviada em 15/01 (A/B R$19,90 x R$29,90; anual parcelado como âncora; ver pendências sobre o preço de fundador). Decisão: conversão ≥ 10% segue; 5–10% repete com público de psicólogos; < 5% revê proposta ou preço. Card do dia 21 e regras de planos **(aprovado em 11/12/2026)**; a política de planos só vale depois de 22/01, pois no Desafio todos usam o completo.
 - Medir: D7, D14, % de lembretes respondidos, custo por ativo, conversão ≥ 10%.
-- Ao fim: **[a revisar]** apagar os dados da fase, como prometido no termo, ou migrar só quem consentir para a versão oficial. Ver pendências: o Joel quer decidir se mantém dados após 22/01 com consentimento, o que contradiz esta regra.
+- Ao fim: apagar os dados da fase, como prometido no termo. Decidido pelo Joel em 17/12: a bateria é apagada após 22/01 (job `CRON_APAGAR_BATERIA`); a migração só de quem consentir fica para a versão oficial.
 
 ## 6. F5, transição para a versão oficial (05–31/01, em paralelo)
 - Abrir a verificação do Meta Business e o número oficial; aprovar templates.
