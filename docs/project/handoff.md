@@ -32,8 +32,8 @@ Ondas 1 a 4 na `main` (PRs #8 a #15). Próximo passo: decisões do Joel e itens 
 
 - `GUILDAS_ATIVAS`: nova chave, desligada por padrão. `GUILDAS_BLOQUEIO_DIA8` (padrão `true`) só abre no dia 8; para demonstrar antes, `false`.
 - `DEMO_ATIVA`: só no ambiente de demonstração; o comando grava dados falsos.
-- `CARDS_ATIVOS`: revisar os textos `[cards]` (envio real já testado).
-- `bateria_ativa`: o Joel aprova os textos de `[checkin.bateria]`.
+- `CARDS_ATIVOS`: textos `[cards]` aprovados pelo Joel em 17/12, como estão (envio real já testado).
+- `bateria_ativa`: textos de `[checkin.bateria]` aprovados pelo Joel em 17/12, como estão.
 
 ## Ajustes feitos no teste real (17/12)
 

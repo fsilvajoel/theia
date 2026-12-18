@@ -21,7 +21,7 @@ Lembrete com teto de ritmo e recuperação, turmas com fila e limite diário e c
 | Desafio de Ano Novo | 22 de 42 | 2.4 e 4.5 parciais; detalhe no [catálogo](catalogo.md) |
 | Flag da bateria do dia | 1.1, 1.2, 2.1, 2.2, 3.1 | 2.3 parcial |
 
-- Dependem do Joel: desafio 2.1 (voto real de enquete) e 10.1 (ensaio com 10 pessoas), até 20/12; revisão da 1.2.
+- Dependem do Joel: desafio 2.1 (voto real de enquete) e 10.1 (ensaio com 10 pessoas em tempo real), até 20/12; revisão da 1.2.
 - Fora desta entrega no desafio: 3.5 (crise), a fase 2 das guildas (8), 9 (planos e oferta), 10.2 (métrica viral).
 - Não verificado: downgrade das migrações do app (`downgrade base` para nas do Procrastinate, irreversíveis).
 - Onda 3 feita por subagentes Claude Sonnet: a cota grátis do OpenRouter esgotou em 17/12 (zera 00:00 UTC, 21h de Brasília).
@@ -105,7 +105,7 @@ Detalhe e estado de cada item em [desafio-21-dias.md](desafio-21-dias.md), seç�
 - D5. Card do dia 21 sai em 22/01 (dia 21 do calendário), sem oferta (a fazer no código).
 - D6. Bateria apagada no fim da fase, após 22/01 (decidido; ajustar código e docs).
 - D7. Chaves do desafio ligadas em 02/01, exceto ENQUETE_ATIVA e ECO_ATIVO (decidido).
-- D8. Voto real (2.1) e ensaio com 10 pessoas (10.1): até 20/12 (decidido).
+- D8. Voto real (2.1) e ensaio com 10 pessoas (10.1, em tempo real): até 20/12 (decidido).
 - D9. Domingo 03/01 sem ranking, pois as guildas abrem no dia 8 (decidido).
 
 ## Riscos
