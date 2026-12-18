@@ -6,9 +6,9 @@ from uuid import uuid4
 from tests.fakes.fake_relogio import FakeRelogio
 
 from tehia.modulos.turmas.casos_de_uso.promover import (
+    TURMA_INEXISTENTE,
     PromoverIn,
     PromoverNaTurmaCasoDeUso,
-    TURMA_INEXISTENTE,
 )
 from tehia.modulos.turmas.dominio.turma import Turma, TurmaId
 from tehia.modulos.turmas.providers.repositorio import RepositorioTurmas

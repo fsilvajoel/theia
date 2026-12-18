@@ -207,9 +207,7 @@ class EnvioCheckin:
                     escopo.bateria, escopo.unidade_trabalho, pessoa, agora
                 )
             if escopo.meta is not None:
-                await self._perguntar_meta(
-                    escopo.meta, escopo.unidade_trabalho, pessoa, agora
-                )
+                await self._perguntar_meta(escopo.meta, escopo.unidade_trabalho, pessoa, agora)
             return True
 
     async def _perguntar_bateria(

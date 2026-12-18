@@ -177,9 +177,7 @@ def mundo_com_meta() -> tuple[Mundo, EstadoGravado]:
     mundo = Mundo()
     estado = EstadoGravado()
     mundo.estado = estado
-    mundo.meta = PerguntaMetaSQL(
-        mundo.dias, mundo.canal, Textos.carregar(), estado
-    )
+    mundo.meta = PerguntaMetaSQL(mundo.dias, mundo.canal, Textos.carregar(), estado)
     return mundo, estado
 
 

@@ -1,5 +1,4 @@
 from dataclasses import dataclass
-from typing import Final
 
 from tehia.modulos.turmas.dominio.turma import TurmaId
 from tehia.modulos.turmas.providers.repositorio import RepositorioTurmas
