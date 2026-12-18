@@ -36,6 +36,8 @@ COMANDOS_PADRAO: Final[Mapping[str, str]] = MappingProxyType(
         "incentivar um amigo": "cutucada",
         "card": "card",
         "meu card": "card",
+        "sem bateria": "bateria_revogar",
+        "parar bateria": "bateria_revogar",
     }
 )
 
