@@ -75,6 +75,9 @@ from tehia.modulos.lembretes.fluxos.lembrete import FluxoLembrete
 from tehia.modulos.perguntas.pergunta.infra.repositorio import PerguntasSQL
 from tehia.modulos.pontuacao.casos_de_uso.bateria import BateriaCasoDeUso
 from tehia.modulos.pontuacao.fluxos.bateria import FluxoBateria, FluxoConsentimentoBateria
+from tehia.modulos.pontuacao.fluxos.meta import FluxoMeta
+from tehia.modulos.pontuacao.infra.repositorio import RepositorioDiasSqlAlchemy
+from tehia.modulos.pontuacao.providers.fechamento import RepositorioDias
 from tehia.modulos.usuarios.fluxos.onboarding import ConcluirOnboarding, FluxoOnboarding
 from tehia.modulos.usuarios.usuario.infra.casos_de_uso import (
     ConcluirOnboarding as ConcluirOnboardingSQL,
@@ -114,6 +117,7 @@ from .fechamento_sql import EscoposSQL, ParticipantesSQL
 from .guilds import GuildMessages, register_guild_messages
 from .guilds_sql import GuildMembersSQL, GuildScopesSQL
 from .invites import montar_invites
+from .meta import montar_fluxo_meta
 from .peso import montar_fluxo_peso
 from .pontos import montar_reminder_completion
 from .processador import ConsumidorMensagens, EntregaMotor, ProcessadorEco, ProcessadorMensagem
@@ -160,6 +164,7 @@ class Portas:
     bateria: BateriaCasoDeUso
     cards: CardRepository
     guilds: GuildRepository
+    dias: RepositorioDias
 
 
 class _DetectorCriseAdaptado:
@@ -218,6 +223,7 @@ def registro_de_fluxos(portas: Portas) -> RegistroFluxos:
             guild_flow,
             FluxoConsentimentoBateria(portas.bateria),
             FluxoBateria(portas.bateria, portas.config),
+            montar_fluxo_meta(portas.dias),
         ],
         comandos=COMANDOS_PADRAO,
     )
@@ -427,6 +433,7 @@ def portas_da_sessao(sessao: AsyncSession, compartilhadas: Compartilhadas) -> Po
         bateria=montar_bateria(sessao),
         cards=SqlCardRepository(sessao),
         guilds=SqlGuildRepository(sessao),
+        dias=RepositorioDiasSqlAlchemy(sessao),
     )
 
 
