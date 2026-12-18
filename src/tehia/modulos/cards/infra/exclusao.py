@@ -5,7 +5,7 @@ from tehia.shared.portas.exclusao import ApagadorDadosPort, TitularDados
 
 
 class ApagadorCardsSQL(ApagadorDadosPort):
-    """Tabela ``cards``."""
+    """Tabela ``cards`` (PK composta user_id, challenge_day)."""
 
     def __init__(self, sessao: AsyncSession) -> None:
         self._sessao = sessao

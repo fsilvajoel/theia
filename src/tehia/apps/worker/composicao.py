@@ -105,7 +105,7 @@ from tehia.shared.portas.turmas import ReservarVaga
 from tehia.shared.resultado import Err, Ok, Resultado
 
 from .bateria import montar_bateria, registrar_apagamento_bateria
-from .cards import DaySevenCards, InviteShareLink, register_cards
+from .cards import DayCards, InviteShareLink, register_cards
 from .cards_sql import CardScopesSQL, EnrolledSQL
 from .checkin import ConvidadosSQL, EnvioCheckin, EscoposCheckinSQL, registrar_checkin
 from .exclusao import montar_apagar_dados
@@ -602,7 +602,7 @@ def criar_worker(
     )
     register_cards(
         app,
-        DaySevenCards(
+        DayCards(
             participants=EnrolledSQL(engine, TURMA_ATUAL),
             open_scope=CardScopesSQL(
                 engine, partes.relogio, partes.config, _render_with(partes.textos)
