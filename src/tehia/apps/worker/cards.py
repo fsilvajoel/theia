@@ -12,7 +12,7 @@ from collections.abc import Mapping
 from contextlib import AbstractAsyncContextManager
 from dataclasses import dataclass
 from datetime import date, datetime, time, timedelta
-from typing import Final, Protocol
+from typing import Callable, cast, Final, Protocol
 
 import structlog
 from procrastinate import App
@@ -35,7 +35,9 @@ from tehia.shared.portas.leitura_configuracao import LeituraConfiguracaoPort
 from tehia.shared.portas.relogio import RelogioPort
 from tehia.shared.resultado import Err
 from tehia.shared.tempo import dia_local
+from tehia.settings import Settings
 
+from .espacamento import aguardar_espacamento
 from .fechamento import (
     CORTE_PADRAO,
     FLAG_FECHAMENTO,
@@ -123,16 +125,27 @@ class DayCards:
     relogio: RelogioPort
     config: LeituraConfiguracaoPort
     cutoff: time = CORTE_PADRAO
+    espacamento_segundos: float | None = None
+    """Quando preenchido, intervalo entre envios; None lê de Settings."""
 
     def _enabled(self, key: str) -> bool:
         value = self.config.get(key)
         return value is not None and value.strip().lower() in {"1", "true", "sim"}
+
+    def _espacamento_segundos(self) -> float:
+        if self.espacamento_segundos is not None:
+            return self.espacamento_segundos
+        try:
+            return float(Settings().ESPACAMENTO_ENVIOS_SEGUNDOS)
+        except Exception:  # p. ex. testes de unidade sem banco configurado
+            return 2.0
 
     async def run(self) -> CardReport:
         """A falha de uma pessoa não impede as demais; a próxima rodada tenta de novo."""
         if not (self._enabled(FLAG_CARDS) and self._enabled(FLAG_FECHAMENTO)):
             return CardReport()
         now = self.relogio.agora()
+        espacamento = self._espacamento_segundos()
         sent = failures = 0
         for person in await self.participants.listar_ativos():
             try:
@@ -144,7 +157,10 @@ class DayCards:
                 challenge_day = await self.calendar.dia_do_desafio(person.id, day)
                 if challenge_day not in CARD_DAYS:
                     continue
-                sent += await self._send(person, day, challenge_day, now)
+                enviado = await self._send(person, day, challenge_day, now)
+                if enviado:
+                    sent += 1
+                    await aguardar_espacamento(espacamento)
             except Exception as error:  # isolamento por pessoa: a contagem vira erro do job
                 failures += 1
                 structlog.get_logger().error(
@@ -209,14 +225,24 @@ class DayCards:
 def register_cards(app: App, job: DayCards, cron: str = CRON_CARDS) -> None:
     """Registra o periódico; ``queueing_lock`` evita rodadas empilhadas."""
 
-    @app.periodic(cron=cron)
-    @app.task(
-        name=NOME_TAREFA_CARDS,
-        queue="default",
-        queueing_lock=NOME_TAREFA_CARDS,
-        lock=NOME_TAREFA_CARDS,
-    )
     async def enviar_cards(timestamp: int) -> None:
         report = await job.run()
         if report.failures:
             raise RuntimeError(f"enviar_cards: {report.failures} falha(s)")
+
+    # O decorator empilhado do procrastinate dispara um erro interno do mypy
+    # 1.15.0 ao inferir os tipos de ``app.periodic``. Aplica-se como chamada
+    # com ``cast`` para contornar: o registro da tarefa e do periódico ocorre
+    # por efeito colateral (igual ao decorador original), sem mudar o
+    # comportamento em tempo de execução.
+    cast(
+        "Callable[[Callable[[int], object]], Callable[[int], object]]",
+        app.periodic(cron=cron),
+    )(
+        app.task(
+            name=NOME_TAREFA_CARDS,
+            queue="default",
+            queueing_lock=NOME_TAREFA_CARDS,
+            lock=NOME_TAREFA_CARDS,
+        )(enviar_cards)
+    )
