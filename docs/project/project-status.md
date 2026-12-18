@@ -33,7 +33,15 @@ Lembrete com teto de ritmo e recuperação, turmas com fila e limite diário e c
 - `LEMBRETE_INTERVALO_REDUZIDO_MINUTOS` (31 ou mais): liga a redução de ritmo.
 - `BATERIA_ENCERRAMENTO`: data de encerramento da fase.
 - `CARDS_ATIVOS` (padrão `false`): liga o card do dia 7; exige também `fechamento_ativo`. Envio real de imagem pela Evolution testado em 17/12.
-- `ENQUETE_ATIVA` e `ECO_ATIVO`: manter `false` até a validação do voto real (2.1).
+- `ENQUETE_ATIVA` e `ECO_ATIVO`: manter `false` até a validação do voto real (2.1). Só depois de validada, e com ok do Joel, entram na lista de ligar.
+
+### Chaves ligadas em 02/01 (D7)
+
+Ligar na virada, em produção, só estas (todas `false` por padrão no `.env.example`): `FECHAMENTO_ATIVO`, `CARDS_ATIVOS`, `CUTUCADA_ATIVA`, `GUILDAS_ATIVAS` e `BATERIA_ATIVA`, mais os valores que elas pedem: `NUMERO_TEHIA`, `URL_PUBLICA` e `BATERIA_ENCERRAMENTO` (D6: data após 22/01; o apagamento roda a partir dela). Manter `GUILDAS_BLOQUEIO_DIA8=true`.
+
+Ficam desligadas: `ENQUETE_ATIVA` e `ECO_ATIVO` (D7) e `DEMO_ATIVA` (só para apresentação). `ROTEAMENTO_IA_ATIVO` não é citada na D7: fica `false` até o Joel decidir.
+
+Roteiros para validar antes: [roteiro-validacao-d8.md](roteiro-validacao-d8.md) (voto real 2.1 e ensaio 10.1).
 
 ## Escopo desta entrega (decisões do Joel)
 
