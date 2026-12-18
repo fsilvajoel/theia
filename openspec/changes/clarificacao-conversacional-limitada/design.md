@@ -37,7 +37,7 @@ Alternativa descartada: salvar histórico de mensagens ou resumo gerado por IA. 
 - Um limite baixo pode encerrar cedo um fluxo acessível; o valor e a faixa configurável precisam de decisão do Joel e teste com linguagem simples.
 - Um limite alto pode manter a fricção por mais turnos; a configuração inválida não deve levar a tentativas ilimitadas.
 - Cada fluxo deve definir campos necessários e critérios de progresso localmente, respeitando a independência entre módulos.
-- Esta change não autoriza qualquer pergunta sobre diagnóstico, medicação, humor ou outro dado de saúde. A exceção da bateria continua sujeita à flag, consentimento e ciclo de vida já especificados.
+- Esta change não autoriza qualquer pergunta sobre diagnóstico, medicação, humor ou outro dado de saúde. A bateria do dia não é dado de saúde e continua sujeita à flag, ao consentimento e ao ciclo de vida já especificados.
 
 ## Dependencies
 

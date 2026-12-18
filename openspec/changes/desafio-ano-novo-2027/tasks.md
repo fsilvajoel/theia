@@ -4,7 +4,7 @@ Pré-requisito: base (W0–W1, `docs/etapa8_implementacaoMVP.md`) com webhook, p
 
 ## 1. Regras e documentação (P0)
 
-- [x] 1.1 Registrar em `CLAUDE.md` e `openspec/config.yaml` a exceção da bateria do dia e a enquete como forma padrão de pergunta com opções; verificar com `openspec validate desafio-ano-novo-2027`
+- [x] 1.1 Registrar em `CLAUDE.md` e `openspec/config.yaml` a bateria do dia como dado comum, não de saúde, e a enquete como forma padrão de pergunta com opções; verificar com `openspec validate desafio-ano-novo-2027`
 - [ ] 1.2 Atualizar `docs/etapa8_implementacaoMVP.md` com as ondas P0–P3 e retirar cards e página de ranking da lista "fora da base"; verificar por revisão do Joel
 
 ## 2. Perguntas com opções (P0)

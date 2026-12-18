@@ -21,7 +21,7 @@ Esta feature é **exploratória**. Antes de qualquer código, validar elegibilid
 - O4. Poder ser desligado por flag sem afetar o fluxo atual pelo Evolution/Meta Cloud API.
 
 **Não objetivos**
-- N1. Nenhum dado de saúde passa pelo conector. A "bateria do dia" não é exposta ao Muse (ver RNF-03).
+- N1. Nenhum dado de saúde passa pelo conector. A "bateria do dia" não é dado de saúde: é percepção do usuário, opcional, tratada como dado comum e pode passar pelo conector, atrás de `bateria_ativa` (ver RNF-03).
 - N2. Nenhum trabalho de protocolo de crise (fora desta entrega).
 - N3. Não alegar tratar TDAH nem mexer em medicação, em nenhum texto devolvido ao Muse.
 - N4. Não guardar áudio: se o Muse entregar voz, transcrever e descartar; preferir só texto.
@@ -123,7 +123,7 @@ Momento: o congelamento de 20/12 e o Desafio de 02/01 não incluem este item; en
 | Meta não aceita conector de terceiros ou muda regras [H] | Etapa 0 antes de construir; flag; núcleo da Tehia independente do Muse |
 | Política de IA no WhatsApp (uso geral vetado desde 15/01/2026, segundo imprensa) | Tehia é assistente de escopo fechado; não oferecer conversa aberta no Muse; revisar termos antes |
 | Privacidade e LGPD: nomes, telefones e tarefas passam por terceiro | Dados mínimos; consentimento específico para o Muse; política de privacidade atualizada; sem logs com texto de tarefa |
-| Dado de saúde vazar pelo Muse (bateria, humor, remédio em texto livre) | Bateria nunca exposta; filtro que recusa e não armazena conteúdo de saúde vindo do Muse; texto da tarefa não é analisado para saúde |
+| Dado de saúde vazar pelo Muse (humor, remédio em texto livre) | Filtro que recusa e não armazena conteúdo de saúde vindo do Muse; texto da tarefa não é analisado para saúde |
 | Muse (IA) escreve algo que alegue tratar TDAH | Ferramentas devolvem texto fixo da Tehia; descrição do conector sem alegação clínica |
 | Dependência de terceiro e indisponibilidade | Lembretes saem pelo canal próprio; falha do Muse não derruba nada |
 | Identidade: vincular o usuário Muse ao telefone da Tehia | Código de uso único via WhatsApp da Tehia; revogação a qualquer momento |
@@ -147,7 +147,7 @@ Momento: o congelamento de 20/12 e o Desafio de 02/01 não incluem este item; en
 ### Não funcionais
 - RNF-01. Autenticação por OAuth por usuário; tokens de curta duração; segredos só em variáveis de ambiente, nunca no repositório.
 - RNF-02. Cada chamada é idempotente e deduplicada (mesma regra do ADR 0023).
-- RNF-03. Nenhum campo de saúde (inclusive bateria do dia) é lido, devolvido ou registrado pelo conector.
+- RNF-03. Nenhum campo de saúde é lido, devolvido ou registrado pelo conector. A bateria do dia não é campo de saúde: é percepção do usuário, tratada como dado comum, atrás de `bateria_ativa`.
 - RNF-04. Nenhum áudio é guardado; se houver voz, transcrever e descartar.
 - RNF-05. Logs sem texto de tarefa e sem telefone em claro.
 - RNF-06. Tom: acolhedor, sem culpa, frases curtas, sem alegação terapêutica.

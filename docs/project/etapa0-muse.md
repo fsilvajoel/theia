@@ -9,7 +9,8 @@ _17/12/2026. Só pesquisa: sem contato com a Meta, sem cadastro, sem código. Ma
 - O conector é "o Muse chama a Tehia" (o usuário pede, aprova, o Muse executa). Nada oficial diz que o parceiro pode mandar mensagem proativa pelo chat do Muse. Lembrete proativo da Tehia continuaria saindo pelo número da Tehia.
 - Diretriz oficial: o conector precisa "completar a tarefa" e "agregar valor além do navegador". Isso favorece o enquadramento do Joel: a Tehia entra com o que o Muse não tem, não com lembrete genérico.
 - A Meta não responde pedidos individuais de status e pode remover o conector a qualquer momento [IMPRENSA, via resumo das políticas]. Risco de dependência alto: o Muse deve ser um canal a mais, nunca o único.
-- Não há regra oficial lida sobre dados de saúde em conectores. A "bateria do dia" deve ficar fora do Muse nesta fase.
+- Não há regra oficial lida sobre dados de saúde em conectores. A "bateria do dia" é percepção do usuário, não dado de saúde (decisão do Joel, 17/12): pode ir em qualquer canal, inclusive o Muse.
+- Decisão do Joel (17/12): a Tehia é um motor com canais (app próprio, WhatsApp próprio e Muse). Validar rápido, com conector customizado antes do diretório oficial.
 - Recomendação: a Tehia não compete em lembrete. Oferece o "motor de ritmo" (gamificação sem culpa, metas, guildas, bateria opcional) como conector de poucas ferramentas, e mantém o canal próprio.
 
 ## 2. Fontes
@@ -74,7 +75,7 @@ O Muse já traz (acesso parceiro a elas: só indireto, via o próprio Muse chama
 
 O que a Tehia precisaria entregar como diferencial (não depende do Muse):
 - Gamificação sem culpa (pontos, sequências com perdão, recompensa por retomar).
-- "Bateria do dia" (opcional, consentimento, flag) e ritmo adaptado; neste canal, fora do Muse.
+- "Bateria do dia" (opcional, consentimento, flag) e ritmo adaptado; pode ir em qualquer canal, inclusive o Muse (decisão do Joel, 17/12).
 - Metas e quebra de tarefas, e rede de guildas (social) no app da Tehia.
 - Estado e histórico próprios: o Muse "esquece" por superfície; a Tehia é a memória estruturada de tarefas e progresso.
 
@@ -100,7 +101,7 @@ Conclusão: lembrete e agenda no WhatsApp já são commodity e o Muse tende a ga
 
 1. Tehia deixa de se vender como "quem lembra". Vende "quem faz você voltar sem culpa": gamificação, metas, guildas e ritmo.
 2. Muse é canal de consumo, não substituto: a pessoa fala com o Muse, e o Muse chama poucas ferramentas da Tehia (registrar conclusão/ganhar progresso, ver meu progresso, próxima ação curta, entrar/ver guilda resumo). Lembretes de tarefas o Muse faz; a Tehia só se ligaria a eles.
-3. App e canal próprio da Tehia continuam como fonte da verdade e lugar da bateria e do social. Feature atrás de flag, desligável.
+3. App e canal próprio da Tehia continuam como fonte da verdade e lugar do social. A bateria pode aparecer em qualquer canal. Feature atrás de flag, desligável.
 
 Opções que o PRD pode detalhar depois:
 - A) Conector de gamificação sobre o Muse (recomendada para explorar): poucas ferramentas, progresso e recompensa.
@@ -122,11 +123,11 @@ Opções que o PRD pode detalhar depois:
 | Concorrentes de nicho no Brasil | Pesquisa de mercado dedicada |
 | LGPD: papéis, base legal, retenção, subprocessadores | Parecer jurídico |
 
-## 7. Perguntas para o Joel
+## 7. Decisões do Joel (17/12)
 
-1. Posso considerar a Tehia como produto com app próprio como centro, e o WhatsApp via Muse como canal futuro? E o bot atual (Evolution) continua até quando?
-2. Qual é a prioridade: validar o conceito rápido (conector customizado, sem revisão) ou buscar o diretório oficial (revisão, dependência da Meta)?
-3. Aceita que a bateria do dia fique fora do Muse e só no canal próprio?
-4. A gamificação e as guildas já existem em código/app, ou entram nesta entrega? O PRD precisa saber o que já está pronto.
-5. Há CNPJ e conta de empresa verificável para o cadastro de conector, se decidirmos seguir?
-6. Quer um parecer jurídico (LGPD e política da Meta) antes de qualquer cadastro?
+1. **Tehia como motor com canais.** O app próprio é o centro; o WhatsApp (via Muse ou próprio) é canal. Pendente: até quando o bot Evolution continua.
+2. **Validar rápido.** Primeiro o conector customizado (sem revisão da Meta); o diretório oficial fica para depois.
+3. **Bateria do dia não é dado de saúde.** É percepção do usuário e pode ir em qualquer canal, inclusive o Muse.
+4. **Gamificação e guildas** entram nos próximos PRs.
+5. **Há CNPJ e conta de empresa verificável.**
+6. **Sem parecer jurídico por enquanto.**
