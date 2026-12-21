@@ -57,3 +57,10 @@ Ao recuperar a fila após indisponibilidade, o sistema SHALL enviar lembretes ve
 #### Scenario: Reexecução da recuperação
 - **WHEN** a tarefa de reconciliação é executada novamente para o mesmo lembrete recuperado
 - **THEN** nenhum envio duplicado é realizado
+
+### Requirement: Pausa bloqueia lembretes
+Com a pausa ativa, o sistema MUST NOT enviar lembretes até a retomada pela pessoa.
+
+#### Scenario: Lembrete agendado com pausa ativa
+- **WHEN** chega o horário de um lembrete de uma pessoa pausada
+- **THEN** o lembrete não é enviado
