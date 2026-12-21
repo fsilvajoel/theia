@@ -1,3 +1,5 @@
+import logging
+
 import structlog
 
 CAMPOS_PERMITIDOS = {
@@ -14,6 +16,12 @@ CAMPOS_PERMITIDOS = {
     "tipo_evento",
     "id_entrada",
 }
+
+
+def silence_library_loggers() -> None:
+    """Desativa logs detalhados de httpx e httpcore para não vazar URLs nem tokens."""
+    for nome in ("httpx", "httpcore"):
+        logging.getLogger(nome).setLevel(logging.WARNING)
 
 
 def configurar_logs() -> None:
