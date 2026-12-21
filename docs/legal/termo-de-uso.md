@@ -1,0 +1,203 @@
+> **Rascunho — precisa de revisão jurídica**
+
+# Termo de Uso e Privacidade da Tehia
+
+## Resumo de 30 segundos
+
+- A Tehia é uma secretária digital no WhatsApp: anota tarefas e te lembra.
+- **Não é serviço de saúde. Não é canal de emergência.**
+- Só para maiores de 18 anos.
+- É um teste (beta) grátis. Pode errar, atrasar ou parar.
+- Suas mensagens passam por outras empresas, algumas fora do Brasil.
+- Não mande dados de saúde, senhas, documentos ou dados bancários.
+- Mande **APAGAR** para apagar seus dados na Tehia (veja o que não sai, no item 9).
+
+## 1. Quem é responsável
+
+- Responsável (controlador dos dados): [A PREENCHER: nome]
+- CPF/CNPJ: [A PREENCHER]
+- E-mail de contato e privacidade: [A PREENCHER]
+
+## 2. O que a Tehia faz
+
+- Pede seu aceite, seu nome e a hora do seu check-in.
+- Anota tarefas que você manda por texto, áudio ou mensagem encaminhada.
+- Manda lembretes. Você responde: Fiz, Adiar 15 min ou Hoje não.
+- Faz o check-in do dia e conta pontos, meta e sequência.
+
+Algumas funções podem estar desligadas:
+
+- **Bateria do dia:** baixa, média ou cheia. É opcional, com aceite à parte. Serve para sugerir a meta. Mande **SEM BATERIA** para parar.
+- **Cards:** imagens com seu progresso.
+- **Convites:** a Tehia prepara o texto. Quem envia é você.
+- **Guildas:** grupos com ranking. Os outros veem seu apelido, dias na meta e percentual. Há uma página de ranking: **quem tiver o link consegue ver**.
+
+## 3. O que a Tehia não é
+
+- Não é serviço de saúde, médico ou psicológico.
+- Não faz diagnóstico, terapia ou orientação sobre remédio.
+- Não trata TDAH, não melhora sintomas e não reduz medicação.
+- **Não é canal de emergência.** Ninguém acompanha as conversas em tempo real. Em uma emergência, ligue 192 (SAMU) ou procure um serviço de urgência.
+- Não use como único lembrete de algo importante, como remédio, prazo legal ou conta que não pode atrasar.
+
+## 4. Quem pode usar
+
+Só quem tem **18 anos ou mais**. Ao aceitar, você declara que tem essa idade. Se soubermos que a pessoa é menor, o acesso será encerrado e os dados apagados.
+
+## 5. Beta grátis, sem garantia
+
+- Não há cobrança nesta fase.
+- É um protótipo. Pode entender errado uma tarefa, data ou áudio. Confira antes de salvar.
+- Lembretes podem atrasar ou não chegar (internet, energia, servidor, WhatsApp).
+- **Hoje não há cópia de segurança garantida.** Seus dados podem se perder.
+- O serviço pode mudar ou acabar a qualquer momento.
+
+Nada disso tira os direitos que a lei te dá.
+
+## 6. Cuidado: WhatsApp não oficial
+
+Nesta fase, a Tehia se conecta ao WhatsApp por uma ferramenta **não oficial** (Evolution API). Ela **não é** aprovada pela Meta, dona do WhatsApp. Por isso:
+
+- O número da Tehia pode ser bloqueado sem aviso.
+- Os lembretes podem parar de uma hora para outra.
+- O uso pode contrariar os termos do WhatsApp.
+- Não há o apoio nem as garantias da Meta para essa conexão.
+
+A Tehia não tem parceria com o WhatsApp ou a Meta.
+
+## 7. Seus dados (LGPD)
+
+### O que guardamos
+
+- Número do WhatsApp, nome, hora do check-in, fuso e data do aceite.
+- Tarefas: descrição, data, peso, origem e se foi feita.
+- Respostas, andamento da conversa, pontos, metas e sequência.
+- Eventos de uso (exemplo: "tarefa anotada"), ligados ao seu cadastro.
+- Se você usar: bateria, cards, convites, turma, guildas e apelido.
+
+**Atenção:** seu número é registrado **assim que você manda a primeira mensagem**, antes do aceite. Se você não aceitar, pode pedir para apagar com **APAGAR**.
+
+### Áudios e mensagens encaminhadas
+
+- A Tehia **não guarda o áudio**: transcreve e descarta. O texto transcrito é tratado como mensagem sua.
+- O programa que conecta ao WhatsApp (Evolution) **guarda uma cópia das mensagens recebidas** no banco dele, inclusive as encaminhadas. **Hoje não há limpeza automática dessa cópia.**
+- Ao encaminhar algo, você pode estar mandando dados de outras pessoas. Só encaminhe o que puder.
+
+### Para que usamos
+
+- Fazer o serviço funcionar (anotar, lembrar, pontuar).
+- Pesquisar e melhorar este protótipo (exemplo: se as pessoas voltam a usar).
+
+Não vendemos seus dados. A base é o **seu consentimento**, que você pode retirar quando quiser.
+
+### Dados de saúde são sensíveis
+
+A Tehia **não pergunta** diagnóstico, remédio ou humor. Mas uma tarefa como "tomar remédio" ou "consulta no psiquiatra" pode revelar algo sobre sua saúde. Só por usar um serviço pensado para adultos com TDAH, isso também pode ser deduzido.
+
+- O melhor é **não escrever nem falar** nada de saúde.
+- Se escrever, esse dado será guardado e processado como o resto da mensagem.
+- Para isso, pedimos um **consentimento específico**: usar o que você mandar, mesmo que revele saúde, **só** para anotar, organizar e lembrar as suas tarefas, com as empresas do item 8.
+
+## 8. Quem mais recebe dados
+
+| Quem | O que recebe | Para quê |
+|---|---|---|
+| WhatsApp (Meta) | Mensagens, áudios e seu número | Levar e trazer mensagens |
+| Evolution API (roda no nosso servidor) | Mensagens recebidas e enviadas | Conectar ao WhatsApp |
+| Groq | O **áudio inteiro**, do jeito que você falou | Transcrever em texto |
+| OpenRouter e o modelo de IA usado (hoje: OpenAI, com Google Gemma de reserva) | O texto da sua tarefa. Telefones e e-mails são trocados por marcadores quando identificados. **Nomes e informações de saúde não são removidos** | Separar tarefas e datas |
+| Supabase (banco de dados) [A PREENCHER: confirmar e informar a região] | Os dados do item "O que guardamos" | Armazenar |
+
+A conversa também fica no seu próprio celular e no WhatsApp. A Tehia não apaga essas cópias.
+
+### ⚠️ Atenção sobre a inteligência artificial
+
+- Hoje o sistema **não envia, em cada pedido, a instrução que proíbe guardar ou usar seu texto**. Por isso **não garantimos** que OpenRouter ou o provedor do modelo não guardem o que você mandar, nem que não usem para treinar.
+- Na transcrição (Groq), a opção de não guardar dados depende da configuração da conta: [A PREENCHER: confirmar se está ativada].
+- Cada empresa segue a própria política de privacidade.
+
+### Dados fora do Brasil
+
+Essas empresas podem processar seus dados em **outros países** (transferência internacional), onde as regras podem ser diferentes. Ao aceitar, você concorda especificamente com essa transferência.
+
+## 9. Por quanto tempo e como apagar
+
+| Dado | Prazo hoje |
+|---|---|
+| Cadastro, tarefas, pontos e histórico | Até você mandar APAGAR ou até o fim desta fase de teste. Plano: apagar tudo no fim da fase. **Esse apagamento geral ainda é manual** |
+| Bateria do dia | Apagada automaticamente na data de fim da fase |
+| Fila de mensagens a processar | Apagada após o processamento. Se falhar, após 24 horas, na chegada da próxima mensagem ao sistema |
+| Identificador de mensagem (para não repetir) | Cerca de 7 dias |
+| Cópia das mensagens na Evolution | **Sem prazo automático** |
+| Registros técnicos da fila de tarefas | **Sem prazo automático** |
+| Áudio | A Tehia não guarda |
+
+### APAGAR
+
+Mande **APAGAR** e confirme. Apagamos cadastro, tarefas, pontos, bateria, cards, convites, apelido e participação em guildas e turma. Não dá para desfazer.
+
+**O que o APAGAR não alcança:**
+
+- a cópia das mensagens na Evolution;
+- o identificador técnico da mensagem (cerca de 7 dias);
+- o que já foi para as empresas do item 8;
+- as conversas no seu celular e no WhatsApp.
+
+Para pedir a exclusão do que não saiu, escreva para o contato do item 1.
+
+## 10. Seus comandos
+
+| Mande | O que acontece |
+|---|---|
+| **AJUDA** | Mostra os comandos |
+| **PAUSAR** (ou PARAR) | Para lembretes, check-in e resumos. Seus dados continuam guardados |
+| **VOLTAR** | Volta a receber |
+| **APAGAR** | Apaga seus dados, depois de você confirmar |
+| **PESO** | Muda o peso de uma tarefa |
+| **SEM BATERIA** | Para de perguntar sua bateria |
+
+PAUSAR **não** retira o consentimento nem apaga nada. Para isso, use APAGAR.
+
+## 11. Seus direitos
+
+Você pode pedir, de graça:
+
+- saber se tratamos seus dados e ter acesso a eles;
+- corrigir dados errados ou incompletos;
+- anonimizar, bloquear ou apagar;
+- levar seus dados para outro serviço (portabilidade);
+- saber com quem compartilhamos;
+- retirar o consentimento, e saber o que acontece se não consentir;
+- se opor a um tratamento irregular.
+
+Peça pelo e-mail do item 1. Prazo de resposta: [A PREENCHER]. Você também pode reclamar à ANPD (Autoridade Nacional de Proteção de Dados).
+
+## 12. Regras de uso
+
+Não use a Tehia para algo ilegal, para ofender, para mandar dados de outras pessoas sem permissão ou para tentar quebrar o sistema. Nesses casos, o acesso pode ser encerrado.
+
+## 13. Mudanças neste termo
+
+Se mudar algo importante, avisamos pelo WhatsApp. Se a mudança exigir novo consentimento, vamos pedir de novo.
+
+## 14. Lei e foro
+
+Vale a lei brasileira. Foro: [A PREENCHER], sem prejuízo do seu direito, como consumidor, de usar o foro de onde você mora.
+
+Versão: [A PREENCHER]
+
+---
+
+## Mensagem pronta para o WhatsApp
+
+Enviar junto com o termo completo (link ou arquivo).
+
+```text
+Oi! A Tehia é um teste grátis que anota e lembra tarefas. Não é serviço de saúde nem de emergência.
+Usa WhatsApp não oficial: pode falhar ou ser bloqueado.
+Áudios e textos vão para empresas de IA e banco, inclusive fora do Brasil, que podem guardá-los.
+Evite dados de saúde. Se mandar, autorizo o uso só para anotar e lembrar minhas tarefas.
+PAUSAR para os avisos; APAGAR apaga seus dados (há exceções no termo).
+Termo completo: [A PREENCHER: link]
+Se você tem 18+, leu e concorda com tudo isso, inclusive o envio para fora do Brasil, responda: ACEITO, TENHO 18+
+```
