@@ -11,6 +11,15 @@ from tehia.shared.resultado import Err, Ok, Resultado
 MODELO_PRINCIPAL_PADRAO = "openai/gpt-6-luna"
 MODELO_RESERVA_PADRAO = "google/gemma-4-26b-a4b-it"
 
+# Proteções de dados da ADR 0011 enviadas à OpenRouter em toda chamada de chat:
+# zdr = zero data retention, data_collection = nega coleta de dados,
+# require_parameters = exige que o provedor informe os parâmetros usados.
+PROVIDER_ZDR = {
+    "zdr": True,
+    "data_collection": "deny",
+    "require_parameters": True,
+}
+
 
 class OpenRouterIA:
     """Adaptador da porta de IA sobre a OpenRouter.
@@ -105,6 +114,7 @@ class OpenRouterIA:
                 {"role": "system", "content": sistema},
                 {"role": "user", "content": usuario},
             ],
+            "provider": PROVIDER_ZDR,
         }
         if formato_json:
             corpo["response_format"] = {"type": "json_object"}
