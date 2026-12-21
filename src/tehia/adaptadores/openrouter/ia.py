@@ -13,7 +13,7 @@ MODELO_RESERVA_PADRAO = "google/gemma-4-26b-a4b-it"
 
 # Proteções de dados da ADR 0011 enviadas à OpenRouter em toda chamada de chat:
 # zdr = zero data retention, data_collection = nega coleta de dados,
-# require_parameters = exige que o provedor informe os parâmetros usados.
+# require_parameters = só usa provedor que aceite todos os parâmetros enviados.
 PROVIDER_ZDR = {
     "zdr": True,
     "data_collection": "deny",
