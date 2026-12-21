@@ -36,7 +36,7 @@ cd ~/tehia-evolution
 ./demo.sh worker     # outro terminal
 ```
 
-O script usa o código da worktree `integracao/onda4`; depois do merge, informe o checkout com `REPO=<caminho>`. Ele não define `URL_PUBLICA`: sem isso, o ranking não traz um link que o celular abra.
+A onda 4 já está na `main`: informe o checkout da `main` com `REPO=<caminho>` (o padrão do script ainda aponta para a worktree antiga `integracao/onda4`, que não existe mais). Ele não define `URL_PUBLICA`: sem isso, o ranking não traz um link que o celular abra.
 
 ## Comandos
 
@@ -55,7 +55,7 @@ O script usa o código da worktree `integracao/onda4`; depois do merge, informe 
 - Cada mensagem do bot leva de 3 a 6 segundos ("digitando..."), contra banimento. Conte com isso no tempo da fala.
 - As opções chegam como lista numerada; responda com o número.
 - O lembrete disparado usa uma tarefa de exemplo, não a que foi anotada na hora.
-- Não mande só emoji ou "ok": a resposta hoje é "Não consegui entender isso agora".
+- Emoji ou "ok" sozinho recebem uma resposta curta de confirmação (PR #15).
 
 ## Se falhar na hora
 
@@ -65,5 +65,5 @@ Mostrar o ensaio do mesmo dia no histórico da conversa e a página do ranking n
 
 - O produto não está no ar e não tem usuários reais.
 - A demonstração usa dados de exemplo.
-- Plano pago, oferta e card do dia 21 ainda não existem.
+- Plano pago e oferta não existem (o MVP é gratuito). O card do dia 21 existe, mas não está no roteiro.
 - O protocolo de crise não entra nesta entrega: não apresentar a Tehia como apoio de saúde.
