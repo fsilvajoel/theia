@@ -397,3 +397,10 @@ Testes:
 - Achados menores: o app não registra logs próprios (`observabilidade` sem uso); não há termo de uso, privacidade nem aviso de 18+; o `demo.sh` ainda aponta para a worktree `integracao/onda4`, que não existe mais.
 - `project-status.md` ganhou a tabela de recursos, o "lançável hoje" (beta fechado de até 10 convidados, com operação manual) e os impedimentos. Métricas recontadas: 54 de 108 (crise não conta como pendência).
 - A entrar na `main`: docs desta integração e a branch local `docs/cards-deploy-coolify` (8 cards de deploy). Não entra: `router/a-crise-lembrete-integracao`.
+
+## 2026-12-21 - Consolidação das worktrees na main
+
+- Entraram: docs da `integracao/mvp-features`, rascunho do termo de uso (`docs/legal/termo-de-uso.md`, sem revisão jurídica), checklist do Coolify (`docs/deploy/checklist-coolify.md`) e a branch `docs/cards-deploy-coolify` (8 cards, merge sem conflito).
+- Fora de propósito: `router/a-crise-lembrete-integracao` (crise fora do MVP).
+- Verificação: `make verificar` e integração na 5433 (sem `test_api.py`) verdes.
+- Pendente: cards de deploy assumem em parte o desenho antigo e divergem do checklist; `metrics.md` ainda não conta as tarefas dos 8 cards.

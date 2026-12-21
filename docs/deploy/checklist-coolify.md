@@ -38,8 +38,8 @@ Fluxo de referência (conferido nos workflows):
 - [ ] 🤖 `DATABASE_URL` sem `postgresql+psycopg://` funciona na migração e quebra a aplicação. Normalizar como em `url_migracao.py`.
 - [ ] 🤖 Pool de conexões não é configurável (ver seção 4).
 - [ ] 🤖 Limpeza diária das mensagens guardadas na Evolution (decisão 6 da onda 6, 30 dias): não encontrada no compose nem no código.
-- [ ] 🤖 `HEARTBEAT_URL` é lida, mas nada a chama (card pronto na branch local `docs/cards-deploy-coolify`, ainda fora da `main`).
-- [ ] 🤖 Validar o compose de produção no CI (mesma branch).
+- [ ] 🤖 `HEARTBEAT_URL` é lida, mas nada a chama (card `openspec/changes/deploy-heartbeat-worker`).
+- [ ] 🤖 Validar o compose de produção no CI (card `openspec/changes/deploy-compose-validacao-ci`).
 
 ## 2. Passo a passo (nesta ordem)
 

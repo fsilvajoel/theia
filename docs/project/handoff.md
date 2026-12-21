@@ -4,14 +4,13 @@ Estado completo em [project-status.md](project-status.md) (tabela de recursos, l
 
 ## Onde está o trabalho
 
-Ondas 1 a 7 na `main` (PRs #8 a #31). A `integracao/mvp-features` só tem docs à frente da `main`. Não há lote de código em andamento. Próxima onda: deploy no Coolify (`openspec/changes/deploy-coolify-go-live`); o Joel está configurando o Coolify. Push, PR e merge na `main` só com o ok do Joel.
+Ondas 1 a 7 na `main` (PRs #8 a #31). A `integracao/mvp-features` foi consolidada na `main` (só docs). Não há lote de código em andamento. Próxima onda: deploy no Coolify (`openspec/changes/deploy-coolify-go-live`); o Joel está configurando o Coolify. Push, PR e merge na `main` só com o ok do Joel.
 
 Testes (auditoria de prontidão, na `integracao/mvp-features`): `make verificar` com 1133 unitários, exit 0; integração na 5433 com 126 passando e 1 pulado (sem `tests/integracao/test_api.py`, que usa a 5432). As 3 falhas citadas antes não se repetiram.
 
-## A entrar na `main` (com ok do Joel)
+## Consolidação na `main`
 
-- `integracao/mvp-features`: docs (crise cancelada, regra de pausa, mapeamento de prontidão).
-- `docs/cards-deploy-coolify` (branch só local): 8 cards de deploy (heartbeat, monitor, Compose no CI, migração no Supabase, smoke, runbook, landing, doc de deploy).
+Entraram: docs da `integracao/mvp-features`, rascunho do [termo de uso](../legal/termo-de-uso.md), [checklist do Coolify](../deploy/checklist-coolify.md) e 8 cards de deploy (antes na branch local `docs/cards-deploy-coolify`). Ficou fora só o lote de crise (abaixo).
 
 ## Lote cancelado
 
@@ -21,7 +20,7 @@ Testes (auditoria de prontidão, na `integracao/mvp-features`): `make verificar`
 
 1. Decidir entre beta fechado de até 10 pessoas já (ver "O que dá para lançar hoje" no status) ou esperar o Coolify.
 2. Deploy: Compose no Coolify, banco do app, pareamento do WhatsApp no servidor, chaves de IA e transcrição, smoke. Backup e monitor adiados pelo Joel.
-3. Joel: termo de uso, privacidade e aviso de 18+; voto real da enquete (2.1); ensaio com 10 pessoas (10.1); revisão da etapa 8; telefone de teste nos testes.
+3. Joel: revisar e preencher o rascunho do termo de uso; responder a seção 7 do checklist do Coolify (antes dos cards de deploy); voto real da enquete (2.1); ensaio com 10 pessoas (10.1); revisão da etapa 8; telefone de teste nos testes.
 4. Código (cards em `openspec/changes/`): ligar a promoção da fila e o aviso (hoje nada chama `PromoverNaTurmaCasoDeUso`); meta no fim do onboarding (D3); sugestão pela bateria; heartbeat.
 
 ## Cuidados

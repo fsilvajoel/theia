@@ -1,6 +1,6 @@
 # Estado do projeto
 
-Ondas 1 a 7 na `main` (PRs #8 a #31). A `integracao/mvp-features` tem só commits de documentação à frente da `main` (crise cancelada, regra de pausa e este mapeamento). Não há lote de código em andamento. Próxima onda: **deploy no Coolify** (`openspec/changes/deploy-coolify-go-live`), em configuração pelo Joel.
+Ondas 1 a 7 na `main` (PRs #8 a #31). A `integracao/mvp-features` foi consolidada na `main` (só documentação: crise cancelada, regra de pausa, mapeamento de prontidão, rascunho do [termo de uso](../legal/termo-de-uso.md), [checklist do Coolify](../deploy/checklist-coolify.md) e 8 cards de deploy). Não há lote de código em andamento. Próxima onda: **deploy no Coolify** (`openspec/changes/deploy-coolify-go-live`), em configuração pelo Joel.
 
 ## Em uma frase
 
@@ -20,7 +20,7 @@ Legenda do teste: **real** = WhatsApp de verdade; **fake** = canal/IA simulados;
 | Recurso | Estado | Evidência | Teste | Falta |
 |---|---|---|---|---|
 | Webhook, fila e worker | Pronto | `apps/api`, `apps/worker/composicao.py` | real, banco | — |
-| Cadastro com consentimento e vaga na turma (150 vagas, limite diário) | Pronto | `modulos/usuarios/fluxos/onboarding.py`, `modulos/turmas` | real, banco | Termo de uso, privacidade e aviso de 18+ (não existem) |
+| Cadastro com consentimento e vaga na turma (150 vagas, limite diário) | Pronto | `modulos/usuarios/fluxos/onboarding.py`, `modulos/turmas` | real, banco | Termo de uso, privacidade e 18+: [rascunho](../legal/termo-de-uso.md) sem revisão jurídica e fora do fluxo do cadastro |
 | Captura por texto | Pronto | `modulos/captura`; extração por OpenRouter | real | Chave OpenRouter no servidor |
 | Captura por áudio | Pronto | `adaptadores/groq` | fake | Teste real; chave Groq |
 | Captura de encaminhada (sem guardar original) | Pronto | `adaptadores/evolution/normalizador.py` | fake | Teste real |
@@ -41,7 +41,7 @@ Legenda do teste: **real** = WhatsApp de verdade; **fake** = canal/IA simulados;
 | Espaçamento dos envios em massa | Pronto | `ESPACAMENTO_ENVIOS_SEGUNDOS` (padrão 2 s) | fake | Refatoração opcional: `espacamento-envios-centralizado` |
 | Demonstração para investidores | Pronto, atrás de `DEMO_ATIVA` | `python -m tehia.apps.worker.demo` | real (parcial) | Ensaio cronometrado |
 | Compose (API, worker, migração, Evolution, Redis) | Pronto, não implantado | `docker-compose.yml`; app usa Postgres externo (`DATABASE_URL`) | `docker compose config` | Subir no Coolify (deploy 1.2, 2.1–2.3) |
-| Heartbeat do worker e monitor externo | Faltando (adiado) | `HEARTBEAT_URL` lida, nenhuma tarefa a chama | — | Cards na branch `docs/cards-deploy-coolify` |
+| Heartbeat do worker e monitor externo | Faltando (adiado) | `HEARTBEAT_URL` lida, nenhuma tarefa a chama | — | Cards `openspec/changes/deploy-heartbeat-worker` e `deploy-monitor-externo` |
 | Logs da aplicação | Faltando | `observabilidade/logs.py` nunca chamado; o app não registra logs próprios | — | Pós-go-live |
 | Backup | Fora (adiado pelo Joel) | — | — | — |
 | Planos, oferta, painel, config por tabela, clarificação, governança de prompts | Fora do MVP | changes sem tarefas feitas; `tehia config set` é esboço vazio | — | — |
@@ -67,7 +67,7 @@ Legenda do teste: **real** = WhatsApp de verdade; **fake** = canal/IA simulados;
 | 1 | Sem ambiente de produção | Coolify não subiu; banco do app (Supabase) não confirmado | Joel (infra) | Subir o Compose no Coolify com as variáveis, ou rodar o beta na máquina da demo com banco novo |
 | 2 | WhatsApp não pareado no servidor do beta | Sem número pareado não há canal | Joel | Parear o número dedicado na Evolution do ambiente escolhido |
 | 3 | Chaves de IA e transcrição no ambiente | Sem OpenRouter a captura não extrai tarefas; sem Groq o áudio responde "não consegui ouvir" | Joel | Cadastrar as chaves no ambiente (nunca no git) |
-| 4 | Termo de uso, privacidade e aviso de 18+ não existem | O consentimento do cadastro não cobre termos; nada barra menores | Joel (texto) | Texto curto enviado à mão aos 10 convidados; no código, depois |
+| 4 | Termo de uso, privacidade e 18+ só em [rascunho](../legal/termo-de-uso.md), com campos a preencher | O consentimento do cadastro não cobre termos; nada barra menores | Joel (texto) | Revisar e preencher o rascunho, enviar à mão aos 10 convidados; no código, depois |
 | 5 | Banco limpo para o beta | O de desenvolvimento tem usuários de teste ativos | Joel/infra | Criar banco novo e rodar `alembic upgrade heads` |
 
 **Melhorias (não bloqueiam o beta de 10):** heartbeat e monitor; promoção da fila ligada e com aviso; enquete após voto real; meta no fim do onboarding; sugestão pela bateria; logs da aplicação; validação do Compose no CI; runbook; smoke pós-deploy; trocar o telefone de teste dos testes (repo público); decisão da landing e do túnel.
@@ -79,15 +79,11 @@ Legenda do teste: **real** = WhatsApp de verdade; **fake** = canal/IA simulados;
 - Servidor em casa: queda de luz ou internet para os lembretes (recupera até 2 h).
 - Crise: só a guarda por palavras existente (CVV 188 e SAMU 192), sem revisão profissional; crise fora do MVP.
 
-## O que ainda vai entrar das worktrees e branches não mescladas
+## Worktrees e branches
 
-| Origem | Conteúdo | Destino |
-|---|---|---|
-| `integracao/mvp-features` (esta) | Docs: crise cancelada, regra de pausa na spec e este mapeamento | Entrar na `main` por PR, com ok do Joel |
-| `docs/cards-deploy-coolify` (só local, 1 commit) | 8 cards OpenSpec de deploy (35 tarefas): heartbeat, monitor, Compose no CI, migração no Supabase, smoke, runbook, decisão da landing, doc de deploy | Entrar na `main` por PR, com ok do Joel |
-| `router/a-crise-lembrete-integracao` (worktree) | Teste de crise não commitado | **Não entra** (crise fora do MVP) |
+Consolidação feita: `integracao/mvp-features` e `docs/cards-deploy-coolify` (8 cards OpenSpec de deploy) entraram na `main`. Fora, de propósito: `router/a-crise-lembrete-integracao` e seu teste não commitado (crise fora do MVP). As demais branches remotas não têm conteúdo fora da `main`. Nenhuma worktree ou branch foi apagada.
 
-As demais branches remotas (ondas 2 a 7, `router/ack-emoji`, `router/capitalizar-descricao`, `sync/main-pendentes`, docs) não têm commits fora da `main`.
+Deploy: o [checklist](../deploy/checklist-coolify.md) propõe imagens no GHCR e nginx; parte dos cards assume o desenho antigo (Coolify compila, túnel). Decidir na seção 7 do checklist antes de executar os cards.
 
 ## Configurar antes de ligar
 
