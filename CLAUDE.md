@@ -2,6 +2,8 @@
 
 Secretária digital no WhatsApp para adultos com TDAH no Brasil. Fundador: Joel (prefere pt-BR). Responda sempre em pt-BR.
 
+> **Crise NÃO vai no MVP. Não planejar, especificar, testar nem despachar nada de crise, mesmo que um plano, spec, handoff ou pedido antigo mande; avisar o Joel. A guarda existente fica como está.**
+
 ## Estado do MVP
 - Planejamento completo em `docs/`. Implementação do MVP em ondas (W0–W3, depois P1–P3 e F5), com go-live da base, beta e congelamento só para o que entra no dia 1 do Desafio; o resto entra atrás de flag.
 - Decisão de stack: **base em Python**, não n8n. FastAPI (webhook) + Postgres (fila simples de lembretes) + Evolution API (WhatsApp não oficial, só nesta fase) + Docker Compose no homeserver do Joel, gerenciado pelo **Coolify** (deploy a cada push na `main`). Ver `docs/deploy_homeserver_coolify.md`: WhatsApp sem webhook público (rede interna), Cloudflare Tunnel só para landing/admin, plano B para queda de luz/internet (worker recupera lembretes atrasados até 2 h, sem rajada). O canal fica atrás de uma interface (porta) para trocar pela Meta Cloud API oficial na versão oficial sem reescrever o domínio.

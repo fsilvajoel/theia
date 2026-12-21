@@ -1,5 +1,7 @@
 # Proposal
 
+> **SUSPENSO: crise fora do MVP; não despachar.** Vale só para o trabalho de crise desta change (tarefas e requisitos de crise); o restante não é afetado.
+
 ## Why
 
 Os fluxos de captura podem receber dados ausentes ou ambíguos, mas os cards existentes definem expiração de perguntas e uma nova tentativa para JSON inválido sem estabelecer um limite para ciclos de esclarecimento com a pessoa. Falta um contador por etapa e uma política finita; os cards FL-09 a FL-12 definem o contexto de captura a complementar.

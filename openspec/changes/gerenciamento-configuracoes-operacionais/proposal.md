@@ -1,5 +1,7 @@
 # Proposal
 
+> **SUSPENSO: crise fora do MVP; não despachar.** Vale só para o trabalho de crise desta change (tarefas e requisitos de crise); o restante não é afetado.
+
 ## Why
 
 O Joel definiu que as políticas de lembretes, o fim da fase da bateria e os metadados de revisão da crise devem ser configuráveis no projeto, em vez de valores fixos no código. A ADR 0014 (`docs/adrs/0014-criar-modulo-de-painel-de-controle.md`) escolhe um módulo de painel com acesso administrativo, MFA e auditoria; o card S9 prevê `ConfiguracaoPort`, tabela SQL e configuração por ambiente até o painel do pós-MVP.

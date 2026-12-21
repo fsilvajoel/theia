@@ -57,10 +57,3 @@ Ao recuperar a fila após indisponibilidade, o sistema SHALL enviar lembretes ve
 #### Scenario: Reexecução da recuperação
 - **WHEN** a tarefa de reconciliação é executada novamente para o mesmo lembrete recuperado
 - **THEN** nenhum envio duplicado é realizado
-
-### Requirement: Crise e pausa bloqueiam lembretes
-O sistema SHALL aplicar o protocolo fixo de crise antes do fluxo de lembretes, sem IA, e pausar os lembretes quando houver sinal de crise. MUST enviar os números CVV 188 e SAMU 192 e alertar uma pessoa responsável. Com a pausa ativa, MUST NOT enviar lembretes até a retomada prevista pelo protocolo.
-
-#### Scenario: Sinal de crise com lembrete agendado
-- **WHEN** a guarda de crise detecta uma mensagem antes do disparo de um lembrete
-- **THEN** envia a resposta fixa com CVV 188 e SAMU 192, alerta uma pessoa responsável e suprime o lembrete, sem chamar IA

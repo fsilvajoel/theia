@@ -1,5 +1,7 @@
 # Tasks
 
+> **SUSPENSO: crise fora do MVP; não despachar.** Vale só para o trabalho de crise desta change (tarefas e requisitos de crise); o restante não é afetado.
+
 ## 1. Política e configuração
 
 - [ ] 1.1 Confirmar com Joel o limite máximo, faixa configurável e efeito de encerramento; verificar com revisão da tabela de decisão e cenários de produto

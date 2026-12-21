@@ -383,3 +383,9 @@ Testes:
 - Removidos documentos superados: `situaçaoprojeto.md`, `parecer-2026-12-16.md` e `planejamento/testes-manuais-locais.md`.
 - Marcadas as tarefas 1.1 e 1.3 do change de deploy (Compose renderiza com `AUTHENTICATION_API_KEY`; `.env` ignorado e sem segredos no repositório).
 - Próxima onda: deploy no Coolify.
+
+## 2026-12-21 - Crise fora do MVP: lote a-onda1-4 cancelado
+
+- Decisão do Joel reafirmada: crise não entra no MVP. Lote `a-onda1-4` (tarefa `a-crise-lembrete-integracao`) cancelado; a branch `router/a-crise-lembrete-integracao` não deve ser mesclada.
+- `lembrete-tres-toques`: trabalho de crise removido da proposta, do design e da spec; tarefa 4.1 cancelada.
+- Avisos de suspensão em `revisao-lista-crise` e nas changes com tarefa de crise. Regra visível em `CLAUDE.md` e `openspec/config.yaml`. A guarda de crise existente não foi alterada.

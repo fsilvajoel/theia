@@ -8,9 +8,9 @@ Ondas 1 a 7 na `main` (PRs #8 a #29). Não há lote de código em andamento. Pr�
 
 Testes: `make verificar` com 1133 unitários, exit 0. Integração: 3 falhas herdadas do banco de dev compartilhado (`test_lembrete_fiz`, `test_ligacao_worker`, `test_reminder_poll_and_number`).
 
-## Lote em andamento (mvp-features)
+## Lote cancelado (mvp-features)
 
-- Feature A, lote `a-onda1-4`: tarefa `a-crise-lembrete-integracao` (teste de integração crise x lembrete), branch `router/a-crise-lembrete-integracao`. Único item de código pendente da A (o restante já está no código e nos testes unitários).
+- Lote `a-onda1-4`, tarefa `a-crise-lembrete-integracao` (teste de integração crise x lembrete), branch `router/a-crise-lembrete-integracao`: **CANCELADO**. Crise fora do MVP (decisão do Joel, 16/12/2026, reafirmada em 21/12/2026). Não é pendência e a branch não deve ser mesclada.
 
 ## Próximos passos
 

@@ -60,6 +60,7 @@ Roteiros para validar antes: [roteiro-validacao-d8.md](roteiro-validacao-d8.md).
 
 - O MVP é **gratuito**: sem pagamento nem oferta paga. Métrica de sucesso: voltar no 3º dia (decisão 5).
 - **Fora desta entrega:** protocolo de crise (o código existente não é removido nem ampliado), oferta por Pix, "quebra isso" com IA, check-in de remédio e humor, relatório ao psicólogo, aliado familiar, resumo semanal, planos, métrica viral, fase 2 das guildas, painel de configurações, clarificação conversacional.
+- Lote `a-onda1-4` (teste de integração crise x lembrete) **cancelado** em 21/12/2026: crise fora do MVP. A branch `router/a-crise-lembrete-integracao` não deve ser mesclada.
 - Backup: adiado pelo Joel e fora do go-live. Monitor: entra no deploy (ver acima).
 - Bateria apagada no fim da fase, após o Desafio (D6). Mensagem encaminhada: original guardado na Evolution por 30 dias, com limpeza diária (decisão 6).
 
