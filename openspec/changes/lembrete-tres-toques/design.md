@@ -10,12 +10,11 @@ As regras de produto e o cenário de indisponibilidade estão em `docs/etapa8_im
 - Tornar cada ocorrência idempotente, limitada a três envios e cancelável por “Fiz”.
 - Recuperar apenas ocorrências elegíveis, com idade calculada pelo horário original e sem rajadas.
 - Aplicar o teto de dois lembretes consecutivos sem resposta sem linguagem de culpa.
-- Garantir que crise pausa os lembretes antes de qualquer mensagem proativa.
 
 **Non-Goals:**
 - Redesenhar `CanalPort`, `FilaPort`, MC-18 ou a persistência-base de agendamentos.
 - Fixar parâmetros de cadência no código ou decidir valores operacionais pelo Joel.
-- Executar chamadas de IA para interpretar resposta ou decidir crise.
+- Executar chamadas de IA para interpretar resposta.
 
 ## Decisions
 
@@ -42,10 +41,6 @@ Alternativa descartada: inventar intervalo ou quantidade de lembretes reduzidos 
 Ao reconciliar a fila depois de uma indisponibilidade, comparar o horário devido com o relógio do worker. Enviar somente lembretes ainda válidos com atraso de até 2 h; os mais antigos são marcados como expirados e não enviados. A reconciliação é idempotente e nunca reproduz toques já enviados. O espaçamento operacional entre vários lembretes elegíveis é configurável pelo gerenciamento do sistema; sem valor válido, a recuperação permanece desativada em vez de liberar rajada.
 
 Alternativa descartada: liberar todos os jobs vencidos imediatamente ou deslocar atrasos acima de 2 h para o próximo check-in; ambas contrariam o plano B vigente.
-
-### 5. Crise tem precedência
-
-A guarda de crise existente interrompe o fluxo normal, pausa lembretes e envia apenas o protocolo fixo com CVV 188 e SAMU 192, além do alerta humano. Nenhuma IA participa dessa decisão e nenhum envio de lembrete pode ocorrer enquanto a pausa estiver ativa.
 
 ## Risks / Trade-offs
 

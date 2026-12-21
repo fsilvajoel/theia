@@ -1,5 +1,7 @@
 # Tasks
 
+> **SUSPENSO: crise fora do MVP; não despachar.** Vale só para o trabalho de crise desta change (tarefas e requisitos de crise); o restante não é afetado.
+
 ## 1. Contrato e validação
 
 - [ ] 1.1 Definir e validar os tipos das chaves de redução de ritmo e espaçamento de recuperação; verificar com testes unitários de tipo, obrigatoriedade, limites e ausência de default implícito

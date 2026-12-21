@@ -1,5 +1,7 @@
 # Proposal
 
+> **SUSPENSO: crise fora do MVP; não despachar.** Vale só para o trabalho de crise desta change (tarefas e requisitos de crise); o restante não é afetado.
+
 ## Why
 
 A análise do `IclinicAgentAi` identifica práticas que podem ajudar a organizar prompts por capacidade, clarificações, validação e confirmação. Entretanto, esse projeto é voltado a agendamento clínico e seus prompts e guardrails não podem ser copiados sem revisão. Isso motiva uma governança comum para inventariar, adaptar, testar e versionar essas instruções.

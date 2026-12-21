@@ -383,3 +383,24 @@ Testes:
 - Removidos documentos superados: `situaçaoprojeto.md`, `parecer-2026-12-16.md` e `planejamento/testes-manuais-locais.md`.
 - Marcadas as tarefas 1.1 e 1.3 do change de deploy (Compose renderiza com `AUTHENTICATION_API_KEY`; `.env` ignorado e sem segredos no repositório).
 - Próxima onda: deploy no Coolify.
+
+## 2026-12-21 - Crise fora do MVP: lote a-onda1-4 cancelado
+
+- Decisão do Joel reafirmada: crise não entra no MVP. Lote `a-onda1-4` (tarefa `a-crise-lembrete-integracao`) cancelado; a branch `router/a-crise-lembrete-integracao` não deve ser mesclada.
+- `lembrete-tres-toques`: trabalho de crise removido da proposta, do design e da spec; tarefa 4.1 cancelada.
+- Avisos de suspensão em `revisao-lista-crise` e nas changes com tarefa de crise. Regra visível em `CLAUDE.md` e `openspec/config.yaml`. A guarda de crise existente não foi alterada.
+
+## 2026-12-21 - Auditoria de prontidão para lançamento (Opus)
+
+- Verificado no código, não só nos documentos. `make verificar`: 1133 unitários verdes. Integração na 5433 (sem `test_api.py`): 126 passam, 1 pulado; as 3 falhas herdadas citadas antes não se repetiram.
+- Achado: a promoção da fila de espera não está ligada (`PromoverNaTurmaCasoDeUso` existe e tem teste, mas nenhum job ou fluxo o chama). Status, catálogo, guia do PM e etapa 8 corrigidos.
+- Achados menores: o app não registra logs próprios (`observabilidade` sem uso); não há termo de uso, privacidade nem aviso de 18+; o `demo.sh` ainda aponta para a worktree `integracao/onda4`, que não existe mais.
+- `project-status.md` ganhou a tabela de recursos, o "lançável hoje" (beta fechado de até 10 convidados, com operação manual) e os impedimentos. Métricas recontadas: 54 de 108 (crise não conta como pendência).
+- A entrar na `main`: docs desta integração e a branch local `docs/cards-deploy-coolify` (8 cards de deploy). Não entra: `router/a-crise-lembrete-integracao`.
+
+## 2026-12-21 - Consolidação das worktrees na main
+
+- Entraram: docs da `integracao/mvp-features`, rascunho do termo de uso (`docs/legal/termo-de-uso.md`, sem revisão jurídica), checklist do Coolify (`docs/deploy/checklist-coolify.md`) e a branch `docs/cards-deploy-coolify` (8 cards, merge sem conflito).
+- Fora de propósito: `router/a-crise-lembrete-integracao` (crise fora do MVP).
+- Verificação: `make verificar` e integração na 5433 (sem `test_api.py`) verdes.
+- Pendente: cards de deploy assumem em parte o desenho antigo e divergem do checklist; `metrics.md` ainda não conta as tarefas dos 8 cards.

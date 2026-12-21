@@ -1,5 +1,7 @@
 # Tasks
 
+> **SUSPENSO: crise fora do MVP; não despachar.** Decisão do Joel (16/12/2026), reafirmada em 21/12/2026.
+
 ## 1. Processo de revisão e versionamento
 
 - [ ] 1.1 Definir registro de aprovação (revisor psicólogo, data, versão e decisão) sem inserir termos clínicos novos; verificar com teste de validação que versão sem aprovação não passa no gate

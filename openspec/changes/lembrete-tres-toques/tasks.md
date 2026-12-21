@@ -18,5 +18,5 @@
 
 ## 4. Segurança de crise e validação
 
-- [ ] 4.1 Garantir prioridade da crise, pausa e ausência de IA no disparo/recuperação; verificar com teste de integração em que a guarda dispara e nenhum lembrete ou chamada de IA ocorre
+- [-] 4.1 Cancelada: crise fora do MVP (decisão do Joel, 16/12/2026). Não é pendência.
 - [x] 4.2 Validar os cenários da spec no worker e no fluxo local com fake de canal; verificar com `uv run pytest` nos testes unitários e de integração do lembrete, sem número real

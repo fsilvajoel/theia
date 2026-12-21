@@ -1,5 +1,7 @@
 # Tasks
 
+> **SUSPENSO: crise fora do MVP; não despachar.** Vale só para o trabalho de crise desta change (tarefas e requisitos de crise); o restante não é afetado.
+
 ## 1. Inventário e decisão de adoção
 
 - [ ] 1.1 Inventariar prompts, regras, schemas e testes relevantes do `IclinicAgentAi`, classificando cada achado como reutilizar, adaptar ou rejeitar e citando arquivo e linhas; verificar com revisão do inventário por uma segunda pessoa antes de qualquer adoção

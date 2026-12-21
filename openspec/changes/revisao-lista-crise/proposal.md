@@ -1,5 +1,7 @@
 # Proposal
 
+> **SUSPENSO: crise fora do MVP; não despachar.** Decisão do Joel (16/12/2026), reafirmada em 21/12/2026.
+
 ## Why
 
 A lista de termos de crise é hoje um rascunho técnico, e MC-10 exige revisão de psicólogo antes de ser considerada pronta. Os cards MC-10/MC-11 e `docs/etapa8_implementacaoMVP.md` §2 motivam um processo de aprovação, versionamento e critérios explícitos de aceite, mantendo o protocolo fixo e sem IA.

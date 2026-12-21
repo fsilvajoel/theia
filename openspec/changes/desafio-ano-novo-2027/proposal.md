@@ -1,5 +1,7 @@
 # Proposal
 
+> **SUSPENSO: crise fora do MVP; não despachar.** Vale só para o trabalho de crise desta change (tarefas e requisitos de crise); o restante não é afetado.
+
 ## Why
 
 O Desafio 21 dias de 2027 (ver `docs/etapa8_implementacaoMVP.md`) precisa ser **viral**. O escopo atual (lembretes, captura, check-in, sequência "5 de 7") resolve o uso individual, mas não dá motivo para um usuário trazer outro. Na revisão de produto, o Joel decidiu transformar tarefas cumpridas na moeda do produto: pontos com peso, meta diária, guildas com ranking e cards compartilháveis. O objetivo é que cumprir compromissos vire algo que se mostra e se compartilha, com o pacote completo de secretária como plano pago.

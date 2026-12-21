@@ -1,5 +1,7 @@
 # Tasks
 
+> **SUSPENSO: crise fora do MVP; não despachar.** Vale só para o trabalho de crise desta change (tarefas e requisitos de crise); o restante não é afetado.
+
 Pré-requisito: base (W0–W1, `docs/etapa8_implementacaoMVP.md`) com webhook, porta do canal, onboarding, agendador de 3 toques e protocolo de crise. As ondas seguem o `design.md` (decisão 1).
 
 ## 1. Regras e documentação (P0)

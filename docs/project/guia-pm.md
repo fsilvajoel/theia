@@ -40,7 +40,7 @@ Para quem chega agora ao projeto. Base: [project-status.md](project-status.md) e
 
 Termos: **onda** é um bloco de entrega; **PR** é um pedido para juntar um trabalho à `main` (código principal); **flag** é um interruptor que liga ou desliga uma função.
 
-**Em uma frase:** as ondas 1 a 7 estão na `main`, com testes verdes. **Nada está no ar.** A próxima onda é o deploy no Coolify (mudança `deploy-coolify-go-live`).
+**Em uma frase:** as ondas 1 a 7 estão na `main`, com testes verdes. **Nada está no ar.** Dá para abrir já um beta fechado com até 10 convidados e operação manual; o lançamento do Desafio depende do deploy no Coolify (mudança `deploy-coolify-go-live`). Tabela completa, lançável hoje e impedimentos em [project-status.md](project-status.md).
 
 | O usuário consegue... | Hoje |
 |---|---|
@@ -52,7 +52,8 @@ Termos: **onda** é um bloco de entrega; **PR** é um pedido para juntar um trab
 | Ganhar pontos no "Fiz" e definir a meta diária (comando META) | Sim |
 | Receber os cards dos dias 7 e 21 com convite | Sim, desligado por padrão; envio real testado |
 | Entrar em guilda, criar, sair e ver ranking (inclusive em página web) | Sim, desligado por padrão; só abre no dia 8 |
-| Entrar na fila de espera e ser promovido quando abre vaga | Sim; o aviso da promoção pelo canal ainda não existe |
+| Entrar na fila de espera | Sim, quando a turma lota |
+| Ser promovido da fila quando abre vaga | Não: a regra existe no código, mas não está ligada; o aviso também falta |
 | Responder por enquete do WhatsApp | Não: desligada até testar um voto real |
 | Usar a bateria do dia | Atrás de flag, desligada; apagada no fim da fase |
 | Pagar ou assinar um plano | Não: o MVP é gratuito |
@@ -65,18 +66,20 @@ Foco do Joel: material para investidores. Os slides estão em PDF e o roteiro de
 
 ## 4. O que falta para o lançamento
 
-- **Deploy no Coolify** (próxima onda): subir o Compose, parear o WhatsApp no servidor, backup e restauração, monitor. Em configuração pelo Joel.
-- **Aviso pelo canal** quando alguém sai da fila de espera.
+- **Deploy no Coolify** (próxima onda): subir o Compose, banco do app, parear o WhatsApp no servidor, chaves de IA e transcrição. Em configuração pelo Joel. Backup e monitor adiados (riscos aceitos).
+- **Termo de uso, privacidade e aviso de 18+**: ainda não existem (texto do Joel).
+- **Promoção da fila ligada e com aviso** pelo canal.
 - **Meta diária no fim do onboarding** (D3), no lugar das metas de 2027.
 - **Sugestão de atividades pela bateria.**
-- **Com o Joel:** voto real da enquete (2.1), ensaio com 10 pessoas (10.1) e decidir manter ou tirar o backup de 6 h do change de deploy.
+- **Com o Joel:** voto real da enquete (2.1), ensaio com 10 pessoas (10.1) e revisão da etapa 8.
 
 Decisões já tomadas (escopo, métrica, retenção, regras do lembrete): [project-status.md](project-status.md) e [decisoes-onda-6.md](decisoes-onda-6.md).
 
 ## 5. Riscos
 
 - WhatsApp não oficial: banimento derruba o piloto.
-- Sem backup testado, uma falha do servidor perde os dados do piloto.
+- Sem backup (adiado), uma falha do servidor perde os dados do piloto.
+- Sem monitor (adiado), uma queda do worker passa sem aviso.
 - Servidor em casa: queda de luz ou internet derruba os lembretes (plano B em `docs/deploy_homeserver_coolify.md`).
 
 ## 6. Mapa da documentação
