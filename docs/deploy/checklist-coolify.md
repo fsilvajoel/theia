@@ -121,6 +121,7 @@ PY
 | `WEBHOOK_APIKEY` | Sim | gerar |
 | `CHAVE_MESTRA` | Sim | gerar; exigida na subida, ainda sem uso no código |
 | `OPENROUTER_API_KEY` | Para o beta | painel do OpenRouter; sem ela não extrai tarefas |
+| `ADMIN_API_TOKEN` | Opcional | segredo longo; liga a API `/admin/ia/*` (ver `admin-ia.md`); sem ele as rotas não existem |
 | `GROQ_API_KEY` | Para áudio | console do Groq |
 | `FECHAMENTO_ATIVO` | Não | `false`; `true` no beta |
 | `LEMBRETE_ESPACAMENTO_RECUPERACAO_MINUTOS` | Para o beta | 1 a 120; sem ela, atrasado não é enviado |
