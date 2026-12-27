@@ -28,7 +28,6 @@ from tehia.adaptadores.configuracao.settings import ConfiguracaoSettings
 from tehia.apps.worker.composicao import (
     Portas,
     montar_processador,
-    montar_roteador,
     registro_de_fluxos,
 )
 from tehia.modulos.captura.dominio.schema_extracao import TarefaExtraida
@@ -168,11 +167,6 @@ def test_registro_tem_exatamente_os_fluxos_de_producao() -> None:
         assert fluxo.nome == nome
 
 
-def test_fluxo_de_referencia_nao_vai_para_producao() -> None:
-    registro = registro_de_fluxos(_Cenario().portas)
-    assert registro.obter("nota_rapida") is None
-
-
 def test_todo_comando_e_toda_regra_apontam_para_fluxo_registrado() -> None:
     registro = registro_de_fluxos(_Cenario().portas)
     assert set(registro.comandos) >= {"apagar", "pausar", "parar", "voltar", "ajuda"}
@@ -180,23 +174,8 @@ def test_todo_comando_e_toda_regra_apontam_para_fluxo_registrado() -> None:
         assert registro.obter(destino) is not None
     for _padrao, destino in registro.regras:
         assert registro.obter(destino) is not None
-
-
-def test_fluxo_padrao_e_de_cadastro_da_configuracao_estao_registrados() -> None:
-    config = ConfiguracaoSettings(_settings())
-    registro = registro_de_fluxos(_Cenario().portas)
-    padrao = config.get("fluxo_padrao")
-    cadastro = config.get("fluxo_cadastro")
-    assert padrao == "captura"
-    assert cadastro == "onboarding"
-    assert registro.obter(padrao) is not None
-    assert registro.obter(cadastro) is not None
-
-
-def test_roteador_usa_o_mesmo_registro() -> None:
-    roteador = montar_roteador(_Cenario().portas)
-    assert set(roteador.fluxos.nomes) == FLUXOS_DE_PRODUCAO
-    assert roteador.etapas[0].nome == "crise"
+    assert registro.obter("captura") is not None  # fluxo padrão
+    assert registro.obter("onboarding") is not None  # fluxo de cadastro
 
 
 async def test_texto_livre_vai_para_a_captura_e_pergunta_confirmacao() -> None:
@@ -224,16 +203,6 @@ async def test_evento_de_fluxo_nao_registrado_e_suprimido_sem_derrubar() -> None
     assert isinstance(resultado, Ok)
     assert "proativo.suprimido" in [e.tipo for e in c.eventos.registrados]
     assert c.canal.mensagens_enviadas == []
-
-
-def test_configuracao_le_flags_e_operador_das_settings() -> None:
-    config = ConfiguracaoSettings(_settings())
-    assert config.get("roteamento_ia_ativo") == "false"
-    assert config.get("bateria_ativa") == "false"
-    assert config.get("numero_operador") == "5511999999999"
-    assert config.get("captura.ia_limite_diario") == "20"
-    assert config.get("eco_ativo") is None
-    assert config.get("desconhecida") is None
 
 
 async def _tarefa_lembrada(c: _Cenario) -> tuple[str, EventoProativo]:

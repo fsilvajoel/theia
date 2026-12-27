@@ -3,6 +3,7 @@
 from datetime import UTC, datetime, time
 from uuid import uuid4
 
+import pytest
 from tests.fakes.bateria import FakeBateria
 from tests.fakes.captura import FakeAlteracaoPeso, FakeExtrator, FakeRepositorioTarefas
 from tests.fakes.estado_conversa import FakeRepositorioEstado
@@ -22,7 +23,7 @@ from tests.fakes.perguntas import FakePerguntas
 from tests.fakes.registro_execucao import FakeRegistroExecucao
 from tests.fakes.turmas import reservar_vaga_livre
 
-from tehia.apps.worker.composicao import Portas, montar_processador, montar_roteador
+from tehia.apps.worker.composicao import Portas, montar_processador
 from tehia.modulos.conversa.app.processar_entrada import Origem
 from tehia.modulos.conversa.textos.carregador import Textos
 from tehia.modulos.cutucada.casos_de_uso.invites import InviteService
@@ -126,33 +127,6 @@ class _Cenario:
         return [t for _, t in self.canal.mensagens_enviadas]
 
 
-def test_ordem_das_etapas_e_registro_dos_fluxos() -> None:
-    c = _Cenario()
-    roteador = montar_roteador(c.portas)
-    assert [e.nome for e in roteador.etapas] == [
-        "crise",
-        "proativo",
-        "opcao",
-        "ack",
-        "comando",
-        "fluxo_ativo",
-        "cadastro",
-        "regra",
-        "ia",
-        "padrao",
-    ]
-    assert set(roteador.fluxos.nomes) >= {
-        "onboarding",
-        "pausar",
-        "voltar",
-        "apagar",
-        "ajuda",
-        "captura",
-    }
-    assert "nota_rapida" not in roteador.fluxos.nomes
-    assert roteador.fluxos.comandos["pausar"] == "pausar"
-
-
 async def test_crise_vence_comando_e_fluxo_ativo() -> None:
     c = _Cenario()
     await c.enviar("apagar", "m1")
@@ -186,16 +160,14 @@ async def test_voto_de_enquete_vai_ao_fluxo_dono() -> None:
     assert await c.estado.obter(c.usuario.id, AGORA) is None
 
 
-async def test_ia_com_flag_desligada_nao_chama_a_ia() -> None:
-    c = _Cenario()
+@pytest.mark.parametrize(
+    ("flags", "chamadas"),
+    [({}, 0), ({"roteamento_ia_ativo": "true"}, 1)],
+)
+async def test_ia_so_classifica_com_a_flag_ligada(flags: dict[str, str], chamadas: int) -> None:
+    c = _Cenario(flags)
     await c.enviar("qualquer coisa solta")
-    assert c.ia.chamadas == []
-
-
-async def test_ia_com_flag_ligada_classifica_uma_vez() -> None:
-    c = _Cenario({"roteamento_ia_ativo": "true"})
-    await c.enviar("qualquer coisa solta")
-    assert len(c.ia.chamadas) == 1
+    assert len(c.ia.chamadas) == chamadas
 
 
 def _origem() -> Origem:

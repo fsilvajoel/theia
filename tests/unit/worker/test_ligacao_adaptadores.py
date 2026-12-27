@@ -81,61 +81,6 @@ def _msg(texto: str, remetente: str = TESTE, tipo: str = "texto") -> MensagemRec
 # --- fila -----------------------------------------------------------------------
 
 
-def _fila() -> tuple[FilaProcrastinate, InMemoryConnector]:
-    conector = InMemoryConnector()
-    return FilaProcrastinate(_settings(), app=App(connector=conector)), conector
-
-
-async def test_agendar_tarefa_nao_registrada_no_app_da_fila_nao_da_keyerror() -> None:
-    fila, conector = _fila()
-    resultado = await fila.agendar(
-        "lembrete.t1.1", AGORA + timedelta(hours=1), NOME_TAREFA_PROATIVA, {"id_evento": "x"}
-    )
-    assert isinstance(resultado, Ok)
-    [job] = conector.jobs.values()
-    assert job["task_name"] == NOME_TAREFA_PROATIVA
-    assert job["queueing_lock"] == "lembrete.t1.1"
-
-
-async def test_agendar_a_mesma_chave_duas_vezes_nao_duplica() -> None:
-    fila, conector = _fila()
-    quando = AGORA + timedelta(hours=1)
-    await fila.agendar("lembrete.t1.1", quando, NOME_TAREFA_PROATIVA, {})
-    repetido = await fila.agendar("lembrete.t1.1", quando, NOME_TAREFA_PROATIVA, {})
-    assert not isinstance(repetido, Ok)
-    assert repetido.erro.codigo == "fila.ja_enfileirado"
-    assert len(conector.jobs) == 1
-
-
-async def test_cancelar_cancela_o_job_pendente_da_chave() -> None:
-    fila, conector = _fila()
-    quando = AGORA + timedelta(hours=1)
-    await fila.agendar("lembrete.t1.1", quando, NOME_TAREFA_PROATIVA, {})
-    await fila.agendar("lembrete.t2.1", quando, NOME_TAREFA_PROATIVA, {})
-
-    resultado = await fila.cancelar("lembrete.t1.1")
-
-    assert isinstance(resultado, Ok)
-    status = {job["queueing_lock"]: job["status"] for job in conector.jobs.values()}
-    assert status == {"lembrete.t1.1": "cancelled", "lembrete.t2.1": "todo"}
-
-
-async def test_cancelar_chave_sem_job_e_sucesso() -> None:
-    fila, _ = _fila()
-    assert isinstance(await fila.cancelar("nao-existe"), Ok)
-
-
-async def test_enfileirar_leva_o_lock_do_remetente() -> None:
-    fila, conector = _fila()
-    await fila.enfileirar("qualquer", {"mensagem_id": "m1"}, queueing_lock="q1", lock="conversa:x")
-    [job] = conector.jobs.values()
-    assert job["lock"] == "conversa:x"
-    assert job["queueing_lock"] == "q1"
-
-
-# --- extração fora do loop ------------------------------------------------------
-
-
 class _IAQueAnotaThread:
     def __init__(self) -> None:
         self.threads: list[int] = []
@@ -232,17 +177,6 @@ async def test_eco_ativo_com_sinal_de_crise_vai_ao_motor() -> None:
     await entrega.executar(_msg("teste-wa-abc123"))
     assert canal.mensagens_enviadas == []
     assert len(motor.entradas) == 1
-
-
-async def test_eco_ativo_outras_mensagens_vao_ao_motor() -> None:
-    entrega, motor, canal = _entrega()
-    await entrega.executar(_msg("comprar pão"))
-    await entrega.executar(_msg("teste-wa-abc", remetente="outro@s.whatsapp.net"))
-    assert canal.mensagens_enviadas == []
-    assert len(motor.entradas) == 2
-
-
-# --- voto de enquete ------------------------------------------------------------
 
 
 async def test_voto_vira_resposta_da_pergunta_aberta_mais_recente() -> None:

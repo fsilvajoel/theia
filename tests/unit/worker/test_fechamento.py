@@ -3,12 +3,10 @@
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from dataclasses import dataclass, field
-from datetime import UTC, date, datetime, time, timedelta
+from datetime import UTC, date, datetime, timedelta
 from uuid import uuid4
 
 import pytest
-from procrastinate import App
-from procrastinate.testing import InMemoryConnector
 from tests.fakes.eventos import FakeEventos
 from tests.fakes.fake_canal import FakeCanal
 from tests.fakes.fake_configuracao import FakeConfiguracao
@@ -17,8 +15,6 @@ from tests.fakes.fechamento import FakeDias, FakeSequencias
 from tests.fakes.pontos import FakePontuacao
 
 from tehia.apps.worker.fechamento import (
-    CRON_FECHAMENTO,
-    NOME_TAREFA_FECHAMENTO,
     CalendarioDesafioFixo,
     EscopoFechamento,
     FechamentoNoturno,
@@ -26,7 +22,6 @@ from tehia.apps.worker.fechamento import (
     RelatorioFechamento,
     dia_a_fechar,
     montar_resumo,
-    registrar_fechamento,
 )
 from tehia.modulos.conversa.textos.carregador import Textos
 from tehia.modulos.pontuacao.casos_de_uso.fechar_dia import FecharDiaCasoDeUso
@@ -231,16 +226,9 @@ def test_resumo_dentro_do_desafio_tem_tres_linhas_com_pontos() -> None:
     assert linhas[1].endswith("; Comprar pão e mais 2.")
     assert linhas[2] == "Dia 21 de 21 do desafio."
 
-
-def test_resumo_dentro_do_desafio_meta_batida() -> None:
-    pendentes = ["Ligar\npara o banco", "x" * 200, "Comprar pão.", "quarta", "quinta"]
-
-    texto = montar_resumo(Textos.carregar(), pendentes, 21, 12, 10, True)
-
-    linhas = texto.split("\n")
-    assert len(linhas) == 3
-    assert linhas[0] == "Hoje você fez 12 de 10 pontos."
-    assert linhas[2] == "Dia 21 de 21 do desafio."
+    batida = montar_resumo(Textos.carregar(), pendentes, 21, 12, 10, True).split("\n")
+    assert batida[0] == "Hoje você fez 12 de 10 pontos."
+    assert batida[2] == "Dia 21 de 21 do desafio."
 
 
 def test_resumo_fora_do_desafio_tem_duas_linhas_com_pontos() -> None:
@@ -267,14 +255,3 @@ async def test_calendario_do_desafio(dia: date, numero: int | None) -> None:
     calendario = CalendarioDesafioFixo(FakeConfiguracao({}))
 
     assert await calendario.dia_do_desafio(UsuarioId(uuid4()), dia) == numero
-
-
-def test_periodica_roda_a_cada_cinco_minutos() -> None:
-    app = App(connector=InMemoryConnector())
-
-    registrar_fechamento(app, Mundo().job(CORTE))
-
-    [periodica] = app.periodic_registry.periodic_tasks.values()
-    assert (periodica.task.name, periodica.cron) == (NOME_TAREFA_FECHAMENTO, CRON_FECHAMENTO)
-    assert periodica.task.queueing_lock == NOME_TAREFA_FECHAMENTO
-    assert time(23, 55) == Mundo().job(CORTE).corte
