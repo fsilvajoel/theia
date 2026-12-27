@@ -89,10 +89,12 @@ services:
       - ESPACAMENTO_ENVIOS_SEGUNDOS
     restart: unless-stopped
     healthcheck:
-      test: ["CMD", "procrastinate", "--app=tehia.apps.worker.app.app", "healthchecks"]
+      # Heartbeat do worker no banco (leve, sem importar a app); o `procrastinate healthchecks` estourava 5 s.
+      test: ["CMD", "python", "-m", "tehia.apps.worker.healthcheck"]
       interval: 30s
-      timeout: 5s
+      timeout: 10s
       retries: 3
+      start_period: 30s
 
   migrar:
     image: ghcr.io/fsilvajoel/theia-api:${IMAGE_TAG:-main}
