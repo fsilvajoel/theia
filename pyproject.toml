@@ -25,6 +25,8 @@ dev = [
     "pytest>=8.4,<9",
     "pytest-asyncio>=0.26,<0.27",
     "import-linter>=1.6,<2",
+    "pytest-cov>=6,<7",
+    "pytest-xdist>=3.6,<4",
 ]
 
 [dependency-groups]
@@ -34,6 +36,8 @@ dev = [
     "pytest>=8.4,<9",
     "pytest-asyncio>=0.26,<0.27",
     "import-linter>=1.6,<2",
+    "pytest-cov>=6,<7",
+    "pytest-xdist>=3.6,<4",
 ]
 
 [build-system]
@@ -206,3 +210,32 @@ source_modules = [
 forbidden_modules = [
     "tehia.modulos.conversa.app",
 ]
+
+[tool.coverage.run]
+source = ["src/tehia"]
+branch = true
+parallel = true
+relative_files = true
+omit = [
+    "src/tehia/cli.py",
+    "src/tehia/*/__main__.py",
+    "src/tehia/modulos/_referencia/*",
+    "src/tehia/apps/worker/demo.py",
+    "src/tehia/apps/worker/demo_sql.py",
+    "src/tehia/apps/worker/demo_data.py",
+]
+
+[tool.coverage.report]
+show_missing = true
+skip_covered = true
+precision = 1
+exclude_also = [
+    "if TYPE_CHECKING:",
+    "raise NotImplementedError",
+    "@(abc\\.)?abstractmethod",
+    "\\.\\.\\.$",
+    "if __name__ == .__main__.:",
+]
+
+[tool.coverage.json]
+pretty_print = true
