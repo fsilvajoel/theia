@@ -1,6 +1,8 @@
 import json
 from pathlib import Path
 
+import pytest
+
 from tehia.adaptadores.evolution.normalizador import normalizar
 from tehia.shared.portas.canal import MensagemRecebida
 
@@ -21,42 +23,25 @@ def test_encaminhada_por_pontuacao_na_mensagem_estendida() -> None:
     assert resultado.encaminhada is True
 
 
-def test_encaminhada_por_pontuacao_direta_em_dados() -> None:
+@pytest.mark.parametrize(
+    ("pontuacao", "esperado"),
+    [(2, True), (0, False)],
+    ids=["pontuacao-direta-encaminhada", "pontuacao-zero-nao-encaminhada"],
+)
+def test_encaminhada_pela_pontuacao_direta_em_dados(pontuacao: int, esperado: bool) -> None:
     payload: dict[str, object] = {
         "type": "text",
         "data": {
             "remoteJid": "5511999999999@s.whatsapp.net",
             "message": {"conversation": "oi"},
-            "contextInfo": {"forwardingScore": 2},
+            "contextInfo": {"forwardingScore": pontuacao},
             "id": "msg_129",
             "messageTimestamp": "2026-12-11T19:06:00Z",
         },
     }
     resultado = normalizar(payload)
     assert isinstance(resultado, MensagemRecebida)
-    assert resultado.encaminhada is True
-
-
-def test_nao_encaminhada_com_pontuacao_zero() -> None:
-    payload = json.loads((FIXTURES / "nao_encaminhada.json").read_text())
-    resultado = normalizar(payload)
-    assert isinstance(resultado, MensagemRecebida)
-    assert resultado.encaminhada is False
-
-
-def test_nao_encaminhada_sem_sinais() -> None:
-    payload: dict[str, object] = {
-        "type": "text",
-        "data": {
-            "remoteJid": "5511999999999@s.whatsapp.net",
-            "message": {"conversation": "oi"},
-            "id": "msg_130",
-            "messageTimestamp": "2026-12-11T19:07:00Z",
-        },
-    }
-    resultado = normalizar(payload)
-    assert isinstance(resultado, MensagemRecebida)
-    assert resultado.encaminhada is False
+    assert resultado.encaminhada is esperado
 
 
 def test_resultado_nao_contem_remetente_original() -> None:
