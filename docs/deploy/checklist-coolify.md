@@ -6,7 +6,9 @@ Ambientes: **produção** (Coolify + Supabase) e **dev** (máquina local, `compo
 
 **Quem:** 🧑 só o dono · 🤖 agente pode fazer (no repo, com PR; merge só com ok).
 
-Este guia é a proposta atual de deploy. Onde divergir de `docs/deploy_homeserver_coolify.md` (build no Coolify, Cloudflare Tunnel), vale o que for decidido na seção 7.
+**Decidido pelo dono:** CI/CD idêntico ao do projeto de referência, Coolify, nginx com o domínio do projeto, só produção e dev (com Postgres local) e banco em uma base Supabase já existente, limpa antes. Este guia substitui `docs/deploy_homeserver_coolify.md` no que divergir (build no Coolify, Cloudflare Tunnel).
+
+**Tarefas:** `openspec/changes/deploy-*`. **Não depende da API publicada:** repo, ensaios no dev e preparação (2.1 a 2.5). **Publicação:** 2.6 a 2.8. **Depende da API publicada:** 2.9, 2.10 e seção 6.
 
 ## 1. Projeto de referência x Theia
 
@@ -44,14 +46,15 @@ Fluxo de referência (conferido nos workflows):
 ## 2. Passo a passo (nesta ordem)
 
 ### 2.1. Decidir
-- [ ] 🧑 Responder as perguntas da seção 7 (pelo menos 1 a 4).
+- [ ] 🧑 Responder as perguntas da seção 7 (pelo menos 1 a 3).
 
 ### 2.2. Preparar o repo
-- [ ] 🤖 Itens "Falta no repo" da seção 1; `make verificar` e `docker compose -f infra/deploy/docker-compose.yml config -q` verdes.
+- [ ] 🤖 Itens "Falta no repo" da seção 1 (card `openspec/changes/deploy-pipeline-producao`); `make verificar` e `docker compose -f infra/deploy/docker-compose.yml config -q` verdes.
 - [ ] 🧑 Aprovar o PR e o merge na `main`.
 
 ### 2.3. Supabase (seção 4)
-- [ ] 🧑 Criar projeto **novo**, só de produção, região São Paulo; senha forte (letras e números) no cofre.
+- [ ] 🧑 Indicar a base **já existente** que será a produção; conferir a região e guardar a senha (ou trocar por uma forte, letras e números) no cofre.
+- [ ] 🧑 **Aceitar explicitamente** a limpeza (apaga tudo, sem volta) e só então limpar (seção 4). Nenhum agente executa sem esse aceite.
 - [ ] 🧑 Desligar a Data API.
 - [ ] 🧑 Montar a `DATABASE_URL`.
 
@@ -151,7 +154,22 @@ postgresql+psycopg://postgres.<ref>:<senha>@<host-do-pooler>:5432/postgres?sslmo
 - **Nunca o modo transação (6543):** a fila usa `LISTEN/NOTIFY` e o driver usa prepared statements.
 - **Limite de conexões:** API e worker abrem vários pools. Se aparecer `max clients reached`, subir o *Pool size* do pooler (ou usar a direta) [conferir o limite do plano].
 
-**Banco limpo:** projeto novo, vazio. Não importar nada do dev.
+**Banco limpo:** base existente, limpa uma única vez antes do primeiro deploy. Não importar nada do dev.
+
+Antes de apagar:
+1. Confirmar pelo painel que é a base certa e que nada mais a usa.
+2. Listar o que há nela (schemas, tabelas, usuários de Auth, arquivos de Storage).
+3. Recomendado: `pg_dump` guardado fora do repo.
+4. Aceite explícito do dono.
+
+Limpeza do schema da aplicação, no *SQL Editor* [ensaiar antes em banco local descartável]:
+
+```sql
+drop schema public cascade;
+create schema public;
+```
+
+Isso remove tabelas, funções, tipos e extensões instaladas em `public`, além das permissões antigas do schema. Não apaga Auth, Storage nem outros schemas: se houver sobra neles, o dono decide caso a caso.
 
 **Migrações:** o `migrar` roda `alembic upgrade heads` a cada deploy, antes de `api` e `worker`. Há **dois heads** por desenho (aplicação e Procrastinate). Criam também a turma 1 (150 vagas, 30 cadastros/dia, início fixo na `0013_turmas`). Não rodar `downgrade`.
 
@@ -212,15 +230,16 @@ server {
 5. Para calar o sistema: parar o `worker` (envios) ou a stack inteira.
 6. Corrigido: voltar `IMAGE_TAG=main`.
 
-No primeiro deploy não há versão anterior: falhou, parar a stack; o banco novo pode ser recriado.
+No primeiro deploy não há versão anterior: falhou, parar a stack. Limpar o banco de novo só com novo aceite do dono.
 
 ## 7. Perguntas em aberto
 
-1. Confirma trocar o desenho antigo (Coolify compila; Cloudflare Tunnel) por imagens no GHCR + nginx? O nginx fica atrás de um túnel/Cloudflare ou exposto direto?
-2. Precisa de algo público já no beta? Sem guildas, só `/health`, e a entrada no nginx pode esperar.
+1. O nginx fica exposto direto ou atrás de um túnel/Cloudflare? Como fica o endereço do webhook de deploy do Coolify (o mesmo arranjo da referência)?
+2. Qual base Supabase existente será usada? Algo mais depende dela? Há dado a guardar antes de limpar?
 3. Qual número dedicado será pareado em produção?
 4. Plano do Supabase (gratuito ou pago)? Há IPv6 no servidor?
-5. A turma 1 tem início fixo na migração: serve para o beta ou precisa mudar antes do primeiro deploy?
-6. Monitor externo e backup continuam adiados?
-7. A limpeza de 30 dias da Evolution precisa existir antes dos convidados?
-8. Manter só `feature → main` (sem staging): o deploy sai a cada merge. Quer aprovação manual no environment `production`? (A referência usa environments; a regra de aprovação não foi conferida.)
+5. Precisa de algo público já no beta (landing)? Sem guildas, só `/health`, e a entrada no nginx pode esperar.
+6. A turma 1 tem início fixo na migração: serve para o beta ou precisa mudar antes do primeiro deploy?
+7. Backup continua adiado? (O monitor externo não está adiado: é requisito do go-live e ainda não existe.)
+8. A limpeza de 30 dias da Evolution precisa existir antes dos convidados?
+9. Sem staging, o deploy sai a cada merge na `main`. Quer aprovação manual no environment `production`? (A regra de aprovação da referência não foi conferida.)

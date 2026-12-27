@@ -1,17 +1,17 @@
-# Proposta
+# Proposal
 
-## Por quê
+## Why
 
-O serviço `migrar` roda `alembic upgrade heads` a cada deploy, contra o Postgres do Supabase. As migrações do Procrastinate são irreversíveis (`downgrade base` não funciona), e o backup do Postgres foi adiado por decisão do Joel. Uma migração ruim no Supabase não tem volta fácil.
+A produção usa uma base Supabase que já existe e precisa ser limpa antes do primeiro deploy. Apagar não tem volta. Depois, o serviço `migrar` roda `alembic upgrade heads` a cada deploy, e as migrações do Procrastinate são irreversíveis. Base: `docs/deploy/checklist-coolify.md`, seção 4.
 
-## O que muda
+## What Changes
 
-- Rodar `upgrade heads` em banco temporário local (porta 5433) a partir do zero e a partir da revisão atual.
-- Confirmar um único head do Alembic.
-- Registrar o plano de contingência: migração com erro, o que restaurar e quem decide.
-- Qualquer execução no Supabase exige o ok do Joel antes.
+- Ensaio local: migrar do zero, e limpar e migrar de novo, em banco descartável.
+- Procedimento de limpeza escrito no checklist, executado só com o aceite do dono.
+- Plano de contingência para migração com erro.
 
-## Fora do escopo
+## Out of Scope
 
-- Backup e teste de restauração (adiados por decisão do Joel).
-- Qualquer comando no Supabase sem o ok do Joel.
+- Executar a limpeza ou qualquer comando no Supabase sem o aceite do dono.
+- Backup periódico e teste de restauração (adiados pelo dono).
+- Importar dados do dev.

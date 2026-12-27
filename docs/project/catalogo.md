@@ -19,6 +19,8 @@
 
 Cards de código pendentes (na `main`, 0 feitas): `turmas-aviso-promocao-fila` (7), `onboarding-meta-diaria` (7), `bateria-sugestao-atividades` (6), `espacamento-envios-centralizado` (6), `integracao-fluxos-principais-pg5433` (8), `limpeza-datas-remanescentes` (6), `telefone-teste-neutro` (4), `turmas-erro-inexistente-unico` (5).
 
+Conector Muse (fora da tabela acima): `conector-muse-gamificacao` (24, 0 feitas). [Pesquisa](etapa0-muse.md) e [PRD](prd-conector-muse.md) feitos; nada implementado.
+
 Cards de deploy na branch não mesclada `docs/cards-deploy-coolify` (0 feitas, 35 tarefas): heartbeat do worker, monitor externo, Compose no CI, migração no Supabase, smoke, runbook, decisão da landing, doc de deploy.
 
 Fora desta entrega, por decisão do Joel: `revisao-lista-crise`, `governanca-prompts-guardrails-ia`, `gerenciamento-configuracoes-operacionais` e `clarificacao-conversacional-limitada`. A próxima onda é o deploy (`deploy-coolify-go-live` e os cards de deploy). Crise não é pendência.

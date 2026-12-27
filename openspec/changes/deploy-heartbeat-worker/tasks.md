@@ -1,7 +1,14 @@
-# Tarefas
+# Tasks
 
-- [ ] 1. Escrever teste unitário: sem `HEARTBEAT_URL` a tarefa não chama o cliente HTTP; com URL, chama uma vez
-- [ ] 2. Escrever teste unitário: erro de rede é capturado e vira log de aviso
-- [ ] 3. Implementar a tarefa periódica em `src/tehia/apps/worker/` (cron por minuto), usando o cliente HTTP injetado
-- [ ] 4. Registrar a tarefa em `composicao.py`
-- [ ] 5. `make verificar` verde, sem teste de integração
+## 1. Sem ambiente publicado
+
+- [ ] 1.1 Teste: sem URL (ou vazia) não há chamada HTTP; com URL há exatamente um ping (`httpx.MockTransport`)
+- [ ] 1.2 Teste: erro de rede, timeout e resposta 4xx/5xx viram aviso só com o tipo, sem exceção para o worker
+- [ ] 1.3 Teste: com o log raiz em INFO, stdout e stderr não contêm a URL nem o token (sucesso e falha)
+- [ ] 1.4 Criar a porta de sinal ao vigia (`ok`/`falha`) e o adaptador HTTP; `HEARTBEAT_URL` como `SecretStr`; `httpx`/`httpcore` em WARNING
+- [ ] 1.5 Registrar a tarefa periódica por minuto, com `queueing_lock`, em `composicao.py`, com teste de registro; garantir `HEARTBEAT_URL` no `worker` dos dois Composes
+- [ ] 1.6 `make verificar` verde
+
+## 2. Depende do ambiente publicado
+
+A conferência do ping em produção fica em `deploy-monitor-externo` (tarefa 2.3).

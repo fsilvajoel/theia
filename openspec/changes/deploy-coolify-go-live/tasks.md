@@ -1,13 +1,29 @@
 # Tasks
 
-## 1. Compose e configuração segura
+Passo a passo e valores em `docs/deploy/checklist-coolify.md`, seção 2. 🧑 = só o dono.
 
-- [x] 1.1 Conferir o mapeamento do Compose para `AUTHENTICATION_API_KEY`, removendo dependência do nome antigo sem divulgar valores; verificar com teste/inspeção de configuração renderizada e busca por nomes antigos nos arquivos ativos
-- [ ] 1.2 Validar portas e redes dos serviços Evolution/Redis e o deploy Coolify apontado à `main`; verificar com `docker compose config -q` e checklist de rede sem credenciais
-- [x] 1.3 Verificar exclusão de `.env` e ausência de segredos no diff/artefatos; verificar com `git check-ignore .env`, revisão de diff e varredura segura de nomes/chaves de teste, nunca valores reais
+## A. Não depende da API publicada
 
-## 2. Go-live, beta e congelamento
+- [x] 1.1 Conferir o mapeamento do Compose para `AUTHENTICATION_API_KEY`, sem divulgar valores
+- [x] 1.2 Verificar exclusão do `.env` e ausência de segredos no diff
+- [ ] 1.3 Testar no dev que a versão da Evolution aceita `AUTHENTICATION_API_KEY`, sem imprimir o valor
+- [ ] 1.4 Testar no dev o roteiro de pareamento por QR (checklist, 2.9)
+- [ ] 1.5 Testar os valores padrão das flags (tudo desligado no primeiro deploy)
+- [ ] 1.6 🧑 Limpar a base do Supabase (`deploy-migracao-supabase`), desligar a Data API e montar a `DATABASE_URL`
+- [ ] 1.7 🧑 Gerar chaves de produção e criar as chaves no OpenRouter e no Groq
+- [ ] 1.8 🧑 Criar o environment `production` no GitHub
 
-- [ ] 2.1 Montar checklist de go-live com healthcheck, smoke sintético, monitor, contingência e autorização; verificar com execução dos testes de health/API/worker e registro dos gates pendentes
-- [ ] 2.2 Registrar beta e congelamento, separando mudanças do dia 1 e itens posteriores atrás de flag; verificar com teste de configuração de flags/defaults e revisão do escopo de release
-- [ ] 2.3 Confirmar no ambiente de teste que a versão da Evolution aceita o nome `AUTHENTICATION_API_KEY`; verificar com teste de autenticação sem imprimir ou registrar o valor do segredo
+## B. Publicação (depende de `deploy-pipeline-producao` mesclado)
+
+- [ ] 2.1 🧑 Liberar o pacote no GHCR e criar o recurso Docker Compose no Coolify, com variáveis e *Auto Deploy* desligado
+- [ ] 2.2 🧑 Cadastrar `COOLIFY_WEBHOOK` e `COOLIFY_TOKEN` no environment `production`
+- [ ] 2.3 🧑 Criar DNS, certificado e entrada no nginx para o domínio do projeto
+- [ ] 2.4 🧑 Rodar `deploy.yml` e acompanhar `migrar` e logs
+
+## C. Depende da API publicada
+
+- [ ] 3.1 🧑 Parear o número dedicado (não pareado no dev)
+- [ ] 3.2 Rodar a verificação pós-deploy e o smoke (`deploy-smoke-teste-ambiente`)
+- [ ] 3.3 Confirmar heartbeat e alerta do monitor (`deploy-monitor-externo`, com `deploy-heartbeat-worker` e `monitor-checagens-operacionais`)
+- [ ] 3.4 Fechar o checklist de go-live com contingência e autorização do dono
+- [ ] 3.5 🧑 Ligar o beta (checklist, 2.10) e registrar beta e congelamento

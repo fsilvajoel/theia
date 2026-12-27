@@ -41,11 +41,12 @@ Legenda do teste: **real** = WhatsApp de verdade; **fake** = canal/IA simulados;
 | Espaçamento dos envios em massa | Pronto | `ESPACAMENTO_ENVIOS_SEGUNDOS` (padrão 2 s) | fake | Refatoração opcional: `espacamento-envios-centralizado` |
 | Demonstração para investidores | Pronto, atrás de `DEMO_ATIVA` | `python -m tehia.apps.worker.demo` | real (parcial) | Ensaio cronometrado |
 | Compose (API, worker, migração, Evolution, Redis) | Pronto, não implantado | `docker-compose.yml`; app usa Postgres externo (`DATABASE_URL`) | `docker compose config` | Subir no Coolify (deploy 1.2, 2.1–2.3) |
-| Heartbeat do worker e monitor externo | Faltando (adiado) | `HEARTBEAT_URL` lida, nenhuma tarefa a chama | — | Cards `openspec/changes/deploy-heartbeat-worker` e `deploy-monitor-externo` |
+| Heartbeat do worker e monitor externo | Faltando (requisito do go-live, decidido em 21/12/2026) | `HEARTBEAT_URL` lida, nenhuma tarefa a chama | — | Alerta por Telegram; plano em `docs/deploy/plano-monitoramento-logs.md`; cards `openspec/changes/deploy-heartbeat-worker` e `deploy-monitor-externo` |
 | Logs da aplicação | Faltando | `observabilidade/logs.py` nunca chamado; o app não registra logs próprios | — | Pós-go-live |
 | Backup | Fora (adiado pelo Joel) | — | — | — |
 | Planos, oferta, painel, config por tabela, clarificação, governança de prompts | Fora do MVP | changes sem tarefas feitas; `tehia config set` é esboço vazio | — | — |
 | Guarda de crise por palavras | Existe, fica como está | `EtapaCrise` é a 1ª etapa do roteador | fake | Fora do MVP (nada a fazer) |
+| Conector para o Muse (gamificação) | Só planejado, nada implementado | [pesquisa](etapa0-muse.md), [PRD](prd-conector-muse.md), change `conector-muse-gamificacao` | — | Parte A (sem a API publicada), depois parte B (publicar e testar no Muse) |
 
 ## O que dá para lançar hoje
 
@@ -55,8 +56,8 @@ Legenda do teste: **real** = WhatsApp de verdade; **fake** = canal/IA simulados;
 - **Ligado:** cadastro com consentimento, captura por texto (e áudio, se houver chave Groq), lembrete de 3 toques com resposta 1/2/3, comandos, check-in da manhã, pontos, meta, fechamento e resumo (`FECHAMENTO_ATIVO=true`), com as duas variáveis de lembrete definidas.
 - **Opcional:** `CARDS_ATIVOS` (o card só sai no dia 7) e `BATERIA_ATIVA` com `BATERIA_ENCERRAMENTO`.
 - **Desligado:** `ENQUETE_ATIVA`, `ECO_ATIVO`, `ROTEAMENTO_IA_ATIVO`, `DEMO_ATIVA`; guildas e cutucada podem esperar.
-- **Operação manual:** o Joel envia antes o termo de uso e o aviso de privacidade (com "não é serviço de saúde nem de emergência" e 18+) e confere a idade; acompanha pelo celular se lembretes e check-ins chegam (não há monitor nem logs do app); reinicia API e worker à mão se algo cair; promove da fila à mão se algum dia lotar (com 10 pessoas, não lota).
-- **Limitações aceitas:** sem backup, sem monitor, WhatsApp não oficial, servidor em casa, sem enquete, sem meta no onboarding e sem sugestão pela bateria.
+- **Operação manual:** o Joel envia antes o termo de uso e o aviso de privacidade (com "não é serviço de saúde nem de emergência" e 18+) e confere a idade; acompanha pelo celular se lembretes e check-ins chegam (o monitor é requisito do go-live e ainda não está implementado; não há logs do app); reinicia API e worker à mão se algo cair; promove da fila à mão se algum dia lotar (com 10 pessoas, não lota).
+- **Limitações aceitas:** sem backup, WhatsApp não oficial, servidor em casa, sem enquete, sem meta no onboarding e sem sugestão pela bateria.
 
 ## Impedimentos para esse lançamento
 
@@ -69,12 +70,13 @@ Legenda do teste: **real** = WhatsApp de verdade; **fake** = canal/IA simulados;
 | 3 | Chaves de IA e transcrição no ambiente | Sem OpenRouter a captura não extrai tarefas; sem Groq o áudio responde "não consegui ouvir" | Joel | Cadastrar as chaves no ambiente (nunca no git) |
 | 4 | Termo de uso, privacidade e 18+ só em [rascunho](../legal/termo-de-uso.md), com campos a preencher | O consentimento do cadastro não cobre termos; nada barra menores | Joel (texto) | Revisar e preencher o rascunho, enviar à mão aos 10 convidados; no código, depois |
 | 5 | Banco limpo para o beta | O de desenvolvimento tem usuários de teste ativos | Joel/infra | Criar banco novo e rodar `alembic upgrade heads` |
+| 6 | Monitor e heartbeat não implementados (requisito do go-live, decidido em 21/12/2026) | Queda do worker passaria sem aviso | Dev (código) e Joel (Telegram) | Implementar o plano de `docs/deploy/plano-monitoramento-logs.md` (vigia externo + alerta por Telegram) |
 
-**Melhorias (não bloqueiam o beta de 10):** heartbeat e monitor; promoção da fila ligada e com aviso; enquete após voto real; meta no fim do onboarding; sugestão pela bateria; logs da aplicação; validação do Compose no CI; runbook; smoke pós-deploy; trocar o telefone de teste dos testes (repo público); decisão da landing e do túnel.
+**Melhorias (não bloqueiam o beta de 10):** promoção da fila ligada e com aviso; enquete após voto real; meta no fim do onboarding; sugestão pela bateria; logs da aplicação; validação do Compose no CI; runbook; smoke pós-deploy; trocar o telefone de teste dos testes (repo público); decisão da landing e do túnel.
 
 **Riscos (registrados, sem tarefa):**
 - Sem backup: falha do servidor ou do Supabase perde os dados do piloto (aceito pelo Joel).
-- Sem monitor: queda do worker passa sem aviso e os lembretes somem em silêncio.
+- Sem monitor (ainda não implementado; requisito do go-live): queda do worker passa sem aviso e os lembretes somem em silêncio.
 - WhatsApp não oficial: banimento derruba o piloto.
 - Servidor em casa: queda de luz ou internet para os lembretes (recupera até 2 h).
 - Crise: só a guarda por palavras existente (CVV 188 e SAMU 192), sem revisão profissional; crise fora do MVP.
@@ -107,7 +109,8 @@ Roteiros para validar antes: [roteiro-validacao-d8.md](roteiro-validacao-d8.md).
 - O MVP é **gratuito**: sem pagamento nem oferta paga. Métrica de sucesso: voltar no 3º dia (decisão 5).
 - **Fora desta entrega:** protocolo de crise (o código existente não é removido nem ampliado), oferta por Pix, "quebra isso" com IA, check-in de remédio e humor, relatório ao psicólogo, aliado familiar, resumo semanal, planos, métrica viral, fase 2 das guildas, painel de configurações, clarificação conversacional.
 - Lote `a-onda1-4` (teste de integração crise x lembrete) **cancelado** em 21/12/2026: crise fora do MVP. A branch `router/a-crise-lembrete-integracao` não deve ser mesclada.
-- Backup e monitor: adiados pelo Joel (riscos acima). Os cards de heartbeat e monitor ficam prontos para quando ele quiser.
+- Backup: adiado pelo Joel (riscos acima).
+- Monitor e heartbeat: requisito do go-live desde 21/12/2026, ainda não implementado. Alerta por Telegram; fase 2 com o Grafana/Loki já existente. Plano em `docs/deploy/plano-monitoramento-logs.md`; cards de heartbeat e monitor em `openspec/changes/`.
 - Bateria apagada no fim da fase, após o Desafio (D6). Mensagem encaminhada: original guardado na Evolution por 30 dias, com limpeza diária (decisão 6).
 
 ## Decisões

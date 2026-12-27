@@ -1,16 +1,21 @@
-# Proposta
+# Proposal
 
-## Por quê
+## Why
 
-O go-live exige um smoke sintético depois do deploy. Hoje o checklist (`deploy-coolify-go-live`) pede o smoke, mas não define o roteiro nem o que conta como passou.
+O go-live exige um smoke depois do deploy, sem roteiro definido do que conta como passou. Base: `docs/deploy/checklist-coolify.md`, seção 6.
 
-## O que muda
+## What Changes
 
-- Roteiro de smoke com 4 passos: `GET /health` na API; healthcheck do worker; `GET` da Evolution com `AUTHENTICATION_API_KEY` (sem imprimir o valor); envio de uma mensagem ao número de teste do Joel.
-- Critério de passou e de falhou para cada passo.
-- O envio real vai só para o número de teste do Joel (`<telefone-de-teste>`, nunca no repositório).
+Roteiro com critério de passou e falhou por passo:
 
-## Fora do escopo
+- De fora: `/health` pelo domínio responde ok; `/webhook/evolution`, `/docs` e `/openapi.json` dão 404.
+- Na `api`: `alembic current` com os dois heads; no `worker`: `procrastinate healthchecks`.
+- Evolution em `open`, sem imprimir a chave.
+- Mensagem de um telefone de teste: cadastro, anotação, lembrete e "Fiz"; áudio transcrito.
+- Redeploy sem pedir QR de novo; logs sem segredo, telefone ou conteúdo.
 
-- Envio para qualquer número que não seja o de teste.
+## Out of Scope
+
+- Envio a número que não seja o de teste.
 - Teste de carga.
+- Staging.

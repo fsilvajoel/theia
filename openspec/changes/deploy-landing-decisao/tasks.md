@@ -1,5 +1,10 @@
-# Tarefas
+# Tasks
 
-- [ ] 1. Decisão do Joel: landing do go-live (página estática, portal ou sem landing) (bloqueia o túnel)
-- [ ] 2. Decisão do Joel: o que o túnel expõe (confirmar que o webhook fica fora)
-- [ ] 3. Atualizar a seção 3 de `docs/deploy_homeserver_coolify.md` com a decisão
+## A. Não depende da API publicada
+
+- [ ] 1. Decisão do dono: landing do go-live (página estática, outra ou nenhuma)
+- [ ] 2. Se houver landing, abrir o card de implementação e atualizar a seção 5 do checklist
+
+## B. Depende da API publicada
+
+Nada.
