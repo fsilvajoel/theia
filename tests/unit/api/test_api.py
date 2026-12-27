@@ -1,15 +1,12 @@
-import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
+from tests.fakes.fake_fila import FakeFila
+from tests.fakes.fake_mensagens import FakeMensagensRecebidas
 
 from tehia.apps.api.composicao import criar_app
 from tehia.settings import Settings
 from tehia.shared.portas.canal import MensagemRecebida
 from tehia.shared.portas.fila import ErroFila
-from tests.fakes.fake_fila import FakeFila
-from tests.fakes.fake_mensagens import FakeMensagensRecebidas
-
-pytestmark = pytest.mark.integracao
 
 
 def test_health() -> None:
