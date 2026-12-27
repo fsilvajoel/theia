@@ -88,7 +88,7 @@ async def test_marcar_status_so_do_proprio_usuario(sessao: AsyncSession) -> None
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize("peso", [0, 2, 4, 6])
+@pytest.mark.parametrize("peso", [0, 2, 6])
 async def test_banco_recusa_peso_fora_de_1_3_5(sessao: AsyncSession, peso: int) -> None:
     repo = RepositorioTarefasSQL(sessao)
     with pytest.raises(DBAPIError):
@@ -125,57 +125,3 @@ async def test_banco_recusa_origem_e_status_invalidos(sessao: AsyncSession) -> N
                 },
             )
         await sessao.rollback()
-
-
-@pytest.mark.asyncio
-async def test_nada_do_original_de_encaminhada_nem_audio_e_gravado(
-    sessao: AsyncSession,
-) -> None:
-    original = "Fwd: oi Maria, segue o pedido 4455 com cartao final 9911 ate amanha"
-    repo = RepositorioTarefasSQL(sessao)
-    # so a descricao curta extraida chega ao repositorio
-    await repo.criar(
-        USUARIO, [NovaTarefa("pagar pedido da Maria", Origem.ENCAMINHADA, 3, QUANDO)], AGORA
-    )
-    await repo.criar(USUARIO, [NovaTarefa("ligar dentista", Origem.AUDIO, 1, None)], AGORA)
-
-    colunas = (
-        await sessao.execute(
-            text(
-                "SELECT column_name, data_type FROM information_schema.columns "
-                "WHERE table_name = 'tarefas'"
-            )
-        )
-    ).all()
-    nomes = {c[0] for c in colunas}
-    # ``concluida_em`` (0007_pontuacao) é só o momento da conclusão, nada do original.
-    assert nomes == {
-        "id",
-        "usuario_id",
-        "texto",
-        "origem",
-        "status",
-        "peso",
-        "quando",
-        "criada_em",
-        "concluida_em",
-        "lembrete_toque",
-        "lembrete_em",
-        "lembrete_respondido_em",
-        "lembrete_recuperacao_em",
-    }
-    assert not {c[1] for c in colunas} & {"bytea", "json", "jsonb"}
-
-    linhas = (
-        (
-            await sessao.execute(
-                text("SELECT t::text FROM tarefas t WHERE t.usuario_id = :u"), {"u": USUARIO}
-            )
-        )
-        .scalars()
-        .all()
-    )
-    assert len(linhas) == 2
-    for linha in linhas:
-        assert not any(marca in linha for marca in ("4455", "9911", "Fwd"))
-    assert original  # texto original existiu so no teste

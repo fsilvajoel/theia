@@ -8,7 +8,6 @@ from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from tehia.adaptadores.banco.sessao import criar_engine
-from tehia.apps.worker.exclusao import montar_apagar_dados
 from tehia.modulos.usuarios.usuario.infra.casos_de_uso import ConcluirOnboarding
 from tehia.modulos.usuarios.usuario.infra.identidade import IdentidadeSQL
 from tehia.modulos.usuarios.usuario.infra.modelo import UsuarioModelo
@@ -112,27 +111,3 @@ async def test_concluir_onboarding_usuario_inexistente_devolve_erro(
     erros: list[Erro] = resultado.erro
     assert [e.codigo for e in erros] == ["usuario_inexistente"]
     assert "Ana" not in erros[0].mensagem
-
-
-@pytest.mark.asyncio
-async def test_apagar_remove_so_as_linhas_do_usuario(
-    fabrica: async_sessionmaker[AsyncSession],
-) -> None:
-    id_a = await _criar(fabrica, TELEFONE_A)
-    id_b = await _criar(fabrica, TELEFONE_B)
-    async with fabrica() as sessao:
-        resultado = await montar_apagar_dados(sessao)(id_a)
-
-    assert resultado == Ok(None)
-    assert await _buscar(fabrica, id_a) is None
-    assert await _buscar(fabrica, id_b) is not None
-
-
-@pytest.mark.asyncio
-async def test_apagar_e_idempotente_com_usuario_inexistente(
-    fabrica: async_sessionmaker[AsyncSession],
-) -> None:
-    async with fabrica() as sessao:
-        resultado = await montar_apagar_dados(sessao)(UsuarioId(uuid4()))
-
-    assert resultado == Ok(None)

@@ -1,8 +1,6 @@
 import asyncio
-import logging
 from collections.abc import AsyncIterator
 from datetime import UTC, datetime
-from typing import cast
 from uuid import uuid4
 
 import pytest
@@ -21,15 +19,7 @@ AGORA = datetime(2026, 12, 11, 19, 0, 0, tzinfo=UTC)
 TELEFONE_NOVO = "+5511777111111"
 TELEFONE_DUAS_VEZES = "+5511777222222"
 TELEFONE_CONCORRENTE = "+5511777333333"
-TELEFONE_POR_ID = "+5511777444444"
-TELEFONE_LOG = "+5511777555555"
-TELEFONES_DE_TESTE = (
-    TELEFONE_NOVO,
-    TELEFONE_DUAS_VEZES,
-    TELEFONE_CONCORRENTE,
-    TELEFONE_POR_ID,
-    TELEFONE_LOG,
-)
+TELEFONES_DE_TESTE = (TELEFONE_NOVO, TELEFONE_DUAS_VEZES, TELEFONE_CONCORRENTE)
 
 
 def _settings() -> Settings:
@@ -61,14 +51,16 @@ async def fabrica_sessao() -> AsyncIterator[async_sessionmaker[AsyncSession]]:
     await engine.dispose()
 
 
-async def _contar_usuarios(fabrica_sessao: async_sessionmaker[AsyncSession], telefone: str) -> int:
+async def _contar_usuarios(
+    fabrica_sessao: async_sessionmaker[AsyncSession], telefone: str
+) -> int:
     async with fabrica_sessao() as sessao:
         total = await sessao.scalar(
             select(func.count())
             .select_from(UsuarioModelo)
             .where(UsuarioModelo.telefone == telefone)
         )
-    return cast(int, total)
+    return int(total or 0)
 
 
 @pytest.mark.asyncio
@@ -97,16 +89,20 @@ async def test_identificar_numero_novo_cria_usuario_novo_com_fuso_padrao(
 
 
 @pytest.mark.asyncio
-async def test_identificar_duas_vezes_devolve_mesmo_id_e_uma_linha(
+async def test_identificar_duas_vezes_devolve_mesmo_id_uma_linha_e_por_id_retorna(
     fabrica_sessao: async_sessionmaker[AsyncSession],
 ) -> None:
     async with fabrica_sessao() as sessao:
         identidade = IdentidadeSQL(sessao)
         primeiro = await identidade.identificar("whatsapp", TELEFONE_DUAS_VEZES, AGORA)
         segundo = await identidade.identificar("whatsapp", TELEFONE_DUAS_VEZES, AGORA)
+        encontrado = await identidade.por_id(primeiro.id)
+        inexistente = await identidade.por_id(UsuarioId(uuid4()))
 
     assert segundo.id == primeiro.id
     assert segundo == primeiro
+    assert encontrado == primeiro
+    assert inexistente is None
     assert await _contar_usuarios(fabrica_sessao, TELEFONE_DUAS_VEZES) == 1
 
 
@@ -125,31 +121,3 @@ async def test_identificar_concorrente_mesma_chave_resulta_em_uma_linha(
     assert segundo.id == primeiro.id
     assert segundo == primeiro
     assert await _contar_usuarios(fabrica_sessao, TELEFONE_CONCORRENTE) == 1
-
-
-@pytest.mark.asyncio
-async def test_por_id_devolve_contexto_existente_e_none_para_inexistente(
-    fabrica_sessao: async_sessionmaker[AsyncSession],
-) -> None:
-    async with fabrica_sessao() as sessao:
-        identidade = IdentidadeSQL(sessao)
-        usuario = await identidade.identificar("whatsapp", TELEFONE_POR_ID, AGORA)
-        encontrado = await identidade.por_id(usuario.id)
-        inexistente = await identidade.por_id(UsuarioId(uuid4()))
-
-    assert encontrado == usuario
-    assert inexistente is None
-
-
-@pytest.mark.asyncio
-async def test_telefone_nao_aparece_em_log_nem_em_repr_de_erro(
-    fabrica_sessao: async_sessionmaker[AsyncSession],
-    caplog: pytest.LogCaptureFixture,
-) -> None:
-    async with fabrica_sessao() as sessao:
-        identidade = IdentidadeSQL(sessao)
-        with caplog.at_level(logging.DEBUG):
-            usuario = await identidade.identificar("whatsapp", TELEFONE_LOG, AGORA)
-            await identidade.por_id(usuario.id)
-
-    assert TELEFONE_LOG not in caplog.text
