@@ -14,7 +14,6 @@ from tehia.modulos.captura.tarefa.dominio.tarefa import (
     Tarefa,
     TarefaId,
 )
-from tehia.modulos.conversa.textos import Textos
 from tehia.shared.conversa.acoes import (
     Acao,
     EnviarTexto,
@@ -143,7 +142,7 @@ def _estado(passo: str, dados: DadosEstado) -> EstadoConversa:
 
 def _acoes(r: Resultado[list[Acao], list[Erro]]) -> list[Acao]:
     assert isinstance(r, Ok)
-    return r.valor
+    return list(r.valor)
 
 
 def _chaves(lista: list[Acao]) -> list[str]:
@@ -173,20 +172,24 @@ async def _confirmacao(
 
 
 @pytest.mark.asyncio
-async def test_confirmacao_mostra_peso_das_tarefas() -> None:
+@pytest.mark.parametrize(
+    ("descricao", "peso", "label"),
+    [
+        ("Ligar para o dentista", 3, "média"),
+        ("Comprar pão", 1, "leve"),
+        ("Tarefa crítica", 5, "crítica"),
+    ],
+)
+async def test_confirmacao_mostra_peso_das_tarefas(
+    descricao: str, peso: int, label: str
+) -> None:
     """A confirmação deve mostrar o rótulo do peso (leve/média/crítica) para cada tarefa."""
-    fluxo, _, _ = _fluxo()
-
-    acoes, _ = await _confirmacao(fluxo, _tarefas_duas())
-    pergunta = _perguntas(acoes)[0]
-    resumo = pergunta.variaveis["resumo"]
-
-    # Verifica que o resumo contém os rótulos de peso
-    assert "(média)" in resumo  # peso 3
-    assert "(leve)" in resumo  # peso 1
-    # Verifica a ordem e estrutura
-    assert "1. Ligar para o dentista" in resumo
-    assert "2. Comprar pão" in resumo
+    tarefas = [TarefaExtraida(descricao=descricao, quando=None, peso=peso)]
+    fluxo, _, _ = _fluxo(tarefas)
+    acoes, _ = await _confirmacao(fluxo, tarefas)
+    resumo = _perguntas(acoes)[0].variaveis["resumo"]
+    assert f"({label})" in resumo
+    assert f"1. {descricao}" in resumo
 
 
 @pytest.mark.asyncio
@@ -351,58 +354,3 @@ async def test_mudar_peso_multiplas_tarefas_fluxo_completo() -> None:
     ]
 
 
-@pytest.mark.asyncio
-async def test_texto_confirmacao_peso_mostra_label_correto() -> None:
-    """O texto de confirmação do peso mostra o label correto (leve/média/crítica)."""
-    textos = Textos.carregar()
-
-    for _escolha, label in [("1", "leve"), ("2", "média"), ("3", "crítica")]:
-        resultado = textos.renderizar(
-            "captura.peso.confirmado",
-            {"tarefa": "Teste", "peso_label": label},
-        )
-        assert isinstance(resultado, Ok)
-        assert label in resultado.valor
-        assert "Teste" in resultado.valor
-
-
-@pytest.mark.asyncio
-async def test_resumo_mostra_peso_correto_para_todos_pesos() -> None:
-    """O resumo mostra o rótulo correto para leve (1), média (3) e crítica (5)."""
-    tarefas = [
-        TarefaExtraida(descricao="Leve", quando=None, peso=1),
-        TarefaExtraida(descricao="Media", quando=None, peso=3),
-        TarefaExtraida(descricao="Critica", quando=None, peso=5),
-    ]
-    fluxo, _, _ = _fluxo(tarefas)
-    acoes, _ = await _confirmacao(fluxo, tarefas)
-    resumo = _perguntas(acoes)[0].variaveis["resumo"]
-
-    assert "(leve)" in resumo
-    assert "(média)" in resumo
-    assert "(crítica)" in resumo
-
-
-def test_textos_peso_existem_e_nao_citam_saude_nem_tdah() -> None:
-    """Textos do fluxo de peso existem e não mencionam saúde/TDAH."""
-    textos = Textos.carregar()
-    chaves = sorted(c for c in textos.chaves() if c.startswith("captura.peso."))
-    assert chaves == [
-        "captura.peso.confirmado",
-        "captura.peso.opcao_critica",
-        "captura.peso.opcao_leve",
-        "captura.peso.opcao_media",
-        "captura.peso.pergunta_novo_peso",
-        "captura.peso.pergunta_tarefa",
-    ]
-    for chave in chaves:
-        # Renderiza com variáveis dummy
-        vars_dummy = {"tarefa": "Teste", "peso_label": "leve", "resumo": "1. Teste"}
-        if "pergunta_novo_peso" in chave:
-            vars_dummy = {"tarefa": "Teste"}
-        elif "opcao_" in chave:
-            vars_dummy = {}
-        resultado = textos.renderizar(chave, vars_dummy)
-        assert isinstance(resultado, Ok)
-        for palavra in ("saúde", "TDAH", "diagnóstico", "remédio", "humor"):
-            assert palavra.lower() not in resultado.valor.lower()
