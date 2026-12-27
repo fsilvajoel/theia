@@ -12,7 +12,6 @@ from tehia.modulos.conversa.app.infra.registro_execucao import (
 )
 from tehia.modulos.conversa.app.providers.registro_execucao import RegistroExecucao
 from tehia.settings import Settings
-from tests.fakes.registro_execucao import FakeRegistroExecucao
 
 pytestmark = pytest.mark.integracao
 
@@ -28,14 +27,8 @@ def _settings() -> Settings:
     )
 
 
-@pytest.fixture(params=["fake", "sql"], ids=["fake", "sql"])
-async def registro(
-    request: pytest.FixtureRequest,
-) -> AsyncIterator[RegistroExecucao]:
-    if request.param == "fake":
-        yield FakeRegistroExecucao()
-        return
-
+@pytest.fixture
+async def registro() -> AsyncIterator[RegistroExecucao]:
     engine = criar_engine(_settings())
     fabrica = async_sessionmaker(engine, class_=AsyncSession, expire_on_commit=False)
     async with fabrica() as sessao:
