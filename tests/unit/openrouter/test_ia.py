@@ -2,6 +2,7 @@ import json
 from collections.abc import Callable
 
 import httpx
+import pytest
 from pydantic import SecretStr
 
 from tehia.adaptadores.openrouter.cliente import OpenRouterCliente
@@ -255,27 +256,21 @@ def _provider_da_requisicao(requisicao: httpx.Request) -> object:
     return provedor
 
 
-def test_completar_envia_provedor_zdr_no_modelo_principal() -> None:
+@pytest.mark.parametrize(
+    "usar_reserva",
+    [pytest.param(False, id="modelo_principal"), pytest.param(True, id="modelo_reserva")],
+)
+def test_completar_envia_provedor_zdr_no_modelo_principal_e_reserva(
+    usar_reserva: bool,
+) -> None:
     provedores: list[object] = []
-
-    def manipulador(requisicao: httpx.Request) -> httpx.Response:
-        provedores.append(_provider_da_requisicao(requisicao))
-        return _resposta_com_conteudo('{"ok": true}')
-
-    ia = _ia_com_manipulador(manipulador)
-    resultado = ia.completar("Monte a resposta.", {"ok": "booleano"})
-
-    assert isinstance(resultado, Ok)
-    assert provedores == [PROVIDER_ESPERADO]
-
-
-def test_completar_envia_provedor_zdr_tambem_no_modelo_reserva() -> None:
-    provedores: list[object] = []
+    modelos: list[str] = []
 
     def manipulador(requisicao: httpx.Request) -> httpx.Response:
         provedores.append(_provider_da_requisicao(requisicao))
         modelo = _modelo_da_requisicao(requisicao)
-        if modelo == "openai/gpt-6-luna":
+        modelos.append(modelo)
+        if usar_reserva and modelo == "openai/gpt-6-luna":
             return httpx.Response(429, json={"erro": "limite excedido"})
         return _resposta_com_conteudo('{"ok": true}')
 
@@ -283,32 +278,29 @@ def test_completar_envia_provedor_zdr_tambem_no_modelo_reserva() -> None:
     resultado = ia.completar("Monte a resposta.", {"ok": "booleano"})
 
     assert isinstance(resultado, Ok)
-    assert provedores == [PROVIDER_ESPERADO, PROVIDER_ESPERADO]
-
-
-def test_classificar_intencao_envia_provedor_zdr_no_modelo_principal() -> None:
-    provedores: list[object] = []
-
-    def manipulador(requisicao: httpx.Request) -> httpx.Response:
-        provedores.append(_provider_da_requisicao(requisicao))
-        return _resposta_com_conteudo("criar_lembrete")
-
-    ia = _ia_com_manipulador(manipulador)
-    resultado = ia.classificar_intencao(
-        "me lembre de ligar amanhã", ["criar_lembrete", "cancelar_lembrete"]
+    assert provedores == [PROVIDER_ESPERADO] * len(modelos)
+    assert modelos == (
+        ["openai/gpt-6-luna", "google/gemma-4-26b-a4b-it"]
+        if usar_reserva
+        else ["openai/gpt-6-luna"]
     )
 
-    assert isinstance(resultado, Ok)
-    assert provedores == [PROVIDER_ESPERADO]
 
-
-def test_classificar_intencao_envia_provedor_zdr_tambem_no_modelo_reserva() -> None:
+@pytest.mark.parametrize(
+    "usar_reserva",
+    [pytest.param(False, id="modelo_principal"), pytest.param(True, id="modelo_reserva")],
+)
+def test_classificar_intencao_envia_provedor_zdr_no_modelo_principal_e_reserva(
+    usar_reserva: bool,
+) -> None:
     provedores: list[object] = []
+    modelos: list[str] = []
 
     def manipulador(requisicao: httpx.Request) -> httpx.Response:
         provedores.append(_provider_da_requisicao(requisicao))
         modelo = _modelo_da_requisicao(requisicao)
-        if modelo == "openai/gpt-6-luna":
+        modelos.append(modelo)
+        if usar_reserva and modelo == "openai/gpt-6-luna":
             return httpx.Response(429, json={"erro": "limite excedido"})
         return _resposta_com_conteudo("criar_lembrete")
 
@@ -318,4 +310,9 @@ def test_classificar_intencao_envia_provedor_zdr_tambem_no_modelo_reserva() -> N
     )
 
     assert isinstance(resultado, Ok)
-    assert provedores == [PROVIDER_ESPERADO, PROVIDER_ESPERADO]
+    assert provedores == [PROVIDER_ESPERADO] * len(modelos)
+    assert modelos == (
+        ["openai/gpt-6-luna", "google/gemma-4-26b-a4b-it"]
+        if usar_reserva
+        else ["openai/gpt-6-luna"]
+    )
