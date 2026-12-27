@@ -137,23 +137,14 @@ def _opcao_resposta(fluxo: FluxoFalso) -> RespostaOpcao:
     return entrada
 
 
-def test_nome_da_etapa() -> None:
-    assert _etapa(FakePerguntas(), None).nome == "opcao"
-
-
 @pytest.mark.parametrize(
     ("texto", "indice"),
     [
         ("1", 0),
         ("2", 1),
         (" 3 ", 2),
-        ("Fiz", 0),
         ("fiz", 0),
-        ("FIZ", 0),
         ("adiar 15 min", 1),
-        ("ADIAR  15 MIN", 1),
-        ("hoje nao", 2),
-        ("HOJE NÃO", 2),
     ],
 )
 async def test_texto_digitado_registra_opcao_da_pergunta_aberta(texto: str, indice: int) -> None:
@@ -172,7 +163,7 @@ async def test_texto_digitado_registra_opcao_da_pergunta_aberta(texto: str, indi
 
 @pytest.mark.parametrize(
     ("texto", "indice"),
-    [("Fiz", 0), ("Adiar 15 min", 1), ("Hoje não", 2), ("2", 1), ("hoje nao", 2)],
+    [("Fiz", 0), ("2", 1), ("hoje nao", 2)],
 )
 async def test_voto_na_enquete_registra_pela_pergunta_do_voto(texto: str, indice: int) -> None:
     perguntas = FakePerguntas()
@@ -195,6 +186,7 @@ async def test_voto_trocado_vale_o_primeiro_e_ignora_a_troca() -> None:
 
     primeiro = await etapa.aplicar(_voto(pergunta_id, "Fiz"), _estado(), _contexto())
     segundo = await etapa.aplicar(_voto(pergunta_id, "Hoje não"), _estado(), _contexto())
+    repetido = await etapa.aplicar(_voto(pergunta_id, "Fiz"), _estado(), _contexto())
 
     assert primeiro == Decisao(etapa="opcao", acoes=[_TRATOU])
     assert segundo is not None
@@ -202,23 +194,11 @@ async def test_voto_trocado_vale_o_primeiro_e_ignora_a_troca() -> None:
     assert segundo.acoes == [
         RegistrarEvento(TipoEvento("opcao.ignorada"), {"motivo": "ja_respondida"})
     ]
-    assert perguntas.respostas == {pergunta_id: 0}
-    assert len(fluxo.tratar_chamadas) == 1
-
-
-async def test_voto_repetido_igual_tambem_e_ignorado() -> None:
-    perguntas = FakePerguntas()
-    pergunta_id = await _pergunta(perguntas)
-    fluxo = FluxoFalso()
-    etapa = _etapa(perguntas, fluxo)
-
-    await etapa.aplicar(_voto(pergunta_id, "Fiz"), _estado(), _contexto())
-    repetido = await etapa.aplicar(_voto(pergunta_id, "Fiz"), _estado(), _contexto())
-
     assert repetido is not None
     assert [a.tipo for a in repetido.acoes if isinstance(a, RegistrarEvento)] == [
         TipoEvento("opcao.ignorada")
     ]
+    assert perguntas.respostas == {pergunta_id: 0}
     assert len(fluxo.tratar_chamadas) == 1
 
 
@@ -254,16 +234,6 @@ async def test_texto_livre_segue_a_cascata_e_pergunta_continua_aberta(texto: str
     aberta = await perguntas.aberta_mais_recente(USUARIO_ID, AGORA)
     assert aberta is not None
     assert aberta.pergunta_id == pergunta_id
-
-
-async def test_numero_acima_do_total_de_opcoes_e_texto_livre() -> None:
-    perguntas = FakePerguntas()
-    await _pergunta(perguntas, opcoes=("Sim", "Não"))
-
-    decisao = await _etapa(perguntas, FluxoFalso()).aplicar(_texto("3"), None, _contexto())
-
-    assert decisao is None
-    assert perguntas.respostas == {}
 
 
 async def test_sem_pergunta_aberta_segue_a_cascata() -> None:

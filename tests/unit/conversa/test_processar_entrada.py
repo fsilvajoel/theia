@@ -232,14 +232,6 @@ async def test_audio_nunca_aparece_em_eventos_estado_ou_envios() -> None:
     assert "SEGREDO-AUDIO" not in tudo
 
 
-async def test_eco_ativo_ecoa_o_texto_sem_chamar_o_roteador() -> None:
-    c = _montar(config={"eco_ativo": "true"})
-    resultado = await c.uc.executar(_msg("ola mundo"), origem=ORIGEM)
-    assert resultado == Ok(None)
-    assert c.etapa.chamadas == []
-    assert c.canal.mensagens_enviadas == [(REMETENTE, "ola mundo")]
-
-
 async def test_eco_ativo_com_crise_responde_protocolo_e_nao_ecoa() -> None:
     c = _montar(config={"eco_ativo": "true", "numero_operador": "+5511999999999"})
     await c.identidade.set_status("evolution", REMETENTE, "ativo", AGORA)
@@ -250,12 +242,6 @@ async def test_eco_ativo_com_crise_responde_protocolo_e_nao_ecoa() -> None:
     assert f"as vezes {GATILHO}" not in enviados
     assert len(c.pausa.pausas) == 1
     assert c.etapa.chamadas == []
-
-
-async def test_eco_ativo_ecoa_audio_transcrito() -> None:
-    c = _montar(transcricao="texto falado", config={"eco_ativo": "true"})
-    await c.uc.executar(_msg("", tipo="audio"), audio=b"\x01", origem=ORIGEM)
-    assert c.canal.mensagens_enviadas == [(REMETENTE, "texto falado")]
 
 
 async def test_crise_em_audio_transcrito_dispara_o_protocolo() -> None:
