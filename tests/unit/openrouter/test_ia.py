@@ -243,3 +243,79 @@ def test_chave_nao_aparece_no_repr_do_cliente_nem_no_da_ia() -> None:
     assert CHAVE_SECRETA not in str(cliente)
     assert CHAVE_SECRETA not in repr(ia)
     assert CHAVE_SECRETA not in str(ia)
+
+
+PROVIDER_ESPERADO = {"zdr": True, "data_collection": "deny", "require_parameters": True}
+
+
+def _provider_da_requisicao(requisicao: httpx.Request) -> object:
+    decodificado: object = json.loads(requisicao.content)
+    assert isinstance(decodificado, dict)
+    provedor: object = decodificado.get("provider")
+    return provedor
+
+
+def test_completar_envia_provedor_zdr_no_modelo_principal() -> None:
+    provedores: list[object] = []
+
+    def manipulador(requisicao: httpx.Request) -> httpx.Response:
+        provedores.append(_provider_da_requisicao(requisicao))
+        return _resposta_com_conteudo('{"ok": true}')
+
+    ia = _ia_com_manipulador(manipulador)
+    resultado = ia.completar("Monte a resposta.", {"ok": "booleano"})
+
+    assert isinstance(resultado, Ok)
+    assert provedores == [PROVIDER_ESPERADO]
+
+
+def test_completar_envia_provedor_zdr_tambem_no_modelo_reserva() -> None:
+    provedores: list[object] = []
+
+    def manipulador(requisicao: httpx.Request) -> httpx.Response:
+        provedores.append(_provider_da_requisicao(requisicao))
+        modelo = _modelo_da_requisicao(requisicao)
+        if modelo == "openai/gpt-6-luna":
+            return httpx.Response(429, json={"erro": "limite excedido"})
+        return _resposta_com_conteudo('{"ok": true}')
+
+    ia = _ia_com_manipulador(manipulador)
+    resultado = ia.completar("Monte a resposta.", {"ok": "booleano"})
+
+    assert isinstance(resultado, Ok)
+    assert provedores == [PROVIDER_ESPERADO, PROVIDER_ESPERADO]
+
+
+def test_classificar_intencao_envia_provedor_zdr_no_modelo_principal() -> None:
+    provedores: list[object] = []
+
+    def manipulador(requisicao: httpx.Request) -> httpx.Response:
+        provedores.append(_provider_da_requisicao(requisicao))
+        return _resposta_com_conteudo("criar_lembrete")
+
+    ia = _ia_com_manipulador(manipulador)
+    resultado = ia.classificar_intencao(
+        "me lembre de ligar amanhã", ["criar_lembrete", "cancelar_lembrete"]
+    )
+
+    assert isinstance(resultado, Ok)
+    assert provedores == [PROVIDER_ESPERADO]
+
+
+def test_classificar_intencao_envia_provedor_zdr_tambem_no_modelo_reserva() -> None:
+    provedores: list[object] = []
+
+    def manipulador(requisicao: httpx.Request) -> httpx.Response:
+        provedores.append(_provider_da_requisicao(requisicao))
+        modelo = _modelo_da_requisicao(requisicao)
+        if modelo == "openai/gpt-6-luna":
+            return httpx.Response(429, json={"erro": "limite excedido"})
+        return _resposta_com_conteudo("criar_lembrete")
+
+    ia = _ia_com_manipulador(manipulador)
+    resultado = ia.classificar_intencao(
+        "me lembre de ligar amanhã", ["criar_lembrete", "cancelar_lembrete"]
+    )
+
+    assert isinstance(resultado, Ok)
+    assert provedores == [PROVIDER_ESPERADO, PROVIDER_ESPERADO]
