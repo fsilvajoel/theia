@@ -352,3 +352,37 @@ async def test_passo_desconhecido_recomeca() -> None:
     acoes = _acoes(await fluxo.tratar(_msg("1"), _estado("inexistente", {}), _contexto()))
     assert LimparEstado() in acoes
     assert repo.criadas == []
+
+
+@pytest.mark.asyncio
+async def test_frase_nova_na_confirmacao_vira_nova_captura() -> None:
+    """Quem muda de assunto no meio da confirmação não fica preso na pergunta."""
+    fluxo, extrator, repo = _fluxo()
+    _, estado = await _confirmacao(fluxo)
+    acoes = _acoes(
+        await fluxo.tratar(_msg("preciso pagar a conta de luz amanha"), estado, _contexto())
+    )
+    assert repo.criadas == []
+    assert extrator.chamadas[-1][1] == "preciso pagar a conta de luz amanha"
+    assert any(isinstance(a, Perguntar) for a in acoes)
+    assert _salvo(acoes).passo == "confirmacao"
+
+
+@pytest.mark.asyncio
+async def test_audio_na_confirmacao_vira_nova_captura() -> None:
+    fluxo, extrator, _ = _fluxo()
+    _, estado = await _confirmacao(fluxo)
+    await fluxo.tratar(_msg("lembrar do banco", "audio"), estado, _contexto())
+    assert extrator.chamadas[-1][1] == "lembrar do banco"
+
+
+@pytest.mark.asyncio
+async def test_segunda_resposta_invalida_seguida_vira_nova_captura() -> None:
+    fluxo, extrator, _ = _fluxo()
+    _, estado = await _confirmacao(fluxo)
+    primeira = _acoes(await fluxo.tratar(_msg("banco"), estado, _contexto()))
+    assert len(extrator.chamadas) == 1  # repetiu a pergunta
+    salvo = _salvo(primeira)
+    estado2 = _estado(salvo.passo, salvo.dados)
+    await fluxo.tratar(_msg("farmacia"), estado2, _contexto())
+    assert extrator.chamadas[-1][1] == "farmacia"

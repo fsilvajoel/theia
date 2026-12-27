@@ -353,3 +353,14 @@ async def test_mudar_peso_multiplas_tarefas_fluxo_completo() -> None:
         ("Ligar para o dentista", 3),  # manteve média
         ("Comprar pão", 5),  # mudou para crítica
     ]
+
+
+@pytest.mark.asyncio
+async def test_frase_nova_no_passo_de_peso_vira_nova_captura() -> None:
+    fluxo, extrator, repo = _fluxo(_tarefa_uma())
+    _, estado = await _confirmacao(fluxo, _tarefa_uma())
+    acoes = _acoes(await fluxo.tratar(_msg("4"), estado, _contexto()))
+    estado_peso = _estado(_salvo(acoes).passo, _salvo(acoes).dados)
+    await fluxo.tratar(_msg("marcar dentista para sexta"), estado_peso, _contexto())
+    assert extrator.chamadas[-1][1] == "marcar dentista para sexta"
+    assert repo.criadas == []
