@@ -6,7 +6,6 @@ import httpx
 import pytest
 
 from tehia.adaptadores.evolution.cliente import EvolutionCliente
-from tehia.adaptadores.evolution.enquetes import perguntar_evolution
 from tehia.settings import Settings
 from tehia.shared.portas.canal import ErroCanal, ReciboEnvio
 from tehia.shared.resultado import Err, Ok, Resultado
@@ -62,9 +61,7 @@ class PerguntarReal:
         texto: str,
         opcoes: Sequence[str],
     ) -> Resultado[ReciboEnvio, ErroCanal]:
-        return await perguntar_evolution(
-            self.cliente, destino, pergunta_id, texto, opcoes, enquete_ativa=True
-        )
+        return await self.cliente.perguntar(destino, pergunta_id, texto, tuple(opcoes))
 
     async def fechar(self) -> None:
         await self.cliente.fechar()
@@ -135,7 +132,7 @@ async def test_perguntar_com_1_e_5_opcoes_segue_a_faixa_de_cada_lado(
     if adaptador.exige_2_a_4_opcoes:
         assert isinstance(resultado, Err), nome
         assert isinstance(resultado.erro, ErroCanal)
-        assert resultado.erro.codigo == "opcoes_invalidas"
+        assert resultado.erro.codigo == "canal.opcoes_invalidas"
     else:
         # FakeCanal ainda não valida a faixa que o adaptador real impõe.
         assert isinstance(resultado, Ok), nome
@@ -154,7 +151,7 @@ async def test_perguntar_real_devolve_erro_tipado_quando_envio_e_recusado() -> N
 
     assert isinstance(resultado, Err)
     assert isinstance(resultado.erro, ErroCanal)
-    assert resultado.erro.codigo == "envio_falhou"
+    assert resultado.erro.codigo == "canal.falha_envio"
 
 
 async def test_perguntar_real_devolve_erro_tipado_quando_resposta_sem_id() -> None:
@@ -170,4 +167,4 @@ async def test_perguntar_real_devolve_erro_tipado_quando_resposta_sem_id() -> No
 
     assert isinstance(resultado, Err)
     assert isinstance(resultado.erro, ErroCanal)
-    assert resultado.erro.codigo == "resposta_invalida"
+    assert resultado.erro.codigo == "canal.resposta_invalida"

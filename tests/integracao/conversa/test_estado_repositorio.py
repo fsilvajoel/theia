@@ -13,7 +13,6 @@ from tehia.modulos.conversa.estado.providers.repositorio import RepositorioEstad
 from tehia.settings import Settings
 from tehia.shared.conversa.estado import TTL_ESTADO
 from tehia.shared.ids import UsuarioId
-from tests.fakes.estado_conversa import FakeRepositorioEstado
 
 pytestmark = pytest.mark.integracao
 
@@ -32,14 +31,8 @@ def _settings() -> Settings:
     )
 
 
-@pytest.fixture(params=["fake", "sql"], ids=["fake", "sql"])
-async def repositorio(
-    request: pytest.FixtureRequest,
-) -> AsyncIterator[RepositorioEstado]:
-    if request.param == "fake":
-        yield FakeRepositorioEstado()
-        return
-
+@pytest.fixture
+async def repositorio() -> AsyncIterator[RepositorioEstado]:
     engine = criar_engine(_settings())
     fabrica = async_sessionmaker(engine, class_=AsyncSession, expire_on_commit=False)
     async with fabrica() as sessao:

@@ -43,6 +43,16 @@ async def test_fiz_antes_do_segundo_toque_impede_o_restante() -> None:
     assert _sem_ia(cenario)
 
 
+async def test_fiz_por_voto_de_enquete_conclui_a_tarefa() -> None:
+    cenario = CenarioLembrete()
+    await _primeiro_toque(cenario)
+
+    await cenario.vote("1")
+
+    assert cenario.tarefas.tarefas[0].status is StatusTarefa.FEITA
+    assert cenario.chaves_pendentes() == set()
+
+
 async def test_tres_toques_e_nenhum_quarto() -> None:
     cenario = CenarioLembrete()
     tarefa = await _primeiro_toque(cenario)
@@ -50,7 +60,10 @@ async def test_tres_toques_e_nenhum_quarto() -> None:
     await _rodar_agendado(cenario, f"lembrete.{tarefa}.2")
     await _rodar_agendado(cenario, f"lembrete.{tarefa}.3")
 
-    assert len(cenario.canal.perguntas_feitas) == 3
+    assert [pergunta[3] for pergunta in cenario.canal.perguntas_feitas] == [
+        ("Fiz", "Adiar 15 min", "Hoje não")
+    ] * 3
+    assert cenario.canal.mensagens_enviadas == []
     assert f"lembrete.{tarefa}.4" not in cenario.chaves_pendentes()
 
 

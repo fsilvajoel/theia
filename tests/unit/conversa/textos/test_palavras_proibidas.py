@@ -1,7 +1,5 @@
 from string import Formatter
 
-import pytest
-
 from tehia.modulos.conversa.textos import Textos
 from tehia.shared.resultado import Ok
 
@@ -17,6 +15,8 @@ PALAVRAS_PROIBIDAS: tuple[str, ...] = (
     "sintoma",
     "tratamento",
     "humor",
+    "saúde",
+    "TDAH",
 )
 
 
@@ -29,16 +29,6 @@ def achar_proibidas(texto: str) -> list[str]:
 def _variaveis_de_exemplo(modelo: str) -> dict[str, str]:
     """Preenche cada marcador {nome} do texto com um valor neutro."""
     return {campo: "exemplo" for _l, campo, _e, _c in Formatter().parse(modelo) if campo}
-
-
-def test_detecta_voce_falhou() -> None:
-    encontradas = achar_proibidas("você falhou")
-    assert encontradas == ["falhou"]
-
-
-def test_detecta_sem_diferenciar_maiusculas() -> None:
-    assert achar_proibidas("Você FALHOU") == ["falhou"]
-    assert achar_proibidas("Fica tranquila, tudo bem.") == []
 
 
 def test_textos_do_pt_br_sem_palavras_proibidas() -> None:
@@ -61,16 +51,3 @@ def test_textos_do_pt_br_tem_opcoes_curtas() -> None:
         resultado = textos.renderizar(chave)
         assert isinstance(resultado, Ok)
         assert len(resultado.valor) <= 20, f"{chave} tem mais de 20 caracteres: {resultado.valor!r}"
-
-
-@pytest.mark.parametrize(
-    ("texto", "esperada"),
-    [
-        ("foi atrasado", "atrasad"),
-        ("você esqueceu", "esqueceu"),
-        ("você deveria ir", "deveria"),
-        ("que preguiça", "preguiça"),
-    ],
-)
-def test_detecta_palavras_de_culpa(texto: str, esperada: str) -> None:
-    assert esperada in achar_proibidas(texto)

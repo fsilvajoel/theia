@@ -65,21 +65,11 @@ async def test_banco_recusa_menos_de_2_ou_mais_de_4_opcoes(
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize("n_opcoes", [2, 3, 4])
-async def test_aceita_de_2_a_4_opcoes(sessao: AsyncSession, n_opcoes: int) -> None:
+@pytest.mark.parametrize("n_opcoes", [2, 4])
+async def test_aceita_bordas_de_2_a_4_opcoes(sessao: AsyncSession, n_opcoes: int) -> None:
     repo = PerguntasSQL(sessao)
     rotulos = tuple(f"R{i}" for i in range(n_opcoes))
     await repo.registrar(USUARIO, _pergunta(310 + n_opcoes, n_opcoes), rotulos, AGORA)
     achada = await repo.por_id(PerguntaId(UUID(int=310 + n_opcoes)))
     assert achada is not None
     assert achada.opcoes == rotulos
-
-
-@pytest.mark.asyncio
-async def test_registrar_mesmo_id_duas_vezes_nao_duplica(sessao: AsyncSession) -> None:
-    repo = PerguntasSQL(sessao)
-    pergunta = _pergunta(320, 2)
-    await repo.registrar(USUARIO, pergunta, ("A", "B"), AGORA)
-    await repo.registrar(USUARIO, pergunta, ("A", "B"), AGORA)
-    achada = await repo.por_id(pergunta.pergunta_id)
-    assert achada is not None

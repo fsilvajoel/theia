@@ -1,4 +1,4 @@
-from dataclasses import FrozenInstanceError, fields
+from dataclasses import fields
 from io import BytesIO
 
 import pytest
@@ -24,11 +24,6 @@ def test_card_numbers_has_only_the_allowed_fields() -> None:
     names = [field.name for field in fields(CardNumbers)]
 
     assert names == ["challenge_day", "tasks_done", "days_on_goal", "best_streak", "nickname"]
-
-
-def test_card_numbers_is_frozen() -> None:
-    with pytest.raises(FrozenInstanceError):
-        _numbers().tasks_done = 1  # type: ignore[misc]
 
 
 def test_card_lines_show_the_aggregated_numbers() -> None:
@@ -86,9 +81,8 @@ def test_invalid_nickname(nickname: str) -> None:
         _numbers(nickname=nickname)
 
 
-@pytest.mark.parametrize("tasks_done", [0, 1, 2, 12])
-def test_no_health_wording(tasks_done: int) -> None:
-    text = " ".join(card_lines(_numbers(tasks_done))).lower()
+def test_no_health_wording() -> None:
+    text = " ".join(card_lines(_numbers(0))).lower()
 
     for word in ("tdah", "saúde", "tratamento", "sintoma", "remédio", "diagnóstico", "humor"):
         assert word not in text

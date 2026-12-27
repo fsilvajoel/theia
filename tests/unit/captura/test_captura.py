@@ -136,7 +136,7 @@ def _msg(texto: str, tipo: str = "texto") -> MensagemRecebida:
 
 def _acoes(r: Resultado[list[Acao], list[Erro]]) -> list[Acao]:
     assert isinstance(r, Ok)
-    return r.valor
+    return list(r.valor)
 
 
 def _chaves(lista: list[Acao]) -> list[str]:
@@ -155,10 +155,6 @@ async def _confirmacao(
     acoes = _acoes(await fluxo.iniciar(_msg(ORIGINAL, tipo), _contexto()))
     salvo = _salvo(acoes)
     return acoes, _estado(salvo.passo, salvo.dados)
-
-
-def test_nome_reservado() -> None:
-    assert FluxoCaptura.nome == "captura"
 
 
 @pytest.mark.asyncio

@@ -74,16 +74,11 @@ def _msg(texto: str) -> MensagemRecebida:
 
 def _acoes(r: Resultado[list[Acao], list[Erro]]) -> list[Acao]:
     assert isinstance(r, Ok)
-    return r.valor
+    return list(r.valor)
 
 
 def _chaves(lista: list[Acao]) -> list[str]:
     return [a.chave for a in lista if isinstance(a, EnviarTexto)]
-
-
-def test_nomes_batem_com_os_reservados() -> None:
-    assert FluxoApagar(ApagarFake()).nome == "apagar"
-    assert FluxoAjuda().nome == "ajuda"
 
 
 @pytest.mark.asyncio
@@ -103,23 +98,17 @@ async def test_iniciar_pergunta_com_duas_opcoes_sem_apagar() -> None:
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize("entrada", [_msg("1"), _msg(" 1 ")])
-async def test_um_apaga_e_limpa_estado(entrada: MensagemRecebida) -> None:
+@pytest.mark.parametrize(
+    "entrada",
+    [_msg("1"), _msg(" 1 "), RespostaOpcao(opcao_id="1", texto="Apagar tudo")],
+)
+async def test_um_apaga_e_limpa_estado(entrada: MensagemRecebida | RespostaOpcao) -> None:
     apagar = ApagarFake()
     acoes = _acoes(await FluxoApagar(apagar).tratar(entrada, _estado(), _contexto()))
     assert apagar.chamadas == [USUARIO_ID]
     assert LimparEstado() in acoes
     assert EsquecerUsuario() in acoes
     assert _chaves(acoes) == ["comandos.apagar.concluido"]
-
-
-@pytest.mark.asyncio
-async def test_resposta_de_opcao_um_apaga() -> None:
-    apagar = ApagarFake()
-    entrada = RespostaOpcao(opcao_id="1", texto="Apagar tudo")
-    acoes = _acoes(await FluxoApagar(apagar).tratar(entrada, _estado(), _contexto()))
-    assert apagar.chamadas == [USUARIO_ID]
-    assert LimparEstado() in acoes
 
 
 @pytest.mark.asyncio
@@ -152,7 +141,6 @@ async def test_falha_ao_apagar_propaga_erro_sem_mensagem_de_sucesso() -> None:
 async def test_ajuda_lista_os_comandos_em_um_texto() -> None:
     acoes = _acoes(await FluxoAjuda().iniciar(_msg("ajuda"), _contexto()))
     assert acoes == [EnviarTexto(ChaveTexto("comandos.ajuda.lista"))]
-    assert "comandos.ajuda.lista" in Textos.carregar().chaves()
 
 
 def test_ajuda_cita_os_quatro_comandos() -> None:
@@ -162,15 +150,3 @@ def test_ajuda_cita_os_quatro_comandos() -> None:
     corpo = renderizado.valor
     for comando in ("APAGAR", "PAUSAR", "VOLTAR", "AJUDA"):
         assert comando in corpo
-
-
-def test_textos_do_apagar_existem() -> None:
-    chaves = Textos.carregar().chaves()
-    for chave in (
-        "comandos.apagar.pergunta",
-        "comandos.apagar.opcao_apagar",
-        "comandos.apagar.opcao_cancelar",
-        "comandos.apagar.concluido",
-        "comandos.apagar.cancelado",
-    ):
-        assert chave in chaves

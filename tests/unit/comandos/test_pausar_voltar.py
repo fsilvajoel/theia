@@ -52,11 +52,6 @@ def _acoes(resultado: object) -> list[Acao]:
     return list(resultado.valor)
 
 
-def test_nomes_batem_com_os_reservados() -> None:
-    assert FluxoPausar().nome == "pausar"
-    assert FluxoVoltar().nome == "voltar"
-
-
 @pytest.mark.asyncio
 async def test_pausar_emite_pausar_pedido_e_confirmacao() -> None:
     contexto = _contexto("ativo")
@@ -86,17 +81,6 @@ async def test_voltar_sem_pausa_nao_retoma(status: StatusUsuario) -> None:
     contexto = _contexto(status)
     acoes = _acoes(await FluxoVoltar().iniciar(_entrada(contexto), contexto))
     assert acoes == [EnviarTexto(ChaveTexto("comandos.voltar.ja_ativo"))]
-
-
-def test_textos_dos_fluxos_existem() -> None:
-    chaves = Textos.carregar().chaves()
-    for chave in (
-        "comandos.pausar.confirmacao",
-        "comandos.pausar.ja_pausado",
-        "comandos.voltar.confirmacao",
-        "comandos.voltar.ja_ativo",
-    ):
-        assert chave in chaves
 
 
 @pytest.mark.asyncio

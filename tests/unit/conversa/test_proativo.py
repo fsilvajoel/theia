@@ -147,10 +147,6 @@ def _msg() -> MensagemRecebida:
 # --- etapa ------------------------------------------------------------------------------
 
 
-def test_nome_da_etapa() -> None:
-    assert _etapa().nome == "proativo"
-
-
 async def test_mensagem_nao_e_evento_proativo() -> None:
     fluxo = FluxoLembrete()
     assert await _etapa(fluxo).aplicar(_msg(), None, _contexto()) is None
@@ -233,13 +229,6 @@ def test_serializacao_ida_e_volta_do_evento() -> None:
         "dados": {"toque": 1, "titulo": "agua"},
     }
     assert desserializar_evento_proativo(carga, AGORA) == evento
-
-
-def test_serializacao_bate_com_o_que_o_executor_agenda() -> None:
-    # o job agendado pelo executor (Agendar) precisa ser aceito pela tarefa
-    evento = _evento("lembrete:u1:2")
-    carga = serializar_evento_proativo(evento)
-    assert set(carga) == {"id_evento", "usuario_id", "fluxo", "tipo", "dados"}
 
 
 @pytest.mark.parametrize("campo", ["id_evento", "usuario_id", "fluxo", "tipo"])

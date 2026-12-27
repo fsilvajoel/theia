@@ -29,21 +29,19 @@ def _settings() -> Settings:
 
 
 @pytest.fixture
-async def eventos() -> AsyncIterator[tuple[EventosSQL, AsyncSession]]:
+async def sessao() -> AsyncIterator[AsyncSession]:
     engine = criar_engine(_settings())
     fabrica = async_sessionmaker(engine, class_=AsyncSession, expire_on_commit=False)
-    async with fabrica() as sessao:
-        await sessao.execute(text("DELETE FROM eventos"))
-        await sessao.commit()
-        yield EventosSQL(sessao), sessao
+    async with fabrica() as aberta:
+        await aberta.execute(text("DELETE FROM eventos WHERE usuario_id = :u"), {"u": USUARIO_1})
+        await aberta.commit()
+        yield aberta
+        await aberta.rollback()
     await engine.dispose()
 
 
-@pytest.mark.asyncio
-async def test_registrar_grava_e_le_de_volta(
-    eventos: tuple[EventosSQL, AsyncSession],
-) -> None:
-    registro, sessao = eventos
+async def test_registrar_grava_e_ler_de_volta(sessao: AsyncSession) -> None:
+    registro = EventosSQL(sessao)
     await registro.registrar(
         EventoDominio(
             tipo=TipoEvento("mensagem.recebida"),
@@ -54,7 +52,8 @@ async def test_registrar_grava_e_le_de_volta(
     )
 
     resultado = await sessao.execute(
-        text("SELECT tipo, usuario_id, dados, ocorrido_em FROM eventos")
+        text("SELECT tipo, usuario_id, dados, ocorrido_em FROM eventos WHERE usuario_id = :u"),
+        {"u": USUARIO_1},
     )
     linhas = resultado.mappings().all()
     assert len(linhas) == 1
@@ -64,59 +63,28 @@ async def test_registrar_grava_e_le_de_volta(
     assert linhas[0]["ocorrido_em"] == AGORA
 
 
-@pytest.mark.asyncio
-async def test_registrar_sem_usuario_grava_nulo(
-    eventos: tuple[EventosSQL, AsyncSession],
+@pytest.mark.parametrize(("tamanho", "deve_aceitar"), [(64, True), (65, False)])
+async def test_limite_de_dados_64_e_65(
+    sessao: AsyncSession, tamanho: int, deve_aceitar: bool
 ) -> None:
-    registro, sessao = eventos
-    await registro.registrar(
-        EventoDominio(
-            tipo=TipoEvento("sistema.iniciado"),
-            usuario_id=None,
-            ocorrido_em=AGORA,
-            dados={},
-        )
+    registro = EventosSQL(sessao)
+    evento = EventoDominio(
+        tipo=TipoEvento("mensagem.recebida"),
+        usuario_id=USUARIO_1,
+        ocorrido_em=AGORA,
+        dados={"nota": "x" * tamanho},
     )
-
-    resultado = await sessao.execute(text("SELECT usuario_id, dados FROM eventos"))
-    linhas = resultado.mappings().all()
-    assert len(linhas) == 1
-    assert linhas[0]["usuario_id"] is None
-    assert linhas[0]["dados"] == {}
-
-
-@pytest.mark.asyncio
-async def test_dado_longo_eh_recusado_sem_gravar(
-    eventos: tuple[EventosSQL, AsyncSession],
-) -> None:
-    registro, sessao = eventos
-    with pytest.raises(ValueError, match="evento.dado_longo"):
-        await registro.registrar(
-            EventoDominio(
-                tipo=TipoEvento("mensagem.recebida"),
-                usuario_id=USUARIO_1,
-                ocorrido_em=AGORA,
-                dados={"nota": "x" * 65},
-            )
+    if deve_aceitar:
+        await registro.registrar(evento)
+        resultado = await sessao.execute(
+            text("SELECT dados FROM eventos WHERE usuario_id = :u"), {"u": USUARIO_1}
         )
-
-    resultado = await sessao.execute(text("SELECT COUNT(*) AS total FROM eventos"))
-    assert resultado.mappings().one()["total"] == 0
-
-
-@pytest.mark.asyncio
-async def test_dado_com_64_caracteres_eh_aceito(
-    eventos: tuple[EventosSQL, AsyncSession],
-) -> None:
-    registro, sessao = eventos
-    await registro.registrar(
-        EventoDominio(
-            tipo=TipoEvento("mensagem.recebida"),
-            usuario_id=USUARIO_1,
-            ocorrido_em=AGORA,
-            dados={"nota": "x" * 64},
+        assert resultado.mappings().one()["dados"] == {"nota": "x" * 64}
+    else:
+        with pytest.raises(ValueError, match="evento.dado_longo"):
+            await registro.registrar(evento)
+        resultado = await sessao.execute(
+            text("SELECT COUNT(*) AS total FROM eventos WHERE usuario_id = :u"),
+            {"u": USUARIO_1},
         )
-    )
-
-    resultado = await sessao.execute(text("SELECT dados FROM eventos"))
-    assert resultado.mappings().one()["dados"] == {"nota": "x" * 64}
+        assert resultado.mappings().one()["total"] == 0

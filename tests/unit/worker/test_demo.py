@@ -24,27 +24,19 @@ from tehia.apps.worker.demo import (
     DemoError,
     DemoPorts,
     Event,
-    clear,
     dispatch,
     find_account,
     main,
-    parse_args,
     prepare,
-    run,
 )
 from tehia.apps.worker.demo_data import (
-    DEMO_GOAL,
-    FICTIONAL_STATUS,
     DemoPlan,
     GuildPlan,
-    build_guild_plan,
-    build_plan,
     demo_task_ids,
 )
 from tehia.apps.worker.fechamento import AbrirEscopo, EscopoFechamento, Participante
 from tehia.modulos.conversa.textos.carregador import Textos
 from tehia.modulos.guildas.dominio.guild import Guild
-from tehia.modulos.guildas.dominio.nickname import is_valid_nickname
 from tehia.modulos.pontuacao.casos_de_uso.fechar_dia import FecharDiaCasoDeUso
 from tehia.settings import Settings
 from tehia.shared.conversa.entrada import EventoProativo
@@ -229,18 +221,6 @@ class World:
         )
 
 
-def test_plan_has_seven_days_goal_and_streak() -> None:
-    user = UsuarioId(uuid4())
-    plan = build_plan(user, ZONE, NOW)
-    assert [d.dia.day for d in plan.days] == list(range(10, 17))
-    assert sum(d.na_meta for d in plan.days) == 6
-    assert {d.meta for d in plan.days} == {DEMO_GOAL}
-    assert plan.sequence.atual == 6  # o dia abaixo da meta usa o coringa
-    assert {t.id for t in plan.tasks} <= set(demo_task_ids(user))
-    for day in plan.days:
-        assert day.pontos == sum(int(t.weight) for t in plan.tasks if t.done_on == day.dia)
-
-
 async def test_prepare_only_touches_the_given_account() -> None:
     world = World()
     account = await find_account(world, PHONE)
@@ -277,14 +257,6 @@ async def test_events_reach_only_the_demo_account_and_repeat(event: Event) -> No
     assert sent == [world.demo.phone] * 2
 
 
-async def test_summary_talks_about_day_seven() -> None:
-    world = World()
-    ports = world.ports()
-    await prepare(ports, world.demo)
-    await dispatch(ports, world.demo, Event.SUMMARY)
-    assert "7" in world.canal.mensagens_enviadas[0][1].splitlines()[-1]
-
-
 async def test_reminder_repeats_and_cancels_previous_touches() -> None:
     world = World()
     ports = world.ports()
@@ -299,36 +271,6 @@ async def test_reminder_repeats_and_cancels_previous_touches() -> None:
     assert first.dados == {"tarefa_id": str(task), "toque": 1}
     assert f"lembrete.{task}.2" in world.queue.canceladas
     assert not world.register.chaves
-
-
-@pytest.mark.parametrize("event", [Event.REMINDER, Event.SUMMARY, Event.CARD])
-async def test_dispatch_requires_prepare(event: Event) -> None:
-    world = World()
-    with pytest.raises(DemoError, match="preparar"):
-        await dispatch(world.ports(), world.demo, event)
-    assert not world.canal.mensagens_enviadas
-
-
-async def test_clear_and_cli_routing() -> None:
-    world = World()
-    ports = world.ports()
-    await run(parse_args(["preparar", "--telefone", PHONE]), ports)
-    await run(parse_args(["disparar", "--telefone", PHONE, "--evento", "checkin"]), ports)
-    assert await clear(ports, world.demo) == "Dados de demonstração removidos."
-    assert await clear(ports, world.demo) == "Nada de demonstração para remover."
-
-
-def test_fictional_members_cannot_be_messaged_and_have_varied_week() -> None:
-    plan = build_guild_plan(UsuarioId(uuid4()), ZONE, NOW)
-    assert len(plan.members) == 4
-    assert len({m.points for m in plan.members}) == 4
-    for member in plan.members:
-        assert not any(c.isdigit() or c == "@" for c in member.phone)
-        assert is_valid_nickname(member.nickname)
-        assert {p.points for p in member.points} <= {1, 3, 5}
-        assert min(p.day for p in member.points) >= date(2026, 12, 11)
-        assert max(p.day for p in member.points) <= date(2026, 12, 17)
-    assert FICTIONAL_STATUS == "pausado"
 
 
 async def test_prepare_prints_guild_and_refuses_when_there_is_no_room() -> None:

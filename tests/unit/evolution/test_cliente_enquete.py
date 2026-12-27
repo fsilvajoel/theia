@@ -3,10 +3,11 @@
 import json
 
 import httpx
+import pytest
 
 from tehia.adaptadores.evolution.cliente import EvolutionCliente
 from tehia.settings import Settings
-from tehia.shared.resultado import Ok
+from tehia.shared.resultado import Err, Ok
 
 
 def _settings(enquete: bool) -> Settings:
@@ -76,3 +77,13 @@ async def test_falha_de_rede_na_enquete_cai_na_lista_numerada() -> None:
     resultado = await canal.perguntar("d", "p1", "Salvo?", ("Sim", "Não"))
     assert isinstance(resultado, Ok)
     assert caminhos == ["/message/sendPoll/inst", "/message/sendText/inst"]
+
+
+@pytest.mark.parametrize("quantidade", [1, 5])
+async def test_quantidade_de_opcoes_fora_de_2_a_4_e_recusada_sem_rede(quantidade: int) -> None:
+    requisicoes: list[httpx.Request] = []
+    opcoes = tuple(f"Opção {indice}" for indice in range(quantidade))
+    resultado = await _cliente(True, 201, requisicoes).perguntar("d", "p1", "Salvo?", opcoes)
+    assert isinstance(resultado, Err)
+    assert resultado.erro.codigo == "canal.opcoes_invalidas"
+    assert requisicoes == []

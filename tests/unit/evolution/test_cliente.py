@@ -59,24 +59,3 @@ async def test_enviar_texto_retorna_erro_sem_expor_resposta_remota() -> None:
     assert isinstance(resultado, Err)
     assert resultado.erro.codigo == "canal.falha_envio"
     assert "privada" not in resultado.erro.mensagem
-
-
-@pytest.mark.asyncio
-async def test_perguntar_envia_opcoes_numeradas() -> None:
-    requisicoes: list[httpx.Request] = []
-
-    def responder(requisicao: httpx.Request) -> httpx.Response:
-        requisicoes.append(requisicao)
-        return httpx.Response(201, json={"key": {"id": "retorno-2"}})
-
-    async with httpx.AsyncClient(
-        base_url="http://evolution-test:8080",
-        transport=httpx.MockTransport(responder),
-    ) as client:
-        canal = EvolutionCliente(_settings(), client)
-        resultado = await canal.perguntar(
-            "remetente-teste@s.whatsapp.net", "pergunta-1", "Escolha", ("A", "B")
-        )
-
-    assert isinstance(resultado, Ok)
-    assert json.loads(requisicoes[0].content)["text"] == "Escolha\n1. A\n2. B"

@@ -10,15 +10,19 @@ from tehia.settings import Settings
 from tehia.shared.portas.canal import MensagemRecebida
 
 
-@pytest.mark.integracao
-@pytest.mark.asyncio
-async def test_mensagem_pendente_e_deduplicada_e_removida_apos_processamento() -> None:
-    settings = Settings(
+def _settings() -> Settings:
+    return Settings(
         DATABASE_URL="postgresql+psycopg://tehia:tehia@localhost:5433/tehia",
         EVOLUTION_API_KEY="x",
         WEBHOOK_APIKEY="x",
         CHAVE_MESTRA="x",
     )
+
+
+@pytest.mark.integracao
+@pytest.mark.asyncio
+async def test_mensagem_pendente_e_deduplicada_e_removida_apos_processamento() -> None:
+    settings = _settings()
     engine = criar_engine(settings)
     repositorio = MensagensRecebidasRepositorio(engine)
     id_externo = f"wai-{uuid4()}"
@@ -59,12 +63,7 @@ async def test_mensagem_pendente_e_deduplicada_e_removida_apos_processamento() -
 @pytest.mark.integracao
 @pytest.mark.asyncio
 async def test_registrar_apaga_pendentes_com_mais_de_24_horas() -> None:
-    settings = Settings(
-        DATABASE_URL="postgresql+psycopg://tehia:tehia@localhost:5433/tehia",
-        EVOLUTION_API_KEY="x",
-        WEBHOOK_APIKEY="x",
-        CHAVE_MESTRA="x",
-    )
+    settings = _settings()
     engine = criar_engine(settings)
     repositorio = MensagensRecebidasRepositorio(engine)
     id_externo_velho = f"wai-{uuid4()}"
@@ -74,72 +73,65 @@ async def test_registrar_apaga_pendentes_com_mais_de_24_horas() -> None:
     velho_25h = agora - timedelta(hours=25)
     novo_23h = agora - timedelta(hours=23)
 
-    try:
+    async def _inserir_recebida(canal: str, id_externo: str, recebida_em: datetime) -> None:
         async with engine.begin() as conexao:
             await conexao.execute(
                 text(
-                    """
-                    INSERT INTO mensagens_recebidas (canal, id_externo, recebida_em)
-                    VALUES (:canal, :id_externo, :recebida_em)
-                    """
+                    "INSERT INTO mensagens_recebidas (canal, id_externo, recebida_em) "
+                    "VALUES (:canal, :id_externo, :recebida_em)"
                 ),
-                {
-                    "canal": "evolution",
-                    "id_externo": id_externo_velho,
-                    "recebida_em": velho_25h,
-                },
+                {"canal": canal, "id_externo": id_externo, "recebida_em": recebida_em},
             )
+
+    async def _inserir_pendente(
+        canal: str,
+        id_externo: str,
+        remetente: str,
+        tipo: str,
+        texto: str,
+        encaminhada: bool,
+        recebida_em: datetime,
+    ) -> None:
+        async with engine.begin() as conexao:
             await conexao.execute(
                 text(
-                    """
-                    INSERT INTO mensagens_recebidas (canal, id_externo, recebida_em)
-                    VALUES (:canal, :id_externo, :recebida_em)
-                    """
+                    "INSERT INTO mensagens_pendentes "
+                    "(canal, id_externo, remetente, tipo, texto, encaminhada, recebida_em) "
+                    "VALUES (:canal, :id_externo, :remetente, :tipo, :texto, "
+                    ":encaminhada, :recebida_em)"
                 ),
                 {
-                    "canal": "evolution",
-                    "id_externo": id_externo_novo,
-                    "recebida_em": novo_23h,
+                    "canal": canal,
+                    "id_externo": id_externo,
+                    "remetente": remetente,
+                    "tipo": tipo,
+                    "texto": texto,
+                    "encaminhada": encaminhada,
+                    "recebida_em": recebida_em,
                 },
             )
-            await conexao.execute(
-                text(
-                    """
-                    INSERT INTO mensagens_pendentes
-                        (canal, id_externo, remetente, tipo, texto, encaminhada, recebida_em)
-                    VALUES
-                        (:canal, :id_externo, :remetente, :tipo, :texto, :encaminhada, :recebida_em)
-                    """
-                ),
-                {
-                    "canal": "evolution",
-                    "id_externo": id_externo_velho,
-                    "remetente": "remetente-velho@s.whatsapp.net",
-                    "tipo": "texto",
-                    "texto": "mensagem velha 25h",
-                    "encaminhada": False,
-                    "recebida_em": velho_25h,
-                },
-            )
-            await conexao.execute(
-                text(
-                    """
-                    INSERT INTO mensagens_pendentes
-                        (canal, id_externo, remetente, tipo, texto, encaminhada, recebida_em)
-                    VALUES
-                        (:canal, :id_externo, :remetente, :tipo, :texto, :encaminhada, :recebida_em)
-                    """
-                ),
-                {
-                    "canal": "evolution",
-                    "id_externo": id_externo_novo,
-                    "remetente": "remetente-novo@s.whatsapp.net",
-                    "tipo": "texto",
-                    "texto": "mensagem nova 23h",
-                    "encaminhada": False,
-                    "recebida_em": novo_23h,
-                },
-            )
+
+    try:
+        await _inserir_recebida("evolution", id_externo_velho, velho_25h)
+        await _inserir_recebida("evolution", id_externo_novo, novo_23h)
+        await _inserir_pendente(
+            "evolution",
+            id_externo_velho,
+            "remetente-velho@s.whatsapp.net",
+            "texto",
+            "mensagem velha 25h",
+            False,
+            velho_25h,
+        )
+        await _inserir_pendente(
+            "evolution",
+            id_externo_novo,
+            "remetente-novo@s.whatsapp.net",
+            "texto",
+            "mensagem nova 23h",
+            False,
+            novo_23h,
+        )
 
         mensagem_trigger = MensagemRecebida(
             canal="evolution",

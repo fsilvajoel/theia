@@ -185,6 +185,31 @@ async def test_sends_day_twentyone_card_without_offer_and_stores_numbers() -> No
     assert world.ranges == [(date(2027, 1, 2), date(2027, 1, 22))]
 
 
+@pytest.mark.asyncio
+async def test_card_dia_21_sem_link() -> None:
+    """Sem número da Tehia configurado, o card do dia 21 sai com legenda sem link."""
+    world = World()
+    person = world.person()
+    job = world.job(
+        CUTOFF_DIA21,
+        {
+            "cards_ativos": "true",
+            "fechamento_ativo": "true",
+            "cutucada_ativa": "true",
+        },
+    )
+
+    assert await job.run() == CardReport(sent=1)
+
+    [(destination, image, caption)] = world.canal.imagens_enviadas
+    assert destination == person.destino
+    assert image.startswith(b"\x89PNG")
+    assert caption == (
+        "Aqui está o card dos seus 21 dias de desafio.\n\nPara ver de novo, mande CARD."
+    )
+    assert world.cards.stored[(person.id, 21)] == CardNumbers(21, 2, 0, 1)
+
+
 @pytest.mark.parametrize(
     "now",
     [

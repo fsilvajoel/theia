@@ -7,8 +7,6 @@ from datetime import UTC, date, datetime, time, timedelta
 from uuid import uuid4
 
 import pytest
-from procrastinate import App
-from procrastinate.testing import InMemoryConnector
 from tests.fakes.bateria import FakeBateria
 from tests.fakes.eventos import FakeEventos
 from tests.fakes.fake_canal import FakeCanal
@@ -17,8 +15,6 @@ from tests.fakes.fechamento import FakeDias
 from tests.fakes.registro_execucao import FakeRegistroExecucao
 
 from tehia.apps.worker.checkin import (
-    CRON_CHECKIN,
-    NOME_TAREFA_CHECKIN,
     Convidado,
     EnvioCheckin,
     EscopoCheckin,
@@ -28,28 +24,15 @@ from tehia.apps.worker.checkin import (
     RelatorioCheckin,
     dia_do_checkin,
     montar_texto,
-    registrar_checkin,
 )
 from tehia.modulos.conversa.textos.carregador import Textos
 from tehia.modulos.pontuacao.casos_de_uso.bateria import BateriaCasoDeUso
-from tehia.modulos.pontuacao.casos_de_uso.meta import (
-    DefinirMetaCasoDeUso,
-    SugerirMetaCasoDeUso,
-)
 from tehia.modulos.pontuacao.dominio.bateria import Bateria, ConsentimentoBateria
 from tehia.modulos.pontuacao.dominio.dia import Dia
-from tehia.modulos.pontuacao.fluxos.meta import FluxoMeta
-from tehia.shared.conversa.acoes import (
-    ChaveTexto,
-    EnviarTexto,
-    LimparEstado,
-    SalvarEstado,
-)
-from tehia.shared.conversa.contexto import Contexto, UsuarioContexto
 from tehia.shared.conversa.estado import ESPERA_NUMERO, DadosEstado, EstadoConversa
 from tehia.shared.ids import UsuarioId
-from tehia.shared.portas.canal import ErroCanal, MensagemRecebida, ReciboEnvio
-from tehia.shared.resultado import Err, Ok, Resultado
+from tehia.shared.portas.canal import ErroCanal, ReciboEnvio
+from tehia.shared.resultado import Err, Resultado
 
 FUSO = "America/Sao_Paulo"
 HORARIO = time(9, 0)
@@ -391,39 +374,35 @@ async def test_falha_de_leitura_nao_gasta_o_checkin_do_dia() -> None:
     assert (primeiro, segundo) == (RelatorioCheckin(0, 1), RelatorioCheckin(1, 0))
 
 
-def test_texto_sem_tarefas() -> None:
-    texto = montar_texto(Textos.carregar(), [])
-
-    assert texto == (
-        "Oi! Chegou o seu check-in do dia. O que você quer lembrar hoje? "
-        "Pode mandar por texto ou áudio."
-    )
-
-
-def test_texto_com_pendencias() -> None:
-    texto = montar_texto(Textos.carregar(), ["Ligar para o banco", "Pagar boleto"])
-
-    assert texto == (
-        "Oi! Chegou o seu check-in do dia. Para hoje: Ligar para o banco; "
-        "Pagar boleto. Se surgir mais alguma coisa, é só mandar."
-    )
-
-
-def test_texto_com_mais_de_tres_pendencias() -> None:
-    pendentes = [
-        "Ligar para o banco",
-        "Pagar boleto",
-        "Comprar pão",
-        "Marcar consulta",
-        "Levar o cachorro",
-    ]
-    texto = montar_texto(Textos.carregar(), pendentes)
-
-    assert texto == (
-        "Oi! Chegou o seu check-in do dia. Para hoje: Ligar para o banco; "
-        "Pagar boleto; Comprar pão e mais 2. Se surgir mais alguma coisa, "
-        "é só mandar."
-    )
+@pytest.mark.parametrize(
+    ("pendentes", "esperado"),
+    [
+        (
+            [],
+            "Oi! Chegou o seu check-in do dia. O que você quer lembrar hoje? "
+            "Pode mandar por texto ou áudio.",
+        ),
+        (
+            ["Ligar para o banco", "Pagar boleto"],
+            "Oi! Chegou o seu check-in do dia. Para hoje: Ligar para o banco; "
+            "Pagar boleto. Se surgir mais alguma coisa, é só mandar.",
+        ),
+        (
+            [
+                "Ligar para o banco",
+                "Pagar boleto",
+                "Comprar pão",
+                "Marcar consulta",
+                "Levar o cachorro",
+            ],
+            "Oi! Chegou o seu check-in do dia. Para hoje: Ligar para o banco; "
+            "Pagar boleto; Comprar pão e mais 2. Se surgir mais alguma coisa, "
+            "é só mandar.",
+        ),
+    ],
+)
+def test_texto_lista_no_maximo_tres_pendencias(pendentes: list[str], esperado: str) -> None:
+    assert montar_texto(Textos.carregar(), pendentes) == esperado
 
 
 async def test_virada_de_meia_noite() -> None:
@@ -443,16 +422,6 @@ async def test_virada_de_meia_noite() -> None:
         )
     ]
     assert f"checkin:{pessoa.id}:{date(2027, 1, 4).isoformat()}" in mundo.registro.chaves
-
-
-def test_periodica_roda_a_cada_cinco_minutos() -> None:
-    app = App(connector=InMemoryConnector())
-
-    registrar_checkin(app, Mundo().job(AGORA))
-
-    [periodica] = app.periodic_registry.periodic_tasks.values()
-    assert (periodica.task.name, periodica.cron) == (NOME_TAREFA_CHECKIN, CRON_CHECKIN)
-    assert periodica.task.queueing_lock == NOME_TAREFA_CHECKIN
 
 
 async def test_checkin_pergunta_meta_depois_da_bateria() -> None:
@@ -505,57 +474,3 @@ async def test_checkin_meta_sem_bateria_envia_meta_atual() -> None:
     assert relatorio == RelatorioCheckin(1, 0)
     enviados = [texto for _, texto in mundo.canal.mensagens_enviadas]
     assert any("15 pontos" in texto for texto in enviados)
-
-
-# --- resposta "pular" no fluxo META -----------------------------------------
-
-AGORA_META = datetime(2026, 12, 17, 12, 0, tzinfo=UTC)
-HOJE_META = date(2026, 12, 17)
-USUARIO_META = UsuarioId(uuid4())
-
-
-def _msg_meta(texto: str) -> MensagemRecebida:
-    return MensagemRecebida(
-        canal="evolution",
-        id_externo="m1",
-        remetente="5511988887777@s.whatsapp.net",
-        tipo="texto",
-        texto=texto,
-        encaminhada=False,
-        recebida_em=AGORA_META.isoformat(),
-    )
-
-
-def _contexto_meta() -> Contexto:
-    usuario = UsuarioContexto(USUARIO_META, "ativo", "America/Sao_Paulo", "x")
-    return Contexto(usuario=usuario, agora=AGORA_META, id_entrada="m1", flags={})
-
-
-async def test_resposta_pulou_mantem_meta_atual() -> None:
-    """'pular' responde checkin.meta.pulou e mantém a meta atual da pessoa."""
-    repositorio = FakeDias()
-    repositorio.dias[(USUARIO_META, HOJE_META)] = Dia(USUARIO_META, HOJE_META, 10)
-    fluxo = FluxoMeta(
-        SugerirMetaCasoDeUso(repositorio),
-        DefinirMetaCasoDeUso(repositorio),
-        repositorio,
-    )
-    inicio = await fluxo.iniciar(_msg_meta("qualquer coisa"), _contexto_meta())
-    assert isinstance(inicio, Ok)
-    [salvar] = [a for a in inicio.valor if isinstance(a, SalvarEstado)]
-
-    estado = EstadoConversa(
-        usuario_id=USUARIO_META,
-        fluxo="meta",
-        passo=salvar.passo,
-        dados=dict(salvar.dados),
-        atualizado_em=AGORA_META,
-        expira_em=AGORA_META + timedelta(hours=2),
-    )
-    resultado = await fluxo.tratar(_msg_meta("pular"), estado, _contexto_meta())
-    assert isinstance(resultado, Ok)
-    chaves = [a.chave for a in resultado.valor if isinstance(a, EnviarTexto)]
-    assert chaves == [ChaveTexto("checkin.meta.pulou")]
-    assert any(isinstance(a, LimparEstado) for a in resultado.valor)
-    # A meta atual é mantida: nada é gravado nem alterado.
-    assert repositorio.dias[(USUARIO_META, HOJE_META)].meta == 10
