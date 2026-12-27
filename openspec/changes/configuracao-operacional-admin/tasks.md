@@ -4,31 +4,31 @@
 
 ## 1. Porta e leitura da configuração
 
-- [ ] 1.1 Implementar `ConfiguracaoTabela.get/set` com cache de TTL configurável (padrão 45 s) sobre a tabela `configuracao_operacional`, mantendo a queda para o ambiente. Arquivos: `src/tehia/adaptadores/configuracao/adaptador.py`, `src/tehia/shared/portas/configuracao.py`. Teste: `uv run pytest tests/unit/configuracao -q`
-- [ ] 1.2 Função pura `ler_cadeia(config) -> list[str]` com validação e queda para `CADEIA_PADRAO` + aviso `cadeia_invalida`. Arquivos: novo `src/tehia/adaptadores/openrouter/cadeia.py`. Teste: `uv run pytest tests/unit/openrouter/test_cadeia.py -q` (vazio, JSON quebrado, ID inválido, >5, duplicata, valor válido, banco fora)
+- [x] 1.1 Implementar `ConfiguracaoTabela.get/set` com cache de TTL configurável (padrão 45 s) sobre a tabela `configuracao_operacional`, mantendo a queda para o ambiente. Arquivos: `src/tehia/adaptadores/configuracao/adaptador.py`, `src/tehia/shared/portas/configuracao.py`. Teste: `uv run pytest tests/unit/configuracao -q`
+- [x] 1.2 Função pura `ler_cadeia(config) -> list[str]` com validação e queda para `CADEIA_PADRAO` + aviso `cadeia_invalida`. Arquivos: novo `src/tehia/adaptadores/openrouter/cadeia.py`. Teste: `uv run pytest tests/unit/openrouter/test_cadeia.py -q` (vazio, JSON quebrado, ID inválido, >5, duplicata, valor válido, banco fora)
 
 ## 2. Cadeia com fallback
 
-- [ ] 2.1 Trocar `modelo_principal/modelo_reserva` por provedor de cadeia; percorrer a lista; elegíveis 402/404/429/5xx/timeout/transporte; `resposta_invalida`, 401 e 403 não avançam. Arquivos: `src/tehia/adaptadores/openrouter/ia.py`. Teste: `uv run pytest tests/unit/openrouter -q` (cenários 402, 404, esgotada, inválida, 401)
-- [ ] 2.2 Garantir `provider` ZDR em todos os passos e ausência de chave/texto nos logs. Arquivos: mesmo, mais teste de captura de log. Teste: `uv run pytest tests/unit/openrouter -q -k "zdr or log"`
-- [ ] 2.3 Ligar a cadeia em `apps/worker/composicao.py` (~linha 505) e na API. Teste: `uv run pytest tests/unit/worker -q -k composicao`
-- [ ] 2.4 Registrar último sucesso/erro por modelo (`ia_estado_modelo`), com limite de uma escrita a cada 30 s por modelo e processo. Arquivos: novo `src/tehia/adaptadores/openrouter/estado.py`. Teste: `uv run pytest tests/unit/openrouter/test_estado.py -q`
+- [x] 2.1 Trocar `modelo_principal/modelo_reserva` por provedor de cadeia; percorrer a lista; elegíveis 402/404/429/5xx/timeout/transporte; `resposta_invalida`, 401 e 403 não avançam. Arquivos: `src/tehia/adaptadores/openrouter/ia.py`. Teste: `uv run pytest tests/unit/openrouter -q` (cenários 402, 404, esgotada, inválida, 401)
+- [x] 2.2 Garantir `provider` ZDR em todos os passos e ausência de chave/texto nos logs. Arquivos: mesmo, mais teste de captura de log. Teste: `uv run pytest tests/unit/openrouter -q -k "zdr or log"`
+- [x] 2.3 Ligar a cadeia em `apps/worker/composicao.py` (~linha 505) e na API. Teste: `uv run pytest tests/unit/worker -q -k composicao`
+- [x] 2.4 Registrar último sucesso/erro por modelo (`ia_estado_modelo`), com limite de uma escrita a cada 30 s por modelo e processo. Arquivos: novo `src/tehia/adaptadores/openrouter/estado.py`. Teste: `uv run pytest tests/unit/openrouter/test_estado.py -q`
 
 ## 3. API administrativa
 
-- [ ] 3.1 `ADMIN_API_TOKEN` em `src/tehia/settings.py` (`SecretStr | None`); dependência de autenticação com `hmac.compare_digest`; rotas só montadas se o token existir. Arquivos: `src/tehia/settings.py`, novo `src/tehia/apps/api/rotas/admin_ia.py`, `src/tehia/apps/api/main.py`. Teste: `uv run pytest tests/unit/api/test_admin_ia_auth.py -q` (401, 403, 404 desligada, token fora do log)
-- [ ] 3.2 `GET/PUT /admin/ia/cadeia` com validação (formato, 1–5, sem duplicata) e avisos opcionais da lista pública (timeout curto, não bloqueia). Teste: `uv run pytest tests/unit/api/test_admin_ia_cadeia.py -q`
-- [ ] 3.3 `GET /admin/ia/estado`. Teste: `uv run pytest tests/unit/api/test_admin_ia_estado.py -q`
-- [ ] 3.4 Teste de integração: PUT e leitura pelo adaptador em até o TTL, sem reinício (relógio simulado). Teste: `uv run pytest tests/integracao/test_cadeia_editavel.py -q`
+- [x] 3.1 `ADMIN_API_TOKEN` em `src/tehia/settings.py` (`SecretStr | None`); dependência de autenticação com `hmac.compare_digest`; rotas só montadas se o token existir. Arquivos: `src/tehia/settings.py`, novo `src/tehia/apps/api/rotas/admin_ia.py`, `src/tehia/apps/api/main.py`. Teste: `uv run pytest tests/unit/api/test_admin_ia_auth.py -q` (401, 403, 404 desligada, token fora do log)
+- [x] 3.2 `GET/PUT /admin/ia/cadeia` com validação (formato, 1–5, sem duplicata) e avisos opcionais da lista pública (timeout curto, não bloqueia). Teste: `uv run pytest tests/unit/api/test_admin_ia_cadeia.py -q`
+- [x] 3.3 `GET /admin/ia/estado`. Teste: `uv run pytest tests/unit/api/test_admin_ia_estado.py -q`
+- [x] 3.4 Teste de integração: PUT e leitura pelo adaptador em até o TTL, sem reinício (relógio simulado). Teste: `uv run pytest tests/integracao/test_cadeia_editavel.py -q`
 
 ## 4. Migração
 
-- [ ] 4.1 Migração Alembic nova (`0023_roteamento_ia`, `down_revision = "0022_cards_dia21"`) criando `configuracao_operacional` e `ia_estado_modelo`, com downgrade. Atenção às 2 cabeças (Procrastinate): usar `alembic upgrade heads`. Arquivos: `migrations/versions/0023_roteamento_ia.py`. Teste: `uv run pytest tests/migrations -q` e `uv run alembic upgrade heads` num banco de teste
+- [x] 4.1 Migração Alembic nova (`0023_roteamento_ia`, `down_revision = "0022_cards_dia21"`) criando `configuracao_operacional` e `ia_estado_modelo`, com downgrade. Atenção às 2 cabeças (Procrastinate): usar `alembic upgrade heads`. Arquivos: `migrations/versions/0023_roteamento_ia.py`. Teste: `uv run pytest tests/migrations -q` e `uv run alembic upgrade heads` num banco de teste
   - Executar antes de 1.1 e 2.4 na prática (os testes de integração precisam das tabelas).
 
 ## 5. Documentação
 
-- [ ] 5.1 Documentar `ADMIN_API_TOKEN`, a API, a cadeia padrão e o aviso de que modelo sem ZDR dá 404 e é pulado. Arquivos: `docs/deploy/` (runbook), `.env.example` (sem valores reais). Teste: `uv run pytest tests/docs -q` se houver; senão `openspec validate configuracao-operacional-admin`
+- [x] 5.1 Documentar `ADMIN_API_TOKEN`, a API, a cadeia padrão e o aviso de que modelo sem ZDR dá 404 e é pulado. Arquivos: `docs/deploy/` (runbook), `.env.example` (sem valores reais). Teste: `uv run pytest tests/docs -q` se houver; senão `openspec validate configuracao-operacional-admin`
 
 ## 6. Ritmo de resposta do WhatsApp
 

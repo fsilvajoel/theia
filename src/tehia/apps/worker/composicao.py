@@ -26,6 +26,7 @@ from tehia.adaptadores.groq.cliente import GroqCliente
 from tehia.adaptadores.groq.transcricao import GroqTranscricao
 from tehia.adaptadores.openrouter.cliente import OpenRouterCliente
 from tehia.adaptadores.openrouter.ia import OpenRouterIA
+from tehia.adaptadores.openrouter.montagem import criar_ia_openrouter
 from tehia.adaptadores.procrastinate.app import criar_app
 from tehia.adaptadores.procrastinate.fila import FilaProcrastinate
 from tehia.adaptadores.relogio.sistema import RelogioSistema
@@ -502,7 +503,7 @@ def criar_compartilhadas(settings: Settings, relogio: RelogioPort | None = None)
     relogio_real = relogio if relogio is not None else RelogioSistema()
     config = ConfiguracaoSettings(settings)
     ia: IAPort = (
-        _IAPorLista(OpenRouterIA(OpenRouterCliente(settings.OPENROUTER_API_KEY)))
+        _IAPorLista(criar_ia_openrouter(settings, OpenRouterCliente(settings.OPENROUTER_API_KEY)))
         if settings.OPENROUTER_API_KEY is not None
         else IAIndisponivel()
     )

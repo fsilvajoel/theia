@@ -23,7 +23,7 @@ def test_402_gera_ia_falhou_sem_vazar_dados() -> None:
     with capture_logs() as logs:
         _ia(402).classificar_intencao(PROMPT, ["a", "b"])
 
-    [evento] = [e for e in logs if e["event"] == "ia.falhou"]
+    evento = next(e for e in logs if e["event"] == "ia.falhou")
     assert evento["codigo"] == "http_402"
     assert evento["status"] == 402
     assert evento["provedor"] == "openrouter"
@@ -35,9 +35,15 @@ def test_402_gera_ia_falhou_sem_vazar_dados() -> None:
     assert "corpo-da-resposta" not in valores
 
 
-def test_500_loga_reserva_e_duas_falhas() -> None:
+def test_500_loga_reservas_e_tres_falhas() -> None:
     with capture_logs() as logs:
         _ia(500).classificar_intencao(PROMPT, ["a"])
 
-    assert [e["event"] for e in logs] == ["ia.falhou", "ia.reserva", "ia.falhou"]
+    assert [e["event"] for e in logs] == [
+        "ia.falhou",
+        "ia.reserva",
+        "ia.falhou",
+        "ia.reserva",
+        "ia.falhou",
+    ]
     assert logs[1]["log_level"] == "info"

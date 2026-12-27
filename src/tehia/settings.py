@@ -21,6 +21,8 @@ class Settings(BaseSettings):
     HEARTBEAT_URL: str | None = None
     OPENROUTER_API_KEY: SecretStr | None = None
     GROQ_API_KEY: SecretStr | None = None
+    # Token Bearer da API administrativa (/admin/*). Ausente: as rotas nem são montadas.
+    ADMIN_API_TOKEN: SecretStr | None = None
     ECO_ATIVO: bool = False
     ENQUETE_ATIVA: bool = False
     ROTEAMENTO_IA_ATIVO: bool = False

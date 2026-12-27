@@ -1,19 +1,22 @@
 import json
 import time
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 
 import httpx
 import structlog
 
+from tehia.adaptadores.openrouter.cadeia import CADEIA_PADRAO
 from tehia.adaptadores.openrouter.cliente import OpenRouterCliente
+from tehia.adaptadores.openrouter.estado import RegistroEstadoModelos
 from tehia.shared.erros import Erro
 from tehia.shared.portas.ia import ErroIA
 from tehia.shared.resultado import Err, Ok, Resultado
 
 _log = structlog.get_logger()
 
-MODELO_PRINCIPAL_PADRAO = "openai/gpt-6-luna"
-MODELO_RESERVA_PADRAO = "google/gemma-4-26b-a4b-it"
+# Códigos que avançam para o próximo modelo da cadeia. 401/403 (chave inválida) e
+# resposta inválida não avançam: valem para qualquer modelo ou são falha de conteúdo.
+_CODIGOS_QUE_AVANCAM = frozenset({"timeout", "transporte", "http_402", "http_404", "http_429"})
 
 # Proteções de dados da ADR 0011 enviadas à OpenRouter em toda chamada de chat:
 # zdr = zero data retention, data_collection = nega coleta de dados,
@@ -29,20 +32,23 @@ class OpenRouterIA:
     """Adaptador da porta de IA sobre a OpenRouter.
 
     Recebe um ``OpenRouterCliente`` já pronto (injeção; os testes usam
-    ``httpx.MockTransport`` no cliente). Se o modelo principal falhar com 429,
-    5xx ou timeout, tenta o modelo de reserva uma única vez.
+    ``httpx.MockTransport`` no cliente) e um provedor da cadeia de modelos,
+    consultado a cada chamada. Cada modelo é tentado na ordem se o anterior
+    falhar por 402, 404, 429, 5xx, timeout ou transporte.
     """
 
     def __init__(
         self,
         cliente: OpenRouterCliente,
         *,
-        modelo_principal: str = MODELO_PRINCIPAL_PADRAO,
-        modelo_reserva: str = MODELO_RESERVA_PADRAO,
+        cadeia: Callable[[], Sequence[str]] | None = None,
+        estado: RegistroEstadoModelos | None = None,
     ) -> None:
         self._cliente = cliente
-        self._modelo_principal = modelo_principal
-        self._modelo_reserva = modelo_reserva
+        self._cadeia: Callable[[], Sequence[str]] = (
+            cadeia if cadeia is not None else lambda: CADEIA_PADRAO
+        )
+        self._estado = estado
 
     def completar(
         self, prompt: str, schema: dict[str, object]
@@ -92,28 +98,31 @@ class OpenRouterIA:
         return Ok(nome)
 
     def __repr__(self) -> str:
-        return (
-            f"OpenRouterIA(modelo_principal={self._modelo_principal!r}, "
-            f"modelo_reserva={self._modelo_reserva!r})"
-        )
+        return "OpenRouterIA()"
 
     def _pedir(self, sistema: str, usuario: str, *, formato_json: bool) -> Resultado[str, ErroIA]:
-        resultado = self._pedir_ao_modelo(
-            self._modelo_principal, sistema, usuario, formato_json=formato_json
+        modelos = list(self._cadeia())
+        ultimo: Resultado[str, ErroIA] = Err(
+            ErroIA(codigo="cadeia_vazia", mensagem="Nenhum modelo de IA configurado.")
         )
-        if isinstance(resultado, Ok):
-            return resultado
-        if not self._deve_usar_reserva(resultado.erro):
-            return resultado
-        _log.info(
-            "ia.reserva",
-            provedor="openrouter",
-            modelo=self._modelo_reserva,
-            codigo=resultado.erro.codigo,
-        )
-        return self._pedir_ao_modelo(
-            self._modelo_reserva, sistema, usuario, formato_json=formato_json
-        )
+        for posicao, modelo in enumerate(modelos):
+            ultimo = self._pedir_ao_modelo(modelo, sistema, usuario, formato_json=formato_json)
+            if isinstance(ultimo, Ok):
+                if self._estado is not None:
+                    self._estado.sucesso(modelo)
+                return ultimo
+            if self._estado is not None:
+                self._estado.erro(modelo, ultimo.erro.codigo)
+            if not self._deve_avancar(ultimo.erro):
+                return ultimo
+            if posicao + 1 < len(modelos):
+                _log.info(
+                    "ia.reserva",
+                    provedor="openrouter",
+                    modelo=modelos[posicao + 1],
+                    codigo=ultimo.erro.codigo,
+                )
+        return ultimo
 
     def _pedir_ao_modelo(
         self, modelo: str, sistema: str, usuario: str, *, formato_json: bool
@@ -180,10 +189,8 @@ class OpenRouterIA:
         return Ok(conteudo)
 
     @staticmethod
-    def _deve_usar_reserva(erro: Erro) -> bool:
-        return erro.codigo in {"timeout", "transporte", "http_429"} or erro.codigo.startswith(
-            "http_5"
-        )
+    def _deve_avancar(erro: Erro) -> bool:
+        return erro.codigo in _CODIGOS_QUE_AVANCAM or erro.codigo.startswith("http_5")
 
     @staticmethod
     def _extrair_conteudo(resposta: httpx.Response) -> str | None:

@@ -58,7 +58,7 @@ def test_completar_devolve_dict_quando_resposta_traz_json_objeto_valido() -> Non
 
     assert isinstance(resultado, Ok)
     assert resultado.valor == {"nome": "Ana", "quantidade": 2}
-    assert modelos == ["openai/gpt-6-luna"]
+    assert modelos == ["deepseek/deepseek-v4.1-flash"]
     assert formatos == [{"type": "json_object"}]
 
 
@@ -68,7 +68,7 @@ def test_completar_usa_modelo_reserva_quando_principal_retorna_429() -> None:
     def manipular(requisicao: httpx.Request) -> httpx.Response:
         modelo = _modelo_da_requisicao(requisicao)
         modelos.append(modelo)
-        if modelo == "openai/gpt-6-luna":
+        if modelo == "deepseek/deepseek-v4.1-flash":
             return httpx.Response(429, json={"erro": "limite excedido"})
         return _resposta_com_conteudo('{"ok": true}')
 
@@ -78,8 +78,8 @@ def test_completar_usa_modelo_reserva_quando_principal_retorna_429() -> None:
     assert isinstance(resultado, Ok)
     assert resultado.valor == {"ok": True}
     assert modelos == [
+        "deepseek/deepseek-v4.1-flash",
         "openai/gpt-6-luna",
-        "google/gemma-4-26b-a4b-it",
     ]
 
 
@@ -101,7 +101,7 @@ def test_completar_usa_modelo_reserva_quando_principal_estoura_timeout() -> None
     assert chamadas == 2
 
 
-def test_completar_devolve_erro_quando_os_dois_modelos_falham() -> None:
+def test_completar_devolve_erro_quando_a_cadeia_inteira_falha() -> None:
     modelos: list[str] = []
 
     def manipular(requisicao: httpx.Request) -> httpx.Response:
@@ -114,8 +114,9 @@ def test_completar_devolve_erro_quando_os_dois_modelos_falham() -> None:
     assert isinstance(resultado, Err)
     assert isinstance(resultado.erro, ErroIA)
     assert modelos == [
+        "deepseek/deepseek-v4.1-flash",
         "openai/gpt-6-luna",
-        "google/gemma-4-26b-a4b-it",
+        "z-ai/glm-5.3:free",
     ]
 
 
@@ -270,7 +271,7 @@ def test_completar_envia_provedor_zdr_no_modelo_principal_e_reserva(
         provedores.append(_provider_da_requisicao(requisicao))
         modelo = _modelo_da_requisicao(requisicao)
         modelos.append(modelo)
-        if usar_reserva and modelo == "openai/gpt-6-luna":
+        if usar_reserva and modelo == "deepseek/deepseek-v4.1-flash":
             return httpx.Response(429, json={"erro": "limite excedido"})
         return _resposta_com_conteudo('{"ok": true}')
 
@@ -280,9 +281,9 @@ def test_completar_envia_provedor_zdr_no_modelo_principal_e_reserva(
     assert isinstance(resultado, Ok)
     assert provedores == [PROVIDER_ESPERADO] * len(modelos)
     assert modelos == (
-        ["openai/gpt-6-luna", "google/gemma-4-26b-a4b-it"]
+        ["deepseek/deepseek-v4.1-flash", "openai/gpt-6-luna"]
         if usar_reserva
-        else ["openai/gpt-6-luna"]
+        else ["deepseek/deepseek-v4.1-flash"]
     )
 
 
@@ -300,7 +301,7 @@ def test_classificar_intencao_envia_provedor_zdr_no_modelo_principal_e_reserva(
         provedores.append(_provider_da_requisicao(requisicao))
         modelo = _modelo_da_requisicao(requisicao)
         modelos.append(modelo)
-        if usar_reserva and modelo == "openai/gpt-6-luna":
+        if usar_reserva and modelo == "deepseek/deepseek-v4.1-flash":
             return httpx.Response(429, json={"erro": "limite excedido"})
         return _resposta_com_conteudo("criar_lembrete")
 
@@ -312,7 +313,108 @@ def test_classificar_intencao_envia_provedor_zdr_no_modelo_principal_e_reserva(
     assert isinstance(resultado, Ok)
     assert provedores == [PROVIDER_ESPERADO] * len(modelos)
     assert modelos == (
-        ["openai/gpt-6-luna", "google/gemma-4-26b-a4b-it"]
+        ["deepseek/deepseek-v4.1-flash", "openai/gpt-6-luna"]
         if usar_reserva
-        else ["openai/gpt-6-luna"]
+        else ["deepseek/deepseek-v4.1-flash"]
     )
+
+
+@pytest.mark.parametrize("status", [402, 404, 429, 503])
+def test_avanca_para_o_proximo_modelo_nos_codigos_elegiveis(status: int) -> None:
+    modelos: list[str] = []
+
+    def manipular(requisicao: httpx.Request) -> httpx.Response:
+        modelo = _modelo_da_requisicao(requisicao)
+        modelos.append(modelo)
+        if modelo == "a/um":
+            return httpx.Response(status, json={"erro": "x"})
+        return _resposta_com_conteudo('{"ok": true}')
+
+    cliente = OpenRouterCliente(SecretStr(CHAVE_SECRETA), transport=httpx.MockTransport(manipular))
+    ia = OpenRouterIA(cliente, cadeia=lambda: ["a/um", "b/dois", "c/tres"])
+    resultado = ia.completar("p", {"ok": "booleano"})
+
+    assert isinstance(resultado, Ok)
+    assert modelos == ["a/um", "b/dois"]
+
+
+@pytest.mark.parametrize("status", [401, 403])
+def test_chave_invalida_nao_avanca(status: int) -> None:
+    modelos: list[str] = []
+
+    def manipular(requisicao: httpx.Request) -> httpx.Response:
+        modelos.append(_modelo_da_requisicao(requisicao))
+        return httpx.Response(status, json={"erro": "x"})
+
+    ia = _ia_com_manipulador(manipular)
+    resultado = ia.completar("p", {})
+
+    assert isinstance(resultado, Err)
+    assert resultado.erro.codigo == f"http_{status}"
+    assert len(modelos) == 1
+
+
+def test_resposta_invalida_nao_avanca() -> None:
+    modelos: list[str] = []
+
+    def manipular(requisicao: httpx.Request) -> httpx.Response:
+        modelos.append(_modelo_da_requisicao(requisicao))
+        return httpx.Response(200, text="isto não é json")
+
+    ia = _ia_com_manipulador(manipular)
+    resultado = ia.completar("p", {})
+
+    assert isinstance(resultado, Err)
+    assert resultado.erro.codigo == "resposta_invalida"
+    assert len(modelos) == 1
+
+
+def test_cadeia_e_lida_a_cada_chamada_e_provider_zdr_em_todos_os_passos() -> None:
+    modelos: list[str] = []
+    provedores: list[object] = []
+    cadeia = ["a/um", "b/dois"]
+
+    def manipular(requisicao: httpx.Request) -> httpx.Response:
+        modelos.append(_modelo_da_requisicao(requisicao))
+        provedores.append(_provider_da_requisicao(requisicao))
+        return httpx.Response(402, json={"erro": "x"})
+
+    cliente = OpenRouterCliente(SecretStr(CHAVE_SECRETA), transport=httpx.MockTransport(manipular))
+    ia = OpenRouterIA(cliente, cadeia=lambda: cadeia)
+    ia.completar("p", {})
+    cadeia[:] = ["c/tres"]
+    ia.completar("p", {})
+
+    assert modelos == ["a/um", "b/dois", "c/tres"]
+    assert provedores == [PROVIDER_ESPERADO] * 3
+
+
+def test_registra_estado_por_modelo() -> None:
+    from tehia.adaptadores.openrouter.estado import EstadoModelo, RegistroEstadoModelos
+
+    eventos: list[tuple[str, str]] = []
+
+    class Arm:
+        def registrar_sucesso(self, modelo: str, em: object) -> None:
+            eventos.append(("ok", modelo))
+
+        def registrar_erro(self, modelo: str, codigo: str, em: object) -> None:
+            eventos.append((codigo, modelo))
+
+        def listar(self) -> list[EstadoModelo]:
+            return []
+
+    def manipular(requisicao: httpx.Request) -> httpx.Response:
+        if _modelo_da_requisicao(requisicao) == "a/um":
+            return httpx.Response(402, json={})
+        return _resposta_com_conteudo("{}")
+
+    cliente = OpenRouterCliente(SecretStr(CHAVE_SECRETA), transport=httpx.MockTransport(manipular))
+    ia = OpenRouterIA(
+        cliente,
+        cadeia=lambda: ["a/um", "b/dois"],
+        estado=RegistroEstadoModelos(Arm()),
+    )
+    ia.completar("p", {})
+
+    assert eventos == [("http_402", "a/um"), ("ok", "b/dois")]
