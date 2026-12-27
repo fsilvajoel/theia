@@ -1,0 +1,186 @@
+# Compose de PRODUÇÃO (Coolify). O docker-compose.yml da raiz continua sendo o de desenvolvimento.
+# Diferenças: a api só expõe a porta na rede interna (o proxy do Coolify roteia pelo domínio);
+# segredos internos usam as variáveis mágicas do Coolify (SERVICE_PASSWORD_*), geradas e guardadas por ele;
+# DATABASE_URL (Supabase, pooler em modo sessão) é obrigatória e definida no Coolify.
+
+services:
+  api:
+    build: .
+    command: uvicorn tehia.apps.api.main:app --host 0.0.0.0 --port 8000
+    expose:
+      - "8000"
+    depends_on:
+      migrar:
+        condition: service_completed_successfully
+    environment:
+      - DATABASE_URL=${DATABASE_URL:?}
+      - EVOLUTION_API_KEY=${SERVICE_PASSWORD_64_EVOAPI}
+      - EVOLUTION_URL
+      - EVOLUTION_INSTANCE
+      - WEBHOOK_APIKEY=${SERVICE_PASSWORD_64_WEBHOOK}
+      - ECO_ATIVO
+      - ECO_DESTINO_TESTE
+      - ENQUETE_ATIVA
+      - ROTEAMENTO_IA_ATIVO
+      - BATERIA_ATIVA
+      - BATERIA_ENCERRAMENTO
+      - NUMERO_OPERADOR
+      - CUTUCADA_ATIVA
+      - CARDS_ATIVOS
+      - NUMERO_TEHIA
+      - GUILDAS_ATIVAS
+      - GUILDAS_BLOQUEIO_DIA8
+      - URL_PUBLICA
+      - CAPTURA_IA_LIMITE_DIARIO
+      - EVOLUTION_AUDIO_MAX_BYTES
+      - CHAVE_MESTRA=${SERVICE_PASSWORD_64_MESTRA}
+      - HEARTBEAT_URL
+      - OPENROUTER_API_KEY
+      - GROQ_API_KEY
+      - FECHAMENTO_ATIVO
+      - LEMBRETE_INTERVALO_REDUZIDO_MINUTOS
+      - LEMBRETE_ESPACAMENTO_RECUPERACAO_MINUTOS
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=4)"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+  worker:
+    build: .
+    command: procrastinate --app=tehia.apps.worker.app.app worker
+    depends_on:
+      migrar:
+        condition: service_completed_successfully
+    environment:
+      - DATABASE_URL=${DATABASE_URL:?}
+      - EVOLUTION_API_KEY=${SERVICE_PASSWORD_64_EVOAPI}
+      - EVOLUTION_URL
+      - EVOLUTION_INSTANCE
+      - WEBHOOK_APIKEY=${SERVICE_PASSWORD_64_WEBHOOK}
+      - ECO_ATIVO
+      - ECO_DESTINO_TESTE
+      - ENQUETE_ATIVA
+      - ROTEAMENTO_IA_ATIVO
+      - BATERIA_ATIVA
+      - BATERIA_ENCERRAMENTO
+      - NUMERO_OPERADOR
+      - CUTUCADA_ATIVA
+      - CARDS_ATIVOS
+      - NUMERO_TEHIA
+      - GUILDAS_ATIVAS
+      - GUILDAS_BLOQUEIO_DIA8
+      - URL_PUBLICA
+      - CAPTURA_IA_LIMITE_DIARIO
+      - EVOLUTION_AUDIO_MAX_BYTES
+      - CHAVE_MESTRA=${SERVICE_PASSWORD_64_MESTRA}
+      - HEARTBEAT_URL
+      - OPENROUTER_API_KEY
+      - GROQ_API_KEY
+      - FECHAMENTO_ATIVO
+      - LEMBRETE_INTERVALO_REDUZIDO_MINUTOS
+      - LEMBRETE_ESPACAMENTO_RECUPERACAO_MINUTOS
+      - DEMO_ATIVA
+      - ESPACAMENTO_ENVIOS_SEGUNDOS
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "procrastinate", "--app=tehia.apps.worker.app.app", "healthchecks"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+  migrar:
+    build: .
+    command: alembic upgrade heads
+    environment:
+      - DATABASE_URL=${DATABASE_URL:?}
+    restart: "no"
+
+  evolution:
+    image: evoapicloud/evolution-api:v2.3.8
+    depends_on:
+      evolution-db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    volumes:
+      - evolution_instances:/evolution/instances
+    environment:
+      AUTHENTICATION_API_KEY: ${SERVICE_PASSWORD_64_EVOAPI}
+      DATABASE_ENABLED: "true"
+      DATABASE_PROVIDER: postgresql
+      DATABASE_CONNECTION_URI: postgresql://evolution:${SERVICE_PASSWORD_EVODB}@evolution-db:5432/evolution
+      # A mensagem precisa ficar no banco da Evolution para o download do áudio; o resto, não.
+      DATABASE_SAVE_DATA_NEW_MESSAGE: "true"
+      DATABASE_SAVE_MESSAGE_UPDATE: "false"
+      DATABASE_SAVE_DATA_CONTACTS: "false"
+      DATABASE_SAVE_DATA_CHATS: "false"
+      DATABASE_SAVE_DATA_HISTORIC: "false"
+      CACHE_REDIS_ENABLED: "true"
+      CACHE_REDIS_URI: redis://redis:6379/6
+      CACHE_LOCAL_ENABLED: "false"
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 60s
+
+  # Cria a instância (se faltar) e aponta o webhook para a API. É por instância porque o
+  # webhook global da Evolution não envia o cabeçalho X-API-Key que a API exige.
+  evolution-webhook:
+    build: .
+    depends_on:
+      evolution:
+        condition: service_healthy
+    environment:
+      EVOLUTION_API_KEY: ${SERVICE_PASSWORD_64_EVOAPI}
+      EVOLUTION_INSTANCE: ${EVOLUTION_INSTANCE:-tehia}
+      WEBHOOK_APIKEY: ${SERVICE_PASSWORD_64_WEBHOOK}
+    command:
+      - python
+      - -c
+      - |
+        import os, httpx
+        nome = os.environ["EVOLUTION_INSTANCE"]
+        api = httpx.Client(base_url="http://evolution:8080", timeout=30,
+                           headers={"apikey": os.environ["EVOLUTION_API_KEY"]})
+        criada = api.post("/instance/create",
+                          json={"instanceName": nome, "integration": "WHATSAPP-BAILEYS"})
+        if criada.status_code != 403:  # 403: a instância já existe
+            criada.raise_for_status()
+        webhook = {"enabled": True, "url": "http://api:8000/webhook/evolution",
+                   "headers": {"X-API-Key": os.environ["WEBHOOK_APIKEY"]},
+                   "byEvents": False, "base64": False, "events": ["MESSAGES_UPSERT"]}
+        api.post(f"/webhook/set/{nome}", json={"webhook": webhook}).raise_for_status()
+    restart: "no"
+
+  evolution-db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: evolution
+      POSTGRES_PASSWORD: ${SERVICE_PASSWORD_EVODB}
+      POSTGRES_DB: evolution
+    volumes:
+      - evolution_db:/var/lib/postgresql/data
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "evolution"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+
+volumes:
+  evolution_instances:
+  evolution_db:
