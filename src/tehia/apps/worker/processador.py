@@ -1,5 +1,8 @@
 import re
+import time
 from typing import Protocol
+
+import structlog
 
 from tehia.shared.portas.canal import CanalPort, MensagemRecebida
 from tehia.shared.portas.crise import DetectorCrisePort
@@ -8,6 +11,8 @@ from tehia.shared.resultado import Err
 
 from .tarefas import BaixadorAudio
 from .tarefas import ProcessadorEntrada as MotorConversa
+
+_log = structlog.get_logger()
 
 
 class ProcessadorEntrada(Protocol):
@@ -62,6 +67,7 @@ class ProcessadorEco:
         if self.e_teste(mensagem):
             resultado = await self._canal.enviar_texto(mensagem.remetente, mensagem.texto)
             if isinstance(resultado, Err):
+                _log.error("mensagem.envio_falhou", codigo=resultado.erro.codigo)
                 raise RuntimeError(resultado.erro.codigo)
 
 
@@ -87,6 +93,7 @@ class EntregaMotor:
         self._detector = detector
 
     async def executar(self, mensagem: MensagemRecebida) -> None:
+        inicio = time.monotonic()
         if self._eco is not None and self._eco.e_teste(mensagem):
             sem_crise = self._detector is None or self._detector.detectar(mensagem.texto) is None
             if sem_crise:
@@ -96,4 +103,11 @@ class EntregaMotor:
         resultado = await self._motor.executar(mensagem, audio=audio)
         if isinstance(resultado, Err):
             codigos = ",".join(erro.codigo for erro in resultado.erro)
+            _log.error("mensagem.motor_falhou", id_externo=mensagem.id_externo, codigo=codigos)
             raise RuntimeError(f"motor falhou: {codigos}")
+        _log.info(
+            "mensagem.processada",
+            id_externo=mensagem.id_externo,
+            tipo=mensagem.tipo,
+            latencia_ms=round((time.monotonic() - inicio) * 1000),
+        )

@@ -1,12 +1,16 @@
 import json
+import time
 from collections.abc import Sequence
 
 import httpx
+import structlog
 
 from tehia.adaptadores.openrouter.cliente import OpenRouterCliente
 from tehia.shared.erros import Erro
 from tehia.shared.portas.ia import ErroIA
 from tehia.shared.resultado import Err, Ok, Resultado
+
+_log = structlog.get_logger()
 
 MODELO_PRINCIPAL_PADRAO = "openai/gpt-6-luna"
 MODELO_RESERVA_PADRAO = "google/gemma-4-26b-a4b-it"
@@ -101,11 +105,35 @@ class OpenRouterIA:
             return resultado
         if not self._deve_usar_reserva(resultado.erro):
             return resultado
+        _log.info(
+            "ia.reserva",
+            provedor="openrouter",
+            modelo=self._modelo_reserva,
+            codigo=resultado.erro.codigo,
+        )
         return self._pedir_ao_modelo(
             self._modelo_reserva, sistema, usuario, formato_json=formato_json
         )
 
     def _pedir_ao_modelo(
+        self, modelo: str, sistema: str, usuario: str, *, formato_json: bool
+    ) -> Resultado[str, ErroIA]:
+        inicio = time.monotonic()
+        resultado = self._enviar_ao_modelo(modelo, sistema, usuario, formato_json=formato_json)
+        if isinstance(resultado, Err):
+            codigo = resultado.erro.codigo
+            campos: dict[str, str | int] = {
+                "provedor": "openrouter",
+                "modelo": modelo,
+                "codigo": codigo,
+                "latencia_ms": int((time.monotonic() - inicio) * 1000),
+            }
+            if codigo.startswith("http_") and codigo[5:].isdigit():
+                campos["status"] = int(codigo[5:])
+            _log.warning("ia.falhou", **campos)
+        return resultado
+
+    def _enviar_ao_modelo(
         self, modelo: str, sistema: str, usuario: str, *, formato_json: bool
     ) -> Resultado[str, ErroIA]:
         corpo: dict[str, object] = {

@@ -15,6 +15,15 @@ CAMPOS_PERMITIDOS = {
     "acao",
     "tipo_evento",
     "id_entrada",
+    "codigo",
+    "status",
+    "provedor",
+    "modelo",
+    "tentativa",
+    "nivel",
+    # Chaves nativas do structlog: nome do evento (constante no código) e carimbo de tempo.
+    "event",
+    "timestamp",
 }
 
 
@@ -27,7 +36,9 @@ def silence_library_loggers() -> None:
 def configurar_logs() -> None:
     structlog.configure(
         processors=[
+            structlog.processors.add_log_level,
             structlog.processors.TimeStamper(fmt="iso", utc=True),
+            _renomear_nivel,  # type: ignore[list-item]
             _processador_campos_permitidos,  # type: ignore[list-item]
             structlog.processors.JSONRenderer(),
         ],
@@ -36,6 +47,29 @@ def configurar_logs() -> None:
         logger_factory=structlog.PrintLoggerFactory(),
         cache_logger_on_first_use=True,
     )
+
+
+def _renomear_nivel(
+    logger: object, nome_metodo: str, evento_dicionario: dict[str, object]
+) -> dict[str, object]:
+    """Troca a chave `level` (nativa do structlog) por `nivel`."""
+    if "level" in evento_dicionario:
+        evento_dicionario["nivel"] = evento_dicionario.pop("level")
+    return evento_dicionario
+
+
+class _FiltroHealth(logging.Filter):
+    """Descarta registros do access log que mencionam `/health`."""
+
+    def filter(self, record: logging.LogRecord) -> bool:
+        return "/health" not in record.getMessage()
+
+
+def filtrar_health_do_access_log() -> None:
+    """Instala no logger `uvicorn.access` um filtro que descarta as linhas de `/health`."""
+    logger = logging.getLogger("uvicorn.access")
+    if not any(isinstance(f, _FiltroHealth) for f in logger.filters):
+        logger.addFilter(_FiltroHealth())
 
 
 def _processador_campos_permitidos(

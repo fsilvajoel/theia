@@ -5,6 +5,8 @@ from dataclasses import dataclass, replace
 from datetime import datetime
 from typing import Final, Protocol
 
+import structlog
+
 from tehia.modulos.conversa.app.etapas import Decisao, Etapa
 from tehia.modulos.conversa.app.executor import ExecutorEfeitos, ExecutorTransacional
 from tehia.modulos.conversa.app.roteador import Roteador
@@ -28,6 +30,7 @@ from tehia.shared.resultado import Err, Ok, Resultado
 
 FLAGS: Final = ("eco_ativo", "roteamento_ia_ativo", "bateria_ativa")
 _VERDADEIROS: Final = frozenset({"1", "true", "sim", "on"})
+_log = structlog.get_logger()
 
 
 class UnidadeTrabalhoPort(Protocol):
@@ -117,9 +120,14 @@ class ProcessarEntrada:
     async def _transcrever(self, audio: bytes | None) -> str | None:
         """A porta é síncrona (HTTP bloqueante): roda numa thread para não travar o loop."""
         if audio is None:
+            _log.warning("conversa.audio_ausente")
             return None
         resultado = await asyncio.to_thread(self.transcricao.transcrever, audio)
-        if isinstance(resultado, Err) or not resultado.valor.strip():
+        if isinstance(resultado, Err):
+            _log.warning("conversa.transcricao_falhou", codigo=resultado.erro.codigo)
+            return None
+        if not resultado.valor.strip():
+            _log.warning("conversa.transcricao_vazia")
             return None
         return resultado.valor
 

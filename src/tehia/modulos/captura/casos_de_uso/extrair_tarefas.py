@@ -119,7 +119,12 @@ class ExtrairTarefas:
             if isinstance(resposta, Err):
                 resultado = Err(Erro("captura.ia_falhou", "A IA não respondeu."))
                 break
-            tarefas, _motivos = validar_extracao(resposta.valor.get("tarefas"))
+            bruto = resposta.valor.get("tarefas")
+            if isinstance(bruto, list) and not bruto:
+                # Lista vazia válida (saudação, pedido sem tarefa): não adianta retentar.
+                resultado = Ok([])
+                break
+            tarefas, _motivos = validar_extracao(bruto)
             if tarefas:
                 resultado = Ok(tarefas)
                 break

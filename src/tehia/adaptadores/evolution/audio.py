@@ -4,9 +4,12 @@ import base64
 import binascii
 
 import httpx
+import structlog
 
 from tehia.settings import Settings
 from tehia.shared.portas.canal import MensagemRecebida
+
+_log = structlog.get_logger()
 
 
 class BaixadorAudioEvolution:
@@ -53,23 +56,39 @@ class BaixadorAudioEvolution:
                 headers={"apikey": self._api_key},
             )
             resposta.raise_for_status()
+        except httpx.HTTPStatusError as erro:
+            return self._falhou(mensagem, "http", erro.response.status_code)
+        except httpx.HTTPError:
+            return self._falhou(mensagem, "http")
+        try:
             dados: object = resposta.json()
-        except (httpx.HTTPError, ValueError):
-            return None
+        except ValueError:
+            return self._falhou(mensagem, "json_invalido")
         if not isinstance(dados, dict):
-            return None
+            return self._falhou(mensagem, "json_invalido")
         bruto: object = dados.get("base64")
         if not isinstance(bruto, str) or not bruto:
-            return None
+            return self._falhou(mensagem, "base64_ausente")
         if len(bruto) > ((self._max_audio_bytes + 2) // 3) * 4:
-            return None
+            return self._falhou(mensagem, "grande_demais")
         try:
             audio = base64.b64decode(bruto, validate=True)
         except (binascii.Error, ValueError):
-            return None
+            return self._falhou(mensagem, "base64_invalido")
         if len(audio) > self._max_audio_bytes:
-            return None
-        return audio or None
+            return self._falhou(mensagem, "grande_demais")
+        if not audio:
+            return self._falhou(mensagem, "vazio")
+        return audio
+
+    @staticmethod
+    def _falhou(mensagem: MensagemRecebida, codigo: str, status: int | None = None) -> None:
+        """Registra a falha (só códigos e ids, nunca o conteúdo) e devolve None."""
+        campos: dict[str, str | int] = {"codigo": codigo, "id_externo": mensagem.id_externo}
+        if status is not None:
+            campos["status"] = status
+        _log.warning("audio.download_falhou", **campos)
+        return None
 
     async def fechar(self) -> None:
         if self._owns_client:

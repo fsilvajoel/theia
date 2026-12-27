@@ -4,6 +4,8 @@ from datetime import UTC, datetime, timedelta
 from typing import ClassVar, Final, Protocol
 from zoneinfo import ZoneInfo
 
+import structlog
+
 from tehia.modulos.captura.dominio.schema_extracao import Peso, TarefaExtraida
 from tehia.modulos.captura.tarefa.dominio.tarefa import NovaTarefa, Origem
 from tehia.modulos.captura.tarefa.providers.repositorio import RepositorioTarefas
@@ -41,6 +43,7 @@ _OPCAO_MUDAR_PESO = ChaveTexto("captura.opcao_mudar_peso")
 _OPCAO_DESCARTAR = ChaveTexto("captura.opcao_descartar")
 _NAO_ENTENDI = ChaveTexto("captura.nao_entendi")
 _PEDIR_TEXTO = ChaveTexto("captura.pedir_texto")
+_SEM_TAREFA = ChaveTexto("captura.sem_tarefa")
 _SALVO = ChaveTexto("captura.salvo")
 _DESCARTADO = ChaveTexto("captura.descartado")
 _EXPIRADA = ChaveTexto("captura.expirada")
@@ -58,6 +61,7 @@ _OPCOES_PESO: Final[tuple[ChaveTexto, ...]] = (
 )
 
 
+_log = structlog.get_logger()
 _VALIDADE: Final = timedelta(hours=12)
 _PESOS: Final[Mapping[int, Peso]] = {1: 1, 3: 3, 5: 5}
 
@@ -111,8 +115,17 @@ class FluxoCaptura(FluxoPorPassos):
         else:
             resultado = await self._extrator.executar(contexto.usuario.id, entrada.texto)
             origem = Origem.AUDIO if entrada.tipo == "audio" else Origem.TEXTO
-        if isinstance(resultado, Err) or not resultado.valor:
+        if isinstance(resultado, Err):
+            _log.warning(
+                "captura.extracao_falhou",
+                codigo=resultado.erro.codigo,
+                tipo="audio" if entrada.tipo == "audio" else "texto",
+            )
             return [EnviarTexto(_NAO_ENTENDI), LimparEstado()]
+        if not resultado.valor:
+            _log.info("captura.sem_tarefas")
+            # Sem tarefa na mensagem (ex.: "oi"): convida a mandar e espera o texto.
+            return [EnviarTexto(_SEM_TAREFA), self.salvar("aguardando_texto", {})]
         return self._confirmar(resultado.valor, origem, contexto)
 
     def _confirmar(

@@ -212,7 +212,7 @@ async def test_extracao_vazia_tambem_nao_pergunta() -> None:
     fluxo, _, _ = _fluxo(tarefas=[])
     acoes = _acoes(await fluxo.iniciar(_msg(ORIGINAL), _contexto()))
     assert not any(isinstance(a, Perguntar) for a in acoes)
-    assert _chaves(acoes) == ["captura.nao_entendi"]
+    assert _chaves(acoes) == ["captura.sem_tarefa"]
 
 
 @pytest.mark.asyncio

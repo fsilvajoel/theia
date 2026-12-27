@@ -76,6 +76,14 @@ async def test_json_invalido_tenta_uma_vez_e_recupera() -> None:
     assert len(ia.prompts) == 2
 
 
+async def test_lista_vazia_valida_e_ok_sem_retentar() -> None:
+    caso, ia, _ = montar([Ok({"tarefas": []})])
+    r = await caso.executar(USUARIO, "oi")
+    assert isinstance(r, Ok)
+    assert r.valor == []
+    assert len(ia.prompts) == 1
+
+
 async def test_json_invalido_duas_vezes_e_err() -> None:
     caso, ia, _ = montar([Ok(INVALIDO), Ok(INVALIDO)])
     r = await caso.executar(USUARIO, "x")

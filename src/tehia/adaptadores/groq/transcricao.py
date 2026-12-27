@@ -1,8 +1,13 @@
+import time
+
 import httpx
+import structlog
 
 from tehia.adaptadores.groq.cliente import GroqCliente
 from tehia.shared.portas.transcricao import ErroTranscricao
 from tehia.shared.resultado import Err, Ok, Resultado
+
+_log = structlog.get_logger()
 
 # Sem implementar fallback para outro provedor: a troca, se necessária,
 # acontece pela porta TranscricaoPort, sem mudar quem a consome.
@@ -13,6 +18,23 @@ class GroqTranscricao:
         self._cliente = cliente
 
     def transcrever(self, audio_bytes: bytes) -> Resultado[str, ErroTranscricao]:
+        inicio = time.monotonic()
+        status: list[int] = []
+        resultado = self._transcrever(audio_bytes, status)
+        if isinstance(resultado, Err):
+            campos: dict[str, str | int] = {
+                "provedor": "groq",
+                "codigo": resultado.erro.codigo,
+                "latencia_ms": int((time.monotonic() - inicio) * 1000),
+            }
+            if status:
+                campos["status"] = status[0]
+            _log.warning("transcricao.falhou", **campos)
+        return resultado
+
+    def _transcrever(
+        self, audio_bytes: bytes, status: list[int]
+    ) -> Resultado[str, ErroTranscricao]:
         try:
             resposta = self._cliente.post(
                 "/audio/transcriptions",
@@ -33,6 +55,7 @@ class GroqTranscricao:
                     mensagem=("Não foi possível contatar o serviço de transcrição. Tente de novo."),
                 )
             )
+        status.append(resposta.status_code)
         if resposta.status_code == 429:
             return Err(
                 ErroTranscricao(
