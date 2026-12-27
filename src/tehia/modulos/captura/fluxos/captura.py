@@ -15,6 +15,7 @@ from tehia.shared.conversa.acoes import (
     ChaveTexto,
     EnviarTexto,
     LimparEstado,
+    SalvarEstado,
 )
 from tehia.shared.conversa.contexto import Contexto
 from tehia.shared.conversa.entrada import Entrada
@@ -64,6 +65,35 @@ _OPCOES_PESO: Final[tuple[ChaveTexto, ...]] = (
 _log = structlog.get_logger()
 _VALIDADE: Final = timedelta(hours=12)
 _PESOS: Final[Mapping[int, Peso]] = {1: 1, 3: 3, 5: 5}
+# Respostas inválidas seguidas num passo de escolha; ao passar do limite, vira nova captura.
+_INVALIDAS: Final = "inv"
+_MAX_INVALIDAS: Final = 1
+_MIN_PALAVRAS_NOVA_CAPTURA: Final = 3
+
+
+def _invalidas(dados: DadosEstado) -> int:
+    valor = dados.get(_INVALIDAS)
+    return valor if isinstance(valor, int) and not isinstance(valor, bool) else 0
+
+
+def _mudou_de_assunto(entrada: Entrada, estado: EstadoConversa) -> bool:
+    """Texto que claramente não é a escolha esperada: áudio, encaminhada, frase
+    de 3 palavras ou mais, ou a segunda resposta inválida seguida."""
+    if not isinstance(entrada, MensagemRecebida) or not entrada.texto.strip():
+        return False
+    if entrada.tipo == "audio" or entrada.encaminhada:
+        return True
+    palavras = len(entrada.texto.split())
+    return palavras >= _MIN_PALAVRAS_NOVA_CAPTURA or _invalidas(estado.dados) >= _MAX_INVALIDAS
+
+
+def _contar_invalida(acoes: list[Acao], estado: EstadoConversa) -> list[Acao]:
+    """Anota mais uma resposta inválida no estado salvo pela repetição da pergunta."""
+    marcado = _invalidas(estado.dados) + 1
+    return [
+        replace(a, dados={**a.dados, _INVALIDAS: marcado}) if isinstance(a, SalvarEstado) else a
+        for a in acoes
+    ]
 
 
 def _rotulo_peso(peso: int) -> str:
@@ -165,7 +195,9 @@ class FluxoCaptura(FluxoPorPassos):
             return Ok([EnviarTexto(_DESCARTADO), LimparEstado()])
         if escolha == "4":
             return Ok(self._iniciar_mudar_peso(tarefas, origem, expira_em, contexto))
-        return Ok(self._confirmar(tarefas, origem, contexto))
+        if _mudou_de_assunto(entrada, estado) and isinstance(entrada, MensagemRecebida):
+            return Ok(await self._extrair(entrada, contexto))
+        return Ok(_contar_invalida(self._confirmar(tarefas, origem, contexto), estado))
 
     def _iniciar_mudar_peso(
         self,
@@ -213,14 +245,12 @@ class FluxoCaptura(FluxoPorPassos):
         if contexto.agora >= expira_em:
             return Ok([EnviarTexto(_EXPIRADA), LimparEstado()])
         escolha = _escolha(entrada)
-        if escolha is None:
-            return Ok(self._iniciar_mudar_peso(tarefas, origem, expira_em, contexto))
-        try:
-            indice = int(escolha) - 1
-        except ValueError:
-            return Ok(self._iniciar_mudar_peso(tarefas, origem, expira_em, contexto))
+        indice = int(escolha) - 1 if escolha is not None else -1
         if not (0 <= indice < len(tarefas)):
-            return Ok(self._iniciar_mudar_peso(tarefas, origem, expira_em, contexto))
+            if _mudou_de_assunto(entrada, estado) and isinstance(entrada, MensagemRecebida):
+                return Ok(await self._extrair(entrada, contexto))
+            repetida = self._iniciar_mudar_peso(tarefas, origem, expira_em, contexto)
+            return Ok(_contar_invalida(repetida, estado))
         # Pergunta o novo peso para a tarefa selecionada
         tarefa = tarefas[indice]
         pergunta = self.perguntar(
@@ -251,6 +281,8 @@ class FluxoCaptura(FluxoPorPassos):
             return Ok([EnviarTexto(_EXPIRADA), LimparEstado()])
         escolha = _escolha(entrada)
         if escolha not in ("1", "2", "3"):
+            if _mudou_de_assunto(entrada, estado) and isinstance(entrada, MensagemRecebida):
+                return Ok(await self._extrair(entrada, contexto))
             # Repete a pergunta do novo peso
             tarefa = tarefas[indice_tarefa]
             pergunta = self.perguntar(
@@ -260,7 +292,8 @@ class FluxoCaptura(FluxoPorPassos):
                 _VALIDADE,
             )
             com_tarefa = replace(pergunta, variaveis={"tarefa": tarefa.descricao})
-            return Ok([com_tarefa, self.salvar("mudar_peso_valor", estado.dados)])
+            repetida: list[Acao] = [com_tarefa, self.salvar("mudar_peso_valor", estado.dados)]
+            return Ok(_contar_invalida(repetida, estado))
         # Mapeia a escolha para o peso
         peso_map: dict[str, Peso] = {"1": 1, "2": 3, "3": 5}
         novo_peso = peso_map[escolha]
