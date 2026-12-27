@@ -2,45 +2,43 @@
 
 ## Context
 
-O ambiente é Docker Compose no homeserver, gerenciado pelo Coolify, com deploy automático a cada push na `main`. O banco de produção fica no Supabase. O checklist deve verificar configuração e evidência operacional sem armazenar valores secretos.
+Produção é uma stack Docker Compose no Coolify, com imagem do GHCR, banco no Supabase e nginx na frente. Dev é a máquina local com Postgres no `compose.dev.yml`. Não há staging. O checklist verifica configuração e evidência operacional sem guardar valores secretos.
 
 ## Goals / Non-Goals
 
 **Goals:**
 - Tornar os marcos go-live, beta e congelamento verificáveis.
-- Confirmar deploy sem expor Evolution ou Redis e com configuração de chave pelo nome vigente.
+- Confirmar o deploy sem expor Evolution, Redis ou o webhook, e com a chave pelo nome vigente.
 
 **Non-Goals:**
-- Alterar infraestrutura ou executar ações no Coolify nesta change.
-- Backup e restauração do Postgres (adiados por decisão do Joel).
-- Especificar funcionalidades de produto, exceto os gates já aprovados.
+- Escrever workflows, Dockerfile ou Compose (`deploy-pipeline-producao`).
+- Backup e restauração do Postgres.
+- Especificar funcionalidades de produto.
 
 ## Decisions
 
-### 1. Compose e Coolify como duas verificações
+### 1. CI/CD igual ao projeto de referência
 
-Verificar o nome de variável usado pelo Compose e o nome configurado no Coolify separadamente, sem registrar o valor. `AUTHENTICATION_API_KEY` é o nome obrigatório para Evolution; `EVOLUTION_API_KEY` não deve permanecer como nome ativo nem como fallback silencioso.
+O GitHub Actions verifica, publica a imagem e chama o webhook do Coolify; *Auto Deploy* desligado. Alternativa descartada: o Coolify compilar a cada push, que sobe código não verificado.
 
-Alternativa descartada: aceitar ambos os nomes, pois perpetua ambiguidade e pode levar a chave ausente no serviço.
+### 2. nginx no lugar do Cloudflare Tunnel
 
-### 2. Marcos com evidência segura
+O nginx atende o domínio do projeto e libera só `/health` e, com guildas, `/g/`. O proxy do Coolify não pode ser alcançável direto pela internet.
 
-Go-live exige healthchecks, fumaça operacional autorizada, monitor/heartbeat e operação manual definida. Beta verifica estabilidade e incidentes; congelamento restringe mudanças ao escopo já previsto para o dia 1. Evidências registram status, timestamps e referências de execução, nunca segredos, telefone, conversa ou dump.
+### 3. Nome da chave
 
-Alternativa descartada: tratar o push/deploy automático como prova suficiente de prontidão.
+No Coolify a variável é `AUTHENTICATION_API_KEY`. O Compose a repassa aos contêineres da aplicação como `EVOLUTION_API_KEY`, nome que o código lê; não se cadastra `EVOLUTION_API_KEY` no Coolify.
 
-### 3. Sem credenciais no repositório
+### 4. Marcos com evidência segura
 
-A revisão usa configuração mascarada ou nomes de variáveis, varredura de diff e testes de configuração sem valores reais. `.env` permanece ignorado e não é material de entrega.
-
-Alternativa descartada: anexar export do Coolify ou `.env` para “provar” configuração.
+Deploy verde não basta: go-live exige healthchecks, smoke autorizado, heartbeat, monitor e contingência manual. Evidências registram status e horários, nunca segredos, telefone ou conversa.
 
 ## Risks / Trade-offs
 
-- Uma confirmação de nome sem validar o serviço Evolution pode passar configuração incorreta; o gate combina inspeção de Compose com smoke no ambiente de teste.
-- Datas dependem de operação manual e disponibilidade do Joel; atraso é um bloqueio explícito, não sucesso implícito.
-- Sem backup, uma falha do servidor perde os dados do piloto. Risco aceito por decisão do Joel e registrado em `docs/project/project-status.md`.
+- A base do Supabase já existe: a limpeza apaga tudo e não tem volta. Só com aceite do dono.
+- Sem staging, todo merge na `main` vai para produção; a proteção é o CI e a volta por `IMAGE_TAG`.
+- Sem backup, uma falha do banco perde os dados do piloto. Risco aceito pelo dono.
 
 ## Open Questions
 
-- Confirmar no ambiente real que a imagem Evolution configurada consome `AUTHENTICATION_API_KEY` com esse nome, e não outro campo de entrada. Não expor o valor na evidência.
+- Confirmar no dev que a versão da Evolution em uso aceita `AUTHENTICATION_API_KEY`.

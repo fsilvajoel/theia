@@ -1,14 +1,15 @@
-# Proposta
+# Proposal
 
-## Por quê
+## Why
 
-O deploy prevê um túnel para a landing e o formulário de inscrição (`docs/deploy_homeserver_coolify.md`, seção 3). Não há landing no código da base: `portal/` é o painel (ADR 0028, pós-MVP), e nenhuma rota de inscrição pública foi encontrada. Sem essa decisão, o túnel não tem o que expor.
+O desenho antigo previa landing e formulário de inscrição expostos por túnel (`docs/deploy_homeserver_coolify.md`, seção 3). Agora a frente pública é o nginx com o domínio do projeto, e não há landing no código: `portal/` é o painel (ADR 0028, pós-MVP). O checklist (`docs/deploy/checklist-coolify.md`, seção 5) expõe só `/health` e, com guildas, `/g/`.
 
-## Decisão do Joel
+## What Changes
 
-- O go-live tem landing própria? Se sim, qual: página estática, o próprio portal, ou outra coisa.
-- Se não tiver landing, o túnel expõe só a API `/health` e o webhook interno? (Recomendado: não expor o webhook.)
+- Decisão do dono: o go-live tem landing? Qual?
+- Se tiver, abrir card de implementação e ajustar a rota no nginx. Se não, o `/` segue respondendo 404.
 
-## O que muda depois da decisão
+## Out of Scope
 
-- Card de implementação com a escolha feita.
+- Implementar a landing ou publicar o portal.
+- Expor o webhook interno (não será exposto).

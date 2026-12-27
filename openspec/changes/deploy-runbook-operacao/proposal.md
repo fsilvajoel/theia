@@ -1,20 +1,23 @@
-# Proposta
+# Proposal
 
-## Por quê
+## Why
 
-Quando o servidor cai ou um deploy quebra, ninguém deve depender de memória. Falta um runbook curto com os comandos e decisões de operação.
+Quando o servidor cai ou um deploy quebra, ninguém deve depender de memória. Base: `docs/deploy/checklist-coolify.md`, seção 6.
 
-## O que muda
+## What Changes
 
-Runbook curto em `docs/` com:
+Runbook curto em `docs/`:
 
 - Ver logs de `api`, `worker` e `evolution` no Coolify.
-- Reiniciar um serviço.
-- Rollback: voltar o deploy para o commit anterior da `main`.
-- Perda do volume `evolution_instances`: parear o QR de novo (a sessão do WhatsApp mora nele).
+- Reiniciar um serviço; parar o `worker` para calar os envios.
+- Volta de versão: `IMAGE_TAG=<sha-anterior-verde>` e *Redeploy*; migrações não são desfeitas; voltar a `main` depois.
+- Perda do volume `evolution_instances`: parear o QR de novo.
+- Falha no nginx, DNS ou certificado.
 - Queda longa: o que avisar aos usuários e quem decide.
-- Qualquer ação em produção: propor o comando e esperar o ok do Joel.
+- "Alerta X: o que fazer" para os checks `worker`, `lembretes-e-fila`, `whatsapp` e `ia` (ver `deploy-monitor-externo`), incluindo quem age se o dono não puder.
+- Ação em produção: propor o comando e esperar o ok do dono.
 
-## Fora do escopo
+## Out of Scope
 
-- Servidor reserva (VPS frio, plano B item 5): é outro card.
+- Servidor reserva (VPS frio).
+- Backup e restauração.

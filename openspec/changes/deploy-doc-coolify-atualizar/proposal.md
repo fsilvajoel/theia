@@ -1,19 +1,15 @@
-# Proposta
+# Proposal
 
-## Por quê
+## Why
 
-`docs/deploy_homeserver_coolify.md` ficou desatualizado em pontos que o go-live usa:
+`docs/deploy_homeserver_coolify.md` descreve o desenho antigo: Coolify compilando a cada push, Compose da raiz e Cloudflare Tunnel. O vigente está em `docs/deploy/checklist-coolify.md` (imagem no GHCR, webhook, nginx, base Supabase existente, produção e dev).
 
-- A seção 2 diz que o Compose não repassa `ESPACAMENTO_ENVIOS_SEGUNDOS`. Agora repassa no serviço `worker`.
-- A seção 4 traz a proposta de backup como se fosse plano, sem deixar claro que está adiada.
-- A lista de variáveis não bate com o `docker-compose.yml` (ex.: `URL_PUBLICA`, `DEMO_ATIVA`, `LEMBRETE_*`).
-- A seção 1 diz que o worker tem `procrastinate healthchecks`, mas o heartbeat ainda não existe (ver `deploy-heartbeat-worker`).
+## What Changes
 
-## O que muda
+- Antes do deploy: aviso no topo do documento antigo apontando para o checklist, e correção das seções 1 a 3.
+- Depois do primeiro deploy: documento de operação do deploy com o que foi confirmado (como o `docs/dev/deploy.md` do projeto de referência).
 
-- Atualizar as seções 2 e 5 com o estado real.
-- Gerar a lista de variáveis a partir do `docker-compose.yml`, sem valores.
+## Out of Scope
 
-## Fora do escopo
-
-- Decisões de landing (`deploy-landing-decisao`) e backup.
+- Decisão de landing (`deploy-landing-decisao`) e backup.
+- Runbook de incidentes (`deploy-runbook-operacao`).

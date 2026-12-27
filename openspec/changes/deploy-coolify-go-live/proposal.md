@@ -2,21 +2,23 @@
 
 ## Why
 
-A base precisa estar disponível no homeserver para o go-live, passar pelo beta e congelar mudanças do dia 1. `docs/deploy_homeserver_coolify.md` define Coolify, Compose, segredos e rede. Há também uma divergência de nome de variável: o Compose deve usar `AUTHENTICATION_API_KEY`, não o nome antigo `EVOLUTION_API_KEY`.
+A base precisa estar em produção para o go-live, passar pelo beta e congelar mudanças do dia 1. O desenho vigente está em `docs/deploy/checklist-coolify.md`: imagem publicada pelo GitHub Actions, Coolify só baixa e sobe, nginx com o domínio do projeto na frente, banco em uma base Supabase já existente (limpa antes) e apenas dois ambientes, produção e dev.
 
 ## What Changes
 
-- Registra checklist verificável de deploy no Coolify e critérios de entrada/saída para go-live, beta e congelamento.
-- Exige conferência estática do Compose e da configuração no Coolify para `AUTHENTICATION_API_KEY`.
-- Proíbe segredos e arquivos `.env` em arquivos versionados, logs e evidências do card.
+- Registra o checklist verificável de configuração (Supabase, chaves, GitHub, Coolify, nginx, WhatsApp) e os critérios de go-live, beta e congelamento.
+- Exige conferência do Compose e do Coolify para `AUTHENTICATION_API_KEY`.
+- Proíbe segredos e `.env` em arquivos versionados, logs e evidências.
 
 ## Out of Scope
 
-- Backup do Postgres e teste de restauração (adiados por decisão do Joel).
-- Implementar ou alterar Compose, workflow de deploy, serviços, aplicação ou migrações.
-- Publicar serviços internos, expor a Evolution/Redis ou introduzir um novo provedor.
-- Colocar valores de segredo, dump de banco ou dados pessoais no repositório, issue ou evidência.
-- Fazer deploy real sem credenciais, revisão e autorização operacional do Joel.
+- Ambiente de staging.
+- Cloudflare Tunnel (desenho antigo, substituído por nginx).
+- Backup e teste de restauração (adiados por decisão do dono).
+- Workflows, Dockerfile e Compose (`deploy-pipeline-producao`).
+- Executar a limpeza da base (`deploy-migracao-supabase`, só com aceite do dono).
+- Publicar Evolution, Redis ou o webhook interno.
+- Deploy real sem autorização do dono.
 
 ## Capabilities
 
@@ -25,5 +27,5 @@ A base precisa estar disponível no homeserver para o go-live, passar pelo beta 
 
 ## Impact
 
-- Complementa S12–S14 e WAI-03, sem substituir os testes automatizados WAI-01/WAI-02.
-- O roteiro de deploy vem de `docs/deploy_homeserver_coolify.md`; o calendário vem de `docs/etapa8_implementacaoMVP.md`.
+- Depende de `deploy-pipeline-producao`, `deploy-migracao-supabase`, `deploy-heartbeat-worker` e `deploy-monitor-externo`.
+- O calendário vem de `docs/etapa8_implementacaoMVP.md`.

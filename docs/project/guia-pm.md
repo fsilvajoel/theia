@@ -66,7 +66,7 @@ Foco do Joel: material para investidores. Os slides estão em PDF e o roteiro de
 
 ## 4. O que falta para o lançamento
 
-- **Deploy no Coolify** (próxima onda): subir o Compose, banco do app, parear o WhatsApp no servidor, chaves de IA e transcrição. Em configuração pelo Joel. Backup e monitor adiados (riscos aceitos).
+- **Deploy no Coolify** (próxima onda): subir o Compose, banco do app, parear o WhatsApp no servidor, chaves de IA e transcrição. Em configuração pelo Joel. Backup adiado (risco aceito). Monitor e heartbeat são requisito do go-live, ainda não implementados.
 - **Termo de uso, privacidade e aviso de 18+**: ainda não existem (texto do Joel).
 - **Promoção da fila ligada e com aviso** pelo canal.
 - **Meta diária no fim do onboarding** (D3), no lugar das metas de 2027.
@@ -79,7 +79,7 @@ Decisões já tomadas (escopo, métrica, retenção, regras do lembrete): [proje
 
 - WhatsApp não oficial: banimento derruba o piloto.
 - Sem backup (adiado), uma falha do servidor perde os dados do piloto.
-- Sem monitor (adiado), uma queda do worker passa sem aviso.
+- Sem monitor (requisito do go-live, ainda não implementado), uma queda do worker passa sem aviso.
 - Servidor em casa: queda de luz ou internet derruba os lembretes (plano B em `docs/deploy_homeserver_coolify.md`).
 
 ## 6. Mapa da documentação
@@ -93,6 +93,7 @@ Decisões já tomadas (escopo, métrica, retenção, regras do lembrete): [proje
 | Como subir no servidor | [deploy_homeserver_coolify.md](../deploy_homeserver_coolify.md) |
 | Regras do produto | [CLAUDE.md](../../CLAUDE.md) |
 | Mudança do Desafio | [desafio-ano-novo-2027](../../openspec/changes/desafio-ano-novo-2027/proposal.md) |
+| Tehia dentro do Muse, o agente da Meta (só planejado, nada implementado) | [pesquisa](etapa0-muse.md), [PRD](prd-conector-muse.md), [change](../../openspec/changes/conector-muse-gamificacao/proposal.md) |
 
 Mudanças de comportamento viram propostas em `openspec/changes/`, e decisões técnicas viram ADR em [docs/adrs/](../adrs/). O PM basta ler o `proposal.md` de cada mudança e propor ajustes em texto.
 

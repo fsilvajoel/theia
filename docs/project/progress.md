@@ -404,3 +404,7 @@ Testes:
 - Fora de propósito: `router/a-crise-lembrete-integracao` (crise fora do MVP).
 - Verificação: `make verificar` e integração na 5433 (sem `test_api.py`) verdes.
 - Pendente: cards de deploy assumem em parte o desenho antigo e divergem do checklist; `metrics.md` ainda não conta as tarefas dos 8 cards.
+
+## 2026-12-21 - Monitor entra no go-live
+
+- Decisão do dono: monitor/heartbeat deixa de estar adiado e vira requisito do go-live (alerta por Telegram; fase 2 com Grafana/Loki). Ainda não implementado. Backup segue adiado.

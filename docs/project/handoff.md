@@ -19,9 +19,10 @@ Entraram: docs da `integracao/mvp-features`, rascunho do [termo de uso](../legal
 ## Próximos passos
 
 1. Decidir entre beta fechado de até 10 pessoas já (ver "O que dá para lançar hoje" no status) ou esperar o Coolify.
-2. Deploy: Compose no Coolify, banco do app, pareamento do WhatsApp no servidor, chaves de IA e transcrição, smoke. Backup e monitor adiados pelo Joel.
+2. Deploy: Compose no Coolify, banco do app, pareamento do WhatsApp no servidor, chaves de IA e transcrição, smoke. Backup adiado pelo Joel. Monitor e heartbeat são requisito do go-live (decidido em 21/12/2026), ainda não implementados: plano em `docs/deploy/plano-monitoramento-logs.md`.
 3. Joel: revisar e preencher o rascunho do termo de uso; responder a seção 7 do checklist do Coolify (antes dos cards de deploy); voto real da enquete (2.1); ensaio com 10 pessoas (10.1); revisão da etapa 8; telefone de teste nos testes.
-4. Código (cards em `openspec/changes/`): ligar a promoção da fila e o aviso (hoje nada chama `PromoverNaTurmaCasoDeUso`); meta no fim do onboarding (D3); sugestão pela bateria; heartbeat.
+4. Código (cards em `openspec/changes/`): ligar a promoção da fila e o aviso (hoje nada chama `PromoverNaTurmaCasoDeUso`); meta no fim do onboarding (D3); sugestão pela bateria; heartbeat e monitor (requisito do go-live, alerta por Telegram).
+5. Muse: pesquisa e [PRD](prd-conector-muse.md) feitos, change `conector-muse-gamificacao` criado, nada implementado. Começar pela parte A do `tasks.md`; a parte B espera a API publicada.
 
 ## Cuidados
 

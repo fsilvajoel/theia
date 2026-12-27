@@ -1,16 +1,28 @@
 # Proposta
 
-## Por quê
+## Why
 
-O `HEARTBEAT_URL` é lido em `settings.py`, mas nenhuma tarefa o chama. Sem heartbeat, o monitor externo não vê o worker parado: é o item 4 do plano B em `docs/deploy_homeserver_coolify.md`.
+`HEARTBEAT_URL` é lida em `settings.py`, mas nenhuma tarefa a chama: se o worker parar, os lembretes somem em silêncio. O healthcheck do Compose (`procrastinate healthchecks`) só testa conexão e tabela no banco, não prova que o worker processa. Motivação: `docs/deploy/plano-monitoramento-logs.md` (fase 0, tarefa 0.2). O monitor é requisito do go-live (decisão do Joel, 21/12/2026).
 
-## O que muda
+## What Changes
 
-- Tarefa periódica do worker (a cada minuto) que faz `GET` em `HEARTBEAT_URL`.
-- Sem `HEARTBEAT_URL` definido, a tarefa não faz nada e não registra erro.
-- Falha de rede no ping vira log de aviso, sem derrubar o worker.
+- Tarefa periódica do worker (a cada minuto) que envia um ping a `HEARTBEAT_URL`.
+- Sem `HEARTBEAT_URL`, a tarefa não faz chamada nem registra erro.
+- Falha no ping vira aviso com o tipo do erro, sem derrubar o worker.
+- A URL (que carrega um token) nunca aparece em log: a CLI do Procrastinate configura o log raiz em INFO e, nesse nível, o `httpx` registra a URL completa.
+- Base reutilizada pelos demais checks (`monitor-checagens-operacionais`): porta de sinal ao vigia e a tarefa periódica.
 
 ## Fora do escopo
 
-- Escolha e configuração do monitor externo (card `deploy-monitor-externo`).
-- Alertas por Telegram ou e-mail.
+- Criar o check e o alerta no Telegram (`deploy-monitor-externo`).
+- Conferir lembretes, fila, WhatsApp e IA (`monitor-checagens-operacionais`).
+- Formato JSON dos logs (`logs-json-seguros`).
+
+## Capabilities
+
+### New Capabilities
+- `monitor-worker`: ping periódico do worker a um vigia externo.
+
+## Impact
+
+Worker (`src/tehia/apps/worker/`), novo adaptador HTTP, `settings.py`, testes. Sem mudança de banco.

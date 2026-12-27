@@ -1,16 +1,17 @@
-# Proposta
+# Proposal
 
-## Por quê
+## Why
 
-O `docker-compose.yml` só é validado à mão (`docker compose config -q`). Uma mudança de nome de variável, como `AUTHENTICATION_API_KEY`, pode quebrar o deploy no Coolify sem o CI perceber.
+O Compose só é validado à mão (`docker compose config -q`). Uma variável renomeada pode quebrar o deploy no Coolify sem o CI perceber. Base: `docs/deploy/checklist-coolify.md`, seções 1 e 3.
 
-## O que muda
+## What Changes
 
-- Job no `.github/workflows/verificar.yml` que roda `docker compose config -q` com valores fictícios de `AUTHENTICATION_API_KEY` e `EVOLUTION_DB_PASSWORD`.
-- Os valores fictícios são fixos no job, marcados como não-secretos e nunca são segredo do Coolify.
-- Checagem extra: `ESPACAMENTO_ENVIOS_SEGUNDOS` aparece no serviço `worker`.
+- Passo no job `static` do `ci.yml` e do `deploy.yml` que roda `docker compose -f infra/deploy/docker-compose.yml config -q`.
+- Valores fictícios fixos no passo, marcados como não secretos, para as variáveis obrigatórias (`IMAGE_TAG`, `DATABASE_URL`, `AUTHENTICATION_API_KEY`, `EVOLUTION_DB_PASSWORD`, `WEBHOOK_APIKEY`).
+- O mesmo para o Compose de dev (raiz + `compose.dev.yml`).
+- Checagens extras no de produção: `ESPACAMENTO_ENVIOS_SEGUNDOS` no `worker` e nenhuma porta no host.
 
-## Fora do escopo
+## Out of Scope
 
-- Build da imagem no CI (fica para depois).
-- Deploy pelo CI (o deploy é do Coolify).
+- Criar os workflows e o Compose de produção (`deploy-pipeline-producao`, que vem antes).
+- Build e publicação da imagem.

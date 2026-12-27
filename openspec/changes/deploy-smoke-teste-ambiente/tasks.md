@@ -1,6 +1,11 @@
-# Tarefas
+# Tasks
 
-- [ ] 1. Escrever o roteiro de smoke em `docs/` com critério de passou e falhou por passo
-- [ ] 2. Rodar o roteiro no ambiente de teste (local) e registrar o resultado sem segredos
-- [ ] 3. Rodar no Coolify só depois do deploy e com o ok do Joel (leitura primeiro; envio ao número de teste depois)
-- [ ] 4. Decisão do Joel: confirmar o número de teste que recebe o envio do smoke
+## A. Não depende da API publicada
+
+- [ ] 1. Escrever o roteiro de smoke em `docs/`
+- [ ] 2. Rodar no dev os passos que não usam o domínio e registrar o resultado sem segredos
+- [ ] 3. 🧑 Confirmar o telefone de teste (nunca no repositório)
+
+## B. Depende da API publicada
+
+- [ ] 4. Rodar em produção com o ok do dono (leitura primeiro; envio ao telefone de teste depois)
