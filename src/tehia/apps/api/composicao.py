@@ -56,7 +56,13 @@ def criar_app(
         if engine is not None:
             await engine.dispose()
 
-    app = FastAPI(title="Tehia API", lifespan=lifespan)
+    app = FastAPI(
+        title="Tehia API",
+        lifespan=lifespan,
+        docs_url="/docs" if configuracoes.DOCS_ATIVOS else None,
+        redoc_url="/redoc" if configuracoes.DOCS_ATIVOS else None,
+        openapi_url="/openapi.json" if configuracoes.DOCS_ATIVOS else None,
+    )
     app.state.settings = configuracoes
     app.state.fila = fila_entrada
     app.state.mensagens = repositorio
