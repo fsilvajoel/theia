@@ -8,7 +8,7 @@ from tests.fakes.fake_canal import FakeCanal
 from tests.fakes.fake_configuracao import FakeConfiguracao
 from tests.fakes.identidade import FakeIdentidade
 from tests.fakes.invites import FakeInviteRepository
-from tests.unit.worker.test_composicao import AGORA, _portas
+from tests.fakes.portas_worker import AGORA, portas_fake
 
 from tehia.apps.worker.composicao import montar_processador
 from tehia.modulos.conversa.textos.carregador import Textos
@@ -22,7 +22,7 @@ CONFIG = {"cutucada_ativa": "true", "numero_tehia": "5511999990000"}
 
 class _Scenario:
     def __init__(self) -> None:
-        portas, _, _, _ = _portas()
+        portas, _, _, _ = portas_fake()
         self.channel = FakeCanal()
         self.identity = FakeIdentidade()
         self.repository = FakeInviteRepository()
