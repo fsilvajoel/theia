@@ -2,6 +2,7 @@
 
 from collections.abc import Sequence
 from datetime import UTC, datetime, timedelta
+from typing import Literal
 from uuid import uuid4
 
 import pytest
@@ -181,7 +182,7 @@ async def _confirmacao(
     ],
 )
 async def test_confirmacao_mostra_peso_das_tarefas(
-    descricao: str, peso: int, label: str
+    descricao: str, peso: Literal[1, 3, 5], label: str
 ) -> None:
     """A confirmação deve mostrar o rótulo do peso (leve/média/crítica) para cada tarefa."""
     tarefas = [TarefaExtraida(descricao=descricao, quando=None, peso=peso)]
@@ -352,5 +353,3 @@ async def test_mudar_peso_multiplas_tarefas_fluxo_completo() -> None:
         ("Ligar para o dentista", 3),  # manteve média
         ("Comprar pão", 5),  # mudou para crítica
     ]
-
-

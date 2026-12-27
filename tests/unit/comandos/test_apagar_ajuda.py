@@ -150,5 +150,3 @@ def test_ajuda_cita_os_quatro_comandos() -> None:
     corpo = renderizado.valor
     for comando in ("APAGAR", "PAUSAR", "VOLTAR", "AJUDA"):
         assert comando in corpo
-
-

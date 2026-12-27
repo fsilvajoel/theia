@@ -66,9 +66,7 @@ async def test_banco_recusa_menos_de_2_ou_mais_de_4_opcoes(
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize("n_opcoes", [2, 4])
-async def test_aceita_bordas_de_2_a_4_opcoes(
-    sessao: AsyncSession, n_opcoes: int
-) -> None:
+async def test_aceita_bordas_de_2_a_4_opcoes(sessao: AsyncSession, n_opcoes: int) -> None:
     repo = PerguntasSQL(sessao)
     rotulos = tuple(f"R{i}" for i in range(n_opcoes))
     await repo.registrar(USUARIO, _pergunta(310 + n_opcoes, n_opcoes), rotulos, AGORA)

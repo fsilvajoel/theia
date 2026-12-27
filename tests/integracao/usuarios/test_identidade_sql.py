@@ -51,9 +51,7 @@ async def fabrica_sessao() -> AsyncIterator[async_sessionmaker[AsyncSession]]:
     await engine.dispose()
 
 
-async def _contar_usuarios(
-    fabrica_sessao: async_sessionmaker[AsyncSession], telefone: str
-) -> int:
+async def _contar_usuarios(fabrica_sessao: async_sessionmaker[AsyncSession], telefone: str) -> int:
     async with fabrica_sessao() as sessao:
         total = await sessao.scalar(
             select(func.count())

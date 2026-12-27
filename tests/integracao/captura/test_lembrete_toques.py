@@ -68,9 +68,7 @@ async def test_toque_2_depois_do_1_devolve_o_texto(sessao: AsyncSession) -> None
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize("acao_previa", ["repetir_toque_um", "tarefa_ja_feita", "outra_pessoa"])
-async def test_toque_ignorado_devolve_none(
-    sessao: AsyncSession, acao_previa: str
-) -> None:
+async def test_toque_ignorado_devolve_none(sessao: AsyncSession, acao_previa: str) -> None:
     repo = RepositorioTarefasSQL(sessao)
     [tarefa] = await repo.criar(USUARIO, [_nova()], AGORA)
 
@@ -83,6 +81,4 @@ async def test_toque_ignorado_devolve_none(
     else:
         quem = OUTRO
 
-    assert (
-        await repo.registrar_toque(quem, tarefa.id, 1, AGORA + timedelta(minutes=1))
-    ) is None
+    assert (await repo.registrar_toque(quem, tarefa.id, 1, AGORA + timedelta(minutes=1))) is None

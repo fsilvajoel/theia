@@ -205,8 +205,7 @@ async def test_card_dia_21_sem_link() -> None:
     assert destination == person.destino
     assert image.startswith(b"\x89PNG")
     assert caption == (
-        "Aqui está o card dos seus 21 dias de desafio.\n\n"
-        "Para ver de novo, mande CARD."
+        "Aqui está o card dos seus 21 dias de desafio.\n\nPara ver de novo, mande CARD."
     )
     assert world.cards.stored[(person.id, 21)] == CardNumbers(21, 2, 0, 1)
 

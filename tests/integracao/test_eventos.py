@@ -33,9 +33,7 @@ async def sessao() -> AsyncIterator[AsyncSession]:
     engine = criar_engine(_settings())
     fabrica = async_sessionmaker(engine, class_=AsyncSession, expire_on_commit=False)
     async with fabrica() as aberta:
-        await aberta.execute(
-            text("DELETE FROM eventos WHERE usuario_id = :u"), {"u": USUARIO_1}
-        )
+        await aberta.execute(text("DELETE FROM eventos WHERE usuario_id = :u"), {"u": USUARIO_1})
         await aberta.commit()
         yield aberta
         await aberta.rollback()
@@ -54,10 +52,7 @@ async def test_registrar_grava_e_ler_de_volta(sessao: AsyncSession) -> None:
     )
 
     resultado = await sessao.execute(
-        text(
-            "SELECT tipo, usuario_id, dados, ocorrido_em FROM eventos "
-            "WHERE usuario_id = :u"
-        ),
+        text("SELECT tipo, usuario_id, dados, ocorrido_em FROM eventos WHERE usuario_id = :u"),
         {"u": USUARIO_1},
     )
     linhas = resultado.mappings().all()

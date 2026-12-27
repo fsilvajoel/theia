@@ -1,6 +1,6 @@
 """Testes do fluxo META (pontuação)."""
 
-from datetime import UTC, date, datetime
+from datetime import UTC, date, datetime, timedelta
 from uuid import uuid4
 
 import pytest
@@ -11,7 +11,7 @@ from tehia.modulos.pontuacao.dominio.dia import Dia
 from tehia.modulos.pontuacao.fluxos.meta import FluxoMeta
 from tehia.shared.conversa.acoes import Acao, EnviarTexto, LimparEstado, SalvarEstado
 from tehia.shared.conversa.contexto import Contexto, UsuarioContexto
-from tehia.shared.conversa.estado import ESPERA_NUMERO
+from tehia.shared.conversa.estado import ESPERA_NUMERO, EstadoConversa
 from tehia.shared.ids import UsuarioId
 from tehia.shared.portas.canal import MensagemRecebida, RespostaOpcao
 from tehia.shared.resultado import Ok
@@ -49,13 +49,16 @@ def _voto(opcao_id: str) -> RespostaOpcao:
     return RespostaOpcao(opcao_id=opcao_id, texto=opcao_id)
 
 
-def _estado(salvar: SalvarEstado) -> object:
-    """Estado conversacional mínimo (passo, dados, expirado) a partir de um SalvarEstado."""
-    return type(
-        "Estado",
-        (),
-        {"passo": salvar.passo, "dados": salvar.dados, "expirado": lambda self, agora: False},
-    )()
+def _estado(salvar: SalvarEstado) -> EstadoConversa:
+    """Estado conversacional (passo e dados) montado a partir de um SalvarEstado."""
+    return EstadoConversa(
+        usuario_id=USUARIO,
+        fluxo=salvar.fluxo,
+        passo=salvar.passo,
+        dados=salvar.dados,
+        atualizado_em=AGORA,
+        expira_em=AGORA + timedelta(hours=1),
+    )
 
 
 def _com_historico(repositorio: FakeDias, pontos: int) -> None:

@@ -14,7 +14,7 @@ from tehia.shared.resultado import Err, Ok
         (True, None, False),
     ],
 )
-def test_validar_peso(valor: object, esperado_tipo: PesoTarefa | None, esperado_ok: bool) -> None:
+def test_validar_peso(valor: int, esperado_tipo: PesoTarefa | None, esperado_ok: bool) -> None:
     resultado = validar_peso(valor)
     if esperado_ok:
         assert isinstance(resultado, Ok)

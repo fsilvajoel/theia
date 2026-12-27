@@ -61,7 +61,7 @@ class PerguntarReal:
         texto: str,
         opcoes: Sequence[str],
     ) -> Resultado[ReciboEnvio, ErroCanal]:
-        return await self.cliente.perguntar(destino, pergunta_id, texto, opcoes)
+        return await self.cliente.perguntar(destino, pergunta_id, texto, tuple(opcoes))
 
     async def fechar(self) -> None:
         await self.cliente.fechar()
