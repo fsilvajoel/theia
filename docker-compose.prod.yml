@@ -1,11 +1,14 @@
 # Compose de PRODUÇÃO (Coolify). O docker-compose.yml da raiz continua sendo o de desenvolvimento.
+# A imagem é compilada e publicada no GHCR pelo workflow "deploy"; o Coolify só baixa e sobe.
+# IMAGE_TAG (opcional) volta para uma versão anterior: use o SHA completo do commit.
 # Diferenças: a api só expõe a porta na rede interna (o proxy do Coolify roteia pelo domínio);
 # segredos internos usam as variáveis mágicas do Coolify (SERVICE_PASSWORD_*), geradas e guardadas por ele;
 # DATABASE_URL (Supabase, pooler em modo sessão) é obrigatória e definida no Coolify.
 
 services:
   api:
-    build: .
+    image: ghcr.io/fsilvajoel/theia-api:${IMAGE_TAG:-main}
+    pull_policy: always
     command: uvicorn tehia.apps.api.main:app --host 0.0.0.0 --port 8000
     expose:
       - "8000"
@@ -48,7 +51,8 @@ services:
       retries: 3
 
   worker:
-    build: .
+    image: ghcr.io/fsilvajoel/theia-api:${IMAGE_TAG:-main}
+    pull_policy: always
     command: procrastinate --app=tehia.apps.worker.app.app worker
     depends_on:
       migrar:
@@ -91,7 +95,8 @@ services:
       retries: 3
 
   migrar:
-    build: .
+    image: ghcr.io/fsilvajoel/theia-api:${IMAGE_TAG:-main}
+    pull_policy: always
     command: alembic upgrade heads
     environment:
       - DATABASE_URL=${DATABASE_URL:?}
@@ -131,7 +136,8 @@ services:
   # Cria a instância (se faltar) e aponta o webhook para a API. É por instância porque o
   # webhook global da Evolution não envia o cabeçalho X-API-Key que a API exige.
   evolution-webhook:
-    build: .
+    image: ghcr.io/fsilvajoel/theia-api:${IMAGE_TAG:-main}
+    pull_policy: always
     depends_on:
       evolution:
         condition: service_healthy
