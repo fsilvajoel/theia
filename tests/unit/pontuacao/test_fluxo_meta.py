@@ -262,3 +262,40 @@ async def test_voto_em_enquete_nao_e_tratado_como_texto() -> None:
     assert isinstance(resultado, Ok)
     # Texto vazio -> invalida
     assert _chaves_enviar(resultado.valor) == ["checkin.meta.invalida"]
+
+
+@pytest.mark.parametrize(
+    ("texto", "esperada"),
+    [
+        ("Quero 10 pontos de partida", 10),
+        ("uns 15", 15),
+        ("10pts", 10),
+        ("  Meta de 7, por favor ", 7),
+        ("quero 10 pontos, 10 está bom", 10),
+    ],
+)
+async def test_texto_com_um_numero_grava_a_meta(texto: str, esperada: int) -> None:
+    """Frase com um único número grava esse número como meta."""
+    repositorio, fluxo = _cenario()
+    inicio = await fluxo.iniciar(_msg("meta"), _contexto())
+    assert isinstance(inicio, Ok)
+    [salvar] = [a for a in inicio.valor if isinstance(a, SalvarEstado)]
+
+    resultado = await fluxo.tratar(_msg(texto), _estado(salvar), _contexto())
+    assert isinstance(resultado, Ok)
+    assert _chaves_enviar(resultado.valor) == ["checkin.meta.confirmacao"]
+    assert list(repositorio.dias.values())[0].meta == esperada
+
+
+@pytest.mark.parametrize("texto", ["entre 10 e 15", "quero 8 ou 12 pontos", "sem número"])
+async def test_texto_ambiguo_ou_sem_numero_responde_invalida(texto: str) -> None:
+    """Números distintos (ambíguo) ou nenhum número respondem invalida."""
+    repositorio, fluxo = _cenario()
+    inicio = await fluxo.iniciar(_msg("meta"), _contexto())
+    assert isinstance(inicio, Ok)
+    [salvar] = [a for a in inicio.valor if isinstance(a, SalvarEstado)]
+
+    resultado = await fluxo.tratar(_msg(texto), _estado(salvar), _contexto())
+    assert isinstance(resultado, Ok)
+    assert _chaves_enviar(resultado.valor) == ["checkin.meta.invalida"]
+    assert len(repositorio.dias) == 0

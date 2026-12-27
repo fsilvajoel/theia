@@ -4,11 +4,13 @@ Se há histórico de pontos fechados, oferece a sugestão e espera sim/não.
 Sem histórico, pergunta direto o número.
 Número >= 3 grava via DefinirMetaCasoDeUso e responde confirmacao.
 Número < 3 responde minimo e espera sim (grava 3) ou não (encerra sem alterar, responde pulou).
-Texto que não é número responde invalida e mantém o estado.
+Texto com um único número (ex.: "quero 10 pontos") usa esse número.
+Texto sem número, ou com números distintos, responde invalida e mantém o estado.
 Palavra "pular" responde pulou sem gravar.
 Se o dia já fechou (caso de uso devolve None), responde pulou.
 """
 
+import re
 from collections.abc import Mapping
 from datetime import date, datetime, timedelta
 from typing import ClassVar, Final
@@ -48,11 +50,18 @@ def _texto(entrada: Entrada) -> str:
     return ""
 
 
+_PADRAO_INTEIRO: Final = re.compile(r"-?\d+")
+
+
 def _eh_numero(texto: str) -> int | None:
-    try:
-        return int(texto)
-    except ValueError:
+    """Extrai o inteiro do texto ("10", "quero 10 pontos", "10pts").
+
+    Sem número, ou com números distintos (ambíguo), devolve None.
+    """
+    valores = {int(achado) for achado in _PADRAO_INTEIRO.findall(texto)}
+    if len(valores) != 1:
         return None
+    return next(iter(valores))
 
 
 def _saida(texto: str, estado: EstadoConversa, contexto: Contexto) -> list[Acao] | None:
