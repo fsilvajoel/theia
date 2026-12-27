@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Análise de código — Tehia</title>
+<style>
+:root{--bg:#f7f8fa;--fg:#1c2330;--mut:#5b6677;--card:#fff;--bd:#dde2ea;--ac:#2f5fd0;--w:#b86a00;--i:#2f6fb0;--ok:#1d7a46}
+@media(prefers-color-scheme:dark){:root{--bg:#12161d;--fg:#e6eaf1;--mut:#9aa6b8;--card:#1a2029;--bd:#2c3542;--ac:#7aa2ff;--w:#e5a54b;--i:#7fb2e8;--ok:#5fcf8f}}
+*{box-sizing:border-box}html{scroll-behavior:smooth;scroll-padding-top:64px}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.55 system-ui,sans-serif}
+nav{position:sticky;top:0;z-index:10;background:var(--card);border-bottom:1px solid var(--bd);display:flex;gap:4px;padding:8px 16px;flex-wrap:wrap;align-items:center}
+nav b{margin-right:12px}nav a{color:var(--fg);text-decoration:none;padding:6px 12px;border-radius:6px}
+nav a:hover,nav a.on{background:var(--ac);color:#fff}
+main{max-width:960px;margin:0 auto;padding:24px 16px 64px}
+h1{margin:.2em 0}h2{margin-top:2em;border-bottom:1px solid var(--bd);padding-bottom:6px}
+.mut{color:var(--mut)}.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:14px}
+.big{font-size:2rem;font-weight:700}.card small{color:var(--mut)}
+table{width:100%;border-collapse:collapse;background:var(--card);border:1px solid var(--bd);font-size:.92rem}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--bd);vertical-align:top}
+th{background:var(--bg)}code{font-size:.85em;word-break:break-all}
+.s{font-weight:600}.aviso{color:var(--w)}.info{color:var(--i)}.ok{color:var(--ok)}
+.wrap{overflow-x:auto}
+</style></head><body>
+<nav><b>Tehia · Análise</b>
+<a href="#resumo" class="on">Resumo</a><a href="#python">Backend Python</a><a href="#typescript">Portal TypeScript</a><a href="arquitetura.html" target="_blank" rel="noopener">Arquitetura ↗</a></nav>
+<main>
+<section id="resumo">
+<h1>Análise de código (Archify)</h1>
+<p class="mut">2026-12-27 · Archify 3.4.0 · commit base <code>2c36d49</code> (árvore de trabalho). Compilado dos resultados; os relatórios brutos não estão no repositório.</p>
+<div class="cards">
+<div class="card"><small>Backend Python</small><div class="big">0 / 5 / 6</div><small>erros / avisos / infos · 311 arquivos</small></div>
+<div class="card"><small>Portal TypeScript</small><div class="big ok">0 / 0 / 0</div><small>erros / avisos / infos · 14 arquivos</small></div>
+</div>
+<p>Principais pontos: um ciclo de imports no worker de demo, três funções de complexidade alta no adaptador Evolution e no executor de efeitos, e 87% do código concentrado em <code>src/tehia</code>. O portal não tem achados.</p>
+</section>
+
+<section id="python">
+<h2>Backend Python</h2>
+<p class="mut">Raiz do repositório · pyright-parser 1.1.414 · 311 arquivos analisados (205 excluídos: testes/gerados) · 1.250 imports externos · 6 módulos.</p>
+<div class="wrap"><table>
+<tr><th>Arquivo:linha</th><th>Tipo</th><th>Severidade</th><th>Detalhe</th></tr>
+<tr><td><code>src/tehia/apps/worker/demo.py:354</code> ↔ <code>demo_sql.py:38</code></td><td>ciclo de imports</td><td class="s aviso">aviso</td><td>import tardio em <code>demo.py</code> (<code>open_ports</code>); <code>demo_sql.py</code> importa <code>demo</code> no topo</td></tr>
+<tr><td><code>src/tehia</code></td><td>concentração</td><td class="s aviso">aviso</td><td>87% das linhas (14.868 de 17.145, 287 arquivos); fato estático, não defeito</td></tr>
+<tr><td><code>src/tehia/adaptadores/evolution/normalizador.py:70</code></td><td>complexidade</td><td class="s info">info</td><td><code>_normalizar_evento_evolution</code>, CC 24</td></tr>
+<tr><td><code>src/tehia/adaptadores/evolution/normalizador.py:143</code></td><td>complexidade</td><td class="s info">info</td><td><code>_normalizar_payload_legado</code>, CC 18</td></tr>
+<tr><td><code>src/tehia/modulos/conversa/app/executor.py:200</code></td><td>complexidade</td><td class="s info">info</td><td><code>ExecutorEfeitos._executar</code>, CC 16</td></tr>
+<tr><td><code>src/tehia/modulos/crise/deteccao/dominio/detector.py:112</code></td><td>complexidade</td><td class="s info">info</td><td><code>_carregar</code>, CC 15</td></tr>
+<tr><td><code>src/tehia</code> (<code>__init__.py</code>)</td><td>vazamento interno</td><td class="s info">info</td><td>41 imports alcançam 32 arquivos internos sem passar pela entrada do pacote</td></tr>
+</table></div>
+<p><b>Ruído, fora do ranking:</b> 4 avisos e 1 info em <code>.claude/skills/archify/.../cpp/extract.py</code> (<code>main</code> CC 71, <code>collect_calls</code> CC 34, <code>flags</code> CC 25, <code>collect_functions</code> CC 17) são código da própria skill Archify, não do produto.</p>
+<p><b>Prioridades sugeridas:</b> ciclo <code>demo</code>/<code>demo_sql</code>; normalizador Evolution; <code>_executar</code> do executor.</p>
+</section>
+
+<section id="typescript">
+<h2>Portal TypeScript</h2>
+<p class="mut"><code>portal/</code> · TypeScript 5.9.3 · 14 arquivos (1 excluído) · 5 módulos · 21 imports externos.</p>
+<p class="ok s">Nenhum achado:</p> sem ciclos, hubs, vazamentos nem funções complexas.
+</section>
+
+<section id="lacunas">
+<h2>Lacunas e limites</h2>
+<ul>
+<li><b>Boundaries</b> não configurados: sem checagem de fronteiras entre módulos.</li>
+<li><b>Duplicates</b> não rodou: duplicação de código não avaliada.</li>
+<li>Testes e código gerado excluídos da análise.</li>
+<li>Análise estática: não prova comportamento em execução (ex.: ordem de import do ciclo).</li>
+<li>Só <code>portal/</code> foi analisado em TypeScript.</li>
+<li>O <a href="arquitetura.html" target="_blank" rel="noopener">diagrama de arquitetura</a> (do WhatsApp à resposta) é um artefato à parte, não uma métrica. Abre em nova aba.</li>
+</ul>
+</section>
+</main></body></html>
