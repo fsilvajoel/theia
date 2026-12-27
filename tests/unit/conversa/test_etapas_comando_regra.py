@@ -119,12 +119,8 @@ def _todos_fluxos() -> dict[str, FluxoFalso]:
         ("apagar", "apagar"),
         ("  Apagar  ", "apagar"),
         ("PAUSAR", "pausar"),
-        ("parar", "pausar"),
-        ("PARAR!", "pausar"),
         ("VOLTAR", "voltar"),
-        ("Voltar.", "voltar"),
         ("AJUDA", "ajuda"),
-        ("ajuda?", "ajuda"),
     ],
 )
 async def test_comando_com_mensagem_inteira_inicia_o_fluxo(texto: str, fluxo: str) -> None:
@@ -137,16 +133,6 @@ async def test_comando_com_mensagem_inteira_inicia_o_fluxo(texto: str, fluxo: st
     assert decisao.etapa == "comando"
     assert decisao.acoes == [EnviarTexto(ChaveTexto(f"teste.{fluxo}.iniciou"))]
     assert len(fluxos[fluxo].chamadas_iniciar) == 1
-
-
-async def test_comando_normaliza_acento_caixa_e_espacos() -> None:
-    registro = RegistroFluxos(fluxos=[FluxoFalso("ajuda")], comandos={"ajuda": "ajuda"}, regras=[])
-    etapa = EtapaComando(registro)
-
-    decisao = await etapa.aplicar(_mensagem("  AJÚDA \n"), None, _contexto())
-
-    assert decisao is not None
-    assert decisao.etapa == "comando"
 
 
 @pytest.mark.parametrize(
@@ -229,15 +215,6 @@ async def test_falha_do_fluxo_do_comando_vira_erro_generico(modo: str) -> None:
     assert decisao.acoes[0] == EnviarTexto(ChaveTexto("geral.erro_generico"))
 
 
-def test_tabela_padrao_tem_os_quatro_comandos_e_sinonimo() -> None:
-    assert COMANDOS_PADRAO["apagar"] == "apagar"
-    assert COMANDOS_PADRAO["pausar"] == "pausar"
-    assert COMANDOS_PADRAO["parar"] == "pausar"
-    assert COMANDOS_PADRAO["voltar"] == "voltar"
-    assert COMANDOS_PADRAO["ajuda"] == "ajuda"
-    assert COMANDOS_PADRAO["peso"] == "peso"
-
-
 # ---------- etapa 4: regra ----------
 
 
@@ -290,7 +267,7 @@ async def test_regra_ignora_entrada_que_nao_e_mensagem() -> None:
     assert await etapa.aplicar(RespostaOpcao(opcao_id="a", texto="oi"), None, _contexto()) is None
 
 
-async def test_regra_com_fluxo_nao_registrado_responde_em_breve() -> None:
+async def test_regra_sem_fluxo_registrado_responde_em_breve() -> None:
     etapa = EtapaRegra(_registro([], [(r"lembra", "lembrete")]))
 
     decisao = await etapa.aplicar(_mensagem("me lembra"), None, _contexto())

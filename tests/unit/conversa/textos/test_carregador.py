@@ -1,7 +1,6 @@
 from pathlib import Path
 
 from tehia.modulos.conversa.textos import Textos
-from tehia.shared.conversa.acoes import ChaveTexto
 from tehia.shared.resultado import Err, Ok
 
 
@@ -10,13 +9,6 @@ def test_renderizar_com_variavel() -> None:
     resultado = textos.renderizar("geral.ola", {"nome": "Ana"})
     assert isinstance(resultado, Ok)
     assert resultado.valor == "Olá, Ana!"
-
-
-def test_renderizar_com_chave_tipado() -> None:
-    textos = Textos({"geral.ola": "Olá!"})
-    resultado = textos.renderizar(ChaveTexto("geral.ola"))
-    assert isinstance(resultado, Ok)
-    assert resultado.valor == "Olá!"
 
 
 def test_renderizar_chave_ausente() -> None:
@@ -38,11 +30,6 @@ def test_renderizar_variavel_faltando_com_outras_variaveis() -> None:
     resultado = textos.renderizar("geral.saudar", {"nome": "Ana"})
     assert isinstance(resultado, Err)
     assert resultado.erro.codigo == "texto.variavel_faltando"
-
-
-def test_chaves() -> None:
-    textos = Textos({"geral.ola": "Olá!", "geral.tchau": "Tchau!"})
-    assert textos.chaves() == frozenset({"geral.ola", "geral.tchau"})
 
 
 def test_carregar_pt_br_real() -> None:

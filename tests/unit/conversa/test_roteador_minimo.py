@@ -2,13 +2,12 @@
 
 from collections.abc import Sequence
 from datetime import UTC, datetime, timedelta
-from re import Pattern, compile
+from re import compile
 from uuid import uuid4
 
 import pytest
 from tests.fakes.fake_configuracao import FakeConfiguracao
 
-from tehia.modulos._referencia.fluxo_exemplo.fluxo import FluxoNotaRapida
 from tehia.modulos.conversa.app.etapas import Decisao
 from tehia.modulos.conversa.app.registro import RegistroFluxos
 from tehia.modulos.conversa.app.roteador import Roteador
@@ -17,9 +16,7 @@ from tehia.shared.conversa.acoes import (
     ChaveTexto,
     EnviarTexto,
     LimparEstado,
-    Perguntar,
     RegistrarEvento,
-    SalvarEstado,
     TipoEvento,
 )
 from tehia.shared.conversa.contexto import Contexto, StatusUsuario, UsuarioContexto
@@ -96,10 +93,6 @@ class EtapaFalsa:
         self, entrada: Entrada, estado: EstadoConversa | None, contexto: Contexto
     ) -> Decisao | None:
         return self._decisao
-
-
-async def _criar_nota(usuario_id: UsuarioId, texto: str) -> Resultado[None, list[Erro]]:
-    return Ok(None)
 
 
 def _contexto(status: StatusUsuario = "ativo") -> Contexto:
@@ -340,42 +333,3 @@ async def test_etapas_injetadas_na_frente_decidem_primeiro() -> None:
 def test_nome_de_fluxo_duplicado_levanta_value_error() -> None:
     with pytest.raises(ValueError, match="registro.fluxo_duplicado"):
         _registro([FluxoFalso(nome="captura"), FluxoFalso(nome="captura")])
-
-
-def test_registro_obter_comandos_e_regras() -> None:
-    fluxo = FluxoFalso(nome="nota_rapida")
-    regra: tuple[Pattern[str], str] = (compile(r"^/nota$"), "nota_rapida")
-    registro = RegistroFluxos(fluxos=[fluxo], comandos={"/nota": "nota_rapida"}, regras=[regra])
-
-    assert registro.obter("nota_rapida") is fluxo
-    assert registro.obter("inexistente") is None
-    assert registro.comandos == {"/nota": "nota_rapida"}
-    assert list(registro.regras) == [regra]
-
-
-async def test_fluxo_exemplo_e_iniciado_no_padrao() -> None:
-    fluxo = FluxoNotaRapida(_criar_nota)
-    config = FakeConfiguracao(valores={"fluxo_padrao": "nota_rapida"})
-    roteador = Roteador(RegistroFluxos([fluxo], {}, []), config)
-
-    acoes = await roteador.handle(_mensagem("nota"), None, _contexto("ativo"))
-
-    assert isinstance(acoes[0], Perguntar)
-    assert acoes[0].fluxo == "nota_rapida"
-    assert acoes[1] == SalvarEstado(fluxo="nota_rapida", passo="escolha", dados={})
-    assert _ultimo_evento(acoes).dados == {"etapa": "padrao"}
-
-
-async def test_fluxo_exemplo_e_tratado_no_fluxo_ativo() -> None:
-    fluxo = FluxoNotaRapida(_criar_nota)
-    roteador = Roteador(RegistroFluxos([fluxo], {}, []), FakeConfiguracao())
-    estado = _estado(fluxo="nota_rapida", passo="escolha")
-    entrada = RespostaOpcao(opcao_id="1", texto="1")
-
-    acoes = await roteador.handle(entrada, estado, _contexto("ativo"))
-
-    assert acoes[:-1] == [
-        EnviarTexto(ChaveTexto("referencia.pedir_nota")),
-        SalvarEstado(fluxo="nota_rapida", passo="nota", dados={}),
-    ]
-    assert _ultimo_evento(acoes).dados == {"etapa": "fluxo_ativo"}

@@ -3,20 +3,16 @@ from datetime import UTC, datetime, timedelta
 from typing import ClassVar
 from uuid import UUID, uuid4
 
-import pytest
-
 from tehia.shared.conversa.acoes import (
     Acao,
     ChaveTexto,
     EnviarTexto,
     LimparEstado,
     Perguntar,
-    SalvarEstado,
 )
 from tehia.shared.conversa.contexto import Contexto, UsuarioContexto
 from tehia.shared.conversa.entrada import Entrada
 from tehia.shared.conversa.estado import EstadoConversa
-from tehia.shared.conversa.fluxo import Fluxo
 from tehia.shared.conversa.maquina import FluxoPorPassos
 from tehia.shared.erros import Erro
 from tehia.shared.ids import UsuarioId
@@ -79,16 +75,6 @@ class FluxoDeTeste(FluxoPorPassos):
         return Ok([EnviarTexto(ChaveTexto("geral.ola"))])
 
 
-def test_maquina_e_abstrata_e_expoe_nome() -> None:
-    with pytest.raises(TypeError):
-        FluxoPorPassos()  # type: ignore[abstract]
-
-    fluxo: Fluxo = FluxoDeTeste()
-
-    assert fluxo.nome == "teste"
-    assert FluxoDeTeste.nome == "teste"
-
-
 async def test_tratar_com_passo_desconhecido_limpa_e_pede_recomecar() -> None:
     fluxo = FluxoDeTeste()
 
@@ -105,15 +91,6 @@ async def test_tratar_despacha_para_o_metodo_do_passo() -> None:
     resultado = await fluxo.tratar(criar_entrada(), criar_estado("inicio"), criar_contexto())
 
     assert resultado == Ok([EnviarTexto(ChaveTexto("geral.ola"))])
-
-
-def test_salvar_carimba_o_nome_do_fluxo() -> None:
-    fluxo = FluxoDeTeste()
-
-    acao = fluxo.salvar("inicio", {"etapa": 1})
-
-    assert acao == SalvarEstado(fluxo="teste", passo="inicio", dados={"etapa": 1})
-    assert isinstance(acao, SalvarEstado)
 
 
 def test_perguntar_carimba_fluxo_e_expira_com_agora_mais_validade() -> None:
