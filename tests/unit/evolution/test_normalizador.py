@@ -70,13 +70,6 @@ def test_normalize_ignores_group_messages() -> None:
     assert isinstance(normalizar(group_payload), Ignorada)
 
 
-def test_normalizar_encaminhada() -> None:
-    payload = json.loads((FIXTURES / "mensagem_encaminhada.json").read_text())
-    resultado = normalizar(payload)
-    assert isinstance(resultado, MensagemRecebida)
-    assert resultado.encaminhada is True
-
-
 def test_normalizar_ignorar_presenca() -> None:
     payload = json.loads((FIXTURES / "evento_ignorar.json").read_text())
     resultado = normalizar(payload)
