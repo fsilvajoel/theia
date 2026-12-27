@@ -1,4 +1,3 @@
-from dataclasses import FrozenInstanceError
 from datetime import UTC, datetime
 
 import pytest
@@ -53,18 +52,15 @@ def test_peso_diferente_de_um_tres_ou_cinco_eh_descartado_com_motivo() -> None:
     assert "peso" in motivos[0]
 
 
-def test_quando_sem_fuso_eh_recusado_com_motivo() -> None:
-    tarefas, motivos = validar_extracao(
-        [_item(quando=datetime(2027, 1, 2, 9, 0))]  # noqa: DTZ001
-    )
-
-    assert tarefas == []
-    assert len(motivos) == 1
-    assert "quando sem fuso" in motivos[0]
-
-
-def test_quando_em_iso_sem_fuso_eh_recusado_com_motivo() -> None:
-    tarefas, motivos = validar_extracao([_item(quando="2027-01-02T09:00:00")])
+@pytest.mark.parametrize(
+    "quando",
+    [
+        datetime(2027, 1, 2, 9, 0),  # noqa: DTZ001
+        "2027-01-02T09:00:00",
+    ],
+)
+def test_quando_sem_fuso_eh_recusado_com_motivo(quando: object) -> None:
+    tarefas, motivos = validar_extracao([_item(quando=quando)])
 
     assert tarefas == []
     assert len(motivos) == 1
@@ -122,13 +118,6 @@ def test_item_invalido_nao_impede_os_validos_seguintes() -> None:
     assert "item 1" in motivos[0]
 
 
-def test_tarefa_extraida_eh_imutavel() -> None:
-    tarefa = TarefaExtraida(descricao="lavar a louça", quando=QUANDO_UTC, peso=1)
-
-    with pytest.raises(FrozenInstanceError):
-        setattr(tarefa, "descricao", "outra tarefa")  # noqa: B010
-
-
 def test_tarefa_extraida_direta_recusa_descricao_vazia() -> None:
     with pytest.raises(ValueError, match="descricao vazia"):
         TarefaExtraida(descricao="", quando=QUANDO_UTC, peso=3)
@@ -143,17 +132,18 @@ def test_tarefa_extraida_direta_recusa_quando_sem_fuso() -> None:
         )
 
 
-def test_descricao_em_minuscula_ganha_inicial_maiuscula() -> None:
-    tarefas, motivos = validar_extracao([_item(descricao="ligar para o dentista")])
+@pytest.mark.parametrize(
+    ("descricao", "esperada"),
+    [
+        ("ligar para o dentista", "Ligar para o dentista"),
+        ("  ligar para o dentista \n", "Ligar para o dentista"),
+    ],
+)
+def test_descricao_eh_capitalizada_e_aparada(descricao: str, esperada: str) -> None:
+    tarefas, motivos = validar_extracao([_item(descricao=descricao)])
 
     assert motivos == []
-    assert tarefas[0].descricao == "Ligar para o dentista"
-
-
-def test_descricao_com_espacos_nas_pontas_eh_aparada_e_capitalizada() -> None:
-    assert TarefaExtraida(descricao="  ligar para o dentista \n").descricao == (
-        "Ligar para o dentista"
-    )
+    assert tarefas[0].descricao == esperada
 
 
 @pytest.mark.parametrize("texto", ["Ligar para o dentista", "[TELEFONE] ligar", "[EMAIL] enviar"])

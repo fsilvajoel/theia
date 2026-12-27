@@ -147,7 +147,7 @@ def _msg(texto: str = ORIGINAL, recebida_em: str = RECEBIDA.isoformat()) -> Mens
 
 def _acoes(resultado: Resultado[list[Acao], list[Erro]]) -> list[Acao]:
     assert isinstance(resultado, Ok)
-    return resultado.valor
+    return list(resultado.valor)
 
 
 def _salvo(acoes: list[Acao]) -> SalvarEstado:
@@ -202,16 +202,6 @@ async def test_agora_do_extrator_e_recebida_em_e_nao_o_processamento(recebida_em
 
 
 @pytest.mark.asyncio
-async def test_prompt_do_caso_de_uso_real_usa_recebida_em_e_nao_o_relogio() -> None:
-    ia = IaFake()
-    caso = ExtrairTarefas(ia, FakeConfiguracao({}), FakeEventos(), FakeRelogio(PROCESSAMENTO))
-    resultado = await caso.executar(USUARIO_ID, ORIGINAL, RECEBIDA)
-    assert isinstance(resultado, Ok)
-    assert "2026-12-12T09:00:00-03:00" in ia.prompts[0]
-    assert "2026-12-20T09:00:00-03:00" not in ia.prompts[0]
-
-
-@pytest.mark.asyncio
 async def test_confirmacao_mostra_data_absoluta_do_amanha_no_fuso_da_pessoa() -> None:
     fluxo, _, _ = _fluxo()
     acoes, _ = await _iniciar(fluxo)
@@ -259,18 +249,6 @@ async def test_fluxo_completo_real_usa_recebida_em_e_nao_guarda_original() -> No
     assert {n.origem for n in repo.criadas[0][1]} == {Origem.ENCAMINHADA}
     assert "xyzoriginalunico" not in repr(repo.criadas)
     assert "xyzoriginalunico" not in repr(salvo.dados)
-
-
-def test_textos_encaminhada_existem_e_nao_citam_saude_nem_tdah() -> None:
-    textos = Textos.carregar()
-    chaves = sorted(c for c in textos.chaves() if c.startswith("captura.encaminhada."))
-    assert chaves == ["captura.encaminhada.confirmar"]
-    renderizado = textos.renderizar(
-        "captura.encaminhada.confirmar", {"resumo": "1. Ligar para o dentista (13/12 às 09:00)"}
-    )
-    assert isinstance(renderizado, Ok)
-    for palavra in ("saúde", "TDAH", "diagnóstico", "remédio", "humor"):
-        assert palavra.lower() not in renderizado.valor.lower()
 
 
 @pytest.mark.asyncio

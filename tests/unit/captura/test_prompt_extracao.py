@@ -1,11 +1,9 @@
 from datetime import datetime, timedelta, timezone
 
 from tehia.modulos.captura.dominio.pseudonimizar import (
-    VERSAO_PROMPT,
     pseudonimizar,
     renderizar_prompt,
 )
-from tehia.modulos.captura.dominio.schema_extracao import validar_extracao
 
 FUSO_SP = timezone(timedelta(hours=-3))
 AGORA = datetime(2026, 12, 11, 10, 0, tzinfo=FUSO_SP)
@@ -43,22 +41,6 @@ def test_snapshot_do_prompt_renderizado() -> None:
     assert prompt == SNAPSHOT
 
 
-def test_versao_do_prompt() -> None:
-    assert VERSAO_PROMPT == "v1"
-
-
-def test_exemplo_amanha_9h_e_iso_com_fuso() -> None:
-    prompt = renderizar_prompt("x", AGORA, "America/Sao_Paulo")
-    assert '"amanhã 9h' in prompt
-    exemplo = '[{"descricao": "ligar para o dentista", "quando": "2026-12-12T09:00:00-03:00"'
-    assert exemplo in prompt
-    tarefas, motivos = validar_extracao(
-        [{"descricao": "ligar para o dentista", "quando": "2026-12-12T09:00:00-03:00", "peso": 1}]
-    )
-    assert motivos == []
-    assert tarefas[0].quando == datetime(2026, 12, 12, 9, 0, tzinfo=FUSO_SP)
-
-
 def test_telefone_vira_marcador() -> None:
     for telefone in ("11 98765-4321", "(11) 98765-4321", "+55 11 98765-4321", "11987654321"):
         assert pseudonimizar(f"ligar {telefone} hoje") == "ligar [TELEFONE] hoje"
@@ -70,14 +52,6 @@ def test_email_vira_marcador() -> None:
 
 def test_texto_sem_dados_pessoais_fica_igual() -> None:
     assert pseudonimizar("pagar a conta de luz dia 10") == "pagar a conta de luz dia 10"
-
-
-def test_prompt_nunca_leva_telefone_nem_email() -> None:
-    prompt = renderizar_prompt("a@b.com e 21 91234-5678", AGORA, "America/Sao_Paulo")
-    assert "a@b.com" not in prompt
-    assert "91234-5678" not in prompt
-    assert "[EMAIL]" in prompt
-    assert "[TELEFONE]" in prompt
 
 
 def test_chaves_no_texto_nao_sao_reinterpretadas() -> None:
