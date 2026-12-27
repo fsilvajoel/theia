@@ -1,0 +1,45 @@
+# Deploy: depois que o workflow "verificar" fecha verde na main, aciona o Coolify (que compila e sobe).
+# Também pode ser disparado à mão (workflow_dispatch).
+# Secrets do repositório: COOLIFY_WEBHOOK (URL de deploy do recurso) e COOLIFY_TOKEN (só o token, sem "Bearer").
+name: deploy
+
+on:
+  workflow_run:
+    workflows: [verificar]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-main
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    # Só deploya se o verificar passou (ou se foi disparado à mão).
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Aciona o Coolify
+        env:
+          COOLIFY_WEBHOOK: ${{ secrets.COOLIFY_WEBHOOK }}
+          COOLIFY_TOKEN: ${{ secrets.COOLIFY_TOKEN }}
+        run: |
+          if [ -z "$COOLIFY_WEBHOOK" ] || [ -z "$COOLIFY_TOKEN" ]; then
+            echo "::error::COOLIFY_WEBHOOK/COOLIFY_TOKEN ausentes."
+            exit 1
+          fi
+          token="${COOLIFY_TOKEN#Bearer }"
+          code=$(curl --silent --show-error --max-time 60 --retry 3 --retry-all-errors \
+            -X POST -o body.txt -w '%{http_code}' \
+            -H "Authorization: Bearer $token" -H "Accept: application/json" "$COOLIFY_WEBHOOK")
+          echo "HTTP $code"
+          head -c 400 body.txt | tr -d '\r'; echo
+          if [ "$code" -lt 200 ] || [ "$code" -ge 300 ]; then
+            echo "::error::Coolify respondeu HTTP $code"
+            exit 1
+          fi
