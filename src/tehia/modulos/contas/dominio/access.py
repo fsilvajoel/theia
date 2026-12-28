@@ -17,7 +17,7 @@ _EMAIL_MAX_LENGTH: Final = 254
 # Separadores de cabeçalho: ``a,b@x.com`` endereçaria duas caixas.
 _EMAIL_FORBIDDEN: Final = frozenset(',;:<>()[]\\"')
 _NEXT_PATH: Final = re.compile(
-    r"/|/espaco|/conta|/desafios/novo"
+    r"/|/espaco|/conta|/jogo|/desafios/novo"
     r"|/desafios/[0-9a-fA-F]{8}(?:-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}(?:/sala)?"
     r"|/convite/[A-Za-z0-9_-]{22,64}"
 )
@@ -53,7 +53,7 @@ def normalize_email(typed: str) -> str | None:
 def safe_next_path(path: str | None) -> str:
     """Destino interno permitido após entrar; qualquer outro vira ``/``.
 
-    Aceitos: ``/``, ``/espaco``, ``/conta``, ``/desafios/novo``, ``/desafios/<uuid>``
+    Aceitos: ``/``, ``/espaco``, ``/conta``, ``/jogo``, ``/desafios/novo``, ``/desafios/<uuid>``
     (com ou sem ``/sala``) e ``/convite/<22 a 64 caracteres de base64 url>``.
     """
     if path is None or _NEXT_PATH.fullmatch(path) is None:

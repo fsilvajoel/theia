@@ -4,8 +4,11 @@ from datetime import date, timedelta
 
 from tehia.shared.dias_ativos import (
     Celebration,
+    Milestone,
     celebration,
     current_streak,
+    longest_streak,
+    milestones,
 )
 
 HOJE = date(2027, 3, 1)
@@ -60,3 +63,31 @@ def test_celebration_without_crossing_milestone() -> None:
     assert celebration(4, 6, did_something=True) is Celebration.SHORT
     assert celebration(7, 7, did_something=True) is Celebration.SHORT
     assert celebration(7, 7, did_something=False) is Celebration.NONE
+
+
+def test_longest_streak_keeps_the_best_run() -> None:
+    """A maior sequência fica mesmo depois de quebrada."""
+    best = {HOJE - timedelta(days=offset) for offset in (10, 9, 8, 7)}
+    assert longest_streak(set()) == 0
+    assert longest_streak({HOJE}) == 1
+    assert longest_streak(best | {HOJE - timedelta(days=1), HOJE}) == 4
+
+
+def test_longest_streak_crosses_months() -> None:
+    """Dias seguidos entre fevereiro e março contam juntos."""
+    assert longest_streak({date(2027, 2, 27), date(2027, 2, 28), date(2027, 3, 1)}) == 3
+
+
+def test_milestones_are_dated_by_the_nth_active_day() -> None:
+    """O marco N é a data do N-ésimo dia ativo, com ou sem intervalos."""
+    days = {HOJE - timedelta(days=offset * 2) for offset in range(7)}
+    assert milestones(days) == (
+        Milestone(3, HOJE - timedelta(days=8)),
+        Milestone(7, HOJE),
+        Milestone(21, None),
+    )
+
+
+def test_milestones_without_activity() -> None:
+    """Sem dia ativo, nenhum marco tem data."""
+    assert milestones(set()) == (Milestone(3, None), Milestone(7, None), Milestone(21, None))
