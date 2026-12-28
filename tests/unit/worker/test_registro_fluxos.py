@@ -69,6 +69,7 @@ FLUXOS_DE_PRODUCAO = {
     "meta",
     "muse",
     "muse_sair",
+    "concluir",
 }
 
 

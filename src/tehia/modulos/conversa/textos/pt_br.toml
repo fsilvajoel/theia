@@ -73,7 +73,16 @@ APAGAR: apaga os seus dados.
 PAUSAR: pausa os lembretes.
 VOLTAR: volta com os lembretes.
 PESO: muda o peso de uma tarefa.
+FIZ: marca uma tarefa como feita.
 AJUDA: mostra esta lista."""
+
+[comandos.concluir]
+sem_tarefa = "Nada pendente por aqui agora. Quando surgir algo, é só mandar."
+pergunta = """Qual você fez?
+{resumo}
+Responda com o número, ou mande cancelar."""
+cancelado = "Tudo bem, não marquei nada."
+indisponivel = "Não consegui marcar essa tarefa. Mande FIZ para ver a lista de novo."
 
 [comandos.peso]
 sem_tarefa = "Você não tem tarefa pendente agora."

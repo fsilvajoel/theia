@@ -76,7 +76,11 @@ class FakeRepositorioTarefas(LembretesTarefasPort):
         return next((t for t in self.tarefas if t.id == tarefa_id), None)
 
     async def listar_pendentes(self, usuario_id: UsuarioId) -> list[Tarefa]:
-        return [t for t in self.tarefas if t.usuario_id == usuario_id]
+        return [
+            t
+            for t in self.tarefas
+            if t.usuario_id == usuario_id and t.status is StatusTarefa.PENDENTE
+        ]
 
     async def marcar_status(
         self, usuario_id: UsuarioId, tarefa_id: TarefaId, status: StatusTarefa
