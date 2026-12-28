@@ -83,15 +83,23 @@ class GuildService:
             return NicknameResult(NicknameStatus.SAVED)
         if await self._repository.find_nickname(user_id) is not None:
             return NicknameResult(NicknameStatus.SAVED)
-        candidates = variations(nickname, secrets.randbelow)
-        taken = await self._repository.taken_nicknames(candidates)
-        return NicknameResult(NicknameStatus.TAKEN, first_free(candidates, taken))
+        return await self._taken(nickname)
 
     async def change_nickname(
         self, user_id: UsuarioId, nickname: str, now: datetime
     ) -> NicknameResult:
         """Como ``choose_nickname``, mas substitui o apelido atual."""
-        raise NotImplementedError
+        if not is_valid_nickname(nickname):
+            return NicknameResult(NicknameStatus.INVALID)
+        await self._repository.lock_user(user_id)
+        if await self._repository.replace_nickname(user_id, nickname, now):
+            return NicknameResult(NicknameStatus.SAVED)
+        return await self._taken(nickname)
+
+    async def _taken(self, nickname: str) -> NicknameResult:
+        candidates = variations(nickname, secrets.randbelow)
+        taken = await self._repository.taken_nicknames(candidates)
+        return NicknameResult(NicknameStatus.TAKEN, first_free(candidates, taken))
 
     async def opens_on(self, user_id: UsuarioId) -> date:
         return opening_date(await self._repository.class_start(user_id))

@@ -20,12 +20,12 @@ from tests.fakes.fake_relogio import FakeRelogio
 from tests.fakes.muse import FakeMuseRepository, fake_repository_scope
 
 from tehia.adaptadores.configuracao.muse import MuseConfig
+from tehia.apps.api.limites import OriginLimiter
 from tehia.apps.api.muse.authorization_page import create_authorization_page_routes
 from tehia.apps.api.muse.oauth import (
     MAX_STATE_LENGTH,
     REGISTRATION_LIMIT,
     MuseOAuthProvider,
-    OriginLimiter,
     create_oauth_routes,
     public_origin,
 )

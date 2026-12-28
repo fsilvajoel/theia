@@ -273,3 +273,9 @@ muitas_tentativas = "Foram muitas tentativas. Espere alguns minutos e comece de 
 pedido_invalido = "Este pedido venceu ou não existe. Volte ao Muse e comece de novo."
 envio_recusado = "Não consegui confirmar o envio. Recarregue a página e tente de novo, com os cookies ligados."
 confirmacao = "Sua Tehia foi ligada ao Muse. Se não foi você, mande MUSE SAIR agora."
+
+[web.email]
+assunto = "Seu link para entrar na Tehia"
+corpo = """Oi! Toque para entrar: {link}
+
+Vale por 15 minutos e só uma vez. Se não foi você, é só ignorar."""

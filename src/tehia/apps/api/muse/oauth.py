@@ -11,9 +11,8 @@ repositório, senão o ``contextlib`` falha ao anexar o traceback.
 
 import json
 import re
-from collections import deque
 from collections.abc import Awaitable, Callable
-from datetime import datetime, timedelta
+from datetime import timedelta
 from ipaddress import ip_address
 from typing import Final
 from urllib.parse import urlsplit
@@ -45,6 +44,7 @@ from starlette.responses import JSONResponse, Response
 from starlette.routing import Route, request_response
 
 from tehia.adaptadores.configuracao.muse import MuseConfig
+from tehia.apps.api.limites import OriginLimiter
 from tehia.modulos.muse.dominio import credentials
 from tehia.modulos.muse.providers.repository import (
     AuthorizationRequest,
@@ -71,46 +71,12 @@ MAX_STATE_LENGTH: Final = 2048
 MAX_CLIENT_NAME: Final = 80
 
 _MAX_BODY_BYTES: Final = 16 * 1024
-_MAX_TRACKED_KEYS: Final = 10_000
-_GLOBAL: Final = "global"
 _CODE_CHALLENGE: Final = re.compile(r"[A-Za-z0-9_-]{43}")
 _SCOPE_TEXT: Final = " ".join(credentials.ALL_SCOPES)
 
 _Endpoint = Callable[[Request], Awaitable[Response]]
 
 _log = structlog.get_logger(__name__)
-
-
-class SlidingWindowLimiter:
-    """Janela deslizante em memória, por chave. Vale para um processo só."""
-
-    def __init__(self, limit: int, window: timedelta) -> None:
-        self._limit = limit
-        self._window = window
-        self._hits: dict[str, deque[datetime]] = {}
-
-    def allows(self, key: str, now: datetime) -> bool:
-        hits = self._hits.get(key)
-        if hits is None:
-            return True
-        while hits and hits[0] <= now - self._window:
-            hits.popleft()
-        if not hits:
-            del self._hits[key]
-            return True
-        return len(hits) < self._limit
-
-    def hit(self, key: str, now: datetime) -> None:
-        if len(self._hits) >= _MAX_TRACKED_KEYS:
-            cutoff = now - self._window
-            self._hits = {k: v for k, v in self._hits.items() if v and v[-1] > cutoff}
-        self._hits.setdefault(key, deque()).append(now)
-
-    def refund(self, key: str) -> None:
-        """Devolve a última marca (a tentativa não era um erro)."""
-        hits = self._hits.get(key)
-        if hits:
-            hits.pop()
 
 
 def public_origin(request: Request) -> str | None:
@@ -123,30 +89,6 @@ def public_origin(request: Request) -> str | None:
         return host if ip_address(host).is_global else None
     except ValueError:
         return None
-
-
-class OriginLimiter:
-    """Limite por IP público mais um teto global."""
-
-    def __init__(self, per_origin: int, total: int, window: timedelta) -> None:
-        self._origins = SlidingWindowLimiter(per_origin, window)
-        self._total = SlidingWindowLimiter(total, window)
-
-    def try_hit(self, origin: str | None, now: datetime) -> bool:
-        """Marca e aceita; recusada, não marca nada."""
-        if not self._total.allows(_GLOBAL, now):
-            return False
-        if origin is not None:
-            if not self._origins.allows(origin, now):
-                return False
-            self._origins.hit(origin, now)
-        self._total.hit(_GLOBAL, now)
-        return True
-
-    def refund(self, origin: str | None) -> None:
-        self._total.refund(_GLOBAL)
-        if origin is not None:
-            self._origins.refund(origin)
 
 
 def _normalized(uri: str) -> str | None:
