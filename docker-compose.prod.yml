@@ -9,8 +9,7 @@ services:
   api:
     image: ghcr.io/fsilvajoel/theia-api:${IMAGE_TAG:-main}
     pull_policy: always
-    # Sem log de acesso: caminhos podem levar tokens.
-    command: uvicorn tehia.apps.api.main:app --host 0.0.0.0 --port 8000 --no-access-log
+    command: uvicorn tehia.apps.api.main:app --host 0.0.0.0 --port 8000
     expose:
       - "8000"
     depends_on:
@@ -73,6 +72,8 @@ services:
 
   portal:
     image: ghcr.io/fsilvajoel/theia-portal:${IMAGE_TAG:-main}
+    # Só entra no deploy com COMPOSE_PROFILES=portal: sem isso a imagem nem é baixada.
+    profiles: ["portal"]
     pull_policy: always
     # Domínio do portal no proxy; /api é repassado para http://api:8000 (fixado no build).
     expose:

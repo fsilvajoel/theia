@@ -230,7 +230,7 @@ server {
 - [ ] Áudio de teste transcrito.
 - [ ] Redeploy sem pedir QR de novo (volume persistiu).
 - [ ] Logs sem segredo, telefone ou conteúdo de mensagem.
-- [ ] A `api` não grava log de acesso (`--no-access-log`): o token do convite e outros tokens de caminho ficam fora.
+- [ ] O token do convite não passa pelo caminho da `api` (só no corpo do pedido); o log de acesso do portal fica desligado na borda (ver [Bora junto](bora-junto.md), seção 5).
 
 `/health` não testa banco: só os itens do worker e da mensagem provam que ele está ligado.
 

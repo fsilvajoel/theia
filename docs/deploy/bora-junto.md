@@ -20,7 +20,13 @@ O navegador chama `/api/*` no próprio portal, que repassa para `http://api:8000
 
 ### Imagem `theia-portal`
 
-O workflow `deploy` publica `ghcr.io/fsilvajoel/theia-portal` junto da `theia-api`, e já aciona o Coolify no mesmo disparo. Pacote novo no GHCR nasce **privado**: antes do merge, deixar o servidor com `docker login ghcr.io` (token `read:packages`); ou, depois da primeira publicação, mudar a visibilidade para *Public* e refazer o deploy (o primeiro tende a falhar ao baixar a imagem).
+O workflow `deploy` publica `ghcr.io/fsilvajoel/theia-portal` junto da `theia-api`, e já aciona o Coolify no mesmo disparo. No Compose de produção o `portal` fica num perfil **desligado**: o merge na `main` não o baixa nem o sobe, e a API segue como está.
+
+Para ligar:
+
+1. Pacote novo no GHCR nasce **privado**: deixar o servidor com `docker login ghcr.io` (token `read:packages`) ou mudar a visibilidade para *Public*.
+2. Cadastrar `COMPOSE_PROFILES=portal` no Coolify e refazer o deploy.
+3. Conferir que o contêiner `portal` subiu. Ainda não testado no Coolify: se ele ignorar a variável, tirar a linha `profiles` do Compose por PR.
 
 ## 2. Domínio
 
@@ -60,7 +66,7 @@ O repasse do portal **não envia** `X-Forwarded-For` e **repassa intacto** um va
 
 - O proxy da frente precisa **sobrescrever** esse cabeçalho com o IP que ele vê, **nunca repassar o do cliente**.
 - O portal não pode ser alcançável por fora desse proxy (nenhuma porta publicada; o proxy do Coolify e o servidor não respondem direto à internet). Quem chega por fora escreve o IP que quiser.
-- Vazio = **sem limite por IP**: sobra só o teto global (200 pedidos de entrada a cada 15 minutos), que um único abusador esgota para todos. Com ele, cada IP tem 10.
+- Vazio = **sem limite por IP**: sobram o teto global (200 envios de link a cada 15 minutos), que um único abusador esgota para todos, e o de 5 envios por hora por e-mail. Com ele, cada IP tem 10.
 - Nunca usar `X-Forwarded-For`.
 
 | Borda | `WEB_CABECALHO_IP` | O que garantir |
@@ -86,7 +92,7 @@ O convite é `https://<dominio-portal>/convite/<token>`, e quem tem o link entra
 
 | Ponto | Situação |
 |---|---|
-| API (uvicorn) | log de acesso desligado nos dois Compose (`--no-access-log`); ela só recebe o token no corpo do pedido |
+| API (uvicorn) | grava log de acesso, mas só recebe o token no corpo do pedido |
 | Portal (Next) | não grava log de acesso; registra só falhas do repasse, com o caminho de `/api` |
 | nginx | `access_log off` no `server` do portal (seção 2) |
 | Proxy do Coolify, Cloudflare ou outra camada | conferir que o log de acesso está desligado ou não guarda caminho nem `Referer` |
@@ -108,7 +114,7 @@ Tudo desligado por padrão. Cadastrar uma vez no Coolify; o Compose repassa a `a
 
 Com `WEB_ATIVA=true` e faltando URL, segredo, `SMTP_HOST` ou `EMAIL_REMETENTE`, `api` e `worker` não sobem. `GUILDAS_ATIVAS` continua `false`.
 
-Ordem: deploy com tudo desligado → `WEB_ATIVA=true` → testar a entrada por e-mail e a seção 4 → `DESAFIOS_ATIVOS=true`.
+Ordem: deploy com tudo desligado → `COMPOSE_PROFILES=portal` → `WEB_ATIVA=true` → testar a entrada por e-mail e a seção 4 → `DESAFIOS_ATIVOS=true`.
 
 ## 7. Liberar por Pix
 
@@ -144,6 +150,6 @@ Só contagens, sem apelido, e-mail ou id:
 ## 9. Volta atrás
 
 1. `DESAFIOS_ATIVOS=false` e `WEB_ATIVA=false` → *Redeploy*. As rotas `/api` somem; os dados ficam.
-2. Para esconder as telas, tirar o domínio do serviço `portal`.
-3. Não usar `IMAGE_TAG` de um SHA anterior à imagem `theia-portal`: ela não existe e o download falha. Para isso, reverter o commit por PR.
+2. Para tirar as telas, apagar `COMPOSE_PROFILES` e refazer o deploy; conferir que o contêiner `portal` parou.
+3. Para voltar a um `IMAGE_TAG` anterior à imagem `theia-portal`, desligar antes o perfil: essa versão do portal não existe.
 4. Migrações não são desfeitas.
