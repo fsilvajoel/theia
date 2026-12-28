@@ -1,10 +1,14 @@
 """Assunto, desafio, calendário e convite. Sem I/O."""
 
+import base64
+import hmac
 from dataclasses import dataclass
-from datetime import date
+from datetime import date, datetime, timedelta
 from enum import StrEnum
+from hashlib import sha256
 from typing import Final, NewType
 from uuid import UUID
+from zoneinfo import ZoneInfo
 
 from tehia.shared.ids import UsuarioId
 
@@ -36,6 +40,11 @@ class Phase(StrEnum):
     FINISHED = "encerrado"
 
 
+def local_day(moment: datetime, timezone: str) -> date:
+    """Data de ``moment`` no fuso ``timezone``."""
+    return moment.astimezone(ZoneInfo(timezone)).date()
+
+
 @dataclass(frozen=True, slots=True)
 class Challenge:
     id: ChallengeId
@@ -54,22 +63,34 @@ class Challenge:
     @property
     def last_day(self) -> date:
         """``starts_on`` mais ``duration - 1`` dias."""
-        raise NotImplementedError
+        return self.starts_on + timedelta(days=self.duration - 1)
 
     def phase(self, today: date) -> Phase:
         """Fase no dia ``today`` do calendário do desafio."""
-        raise NotImplementedError
+        if not self.released:
+            return Phase.WAITING_RELEASE
+        if today < self.starts_on:
+            return Phase.UPCOMING
+        if today > self.last_day:
+            return Phase.FINISHED
+        return Phase.OPEN if self.accepts_entry(today) else Phase.RUNNING
 
     def accepts_entry(self, today: date) -> bool:
         """Liberado e ainda não passou do 3º dia."""
-        raise NotImplementedError
+        return self.released and (today - self.starts_on).days < ENTRY_DAYS
 
 
 def invite_token(secret: str, challenge_id: ChallengeId, version: int) -> str:
     """HMAC-SHA256 de ``convite:{id}:{versão}`` em base64 url sem ``=`` (43 caracteres)."""
-    raise NotImplementedError
+    message = f"convite:{challenge_id}:{version}".encode()
+    signature = hmac.new(secret.encode(), message, sha256).digest()
+    return base64.urlsafe_b64encode(signature).rstrip(b"=").decode()
 
 
 def can_mark(challenge: Challenge, day: date, today: date, joined_on: date) -> bool:
     """Só hoje e ontem, dentro do período e não antes da entrada."""
-    raise NotImplementedError
+    return (
+        challenge.released
+        and (today - day).days in (0, 1)
+        and max(challenge.starts_on, joined_on) <= day <= challenge.last_day
+    )
