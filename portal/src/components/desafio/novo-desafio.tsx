@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -10,10 +10,11 @@ import { useScreen } from "@/components/navegacao";
 import { api } from "@/lib/api/cliente";
 import type { ApiError } from "@/lib/api/erros";
 import type { Duration, Topic } from "@/lib/api/tipos";
+import { createProblem, INVALID_START } from "@/lib/desafio/avisos";
 import { addDays } from "@/lib/desafio/datas";
 import { redirectIfExpired } from "@/lib/sessao";
 
-import { Aviso, PAGE, TEXT_LINK, useToday } from "./comum";
+import { Aviso, PAGE, PRIMARY_LINK, TEXT_LINK, useToday } from "./comum";
 import { asApiError } from "./use-consulta";
 
 const TOPIC_OPTIONS: readonly { value: Topic; label: string }[] = [
@@ -39,6 +40,10 @@ export function NovoDesafio() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<ApiError | null>(null);
   const startsOn = chosenStart || today;
+  const problem = error ? createProblem(error) : null;
+
+  // A tela fica em memória: ao voltar, o botão não pode seguir travado.
+  useEffect(() => () => setBusy(false), []);
 
   async function create(): Promise<void> {
     const here = screen();
@@ -50,11 +55,13 @@ export function NovoDesafio() {
         body: { topic, duration, starts_on: startsOn },
       });
       // A tela do desafio mostra o convite ou o código de liberação.
+      // Segue travado até a navegação trocar de tela.
       if (here()) router.push(`/desafios/${id}`);
     } catch (caught) {
-      if (!redirectIfExpired(caught) && here()) setError(asApiError(caught));
-    } finally {
-      setBusy(false);
+      if (!redirectIfExpired(caught) && here()) {
+        setError(asApiError(caught));
+        setBusy(false);
+      }
     }
   }
 
@@ -115,16 +122,45 @@ export function NovoDesafio() {
             min={today || undefined}
             max={today ? addDays(today, 30) : undefined}
             value={startsOn}
-            onChange={(event) => setStartsOn(event.target.value)}
+            aria-invalid={problem === "data_invalida" || undefined}
+            aria-describedby={
+              problem === "data_invalida" ? "inicio-aviso" : undefined
+            }
+            onChange={(event) => {
+              setStartsOn(event.target.value);
+              if (problem === "data_invalida") setError(null);
+            }}
           />
+          {problem === "data_invalida" ? (
+            <p id="inicio-aviso" role="alert" className="text-destructive">
+              {INVALID_START}
+            </p>
+          ) : null}
         </div>
-        {error ? <Aviso error={error} onRetry={() => void create()} /> : null}
+        {problem === "talvez_criado" ? (
+          <div role="alert" className="flex flex-col gap-2">
+            <p>
+              Não sabemos se o desafio foi criado. Confira a lista de desafios
+              antes de tentar de novo, para não criar dois.
+            </p>
+            <Link href="/" className={PRIMARY_LINK}>
+              Conferir meus desafios
+            </Link>
+          </div>
+        ) : error && problem === "outro" ? (
+          <Aviso error={error} />
+        ) : null}
         <Button
           type="submit"
+          variant={problem === "talvez_criado" ? "outline" : "default"}
           className="min-h-12 text-base"
           disabled={busy || !today}
         >
-          Criar desafio
+          {problem === "talvez_criado"
+            ? "Não está na lista: tentar de novo"
+            : problem === "outro"
+              ? "Tentar de novo"
+              : "Criar desafio"}
         </Button>
       </form>
     </main>

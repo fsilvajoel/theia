@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 
-import type { ChallengeCard } from "@/lib/api/tipos";
+import type { ChallengeCard, CompletionResult } from "@/lib/api/tipos";
+import { canMarkToday } from "@/lib/desafio/periodo";
 import { challengeName } from "@/lib/desafio/textos";
 
 import { Cartao } from "./cartao";
@@ -19,15 +20,23 @@ function setMarked(
     );
 }
 
-export function DesafiosAtivos() {
+export function DesafiosAtivos({
+  onProgress,
+}: {
+  /** Recebe o resultado de cada marcação ou desfazer. */
+  onProgress?: (result: CompletionResult) => void;
+}) {
   const { data, error, reload, change } =
     useConsulta<ChallengeCard[]>("/desafios");
 
   // Com os desafios desligados a API responde 404: a seção some.
   if (error?.status === 404) return null;
 
-  const active = data?.filter((card) => card.phase !== "encerrado") ?? [];
-  const finished = data?.filter((card) => card.phase === "encerrado") ?? [];
+  // Encerrado para quem criou ainda pode ser o último dia de quem lê.
+  const isActive = (card: ChallengeCard): boolean =>
+    card.phase !== "encerrado" || canMarkToday(card);
+  const active = data?.filter(isActive) ?? [];
+  const finished = data?.filter((card) => !isActive(card)) ?? [];
 
   return (
     <section aria-labelledby="desafios-ativos" className="flex flex-col gap-3">
@@ -51,15 +60,17 @@ export function DesafiosAtivos() {
                 <li key={card.id}>
                   <Cartao
                     card={card}
-                    onMark={(on, send) =>
-                      change(
+                    onMark={async (on, send) => {
+                      const result = await change(
                         {
                           apply: setMarked(card.id, on),
                           revert: setMarked(card.id, !on),
                         },
                         send,
-                      )
-                    }
+                      );
+                      onProgress?.(result);
+                      return result;
+                    }}
                   />
                 </li>
               ))}

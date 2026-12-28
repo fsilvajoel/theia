@@ -1,15 +1,22 @@
 "use client";
 
 import Link from "next/link";
-import { useState, useSyncExternalStore } from "react";
+import { useRef, useState, useSyncExternalStore } from "react";
 
 import { Festa } from "@/components/festa";
 import { useScreen } from "@/components/navegacao";
 import { Button } from "@/components/ui/button";
 import type { ApiError } from "@/lib/api/erros";
 import type { CompletionResult } from "@/lib/api/tipos";
+import {
+  canRetry,
+  CLOSED_TEXTS,
+  errorText,
+  type StatusTexts,
+} from "@/lib/desafio/avisos";
 import { localDate } from "@/lib/desafio/datas";
 import { redirectIfExpired } from "@/lib/sessao";
+import { tapAllowed } from "@/lib/tarefas";
 
 import { asApiError } from "./use-consulta";
 
@@ -34,37 +41,23 @@ export function useToday(): string {
   );
 }
 
-export const CLOSED_TEXTS: Readonly<Record<string, string>> = {
-  lotado: "Esse grupo já está completo. Que tal criar o seu?",
-  entrada_encerrada:
-    "A entrada desse desafio já fechou. Que tal criar o seu?",
-};
-
-export function errorText(error: ApiError): string {
-  if (error.code === "sem_conexao") return "Sem conexão agora.";
-  if (error.code === "dia_invalido") return "Esse dia já não pode ser marcado.";
-  const closed = CLOSED_TEXTS[error.code];
-  if (closed) return closed;
-  if (error.status === 404) return "Isso não está mais disponível.";
-  if (error.status === 429) return "Muitos toques seguidos. Espere um pouco.";
-  return "Não deu certo agora.";
-}
-
 export function Aviso({
   error,
   onRetry,
+  texts,
 }: {
   error: ApiError;
   onRetry?: () => void;
+  texts?: StatusTexts;
 }) {
   return (
     <div role="alert" className="flex flex-wrap items-center gap-x-3 gap-y-1">
-      <p className="text-sm text-destructive">{errorText(error)}</p>
+      <p className="text-sm text-destructive">{errorText(error, texts)}</p>
       {CLOSED_TEXTS[error.code] ? (
         <Link href="/desafios/novo" className={TEXT_LINK}>
           Criar desafio
         </Link>
-      ) : onRetry && error.code !== "dia_invalido" && error.status !== 404 ? (
+      ) : onRetry && canRetry(error) ? (
         <Button variant="outline" className={TOUCH} onClick={onRetry}>
           Tentar de novo
         </Button>
@@ -93,7 +86,7 @@ interface Failure {
 }
 
 /** Envio de um toque: trava repetição, guarda o erro e mostra a festa. */
-export function useAction() {
+export function useAction(texts?: StatusTexts) {
   const screen = useScreen();
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState<Failure | null>(null);
@@ -124,7 +117,7 @@ export function useAction() {
   }
 
   const feedback = failure ? (
-    <Aviso error={failure.error} onRetry={failure.retry} />
+    <Aviso error={failure.error} onRetry={failure.retry} texts={texts} />
   ) : null;
   // Quem comemora deixa a festa sempre montada, para o leitor de tela anunciar.
   const festa = (
@@ -135,4 +128,51 @@ export function useAction() {
   );
 
   return { busy, run, feedback, festa };
+}
+
+/** Ignora o segundo toque de um toque duplo. */
+export function useTapGuard(): (action: () => void) => void {
+  const last = useRef<number | null>(null);
+  return (action) => {
+    const now = performance.now();
+    if (!tapAllowed(last.current, now)) return;
+    last.current = now;
+    action();
+  };
+}
+
+/**
+ * Um só botão para marcar e desfazer: fica no mesmo lugar e não perde o foco.
+ */
+export function BotaoMarcar({
+  marked,
+  label,
+  className,
+  busy,
+  onToggle,
+}: {
+  marked: boolean;
+  label: string;
+  className: string;
+  busy: boolean;
+  onToggle: () => void;
+}) {
+  const guard = useTapGuard();
+
+  return (
+    <>
+      <Button
+        variant={marked ? "outline" : "default"}
+        className={`w-full data-disabled:opacity-50 ${className}`}
+        disabled={busy}
+        focusableWhenDisabled
+        onClick={() => guard(onToggle)}
+      >
+        {marked ? "✓ Marcado hoje · Desfazer" : label}
+      </Button>
+      <p role="status" className="sr-only">
+        {marked ? "Hoje está marcado" : ""}
+      </p>
+    </>
+  );
 }
