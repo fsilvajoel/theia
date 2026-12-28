@@ -155,6 +155,7 @@ invalida = "Não entendi esse número. Manda só o número, por exemplo 5."
 minimo = "A meta mínima é 3 pontos. Quer manter 3?"
 sugestao_historico = "Pelos seus últimos dias, {meta} pontos parece um bom ponto de partida. Quer esse número?"
 pulou = "Tudo bem, seguimos com a meta de ontem."
+sugestao_inicial = "Para hoje, {meta} pontos parece um bom ponto de partida. Quer esse número?"
 
 [lembrete]
 toque_1 = "Hora de: {tarefa}"
