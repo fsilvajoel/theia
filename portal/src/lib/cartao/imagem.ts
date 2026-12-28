@@ -3,8 +3,14 @@ import { ApiError } from "../api/erros";
 /** Desenhar leva mais que uma leitura comum. */
 const TIMEOUT_MS = 30_000;
 
-/** Busca a imagem com a sessão. Qualquer falha vira `ApiError`. */
-export async function fetchCardImage(path: string): Promise<Blob> {
+export interface CardImage {
+  blob: Blob;
+  /** O que a imagem mostra, vindo na mesma resposta. */
+  text: string;
+}
+
+/** Busca a imagem e o texto com a sessão. Qualquer falha vira `ApiError`. */
+export async function fetchCardImage(path: string): Promise<CardImage> {
   let response: Response;
   let body: Blob;
   try {
@@ -20,10 +26,20 @@ export async function fetchCardImage(path: string): Promise<Blob> {
   if (!response.ok) {
     throw new ApiError(response.status, await errorCode(body));
   }
-  if (body.type !== "image/png") {
+  const text = cardText(response.headers.get("X-Card-Text"));
+  if (body.type !== "image/png" || text === null) {
     throw new ApiError(response.status, "erro_inesperado");
   }
-  return body;
+  return { blob: body, text };
+}
+
+function cardText(header: string | null): string | null {
+  if (!header) return null;
+  try {
+    return decodeURIComponent(header);
+  } catch {
+    return null;
+  }
 }
 
 async function errorCode(body: Blob): Promise<string> {

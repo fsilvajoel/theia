@@ -1,5 +1,4 @@
 import os
-from logging.config import fileConfig
 
 from alembic import context
 from sqlalchemy import engine_from_config, pool
@@ -22,11 +21,13 @@ from tehia.modulos.turmas.infra.modelo import (
     TurmaModelo,
 )
 from tehia.modulos.usuarios.usuario.infra.modelo import UsuarioModelo
+from tehia.observabilidade.logs import configurar_logs
 
 config = context.config
 
-if config.config_file_name is not None:
-    fileConfig(config.config_file_name)
+# No modo offline (--sql) o stdout é o próprio SQL: não misturar log nele.
+if not context.is_offline_mode():
+    configurar_logs("migrar")
 
 # DATABASE_URL (a mesma da aplicação, ex.: serviço ``migrar`` do compose) manda;
 # o sqlalchemy.url do alembic.ini é só a reserva do desenvolvimento local.
@@ -82,6 +83,8 @@ def run_migrations_online() -> None:
         config.get_section(config.config_ini_section, {}),
         prefix="sqlalchemy.",
         poolclass=pool.NullPool,
+        # Erro de migração não pode mostrar os valores da consulta.
+        hide_parameters=True,
     )
 
     with connectable.connect() as connection:

@@ -6,11 +6,11 @@ ranking por pessoa, guilda e semana); se o canal recusar, a reserva é desfeita.
 A chave leva o id da pessoa, então o APAGAR a remove.
 """
 
-from collections.abc import Callable, Mapping
+from collections.abc import Mapping
 from contextlib import AbstractAsyncContextManager
 from dataclasses import dataclass
 from datetime import date, datetime, time
-from typing import Final, Protocol, cast
+from typing import Final, Protocol
 from zoneinfo import ZoneInfo
 
 import structlog
@@ -21,7 +21,6 @@ from tehia.modulos.conversa.app.providers.registro_execucao import RegistroExecu
 from tehia.modulos.conversa.textos.carregador import Textos
 from tehia.modulos.guildas.casos_de_uso.guilds import GuildService
 from tehia.modulos.guildas.fluxos.guild import guilds_locked, ranking_message
-from tehia.settings import Settings
 from tehia.shared.conversa.acoes import ChaveTexto, TipoEvento
 from tehia.shared.ids import UsuarioId
 from tehia.shared.portas.canal import CanalPort
@@ -30,8 +29,9 @@ from tehia.shared.portas.leitura_configuracao import LeituraConfiguracaoPort
 from tehia.shared.portas.relogio import RelogioPort
 from tehia.shared.resultado import Err
 
-from .espacamento import aguardar_espacamento
+from .espacamento import aguardar_espacamento, resolver_espacamento
 from .fechamento import Participante, ParticipantesPort
+from .periodic import register_periodic
 
 TASK_NAME: Final = "enviar_guildas"
 CRON: Final = "*/5 * * * *"
@@ -92,21 +92,13 @@ class GuildMessages:
     espacamento_segundos: float | None = None
     """Quando preenchido, intervalo entre envios; None lê de Settings."""
 
-    def _espacamento_segundos(self) -> float:
-        if self.espacamento_segundos is not None:
-            return self.espacamento_segundos
-        try:
-            return float(Settings().ESPACAMENTO_ENVIOS_SEGUNDOS)
-        except Exception:  # p. ex. testes de unidade sem banco configurado
-            return 2.0
-
     async def run(self) -> GuildReport:
         """A falha de uma pessoa não impede as demais; a próxima rodada tenta de novo."""
         value = self.config.get(FLAG)
         if value is None or value.strip().lower() not in {"1", "true", "sim"}:
             return GuildReport()
         now = self.relogio.agora()
-        espacamento = self._espacamento_segundos()
+        espacamento = resolver_espacamento(self.espacamento_segundos)
         sent = failures = 0
         for person in await self.enrolled.listar_ativos():
             if not _inside(_local(now, person), NOTICE_WINDOW):
@@ -211,19 +203,4 @@ def register_guild_messages(app: App, job: GuildMessages, cron: str = CRON) -> N
         if report.failures:
             raise RuntimeError(f"enviar_guildas: {report.failures} falha(s)")
 
-    # O decorator empilhado do procrastinate dispara um erro interno do mypy
-    # 1.15.0 ao inferir os tipos de ``app.periodic``. Aplica-se como chamada
-    # com ``cast`` para contornar: o registro da tarefa e do periódico ocorre
-    # por efeito colateral (igual ao decorador original), sem mudar o
-    # comportamento em tempo de execução.
-    cast(
-        "Callable[[Callable[[int], object]], Callable[[int], object]]",
-        app.periodic(cron=cron),
-    )(
-        app.task(
-            name=TASK_NAME,
-            queue="default",
-            queueing_lock=TASK_NAME,
-            lock=TASK_NAME,
-        )(enviar_guildas)
-    )
+    register_periodic(app, cron, TASK_NAME, enviar_guildas)

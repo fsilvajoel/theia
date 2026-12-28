@@ -13,7 +13,7 @@ from tehia.shared.ids import UsuarioId
 
 _SELECT: Final = (
     "SELECT id, desafio_id, usuario_id, provedor, id_externo, valor_centavos, situacao, "
-    "expira_em, criada_em, paga_em, estornada_em FROM cobrancas"
+    "expira_em, criada_em, paga_em, estornada_em, liberou_desafio FROM cobrancas"
 )
 
 
@@ -30,6 +30,7 @@ def _charge(row: RowMapping) -> Charge:
         created_at=row["criada_em"],
         paid_at=row["paga_em"],
         refunded_at=row["estornada_em"],
+        released_challenge=row["liberou_desafio"],
     )
 
 
@@ -91,11 +92,25 @@ class SqlChargeRepository(ChargeRepository):
             "WHERE situacao IN ('divergente', 'a_devolver') ORDER BY criada_em, id", {}
         )
 
+    async def pending_refunds(self) -> list[Charge]:
+        return await self._list(
+            "WHERE estorno_pedido_em IS NOT NULL AND situacao <> 'estornada' "
+            "ORDER BY estorno_pedido_em, id",
+            {},
+        )
+
+    async def set_refund_requested(self, charge_id: ChargeId, at: datetime | None) -> None:
+        await self._session.execute(
+            text("UPDATE cobrancas SET estorno_pedido_em = :at WHERE id = :id"),
+            {"id": charge_id, "at": at},
+        )
+
     async def save(self, charge: Charge) -> None:
         await self._session.execute(
             text(
                 "UPDATE cobrancas SET situacao = :status, id_externo = :external, "
-                "paga_em = :paid, estornada_em = :refunded WHERE id = :id"
+                "paga_em = :paid, estornada_em = :refunded, liberou_desafio = :released "
+                "WHERE id = :id"
             ),
             {
                 "id": charge.id,
@@ -103,6 +118,7 @@ class SqlChargeRepository(ChargeRepository):
                 "external": charge.external_id,
                 "paid": charge.paid_at,
                 "refunded": charge.refunded_at,
+                "released": charge.released_challenge,
             },
         )
 

@@ -1,8 +1,11 @@
 """Atraso de digitação das respostas do WhatsApp: padrão curto e configurável."""
 
+from collections.abc import Callable
+
 import pytest
 from pydantic import ValidationError
 
+from tehia.adaptadores.configuracao.armazenamento import ArmazenamentoSql
 from tehia.adaptadores.evolution.cliente import EvolutionCliente
 from tehia.apps.worker import composicao
 from tehia.settings import Settings
@@ -40,17 +43,19 @@ def test_invalid_delay_range_is_refused(minimum: float, maximum: float) -> None:
 
 
 def test_worker_channel_uses_the_configured_delay(monkeypatch: pytest.MonkeyPatch) -> None:
-    received: list[tuple[float, float] | None] = []
+    received: list[Callable[[], tuple[float, float]]] = []
 
     class SpyChannel(EvolutionCliente):
-        def __init__(self, settings: Settings, atraso: tuple[float, float] | None = None) -> None:
+        def __init__(self, settings: Settings, atraso: Callable[[], tuple[float, float]]) -> None:
             received.append(atraso)
             super().__init__(settings, atraso=atraso)
 
     monkeypatch.setattr(composicao, "EvolutionCliente", SpyChannel)
+    # Sem valor no banco, vale o das variáveis de ambiente.
+    monkeypatch.setattr(ArmazenamentoSql, "ler", lambda _self, _key: None)
 
     composicao.criar_compartilhadas(
         _settings(ATRASO_DIGITACAO_MIN_SEGUNDOS=0.8, ATRASO_DIGITACAO_MAX_SEGUNDOS=1.2)
     )
 
-    assert received == [(0.8, 1.2)]
+    assert [delay() for delay in received] == [(0.8, 1.2)]

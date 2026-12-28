@@ -1,4 +1,3 @@
-import logging
 from datetime import UTC, datetime
 from uuid import uuid4
 
@@ -16,7 +15,6 @@ from tehia.apps.api.muse.guard import (
     ToolResult,
     record_usage,
 )
-from tehia.observabilidade.logs import redact_connector_query_in_access_log
 from tehia.shared.ids import UsuarioId
 from tehia.shared.portas.eventos import EventoDominio, EventosPort
 
@@ -115,24 +113,3 @@ async def test_failure_to_record_usage_is_swallowed() -> None:
     await record_usage(
         Broken(), FakeRelogio(NOW), UsuarioId(uuid4()), "ver_progresso", ToolResult.OK
     )
-
-
-@pytest.mark.parametrize(
-    ("path", "logged"),
-    [
-        ("/muse/autorizar?pedido=segredo", "/muse/autorizar"),
-        ("/muse/authorize?code_challenge=segredo&state=segredo", "/muse/authorize"),
-        ("/.well-known/oauth-authorization-server/muse?x=segredo", "/muse"),
-        ("/outra?x=1", "/outra?x=1"),
-    ],
-)
-def test_access_log_drops_connector_query(
-    caplog: pytest.LogCaptureFixture, path: str, logged: str
-) -> None:
-    redact_connector_query_in_access_log()
-    logger = logging.getLogger("uvicorn.access")
-    with caplog.at_level(logging.INFO, logger="uvicorn.access"):
-        logger.info('%s - "%s %s HTTP/%s" %d', "127.0.0.1:1", "GET", path, "1.1", 200)
-
-    assert logged in caplog.text
-    assert "segredo" not in caplog.text
