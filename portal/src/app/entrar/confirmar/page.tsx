@@ -17,30 +17,44 @@ type Fragment = ReturnType<typeof parseLoginFragment>;
 export default function Confirmar(): ReactNode {
   const screen = useScreen();
   const link = useRef<Fragment>(null);
-  const [state, setState] = useState<"idle" | "sending" | "invalid" | "retry">(
-    "idle",
-  );
+  const [state, setState] = useState<
+    "idle" | "sending" | "invalid" | "missing" | "retry"
+  >("idle");
   const [back, setBack] = useState("/");
 
   // Guarda o token só em memória e o tira da barra de endereço. Nunca confirma.
   useEffect(() => {
+    let timer: ReturnType<typeof setTimeout>;
     const read = () => {
       const found = parseLoginFragment(window.location.hash);
       if (found) {
         link.current = found;
-        window.history.replaceState(null, "", window.location.pathname);
-        setState("idle");
       }
+      // Adiado: o roteador do Next só passa a acompanhar `replaceState` depois
+      // dos efeitos dele. Antes disso, ele devolveria o #token à barra.
+      timer = setTimeout(() => {
+        if (window.location.hash) {
+          window.history.replaceState(null, "", window.location.pathname);
+        }
+        if (found) {
+          setState("idle");
+        } else if (!link.current) {
+          setState("missing");
+        }
+      }, 0);
     };
     read();
     window.addEventListener("hashchange", read);
-    return () => window.removeEventListener("hashchange", read);
+    return () => {
+      clearTimeout(timer);
+      window.removeEventListener("hashchange", read);
+    };
   }, []);
 
   async function confirm(): Promise<void> {
     const found = link.current;
     if (!found) {
-      setState("invalid");
+      setState("missing");
       return;
     }
     const here = screen();
@@ -71,10 +85,12 @@ export default function Confirmar(): ReactNode {
 
   return (
     <TelaEntrada title="Quase lá">
-      {state === "invalid" ? (
+      {state === "invalid" || state === "missing" ? (
         <div className="flex flex-col gap-4 text-center">
           <p role="alert" className="text-lg">
-            Esse link não vale mais. Peça outro, é rápido.
+            {state === "missing"
+              ? "Abra de novo o link do seu e-mail"
+              : "Esse link não vale mais. Peça outro, é rápido."}
           </p>
           <Link
             href={loginPath(back)}

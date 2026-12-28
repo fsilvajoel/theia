@@ -5,6 +5,8 @@ import Link from "next/link";
 import {
   useCallback,
   useEffect,
+  useLayoutEffect,
+  useRef,
   useState,
   type FormEvent,
   type ReactNode,
@@ -18,10 +20,21 @@ import { api } from "@/lib/api/cliente";
 import { ApiError } from "@/lib/api/erros";
 import type { CompletionResult, Task, TaskList } from "@/lib/api/tipos";
 import { redirectIfExpired } from "@/lib/sessao";
-import { addPending, moveToDone, removePending } from "@/lib/tarefas";
-
-type Action = "done" | "discard";
-type RowState = { action: Action; status: "saving" | "error" };
+import {
+  add,
+  celebrate,
+  fail,
+  forgetSaving,
+  keepMilestone,
+  load,
+  start,
+  succeed,
+  vanish,
+  visible,
+  type Action,
+  type Board,
+  type Party,
+} from "@/lib/tarefas";
 
 interface Props {
   /** No Início: poucas tarefas, só "Fiz". Sem limite: o Meu espaço completo. */
@@ -32,20 +45,25 @@ interface Props {
 export function ListaTarefas({ limit, onCompleted }: Props): ReactNode {
   const full = limit === undefined;
   const screen = useScreen();
-  const [list, setList] = useState<TaskList | null>(null);
+  const [board, setBoard] = useState<Board | null>(null);
   const [loadError, setLoadError] = useState(false);
-  const [rows, setRows] = useState<Record<string, RowState>>({});
-  const [party, setParty] = useState<(CompletionResult & { id: string }) | null>(
-    null,
-  );
+  const [party, setParty] = useState<Party | null>(null);
+  const [announcement, setAnnouncement] = useState("");
+  const listRef = useRef<HTMLDivElement>(null);
+  const titleRef = useRef<HTMLHeadingElement>(null);
+  /** Posição da linha que sumiu enquanto tinha o foco. */
+  const focusIndex = useRef<number | null>(null);
 
-  const load = useCallback(() => {
+  const update = useCallback((change: (current: Board) => Board) => {
+    setBoard((current) => current && change(current));
+  }, []);
+
+  const fetchList = useCallback(() => {
     const here = screen();
     api<TaskList>("/tarefas")
       .then((data) => {
         if (here()) {
-          setList(data);
-          setRows({});
+          setBoard((current) => load(current, data));
           setLoadError(false);
         }
       })
@@ -56,25 +74,33 @@ export function ListaTarefas({ limit, onCompleted }: Props): ReactNode {
       });
   }, [screen]);
 
-  useEffect(load, [load]);
+  useEffect(() => {
+    fetchList();
+    return () => {
+      update(forgetSaving);
+      setParty(null);
+      setAnnouncement("");
+    };
+  }, [fetchList, update]);
 
-  function setRow(id: string, row: RowState | null): void {
-    setRows((current) => {
-      const next = { ...current };
-      if (row) {
-        next[id] = row;
-      } else {
-        delete next[id];
-      }
-      return next;
-    });
-  }
+  useLayoutEffect(() => {
+    const index = focusIndex.current;
+    if (index === null) {
+      return;
+    }
+    focusIndex.current = null;
+    const next =
+      listRef.current?.querySelectorAll<HTMLButtonElement>("[data-done]")[index];
+    (next ?? titleRef.current)?.focus();
+  });
 
-  async function act(task: Task, action: Action): Promise<void> {
+  async function act(task: Task, action: Action, index: number): Promise<void> {
     const here = screen();
     const path = `/tarefas/${task.id}`;
-    setRow(task.id, { action, status: "saving" });
-    setParty(null);
+    focusIndex.current = index;
+    update((current) => start(current, task.id, action));
+    setParty(keepMilestone);
+    setAnnouncement("");
     try {
       if (action === "done") {
         const result = await api<CompletionResult>(`${path}/concluir`, {
@@ -83,66 +109,81 @@ export function ListaTarefas({ limit, onCompleted }: Props): ReactNode {
         if (!here()) {
           return;
         }
-        setList((current) => current && moveToDone(current, task.id));
-        setParty({ ...result, id: task.id });
+        setParty((current) => celebrate(current, result));
         onCompleted?.(result);
       } else {
         await api<void>(`${path}/descartar`, { method: "POST" });
         if (!here()) {
           return;
         }
-        setList((current) => current && removePending(current, task.id));
+        setAnnouncement("Tarefa descartada.");
       }
-      setRow(task.id, null);
+      update((current) => succeed(current, task, action));
     } catch (error) {
       if (!here() || redirectIfExpired(error)) {
         return;
       }
-      // Já saiu por outro caminho: basta buscar a lista de novo.
+      // Já saiu por outro caminho.
       if (error instanceof ApiError && error.status === 404) {
-        load();
+        update((current) => vanish(current, task.id, action));
         return;
       }
-      setRow(task.id, { action, status: "error" });
+      update((current) => fail(current, task.id, action));
     }
   }
 
-  if (list === null) {
-    return loadError ? (
-      <div role="alert" className="flex flex-col items-start gap-2">
-        <p>Não deu para carregar suas tarefas.</p>
-        <Button variant="secondary" onClick={load}>
-          Tentar de novo
-        </Button>
-      </div>
-    ) : (
-      <p role="status" className="text-muted-foreground">
-        Carregando…
-      </p>
-    );
-  }
-
-  const visible = list.pending.slice(0, limit);
+  const pending = board ? visible(board) : [];
+  const shown = pending.slice(0, limit);
+  const loading = board === null && !loadError;
 
   return (
-    <div className="flex flex-col gap-4">
-      {full && (
-        <NewTask
-          onCreated={(task) =>
-            setList((current) => current && addPending(current, task))
-          }
-        />
-      )}
+    <div ref={listRef} className="flex flex-col gap-4">
+      <h2
+        ref={titleRef}
+        tabIndex={-1}
+        className="rounded-md text-xl outline-none focus-visible:ring-3 focus-visible:ring-ring"
+      >
+        {full ? "Para fazer" : "Suas tarefas"}
+      </h2>
 
-      {party && (
-        <Festa
-          key={party.id}
-          kind={party.celebration}
-          activeDays={party.active_days}
-        />
-      )}
+      <p
+        role="status"
+        className={loading ? "text-muted-foreground" : "sr-only"}
+      >
+        {loading ? "Carregando…" : announcement}
+      </p>
 
-      {visible.length === 0 ? (
+      <Festa
+        kind={party?.celebration ?? "none"}
+        activeDays={party?.active_days ?? 0}
+      />
+
+      {board === null ? (
+        loadError && (
+          <div role="alert" className="flex flex-col items-start gap-2">
+            <p>Não deu para carregar suas tarefas.</p>
+            <Button variant="secondary" onClick={fetchList}>
+              Tentar de novo
+            </Button>
+          </div>
+        )
+      ) : (
+        <>
+          {full && (
+            <NewTask
+              onCreated={(task) => update((current) => add(current, task))}
+            />
+          )}
+          {content(board)}
+        </>
+      )}
+    </div>
+  );
+
+  function content(current: Board): ReactNode {
+    return (
+      <>
+      {shown.length === 0 ? (
         <div className="flex flex-col items-center gap-3 rounded-2xl border border-dashed border-muted-foreground/50 p-6 text-center">
           <Image
             src="/tehia-acolhendo.svg"
@@ -163,25 +204,20 @@ export function ListaTarefas({ limit, onCompleted }: Props): ReactNode {
         </div>
       ) : (
         <ul className="flex flex-col gap-2">
-          {visible.map((task) => {
-            const row = rows[task.id];
-            const saving = row?.status === "saving";
+          {shown.map((task, index) => {
+            const row = current.rows[task.id];
             return (
               <li
                 key={task.id}
                 className="flex flex-col gap-2 rounded-2xl bg-card p-3 ring-1 ring-foreground/10"
               >
                 <div className="flex items-center gap-3">
-                  <p
-                    className={`min-w-0 flex-1 text-base wrap-anywhere ${
-                      saving ? "text-muted-foreground line-through" : ""
-                    }`}
-                  >
+                  <p className="min-w-0 flex-1 text-base wrap-anywhere">
                     {task.text}
                   </p>
                   <Button
-                    disabled={saving}
-                    onClick={() => void act(task, "done")}
+                    data-done
+                    onClick={() => void act(task, "done", index)}
                     aria-label={`Fiz: ${task.text}`}
                   >
                     Fiz
@@ -190,8 +226,7 @@ export function ListaTarefas({ limit, onCompleted }: Props): ReactNode {
                     <Button
                       variant="ghost"
                       className="px-2 text-muted-foreground"
-                      disabled={saving}
-                      onClick={() => void act(task, "discard")}
+                      onClick={() => void act(task, "discard", index)}
                       aria-label={`Descartar: ${task.text}`}
                     >
                       Descartar
@@ -207,7 +242,7 @@ export function ListaTarefas({ limit, onCompleted }: Props): ReactNode {
                     <Button
                       variant="link"
                       className="px-0 text-destructive underline"
-                      onClick={() => void act(task, row.action)}
+                      onClick={() => void act(task, row.action, index)}
                     >
                       Tentar de novo
                     </Button>
@@ -219,7 +254,7 @@ export function ListaTarefas({ limit, onCompleted }: Props): ReactNode {
         </ul>
       )}
 
-      {!full && list.pending.length > 0 && (
+      {!full && pending.length > 0 && (
         <Link
           href="/espaco"
           className={buttonVariants({ variant: "link", className: "self-start px-0" })}
@@ -228,13 +263,13 @@ export function ListaTarefas({ limit, onCompleted }: Props): ReactNode {
         </Link>
       )}
 
-      {full && list.done_today.length > 0 && (
+      {full && current.done.length > 0 && (
         <section aria-labelledby="done-today" className="mt-2">
           <h2 id="done-today" className="text-lg">
             Feito hoje
           </h2>
           <ul className="mt-2 flex flex-col gap-1 text-muted-foreground">
-            {list.done_today.map((task) => (
+            {current.done.map((task) => (
               <li key={task.id} className="flex gap-2 wrap-anywhere">
                 <span aria-hidden>✓</span>
                 <span className="min-w-0">{task.text}</span>
@@ -243,8 +278,9 @@ export function ListaTarefas({ limit, onCompleted }: Props): ReactNode {
           </ul>
         </section>
       )}
-    </div>
-  );
+      </>
+    );
+  }
 }
 
 function NewTask({

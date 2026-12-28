@@ -35,25 +35,20 @@ export default function Inicio(): ReactNode {
       <h1 className="sr-only">Início</h1>
       <DesafiosAtivos />
       {progress && <Progresso progress={progress} />}
-      <section aria-labelledby="today-tasks" className="flex flex-col gap-3">
-        <h2 id="today-tasks" className="text-xl">
-          Suas tarefas
-        </h2>
-        <ListaTarefas
-          limit={3}
-          onCompleted={(result) =>
-            setProgress(
-              (current) =>
-                current && {
-                  ...current,
-                  active_days: result.active_days,
-                  streak: result.streak,
-                  active_today: true,
-                },
-            )
-          }
-        />
-      </section>
+      <ListaTarefas
+        limit={3}
+        onCompleted={(result) =>
+          setProgress(
+            (current) =>
+              current && {
+                ...current,
+                active_days: result.active_days,
+                streak: result.streak,
+                active_today: true,
+              },
+          )
+        }
+      />
     </main>
   );
 }

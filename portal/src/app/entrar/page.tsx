@@ -85,12 +85,17 @@ function LoginForm(): ReactNode {
     </p>
   );
 
+  // A região de status fica sempre montada; só o texto muda.
+  const status = (
+    <p role="status" className={sent ? "text-center text-lg" : "sr-only"}>
+      {sent ? "Olhe seu e-mail. O link vale por 15 minutos." : ""}
+    </p>
+  );
+
   if (sent) {
     return (
       <div className="flex flex-col gap-3 text-center">
-        <p role="status" className="text-lg">
-          Olhe seu e-mail. O link vale por 15 minutos.
-        </p>
+        {status}
         <p className="text-sm text-muted-foreground wrap-anywhere">{email}</p>
         {alert}
         <Button
@@ -115,22 +120,25 @@ function LoginForm(): ReactNode {
   }
 
   return (
-    <form onSubmit={(event) => void send(event)} className="flex flex-col gap-3">
-      <label htmlFor="email" className="font-medium">
-        Seu e-mail
-      </label>
-      <Input
-        id="email"
-        type="email"
-        required
-        autoComplete="email"
-        value={email}
-        onChange={(event) => setEmail(event.target.value)}
-      />
-      {alert}
-      <Button type="submit" size="lg" disabled={sending}>
-        Receber link
-      </Button>
-    </form>
+    <div className="flex flex-col gap-3">
+      {status}
+      <form onSubmit={(event) => void send(event)} className="flex flex-col gap-3">
+        <label htmlFor="email" className="font-medium">
+          Seu e-mail
+        </label>
+        <Input
+          id="email"
+          type="email"
+          required
+          autoComplete="email"
+          value={email}
+          onChange={(event) => setEmail(event.target.value)}
+        />
+        {alert}
+        <Button type="submit" size="lg" disabled={sending}>
+          Receber link
+        </Button>
+      </form>
+    </div>
   );
 }

@@ -1,21 +1,109 @@
-import type { Task, TaskList } from "./api/tipos";
+import type { Celebration, CompletionResult, Task, TaskList } from "./api/tipos";
 
-/** Mudanças locais na lista, aplicadas só depois que a API confirma. */
-export function addPending(list: TaskList, task: Task): TaskList {
-  return { ...list, pending: [...list.pending, task] };
+export type Action = "done" | "discard";
+
+export interface Row {
+  action: Action;
+  /** `saving` e `gone` ficam fora da lista; `error` volta ao lugar original. */
+  status: "saving" | "error" | "gone";
 }
 
-export function removePending(list: TaskList, id: string): TaskList {
-  return { ...list, pending: list.pending.filter((task) => task.id !== id) };
+/**
+ * O que o servidor mandou, mais o que a pessoa já tocou. A remoção otimista não
+ * mexe em `pending`: só esconde, então a posição original se mantém.
+ */
+export interface Board {
+  pending: Task[];
+  done: Task[];
+  rows: Readonly<Record<string, Row>>;
 }
 
-export function moveToDone(list: TaskList, id: string): TaskList {
-  const task = list.pending.find((item) => item.id === id);
-  if (!task) {
-    return list;
+/** Aplica uma lista recém-chegada sem repor o que já saiu nem o que está indo. */
+export function load(board: Board | null, list: TaskList): Board {
+  const rows = board?.rows ?? {};
+  const known = new Set(list.done_today.map((task) => task.id));
+  // Uma lista antiga pode não trazer o que acabou de ser feito.
+  const missing = (board?.done ?? []).filter(
+    (task) => rows[task.id]?.status === "gone" && !known.has(task.id),
+  );
+  return {
+    pending: list.pending,
+    done: [...list.done_today, ...missing],
+    rows,
+  };
+}
+
+export function visible(board: Board): Task[] {
+  return board.pending.filter((task) => {
+    const status = board.rows[task.id]?.status;
+    return status === undefined || status === "error";
+  });
+}
+
+function setRow(board: Board, id: string, row: Row): Board {
+  return { ...board, rows: { ...board.rows, [id]: row } };
+}
+
+export function start(board: Board, id: string, action: Action): Board {
+  return setRow(board, id, { action, status: "saving" });
+}
+
+export function succeed(board: Board, task: Task, action: Action): Board {
+  const next = setRow(board, task.id, { action, status: "gone" });
+  if (action !== "done" || next.done.some((item) => item.id === task.id)) {
+    return next;
+  }
+  return { ...next, done: [...next.done, task] };
+}
+
+export function fail(board: Board, id: string, action: Action): Board {
+  return setRow(board, id, { action, status: "error" });
+}
+
+/** A API não conhece mais a tarefa (404): some, sem contar como feita aqui. */
+export function vanish(board: Board, id: string, action: Action): Board {
+  return setRow(board, id, { action, status: "gone" });
+}
+
+/**
+ * Ao sair da tela as respostas passam a ser ignoradas; a próxima lista é que
+ * diz o que aconteceu com os envios em andamento.
+ */
+export function forgetSaving(board: Board): Board {
+  return {
+    ...board,
+    rows: Object.fromEntries(
+      Object.entries(board.rows).filter(([, row]) => row.status !== "saving"),
+    ),
+  };
+}
+
+export function add(board: Board, task: Task): Board {
+  return board.pending.some((item) => item.id === task.id)
+    ? board
+    : { ...board, pending: [...board.pending, task] };
+}
+
+export interface Party {
+  celebration: Celebration;
+  active_days: number;
+}
+
+/** Ao tocar em outra tarefa, só a comemoração de marco continua na tela. */
+export function keepMilestone(party: Party | null): Party | null {
+  return party?.celebration === "milestone" ? party : null;
+}
+
+/** Festa curta nunca toma o lugar de um marco. */
+export function celebrate(
+  party: Party | null,
+  result: CompletionResult,
+): Party | null {
+  if (result.celebration !== "milestone" && keepMilestone(party)) {
+    return party;
   }
   return {
-    ...removePending(list, id),
-    done_today: [...list.done_today, task],
+    celebration: result.celebration,
+    active_days: result.active_days,
   };
 }
