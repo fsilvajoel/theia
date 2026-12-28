@@ -216,6 +216,26 @@ async def test_extracao_vazia_tambem_nao_pergunta() -> None:
 
 
 @pytest.mark.asyncio
+@pytest.mark.parametrize("texto", ["sim", "Sim!", "pode salvar", "Pode salvar.", "Isso mesmo"])
+async def test_frase_curta_de_confirmacao_salva(texto: str) -> None:
+    fluxo, _, repo = _fluxo()
+    _, estado = await _confirmacao(fluxo)
+    acoes = _acoes(await fluxo.tratar(_msg(texto), estado, _contexto()))
+    assert len(repo.criadas) == 1
+    assert _chaves(acoes) == ["captura.salvo"]
+
+
+@pytest.mark.asyncio
+async def test_pode_salvar_com_correcao_nao_salva_direto() -> None:
+    fluxo, _, repo = _fluxo()
+    _, estado = await _confirmacao(fluxo)
+    await fluxo.tratar(
+        _msg("Dentista às 10:20 e comprar pão às 8:45. Pode salvar"), estado, _contexto()
+    )
+    assert repo.criadas == []
+
+
+@pytest.mark.asyncio
 @pytest.mark.parametrize(
     "entrada",
     [_msg("1"), _msg(" 1 "), RespostaOpcao(opcao_id="1", texto="Salvar")],
@@ -303,7 +323,7 @@ async def test_descartar_nao_guarda_nada() -> None:
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize("texto", ["sim", "ok", "", "11"])
+@pytest.mark.parametrize("texto", ["talvez", "", "11"])
 async def test_outra_resposta_repete_a_pergunta_sem_salvar(texto: str) -> None:
     fluxo, _, repo = _fluxo()
     _, estado = await _confirmacao(fluxo)

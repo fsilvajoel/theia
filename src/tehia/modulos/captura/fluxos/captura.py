@@ -1,3 +1,4 @@
+import unicodedata
 from collections.abc import Mapping, Sequence
 from dataclasses import replace
 from datetime import UTC, datetime, timedelta
@@ -69,11 +70,40 @@ _PESOS: Final[Mapping[int, Peso]] = {1: 1, 3: 3, 5: 5}
 _INVALIDAS: Final = "inv"
 _MAX_INVALIDAS: Final = 1
 _MIN_PALAVRAS_NOVA_CAPTURA: Final = 3
+# Frases curtas que valem como "1 - Salvar" (só na confirmação; comparação exata).
+_FRASES_SALVAR: Final = frozenset(
+    {
+        "sim",
+        "s",
+        "ok",
+        "salvar",
+        "salva",
+        "pode salvar",
+        "sim pode salvar",
+        "pode salvar sim",
+        "isso",
+        "isso mesmo",
+    }
+)
 
 
 def _invalidas(dados: DadosEstado) -> int:
     valor = dados.get(_INVALIDAS)
     return valor if isinstance(valor, int) and not isinstance(valor, bool) else 0
+
+
+def _normalizar_frase(texto: str) -> str:
+    """Minúsculas, sem acento nem pontuação, com espaços simples."""
+    sem_acento = unicodedata.normalize("NFD", texto.lower())
+    letras = "".join(c if c.isalnum() else " " for c in sem_acento if not unicodedata.combining(c))
+    return " ".join(letras.split())
+
+
+def _quer_salvar(entrada: Entrada) -> bool:
+    """ "Sim"/"pode salvar" sozinhos (texto ou áudio) confirmam, como a opção 1."""
+    return isinstance(entrada, MensagemRecebida) and (
+        _normalizar_frase(entrada.texto) in _FRASES_SALVAR
+    )
 
 
 def _mudou_de_assunto(entrada: Entrada, estado: EstadoConversa) -> bool:
@@ -187,7 +217,7 @@ class FluxoCaptura(FluxoPorPassos):
         if contexto.agora >= expira_em:
             return Ok([EnviarTexto(_EXPIRADA), LimparEstado()])
         escolha = _escolha(entrada)
-        if escolha == "1":
+        if escolha == "1" or (escolha is None and _quer_salvar(entrada)):
             return Ok(await self._salvar_tarefas(tarefas, origem, contexto))
         if escolha == "2":
             return Ok([EnviarTexto(_PEDIR_TEXTO), self.salvar("aguardando_texto", {})])
