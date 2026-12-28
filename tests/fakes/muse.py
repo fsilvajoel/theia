@@ -216,7 +216,7 @@ class FakeMuseRepository(MuseRepository):
             link_id, "access", pair.scopes, pair.access_expires_at
         )
         self.tokens[pair.refresh_digest] = FakeToken(
-            link_id, "refresh", pair.scopes, pair.refresh_expires_at
+            link_id, "refresh", pair.refresh_scopes, pair.refresh_expires_at
         )
 
     def _grant(self, token: FakeToken) -> TokenGrant | None:

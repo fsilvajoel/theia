@@ -62,6 +62,7 @@ codigo = """Seu código para ligar o Muse: {codigo}
 
 Ele vale por 10 minutos e só pode ser usado uma vez.
 Não passe este código a ninguém. Quem tiver o código acessa suas tarefas e pontos.
+Se alguém te mandou um link pedindo este código, não continue.
 Para desligar quando quiser, mande MUSE SAIR."""
 desligado = "Pronto, desliguei o Muse da sua Tehia. Ele não acessa mais nada seu."
 sem_vinculo = "Não há Muse ligado à sua Tehia. Se havia um código esperando, ele não vale mais."
@@ -253,6 +254,9 @@ ajuda_codigo = "Para receber o código, mande MUSE para a Tehia no WhatsApp."
 aceite = "Tenho 18 anos ou mais, li o aviso acima e aceito enviar esses dados para a Meta."
 autorizar = "Autorizar"
 recusar = "Não autorizar"
+autorizado = "Tudo certo. Voltando para concluir a conexão."
+recusado = "Tudo bem, nada foi ligado. Voltando para o aplicativo."
+voltar = "Continuar"
 codigo_invalido = "Esse código não vale. Confira ou peça um novo mandando MUSE no WhatsApp."
 sem_aceite = "Para continuar, marque o aceite. Seu código continua valendo."
 muitas_tentativas = "Foram muitas tentativas. Espere alguns minutos e comece de novo pelo Muse."

@@ -66,3 +66,12 @@ def test_on_and_complete(monkeypatch: pytest.MonkeyPatch) -> None:
     assert config.redirect_uris == {"https://a.exemplo/cb", "https://b.exemplo/cb"}
     assert config.client_id is None
     assert SECRET not in repr(config)
+
+
+def test_public_address_is_normalized(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("MUSE_ATIVO", "true")
+    monkeypatch.setenv("MUSE_URL_BASE", "https://Tehia.Exemplo.com:443/")
+    monkeypatch.setenv("MUSE_SEGREDO", SECRET)
+    config = muse_config(Settings())
+    assert config is not None
+    assert config.mcp_url == "https://tehia.exemplo.com/muse/mcp"

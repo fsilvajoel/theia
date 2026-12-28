@@ -4,6 +4,7 @@ import re
 from collections.abc import AsyncIterator
 from dataclasses import dataclass, replace
 from datetime import UTC, datetime, timedelta
+from html import unescape
 from urllib.parse import parse_qs, urlsplit
 from uuid import uuid4
 
@@ -17,7 +18,6 @@ from tests.fakes.muse import FakeMuseRepository, fake_repository_scope
 
 from tehia.adaptadores.configuracao.muse import MuseConfig
 from tehia.apps.api.muse.authorization_page import (
-    GLOBAL_ERROR_LIMIT,
     ORIGIN_ERROR_LIMIT,
     create_authorization_page_routes,
 )
@@ -34,7 +34,15 @@ BASE = "https://tehia.test"
 REDIRECT = "https://agent.meta.ai/api/hatch/oauth/callback"
 SECRET = "s" * 40
 CODE = "ABCD2345"
+GLOBAL_LIMIT = 100  # o de produção deixaria o teste lento
 WRONG = "ZZZZ9999"
+
+
+def return_url(page: str) -> str:
+    """Destino da volta: o mesmo na atualização automática e no link."""
+    refresh = str(re.findall(r'http-equiv="refresh" content="0;url=([^"]+)"', page)[0])
+    assert f'href="{refresh}"' in page
+    return unescape(refresh)
 
 
 @dataclass
@@ -99,7 +107,8 @@ class Env:
 
 
 @pytest.fixture
-async def env() -> AsyncIterator[Env]:
+async def env(monkeypatch: pytest.MonkeyPatch) -> AsyncIterator[Env]:
+    monkeypatch.setattr("tehia.apps.api.muse.authorization_page.GLOBAL_ERROR_LIMIT", GLOBAL_LIMIT)
     config = MuseConfig(BASE, SECRET, frozenset({REDIRECT}), client_id="fixo")
     repo = FakeMuseRepository()
     user = UsuarioId(uuid4())
@@ -135,7 +144,7 @@ async def test_page_shows_destination_warnings_and_security_headers(env: Env) ->
     assert not re.search(r'name="aceite"[^>]*checked', response.text)
     csp = response.headers["content-security-policy"]
     assert "frame-ancestors 'none'" in csp
-    assert "form-action 'self' https://agent.meta.ai;" in csp
+    assert "form-action 'self';" in csp
     assert response.headers["cache-control"] == "no-store"
     assert response.headers["referrer-policy"] == "no-referrer"
     cookie = response.headers["set-cookie"].lower()
@@ -165,8 +174,8 @@ async def test_approval_links_and_enqueues_confirmation(env: Env) -> None:
 
     response = await env.send(request_id, "abcd-2345")
 
-    assert response.status_code == 303
-    query = parse_qs(urlsplit(response.headers["location"]).query)
+    assert response.status_code == 200
+    query = parse_qs(urlsplit(return_url(response.text)).query)
     assert query["state"] == ["xyz"]
     assert query["code"]
     (link,) = env.repo.links.values()
@@ -181,7 +190,7 @@ async def test_queue_failure_keeps_the_link(env: Env) -> None:
     request_id = await env.open_request()
     await env.issue_code()
 
-    assert (await env.send(request_id)).status_code == 303
+    assert (await env.send(request_id)).status_code == 200
     assert len(env.repo.links) == 1
 
 
@@ -244,21 +253,29 @@ async def test_limit_by_origin_and_global(env: Env) -> None:
             await other.send(request_id, WRONG)
 
     await env.issue_code()
-    await wrong_tries(env.client, ORIGIN_ERROR_LIMIT, "a")
-    assert (await env.send(await env.open_request("x"))).status_code == 429
-
-    for index in range(1, GLOBAL_ERROR_LIMIT // ORIGIN_ERROR_LIMIT):
-        transport = httpx.ASGITransport(app=env.app, client=(f"10.0.0.{index}", 1))
+    for index in range(GLOBAL_LIMIT // ORIGIN_ERROR_LIMIT):
+        transport = httpx.ASGITransport(app=env.app, client=(f"8.8.8.{index + 1}", 1))
         async with httpx.AsyncClient(transport=transport, base_url=BASE) as client:
             await wrong_tries(client, ORIGIN_ERROR_LIMIT, str(index))
+            blocked = Env(env.app, client, env.repo, env.clock, env.queue, env.user)
+            assert (await blocked.send(await blocked.open_request("x"))).status_code == 429
 
-    transport = httpx.ASGITransport(app=env.app, client=("10.9.9.9", 1))
+    transport = httpx.ASGITransport(app=env.app, client=("8.8.4.4", 1))
     async with httpx.AsyncClient(transport=transport, base_url=BASE) as client:
         fresh = Env(env.app, client, env.repo, env.clock, env.queue, env.user)
         assert (await fresh.send(await fresh.open_request("y"))).status_code == 429
         env.clock.definir(env.clock.agora() + timedelta(minutes=16))
         await fresh.issue_code()
-        assert (await fresh.send(await fresh.open_request("z"))).status_code == 303
+        assert (await fresh.send(await fresh.open_request("z"))).status_code == 200
+
+
+async def test_abuse_behind_an_unresolved_proxy_does_not_block_others(env: Env) -> None:
+    for number in range(ORIGIN_ERROR_LIMIT + 5):
+        await env.send(await env.open_request(f"abuso-{number}"), "x")
+    await env.issue_code()
+
+    assert (await env.send(await env.open_request("vitima"))).status_code == 200
+    assert len(env.repo.links) == 1
 
 
 @pytest.mark.parametrize(
@@ -293,8 +310,8 @@ async def test_submission_without_the_cookie_or_token_is_refused(env: Env) -> No
 async def test_refusal_returns_access_denied(env: Env) -> None:
     response = await env.send(await env.open_request(), "", accept=False, decision="recusar")
 
-    assert response.status_code == 303
-    query = parse_qs(urlsplit(response.headers["location"]).query)
+    assert response.status_code == 200
+    query = parse_qs(urlsplit(return_url(response.text)).query)
     assert query == {"state": ["xyz"], "error": ["access_denied"]}
     assert env.repo.links == {}
 

@@ -7,6 +7,7 @@ from collections.abc import AsyncIterator
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from hashlib import sha256
+from html import unescape
 from secrets import token_urlsafe
 from urllib.parse import parse_qs, urlsplit
 from uuid import UUID, uuid4
@@ -126,8 +127,9 @@ async def connect(client: httpx.AsyncClient, base_url: str, redirect_uri: str, c
         },
         headers={"origin": base_url},
     )
-    assert decided.status_code == 303, decided.text
-    returned = parse_qs(urlsplit(decided.headers["location"]).query)
+    assert decided.status_code == 200, decided.text
+    (target,) = re.findall(r'content="0;url=([^"]+)"', decided.text)
+    returned = parse_qs(urlsplit(unescape(target)).query)
     assert returned["state"] == [state]
 
     exchanged = await client.post(

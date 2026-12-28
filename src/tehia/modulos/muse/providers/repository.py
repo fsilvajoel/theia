@@ -67,6 +67,8 @@ class TokenPair:
     refresh_digest: str
     refresh_expires_at: datetime
     scopes: tuple[str, ...]
+    """Do acesso; pode ser menor que o da renovação."""
+    refresh_scopes: tuple[str, ...]
 
 
 @dataclass(frozen=True, slots=True)
@@ -102,7 +104,9 @@ class MuseRepository(Protocol):
         ...
 
     # Clientes OAuth (``payload`` é o JSON do registro)
-    async def save_client(self, client_id: str, payload: str, now: datetime) -> None: ...
+    async def save_client(self, client_id: str, payload: str, now: datetime) -> None:
+        """Guarda o registro. Com clientes demais, descarta os antigos e sem uso."""
+        ...
 
     async def find_client(self, client_id: str) -> str | None: ...
 

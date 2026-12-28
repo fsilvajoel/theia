@@ -9,14 +9,18 @@ from uuid import uuid4
 
 import pytest
 from sqlalchemy import text
-from sqlalchemy.ext.asyncio import AsyncEngine, create_async_engine
+from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, create_async_engine
 
 from tehia.modulos.muse.dominio.credentials import (
     CONSENT_VERSION,
     MAX_LINK_CODE_ATTEMPTS,
     SCOPE_READ,
 )
-from tehia.modulos.muse.infra.repository import SqlMuseRepository, sql_repository_scope
+from tehia.modulos.muse.infra.repository import (
+    UNUSED_CLIENT_AGE,
+    SqlMuseRepository,
+    sql_repository_scope,
+)
 from tehia.modulos.muse.providers.repository import (
     Approval,
     AuthorizationRequest,
@@ -135,6 +139,7 @@ class _Flow:
             refresh_digest=self.key(f"refresh-{name}"),
             refresh_expires_at=NOW + timedelta(days=30),
             scopes=(SCOPE_READ,),
+            refresh_scopes=(SCOPE_READ,),
         )
 
 
@@ -351,3 +356,21 @@ async def test_scope_rolls_back_on_error(engine: AsyncEngine) -> None:
         await _run(engine, failing)
 
     assert await _run(engine, lambda r: r.find_client(client_id)) is None
+
+
+async def test_old_unused_clients_are_dropped_only_under_accumulation(
+    engine: AsyncEngine, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    async with engine.connect() as connection:
+        session = AsyncSession(connection)
+        repository = SqlMuseRepository(session)
+        await repository.save_client("antigo", "{}", NOW - UNUSED_CLIENT_AGE)
+        await repository.save_client("recente", "{}", NOW)
+        assert await repository.find_client("antigo") == "{}"
+
+        monkeypatch.setattr("tehia.modulos.muse.infra.repository.MAX_CLIENTS", 2)
+        await repository.save_client("novo", "{}", NOW)
+
+        assert await repository.find_client("antigo") is None
+        assert await repository.find_client("recente") == "{}"
+        await session.rollback()

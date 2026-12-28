@@ -7,7 +7,8 @@ usam ainda uma trava por pessoa.
 
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
-from datetime import datetime
+from datetime import datetime, timedelta
+from typing import Final
 from uuid import UUID, uuid4
 
 from sqlalchemy import RowMapping, text
@@ -42,6 +43,21 @@ _PURGE = (
     text("DELETE FROM muse_link_codes WHERE expires_at <= :now"),
     text("DELETE FROM muse_authorization_codes WHERE expires_at <= :now"),
     text("DELETE FROM muse_tokens WHERE expires_at <= :now"),
+)
+
+# Um cliente pode ser compartilhado e ficar sem vínculo: só se descarta sob acúmulo.
+MAX_CLIENTS: Final = 10_000
+UNUSED_CLIENT_AGE: Final = timedelta(days=30)
+_PURGE_CLIENTS = text(
+    """
+    DELETE FROM muse_clients c
+     WHERE c.created_at <= :cutoff
+       AND (SELECT count(*) FROM muse_clients) >= :max
+       AND NOT EXISTS (SELECT 1 FROM muse_links l WHERE l.client_id = c.client_id)
+       AND NOT EXISTS (
+           SELECT 1 FROM muse_authorization_requests r WHERE r.client_id = c.client_id
+       )
+    """
 )
 
 
@@ -88,6 +104,9 @@ class SqlMuseRepository(MuseRepository):
         return result.first() is not None
 
     async def save_client(self, client_id: str, payload: str, now: datetime) -> None:
+        await self._session.execute(
+            _PURGE_CLIENTS, {"cutoff": now - UNUSED_CLIENT_AGE, "max": MAX_CLIENTS}
+        )
         await self._session.execute(
             text(
                 "INSERT INTO muse_clients (client_id, payload, created_at) "
@@ -400,9 +419,9 @@ class SqlMuseRepository(MuseRepository):
             "INSERT INTO muse_tokens (token_digest, link_id, kind, scopes, expires_at) "
             "VALUES (:digest, :link, :kind, :scopes, :expires)"
         )
-        for digest, kind, expires_at in (
-            (pair.access_digest, "access", pair.access_expires_at),
-            (pair.refresh_digest, "refresh", pair.refresh_expires_at),
+        for digest, kind, expires_at, scopes in (
+            (pair.access_digest, "access", pair.access_expires_at, pair.scopes),
+            (pair.refresh_digest, "refresh", pair.refresh_expires_at, pair.refresh_scopes),
         ):
             await self._session.execute(
                 statement,
@@ -410,7 +429,7 @@ class SqlMuseRepository(MuseRepository):
                     "digest": digest,
                     "link": link_id,
                     "kind": kind,
-                    "scopes": list(pair.scopes),
+                    "scopes": list(scopes),
                     "expires": expires_at,
                 },
             )
