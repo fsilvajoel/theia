@@ -88,8 +88,10 @@ export function DailyGoal({ points }: { points: number }): ReactNode {
         <label htmlFor="daily-goal" className="text-sm text-muted-foreground">
           Pontos por dia (só você vê)
         </label>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           <Input
+            // Com a fonte grande, o botão desce em vez de esmagar o número.
+            className="min-w-28 flex-1"
             id="daily-goal"
             type="number"
             inputMode="numeric"
@@ -97,6 +99,7 @@ export function DailyGoal({ points }: { points: number }): ReactNode {
             max={GOAL_MAX}
             value={draft}
             aria-describedby={error ? "daily-goal-error" : undefined}
+            aria-invalid={error ? true : undefined}
             onChange={(event) => setDraft(event.target.value)}
           />
           <Button type="submit" variant="outline" className="min-h-12" disabled={saving}>
