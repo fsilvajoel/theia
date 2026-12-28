@@ -117,7 +117,7 @@ def test_worker_app_pool_is_small() -> None:
     connector = criar_app(_settings()).connector
     assert isinstance(connector, PsycopgConnector)
     assert connector._pool_args["min_size"] == 1  # noqa: SLF001
-    assert connector._pool_args["max_size"] == 2  # noqa: SLF001
+    assert connector._pool_args["max_size"] == 3  # noqa: SLF001
 
 
 async def test_queue_can_share_the_worker_app() -> None:

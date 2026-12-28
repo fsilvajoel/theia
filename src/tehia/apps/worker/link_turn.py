@@ -66,6 +66,9 @@ class _Questions(PerguntasPort):
     async def por_id(self, pergunta_id: PerguntaId) -> PerguntaAberta | None:
         return await self._inner.por_id(pergunta_id)
 
+    async def abertas(self, usuario_id: UsuarioId, agora: datetime) -> list[PerguntaAberta]:
+        return await self._inner.abertas(usuario_id, agora)
+
     async def aberta_mais_recente(
         self, usuario_id: UsuarioId, agora: datetime
     ) -> PerguntaAberta | None:
@@ -77,10 +80,51 @@ class _Questions(PerguntasPort):
         return await self._inner.marcar_respondida(pergunta_id, indice, agora)
 
 
+class _CachedQuestions(PerguntasPort):
+    """Lê as perguntas abertas uma vez por job: cada ida ao banco custa caro.
+
+    Qualquer escrita esquece a leitura.
+    """
+
+    def __init__(self, inner: PerguntasPort) -> None:
+        self._inner = inner
+        self._open: dict[tuple[UsuarioId, datetime], list[PerguntaAberta]] = {}
+
+    async def abertas(self, usuario_id: UsuarioId, agora: datetime) -> list[PerguntaAberta]:
+        key = (usuario_id, agora)
+        if key not in self._open:
+            self._open[key] = await self._inner.abertas(usuario_id, agora)
+        return self._open[key]
+
+    async def aberta_mais_recente(
+        self, usuario_id: UsuarioId, agora: datetime
+    ) -> PerguntaAberta | None:
+        return next(iter(await self.abertas(usuario_id, agora)), None)
+
+    async def registrar(
+        self,
+        usuario_id: UsuarioId,
+        pergunta: Perguntar,
+        opcoes_renderizadas: tuple[str, ...],
+        agora: datetime,
+    ) -> None:
+        self._open.clear()
+        await self._inner.registrar(usuario_id, pergunta, opcoes_renderizadas, agora)
+
+    async def por_id(self, pergunta_id: PerguntaId) -> PerguntaAberta | None:
+        return await self._inner.por_id(pergunta_id)
+
+    async def marcar_respondida(
+        self, pergunta_id: PerguntaId, indice: int, agora: datetime
+    ) -> bool:
+        self._open.clear()
+        return await self._inner.marcar_respondida(pergunta_id, indice, agora)
+
+
 def conversation_stores(
     session: AsyncSession, linking_on: bool
 ) -> tuple[RepositorioEstado, PerguntasPort]:
     """Estado e perguntas do job; sem a ligação do WhatsApp, os de sempre."""
     if not linking_on:
-        return RepositorioEstadoSQL(session), PerguntasSQL(session)
-    return _States(session), _Questions(session)
+        return RepositorioEstadoSQL(session), _CachedQuestions(PerguntasSQL(session))
+    return _States(session), _CachedQuestions(_Questions(session))

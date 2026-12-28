@@ -58,6 +58,19 @@ class RepositorioPerguntasSQL(RepositorioPerguntas):
         modelo = resultado.scalar_one_or_none()
         return None if modelo is None else self._para_dominio(modelo)
 
+    async def abertas(self, usuario_id: UsuarioId, agora: datetime) -> list[PerguntaAberta]:
+        resultado = await self._sessao.execute(
+            select(PerguntaModelo)
+            .where(
+                PerguntaModelo.usuario_id == usuario_id,
+                PerguntaModelo.respondida_em.is_(None),
+                PerguntaModelo.expira_em > agora,
+            )
+            .order_by(PerguntaModelo.criada_em.desc())
+            .limit(10)
+        )
+        return [self._para_dominio(m) for m in resultado.scalars()]
+
     async def aberta_mais_recente(
         self, usuario_id: UsuarioId, agora: datetime
     ) -> PerguntaAberta | None:
@@ -144,6 +157,9 @@ class PerguntasSQL(PerguntasPort):
 
     async def por_id(self, pergunta_id: PerguntaId) -> PerguntaAberta | None:
         return await self._repositorio.por_id(pergunta_id)
+
+    async def abertas(self, usuario_id: UsuarioId, agora: datetime) -> list[PerguntaAberta]:
+        return await self._repositorio.abertas(usuario_id, agora)
 
     async def aberta_mais_recente(
         self, usuario_id: UsuarioId, agora: datetime

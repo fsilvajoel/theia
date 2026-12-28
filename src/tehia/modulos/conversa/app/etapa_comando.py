@@ -11,7 +11,7 @@ from tehia.modulos.conversa.app.etapas import ConfiguracaoPort, Decisao, _inicia
 from tehia.modulos.conversa.app.registro import RegistroFluxos
 from tehia.shared.conversa.acoes import ChaveTexto, EnviarTexto
 from tehia.shared.conversa.contexto import Contexto
-from tehia.shared.conversa.done_command import parse_done_number
+from tehia.shared.conversa.done_command import parse_done
 from tehia.shared.conversa.entrada import Entrada
 from tehia.shared.conversa.estado import EstadoConversa
 from tehia.shared.conversa.guilds import parse_guild_command
@@ -49,12 +49,52 @@ COMANDOS_PADRAO: Final[Mapping[str, str]] = MappingProxyType(
         "muse sair": "muse_sair",
         "desafio": "desafio",
         "desafios": "desafio",
+        **dict.fromkeys(
+            (
+                "lista",
+                "listar",
+                "minha lista",
+                "minhas tarefas",
+                "tarefas",
+                "ver tarefas",
+                "pendentes",
+                "quais minhas tarefas",
+                "quais sao minhas tarefas",
+                "o que tenho",
+                "o que tenho hoje",
+                "o que tenho pra hoje",
+                "o que tenho para hoje",
+                "o que eu tenho hoje",
+                "o que eu tenho pra hoje",
+                "o que eu tenho para hoje",
+                "o que tem pra hoje",
+                "o que tem para hoje",
+                "o que preciso fazer",
+                "o que preciso fazer hoje",
+                "o que falta",
+                "tem algo atrasado",
+            ),
+            "listar",
+        ),
+        **dict.fromkeys(
+            (
+                "menu",
+                "comandos",
+                "o que voce faz",
+                "o que voce pode fazer",
+                "o que voce sabe fazer",
+                "como funciona",
+            ),
+            "ajuda",
+        ),
     }
 )
 
 _VOLTAR: Final = "voltar"
 _CUTUCADA: Final = "cutucada"
 _CONCLUIR: Final = "concluir"
+# Fluxos que só fazem sentido para quem já se cadastrou.
+_AFTER_SIGNUP: Final = frozenset({"listar"})
 _GUILDA: Final = "guilda"
 # Comandos que só existem com a chave ligada: nome do fluxo -> chave.
 _CHAVE_DO_COMANDO: Final[Mapping[str, str]] = MappingProxyType(
@@ -111,9 +151,14 @@ class EtapaComando:
         if not isinstance(entrada, MensagemRecebida):
             return None
         nome = self.registro.comandos.get(normalizar_comando(entrada.texto))
-        if nome is None and parse_done_number(entrada.texto) is not None:
-            if estado is not None and estado.fluxo == _CONCLUIR:
-                return None  # o número é da lista mostrada: o próprio fluxo responde
+        registered = contexto.usuario.status not in ("novo", "em_cadastro")
+        if nome in _AFTER_SIGNUP and not registered:
+            return None
+        # "Terminei a 2", "já fiz o pão": só de quem escreveu, nunca de texto encaminhado.
+        done = None if entrada.encaminhada or not registered else parse_done(entrada.texto)
+        if done is not None and (nome is None or nome == _CONCLUIR):
+            if estado is not None and estado.fluxo == _CONCLUIR and not done.bare:
+                return None  # a escolha é da lista mostrada: o próprio fluxo responde
             nome = self.registro.comandos.get("fiz")
         if nome is None and is_send_for_me(entrada.texto):
             nome = _CUTUCADA

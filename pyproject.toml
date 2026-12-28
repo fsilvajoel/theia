@@ -256,6 +256,25 @@ forbidden_modules = [
     "tehia.shared.portas.tarefas",
 ]
 
+[[tool.importlinter.contracts]]
+# A IA de conversa é só do canal WhatsApp: o Muse já interpreta a conversa e chama
+# os casos de uso com dados estruturados.
+name = "Muse nunca usa a IA de conversa"
+type = "forbidden"
+source_modules = [
+    "tehia.apps.api.muse",
+    "tehia.modulos.muse",
+    "tehia.apps.worker.muse",
+    "tehia.apps.worker.muse_commands",
+]
+forbidden_modules = [
+    "tehia.adaptadores.openrouter",
+    "tehia.adaptadores.groq",
+    "tehia.shared.portas.ia",
+    "tehia.shared.portas.transcricao",
+    "tehia.modulos.conversa.app",
+]
+
 [tool.coverage.run]
 source = ["src/tehia"]
 branch = true

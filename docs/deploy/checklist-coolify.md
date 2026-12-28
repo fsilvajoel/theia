@@ -113,7 +113,7 @@ A lista completa repassada aos contêineres está em `docker-compose.prod.yml`; 
 | `EVOLUTION_URL` / `EVOLUTION_INSTANCE` / `EVOLUTION_AUDIO_MAX_BYTES` | Não | não definir (serviço interno, `tehia`, 16 MiB) |
 | `FORWARDED_ALLOW_IPS` | Não | redes privadas; nunca `*` |
 | `ADMIN_API_TOKEN` | Não | liga `/admin/ia/*` (ver [admin-ia.md](admin-ia.md)) |
-| `HEARTBEAT_URL` / `MONITOR_WHATSAPP_URL` | Recomendadas | checks do [vigia externo](monitor-externo.md); só o `worker` usa; são segredo |
+| `HEARTBEAT_URL` / `MONITOR_WHATSAPP_URL` / `MONITOR_LEMBRETES_URL` / `MONITOR_IA_URL` | Recomendadas | checks do [vigia externo](monitor-externo.md); só o `worker` usa; são segredo |
 | `MUSE_*` | Só com o conector | ver [conector do Muse](../conector-muse.md) |
 | `WEB_*`, `SMTP_*`, `EMAIL_REMETENTE`, `DESAFIOS_ATIVOS`, `SALAS_ATIVAS`, `LIGAR_WHATSAPP_ATIVO`, `RETROSPECTIVA_*`, `COBRANCA_ATIVA`, `MERCADO_PAGO_*` | Não | desligadas; ver [Bora junto](bora-junto.md) |
 

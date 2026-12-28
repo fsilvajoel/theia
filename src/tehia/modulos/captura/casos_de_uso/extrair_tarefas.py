@@ -34,6 +34,8 @@ CHAVE_LIMITE_DIARIO = "captura.ia_limite_diario"
 LIMITE_PADRAO = 20  # suposição: Joel ainda não confirmou o valor
 FUSO_PADRAO = "America/Sao_Paulo"
 MAXIMO_TENTATIVAS = 2
+# A IA respondeu, mas fora do formato: vale pedir de novo.
+_RESPOSTA_MALFORMADA = frozenset({"json_invalido", "resposta_invalida"})
 
 _EVENTO_CUSTO = TipoEvento("captura.ia_chamada")
 _EVENTO_LIMITE = TipoEvento("captura.ia_limite")
@@ -140,6 +142,8 @@ class ExtrairTarefas:
                 return Err(Erro("captura.ia_indisponivel", "A IA não está configurada."))
             if isinstance(resposta, Err):
                 resultado = Err(Erro("captura.ia_falhou", "A IA não respondeu."))
+                if resposta.erro.codigo in _RESPOSTA_MALFORMADA:
+                    continue
                 break
             bruto = resposta.valor.get("tarefas")
             if isinstance(bruto, list) and not bruto:

@@ -11,6 +11,10 @@ Fonte única do status. Os outros documentos apontam para cá. Atualizar a cada 
 - **Ligado em produção:** `JOGO_UNICO_ATIVO`.
 - **Desligado:** ligar WhatsApp, retrospectiva, cobrança, Muse e guildas.
 
+## Conversa inteligente
+
+[Desenho e trade-offs](../superpowers/specs/2026-12-28-conversa-inteligente-design.md). Fases 0 e 1 feitas, sem IA nova: "fiz 1 e 3", "já fiz o relatório", LISTA, "deixa pra lá", "e leite", pergunta na dúvida entre lembretes e conjunto de 69 conversas inventadas (64 passam; as demais dependem das fases 2 e 3). Fases 2 (núcleo de ações, "desfaz") e 3 (IA que interpreta) a fazer. O canal Muse não usa a IA de conversa.
+
 ## Juntos
 
 O app gira em torno de gamificação e grupo. [Desenho](../superpowers/specs/2026-12-28-juntos-design.md), em três ondas.
@@ -97,6 +101,7 @@ Tudo na `main`. "Flag" indica que o padrão do código é desligado. O valor em 
 ## Pendências técnicas e riscos
 
 - **Monitor externo e heartbeat:** código na `main` ([guia](../deploy/monitor-externo.md)), ainda não ativado: sem as variáveis e os checks, a queda do bot passa sem aviso.
+- **Checagens de fila e saldo de IA:** código pronto, também só ativa com `MONITOR_LEMBRETES_URL`, `MONITOR_IA_URL` e os checks.
 - **Backup:** não há nada no repositório (adiado pelo dono).
 - **Limpeza de 30 dias das mensagens guardadas na Evolution** (decisão 6): código pronto, desligado até o dono ativar (`EVOLUTION_LIMPEZA_ATIVA`, [checklist](../deploy/checklist-coolify.md), seção 4.2). RLS em todas as tabelas entra pela migração `0033_rls`.
 - **Tarefa criada na web não gera lembrete:** decisão de produto em aberto.

@@ -5,7 +5,7 @@ from typing import Annotated
 from fastapi import APIRouter, Header, HTTPException, Request
 
 from tehia.adaptadores.evolution.normalizador import normalizar, origem_voto
-from tehia.shared.portas.canal import Ignorada, MensagemRecebida, RespostaOpcao
+from tehia.shared.portas.canal import TIPO_MIDIA, Ignorada, MensagemRecebida, RespostaOpcao
 from tehia.shared.portas.fila import chave_lock_conversa
 from tehia.shared.portas.mensagens import TIPO_VOTO
 from tehia.shared.resultado import Err
@@ -53,7 +53,7 @@ async def webhook_evolution(
 
 
 def _entrada(payload: object) -> MensagemRecebida | None:
-    """Texto, áudio (baixado só no worker) ou voto de enquete; o resto é ignorado."""
+    """Texto, áudio (baixado só no worker), foto e afins (só para o aviso) ou voto de enquete."""
     normalizada = normalizar(payload)
     if isinstance(normalizada, Ignorada):
         return None
@@ -71,6 +71,6 @@ def _entrada(payload: object) -> MensagemRecebida | None:
             encaminhada=False,
             recebida_em="",
         )
-    if normalizada.tipo not in ("texto", "audio"):
+    if normalizada.tipo not in ("texto", "audio", TIPO_MIDIA):
         return None
     return normalizada

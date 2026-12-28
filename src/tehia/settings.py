@@ -52,6 +52,8 @@ class Settings(BaseSettings):
     # Vigia externo (opcional). As URLs carregam token: são segredo.
     HEARTBEAT_URL: SecretStr | None = None
     MONITOR_WHATSAPP_URL: SecretStr | None = None
+    MONITOR_LEMBRETES_URL: SecretStr | None = None
+    MONITOR_IA_URL: SecretStr | None = None
     OPENROUTER_API_KEY: SecretStr | None = None
     GROQ_API_KEY: SecretStr | None = None
     # Token Bearer da API administrativa (/admin/*). Ausente: as rotas nem são montadas.

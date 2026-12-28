@@ -376,7 +376,10 @@ async def test_motor_envia_o_proativo_e_registra_a_rota() -> None:
     assert resultado == Ok(None)
     assert len(c.canal.mensagens_enviadas) == 1
     assert [e.tipo for e in c.eventos.registrados] == ["rota.decidida"]
-    assert c.eventos.registrados[0].dados == {"etapa": "proativo"}
+    dados = c.eventos.registrados[0].dados
+    # Medição do turno: camada, chave do texto e tempo, nunca o que foi escrito.
+    assert (dados["etapa"], dados["resultado"]) == ("proativo", "geral.em_breve")
+    assert isinstance(dados["ms"], int)
     assert [a[0] for a in c.fila.agendadas] == ["lembrete:u1:2"]
 
 

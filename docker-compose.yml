@@ -94,7 +94,7 @@ services:
 
   worker:
     build: .
-    command: procrastinate --app=tehia.apps.worker.app.app worker
+    command: procrastinate --app=tehia.apps.worker.app.app worker --concurrency=2
     depends_on:
       migrar:
         condition: service_completed_successfully
@@ -127,6 +127,8 @@ services:
       - CHAVE_MESTRA
       - HEARTBEAT_URL
       - MONITOR_WHATSAPP_URL
+      - MONITOR_LEMBRETES_URL
+      - MONITOR_IA_URL
       - OPENROUTER_API_KEY
       - GROQ_API_KEY
       - FECHAMENTO_ATIVO

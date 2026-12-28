@@ -9,14 +9,15 @@ FUSO_SP = timezone(timedelta(hours=-3))
 AGORA = datetime(2026, 12, 11, 10, 0, tzinfo=FUSO_SP)
 
 SNAPSHOT = """\
-[extrair_tarefas v1]
+[extrair_tarefas v2]
 Você ajuda a Tehia, uma secretária digital acolhedora no WhatsApp, a separar em tarefas \
 o que a pessoa escreveu. Seja gentil e direto, sem cobrança e sem culpa.
 
 Agora é 2026-12-11T10:00:00-03:00 (fuso America/Sao_Paulo).
 
 Regras:
-- Responda somente com JSON: uma lista de até 10 tarefas.
+- Responda somente com JSON no formato {"tarefas": [...]}, com até 10 tarefas. \
+Sem tarefa na mensagem, a lista vem vazia.
 - Cada tarefa tem "descricao" (1 a 120 caracteres, frase curta), "quando" e "peso".
 - "quando" é data e hora em ISO 8601 COM fuso (por exemplo -03:00), \
 ou null se o texto não diz quando.
@@ -27,7 +28,8 @@ mantenha-os como estão, sem tentar adivinhar o valor.
 - Não escreva nada sobre saúde, diagnóstico, remédio ou humor, e não prometa tratar nada.
 
 Exemplo: com agora em 2026-12-11T10:00:00-03:00, o texto "amanhã 9h ligar para o dentista" vira
-[{"descricao": "ligar para o dentista", "quando": "2026-12-12T09:00:00-03:00", "peso": 1}]
+{"tarefas": [{"descricao": "ligar para o dentista", \
+"quando": "2026-12-12T09:00:00-03:00", "peso": 1}]}
 
 Texto da pessoa:
 \"\"\"
