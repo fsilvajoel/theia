@@ -12,3 +12,6 @@ Uma entrada curta por entrega, em ordem cronológica. Detalhes ficam no git e no
 - **2026-12-28** — Documentação de status e produto reescrita; documentos superados removidos (catálogo, guia do PM, cards do Desafio e roteiro de fumaça).
 - **PRs #46 a #62** — Juntos em três ondas, entrada provisória, conversa inteligente fases 0 e 1, horário com aviso no WhatsApp, área administrativa com TOTP, logs sem dado pessoal e correções.
 - **PRs #63, #57 e #64** — RLS e limpeza das cópias na Evolution; peso, coringa, resgate e resumo do dia; turma que continua, com ranking. No ar na migração `0037_resumo_noturno`.
+- **PR #66 (2026-12-28)** — Muse lista e cria tarefas (concluir já existia), com as mesmas regras de texto, peso, horário e teto de 200 pendentes da web; sem IA, sem migração e sem variável nova. No ar com `MUSE_ATIVO`; quem já autorizou precisa conectar de novo para criar. Teste real pelo Muse pendente.
+- **PR #67 (2026-12-28)** — Meta diária opcional e só da própria pessoa, no WhatsApp (`META`, `SEM META`) e na aba "Meu jogo"; atrás de `META_DIARIA_ATIVA`, desligada. Migração `0039_meta_diaria`. Sugestão pela bateria não feita.
+- **2026-12-28 (docs)** — Status atualizado após os PRs #66 e #67: migração atual, totais e tabela por área.
