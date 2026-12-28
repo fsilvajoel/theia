@@ -8,6 +8,6 @@
 
 ## 2. Portal
 
-- [ ] 2.1 Funções puras dos textos do cartão, da comemoração e do fim
-- [ ] 2.2 Tela "Juntos" com cartões, progresso e atalho; lista de tarefas só em "Meu espaço"
-- [ ] 2.3 Conferência em 320 e 360 px
+- [x] 2.1 Funções puras dos textos do cartão, da comemoração e do fim
+- [x] 2.2 Tela "Juntos" com cartões, progresso e atalho; lista de tarefas só em "Meu espaço"
+- [x] 2.3 Conferência em 320 e 360 px

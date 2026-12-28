@@ -7,9 +7,12 @@ import type { Celebration } from "@/lib/api/tipos";
 export function Festa({
   kind,
   activeDays,
+  gain,
 }: {
   kind: Celebration;
   activeDays: number;
+  /** O que foi somado ao grupo; só na marcação de um desafio. */
+  gain?: string;
 }): ReactNode {
   const milestone = kind === "milestone";
   // A região fica sempre montada para o leitor de tela anunciar a troca.
@@ -43,10 +46,11 @@ export function Festa({
               <p className="font-heading text-xl">
                 Você chegou a {activeDays} dias ativos!
               </p>
+              {gain && <p>{gain}</p>}
             </>
           ) : (
             <p className="font-heading text-lg">
-              <span aria-hidden>🎉 </span>Boa! Mais uma feita.
+              <span aria-hidden>🎉 </span>Boa! {gain ?? "Mais uma feita."}
             </p>
           )}
         </div>

@@ -15,6 +15,7 @@ import {
   type StatusTexts,
 } from "@/lib/desafio/avisos";
 import { localDate } from "@/lib/desafio/datas";
+import { groupText } from "@/lib/desafio/juntos";
 import { redirectIfExpired } from "@/lib/sessao";
 import { tapAllowed } from "@/lib/tarefas";
 
@@ -37,6 +38,35 @@ export function useToday(): string {
     subscribeNothing,
     () => localDate(new Date()),
     () => "",
+  );
+}
+
+export function TotalGrupo({
+  total,
+  goal,
+  compact = false,
+}: {
+  total: number;
+  goal: number | null;
+  compact?: boolean;
+}) {
+  return (
+    <div className="flex flex-col gap-2">
+      <p
+        className={`font-heading font-extrabold ${compact ? "text-lg" : "text-2xl"}`}
+      >
+        <span aria-hidden>🔥 </span>
+        {groupText(total, goal)}
+      </p>
+      {goal === null ? null : (
+        <progress
+          aria-label="Dias ativos do grupo em relação à meta"
+          value={Math.min(total, goal)}
+          max={goal}
+          className="h-3 w-full appearance-none overflow-hidden rounded-full [&::-moz-progress-bar]:bg-primary [&::-webkit-progress-bar]:bg-secondary [&::-webkit-progress-value]:bg-primary"
+        />
+      )}
+    </div>
   );
 }
 
@@ -73,7 +103,7 @@ export function NaoEncontrado() {
         Para entrar em um grupo, peça o link do convite a quem criou o desafio.
       </p>
       <Link href="/" className={TEXT_LINK}>
-        Voltar ao Início
+        Voltar para Juntos
       </Link>
     </div>
   );
@@ -89,10 +119,15 @@ export function useAction(texts?: StatusTexts) {
   const screen = useScreen();
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState<Failure | null>(null);
-  const [party, setParty] = useState<CompletionResult | null>(null);
+  const [party, setParty] = useState<{
+    result: CompletionResult;
+    gain?: string;
+  } | null>(null);
 
+  /** `gain` é o que a marcação somou ao grupo, dito na comemoração. */
   async function run(
     send: () => Promise<CompletionResult | void>,
+    gain?: string,
   ): Promise<void> {
     const here = screen();
     setBusy(true);
@@ -101,14 +136,14 @@ export function useAction(texts?: StatusTexts) {
       const result = await send();
       if (!here()) return;
       if (result && result.celebration !== "none") {
-        setParty(result);
+        setParty({ result, gain });
       } else {
         setParty(null);
       }
     } catch (caught) {
       if (!redirectIfExpired(caught) && here()) {
         const error = asApiError(caught);
-        setFailure({ error, retry: () => void run(send) });
+        setFailure({ error, retry: () => void run(send, gain) });
       }
     } finally {
       setBusy(false);
@@ -121,8 +156,9 @@ export function useAction(texts?: StatusTexts) {
   // Quem comemora deixa a festa sempre montada, para o leitor de tela anunciar.
   const festa = (
     <Festa
-      kind={party?.celebration ?? "none"}
-      activeDays={party?.active_days ?? 0}
+      kind={party?.result.celebration ?? "none"}
+      activeDays={party?.result.active_days ?? 0}
+      gain={party?.gain}
     />
   );
 

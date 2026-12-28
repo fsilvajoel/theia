@@ -7,9 +7,11 @@ import {
   TOUCH,
   useAction,
   useTapGuard,
+  useToday,
 } from "@/components/desafio/comum";
 import { Button } from "@/components/ui/button";
 import { api } from "@/lib/api/cliente";
+import { groupGain } from "@/lib/desafio/juntos";
 import type {
   CompletionResult,
   PendingQuestion,
@@ -41,6 +43,7 @@ export function FinalQuestion({
 }): ReactNode {
   const answering = useAction();
   const marking = useAction();
+  const today = useToday();
   const guard = useTapGuard();
   const [saved, setSaved] = useState<Saved | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -94,7 +97,7 @@ export function FinalQuestion({
       );
       setMarked(true);
       return result;
-    });
+    }, groupGain(day, today));
   }
 
   const markDay = saved?.markDay ?? null;
