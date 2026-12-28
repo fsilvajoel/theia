@@ -201,10 +201,10 @@ Operação: não há comando. Falhas:
 
 Passos do dono no painel do provedor (Mercado Pago). Conferir tudo antes de ligar:
 
-1. Confirmar no painel se a conta de **pessoa física** aceita cobrança Pix por API e qual é a tarifa atual. Consulta de 28/12/2026: 0,99% para Pix. [CONFERIR NA INTEGRAÇÃO]
+1. Confirmar no painel se a conta de **pessoa física** aceita cobrança Pix por API e qual é a tarifa atual. Consulta de 28/12/2026: 0,99% para Pix. [CONFERIR NO PAINEL]
 2. Pegar o **token de teste** e cadastrar em `MERCADO_PAGO_TOKEN`. Não usar o de produção antes do teste.
-3. Criar a notificação (aviso) com o endereço `MERCADO_PAGO_URL_AVISO` e o evento de pagamento. [CONFERIR NA INTEGRAÇÃO: nome exato do evento e onde o painel fica]
-4. Copiar o segredo de assinatura do aviso para `MERCADO_PAGO_SEGREDO_AVISO`. [CONFERIR NA INTEGRAÇÃO: onde o painel mostra o segredo]
+3. Criar a notificação (aviso) com o endereço `MERCADO_PAGO_URL_AVISO` e o evento de pagamento. [CONFERIR NO PAINEL: nome exato do evento]
+4. Copiar o segredo de assinatura do aviso para `MERCADO_PAGO_SEGREDO_AVISO`. [CONFERIR NO PAINEL: onde o segredo aparece]
 5. No proxy, publicar **só** o caminho `/pagamentos/aviso/mercadopago` do domínio da api. Nada de `/api` nesse domínio.
 
 Teste de borda, sem pagamento (trocar `<dominio-api>`):
@@ -218,7 +218,7 @@ Esperado: `401` (sem assinatura, sem efeito). Outro código: conferir o proxy e 
 Teste de ponta a ponta, com o token de teste, antes de ligar:
 
 - [ ] Criar uma cobrança com um documento de teste do provedor.
-- [ ] Pagar o Pix pelo ambiente de teste do provedor, conforme o que ele permite. [CONFERIR NA INTEGRAÇÃO]
+- [ ] Pagar o Pix pelo ambiente de teste do provedor, conforme o que ele permite. [CONFERIR NO PAINEL]
 - [ ] O aviso chega com 200 e o desafio é liberado uma vez. Repetir o aviso não muda nada.
 - [ ] "Já paguei" responde sem liberar duas vezes.
 - [ ] Pix pago depois de a liberação ter sido feita à mão: vira `a_devolver`.
@@ -229,8 +229,16 @@ Ligar: `COBRANCA_ATIVA=true`, por último (seção 6).
 
 Operação:
 
-- `listar pendências`: mostra cobranças para conferir. [CONFERIR NA INTEGRAÇÃO: comando exato]
-- `estornar <código>`: pede a devolução ao provedor. Só fica `estornada` quando o provedor confirma. [CONFERIR NA INTEGRAÇÃO: comando exato]
+No *Terminal* do contêiner `api`:
+
+```sh
+python -m tehia.apps.worker.desafios_admin pendencias
+python -m tehia.apps.worker.desafios_admin estornar <código>
+```
+
+- `pendencias`: mostra as cobranças `divergente` e `a_devolver`, com código, valor e id no provedor, ou `Nenhuma cobrança pendente.`
+- `estornar`: pede a devolução ao provedor. Aceita o código da cobrança (o de `pendencias`) ou o código de liberação do desafio. Só fica `estornada` quando o provedor confirma; se responder `o provedor ainda não confirmou`, repetir depois é seguro (não devolve duas vezes).
+- Devolvido antes de alguém entrar: o desafio volta a aguardar liberação. Com convidados dentro, continua.
 - `liberar <código>` (seção 7), com cobrança aberta, cancela a cobrança. Se ela já foi paga, vira `a_devolver`.
 
 Situações de uma cobrança: `criada`, `paga`, `vencida`, `divergente` (valor ou moeda errados), `a_devolver`, `estornada`. Não há devolução automática.
@@ -244,7 +252,7 @@ Falhas:
 | 503 `pagamento_indisponivel` | token, rede ou provedor fora do ar. Não é erro de código |
 | Aviso responde 401 | segredo diferente do painel, ou aviso de fora do caminho publicado |
 | Aviso responde 500 de novo | consulta ao provedor falhando (token ou rede). O provedor reenvia |
-| Pagou e o desafio não foi liberado | `listar pendências`. A conferência roda a cada 15 minutos. "Já paguei" também consulta |
+| Pagou e o desafio não foi liberado | `pendencias`. A conferência roda a cada 15 minutos. "Já paguei" também consulta |
 | Situação `divergente` ou `a_devolver` | conferir valor e pagador. Devolver com `estornar <código>` |
 | Aparece CPF, e-mail ou corpo do aviso em log ou erro | desligar `COBRANCA_ATIVA` e avisar o Joel. É bug: não deveria ser gravado |
 | 429 | normal: limite por conta |
@@ -253,4 +261,4 @@ Falhas:
 
 - Ligar: flags em ordem, com teste antes de cada uma (seções 6, 10 e 11).
 - Desligar: flag de cobrança primeiro. Cobranças abertas não são canceladas sozinhas; o worker cuida delas enquanto a credencial existir.
-- Migrações `0029` (cartão) e `0030` (cobrança) não são desfeitas pela volta de imagem. Desfazer exige o comando de migração [CONFERIR NA INTEGRAÇÃO].
+- Migrações `0029` (cartão) e `0030` (cobrança) não são desfeitas pela volta de imagem. O código anterior funciona com elas no lugar, então o normal é deixar. Desfazer (`alembic downgrade 0028_whatsapp_link`) **apaga o registro de todos os pagamentos** e as autorizações de apelido: só com cópia do banco e o ok do Joel.

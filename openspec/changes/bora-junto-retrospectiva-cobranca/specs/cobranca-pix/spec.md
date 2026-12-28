@@ -153,7 +153,7 @@ Apagar a conta MUST NOT chamar o provedor. A conta apagada MUST zerar os víncul
 - **THEN** a cobrança perde o vínculo e o worker a cancela depois, sem chamada ao provedor no momento do apagamento
 
 ### Requirement: Comando de listar pendências
-O comando de operação SHALL listar as cobranças em `divergente` e `a_devolver`. [CONFERIR NA INTEGRAÇÃO: nome e forma exata do comando]
+O comando de operação `desafios_admin pendencias` SHALL listar as cobranças em `divergente` e `a_devolver`.
 
 #### Scenario: Lista vazia
 - **WHEN** não há cobranças para conferir

@@ -120,6 +120,7 @@ from .bateria import montar_bateria, registrar_apagamento_bateria
 from .cards import DayCards, InviteShareLink, register_cards
 from .cards_sql import CardScopesSQL, EnrolledSQL
 from .challenges import challenge_access
+from .charges import build_charging, register_charge_check
 from .checkin import ConvidadosSQL, EnvioCheckin, EscoposCheckinSQL, registrar_checkin
 from .concluir import build_done_flow
 from .exclusao import montar_apagar_dados
@@ -597,7 +598,8 @@ def criar_worker(
     com a flag ``fechamento_ativo`` desligada), o card do dia 7 (``enviar_cards``,
     inerte com ``cards_ativos`` desligada) e os avisos e rankings de guilda
     (``enviar_guildas``, inerte com ``guildas_ativas`` desligada). Com ``SALAS_ATIVAS``, o aviso
-    de sessão a cada minuto. Com ``ECO_ATIVO``, o eco de teste
+    de sessão a cada minuto. Com as credenciais do Mercado Pago, a conferência das cobranças a
+    cada 15 minutos. Com ``ECO_ATIVO``, o eco de teste
     controlado continua, depois da crise.
     """
     if sessoes is None:
@@ -696,6 +698,10 @@ def criar_worker(
         register_room_notices(
             app, engine, _smtp_email(settings), web.secret, web.base_url, partes.relogio
         )
+    # Só depende das credenciais: desligar a flag não abandona cobrança aberta.
+    charging = build_charging(settings, sessoes, partes.relogio)
+    if charging is not None:
+        register_charge_check(app, charging.service)
     return app
 
 

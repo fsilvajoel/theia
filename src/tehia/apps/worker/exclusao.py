@@ -7,6 +7,7 @@ from tehia.adaptadores.banco.exclusao import ApagadorBancoSQL
 from tehia.adaptadores.procrastinate.exclusao import ApagadorFilaSQL
 from tehia.modulos.captura.tarefa.infra.exclusao import ApagadorTarefasSQL
 from tehia.modulos.cards.infra.exclusao import ApagadorCardsSQL
+from tehia.modulos.cobranca.infra.exclusao import ApagadorCobrancasSQL
 from tehia.modulos.contas.infra.exclusao import ApagadorContasSQL
 from tehia.modulos.conversa.app.infra.exclusao import ApagadorAcoesExecutadasSQL
 from tehia.modulos.conversa.estado.infra.exclusao import ApagadorEstadoSQL
@@ -30,6 +31,8 @@ def montar_apagar_dados(sessao: AsyncSession) -> ApagarDadosUsuario:
             # apelidos antes das guildas.
             ApagadorDesafiosSQL(sessao, SqlActiveDays(sessao)),
             ApagadorSalasSQL(sessao),
+            # Depois dos desafios: a ordem das travas é desafio e então cobrança.
+            ApagadorCobrancasSQL(sessao),
             ApagadorTarefasSQL(sessao),
             ApagadorPontuacaoSQL(sessao),
             ApagadorPerguntasSQL(sessao),

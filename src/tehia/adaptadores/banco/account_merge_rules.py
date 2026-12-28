@@ -32,6 +32,7 @@ _RULES: Final[dict[Column, MergeRule]] = {
     ("eventos", "usuario_id"): MergeRule.MOVE,
     ("desafios", "dono_id"): MergeRule.MOVE,
     ("desafios", "criador_id"): MergeRule.MOVE,
+    ("cobrancas", "usuario_id"): MergeRule.MOVE,
     ("dias", "usuario_id"): MergeRule.UNION,
     ("sequencias", "usuario_id"): MergeRule.UNION,
     ("apelidos", "usuario_id"): MergeRule.UNION,
@@ -68,6 +69,9 @@ MERGE_RULES: Final[Mapping[Column, MergeRule]] = MappingProxyType(_RULES)
 # Colunas ``uuid`` que não apontam para uma pessoa.
 NOT_A_PERSON: Final[frozenset[Column]] = frozenset(
     {
+        ("avisos_pagamento", "cobranca_id"),
+        ("cobrancas", "desafio_id"),
+        ("cobrancas", "id"),
         ("desafios", "id"),
         ("desafios", "proximo_id"),
         ("guildas", "id"),

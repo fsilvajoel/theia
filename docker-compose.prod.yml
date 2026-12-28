@@ -67,6 +67,11 @@ services:
       - RETROSPECTIVA_ATIVA
       - RETROSPECTIVA_SITE
       - LIGAR_WHATSAPP_ATIVO
+      # Pix do desafio pago; desligado por padrão.
+      - COBRANCA_ATIVA
+      - MERCADO_PAGO_TOKEN
+      - MERCADO_PAGO_SEGREDO_AVISO
+      - MERCADO_PAGO_URL_AVISO
     restart: unless-stopped
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=4)"]
@@ -148,6 +153,11 @@ services:
       - RETROSPECTIVA_ATIVA
       - RETROSPECTIVA_SITE
       - LIGAR_WHATSAPP_ATIVO
+      # Pix do desafio pago; desligado por padrão.
+      - COBRANCA_ATIVA
+      - MERCADO_PAGO_TOKEN
+      - MERCADO_PAGO_SEGREDO_AVISO
+      - MERCADO_PAGO_URL_AVISO
       - DEMO_ATIVA
       - ESPACAMENTO_ENVIOS_SEGUNDOS
     restart: unless-stopped

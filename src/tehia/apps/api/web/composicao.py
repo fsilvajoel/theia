@@ -16,6 +16,7 @@ from tehia.adaptadores.configuracao.web import WebConfig
 from tehia.adaptadores.email.smtp import SmtpEmail
 from tehia.adaptadores.relogio.sistema import RelogioSistema
 from tehia.apps.api.conclusao import CompletionResult, complete_task
+from tehia.apps.worker.charges import build_charging
 from tehia.apps.worker.exclusao import montar_apagar_dados
 from tehia.apps.worker.whatsapp_link import build_whatsapp_linking
 from tehia.modulos.captura.tarefa.dominio.tarefa import (
@@ -171,6 +172,7 @@ def web_dependencies(settings: Settings, config: WebConfig, engine: AsyncEngine)
         card_router=rotas_cartao.router,
         card_renderer=ChallengeCardRenderer(),
         card_site=settings.RETROSPECTIVA_SITE.strip() or None,
+        charging=build_charging(settings, sessions, clock),
     )
 
 

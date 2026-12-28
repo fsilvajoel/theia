@@ -28,7 +28,7 @@ Desmarcado: nada disto foi implementado nesta mudança de texto. Marcar só com 
 
 - [ ] 4.1 Adaptador `MercadoPagoPayments` em `adaptadores/pagamento`, com testes contra o cliente HTTP simulado.
 - [ ] 4.2 Rota `POST /pagamentos/aviso/mercadopago`: 200, 401, 413 e 500 para reenvio.
-- [ ] 4.3 Conferência periódica pelo worker, a cada 15 minutos, e comandos `listar pendências` e `estornar <código>`. [CONFERIR NA INTEGRAÇÃO]
+- [ ] 4.3 Conferência periódica pelo worker, a cada 15 minutos, e comandos `pendencias` e `estornar <código>`.
 - [ ] 4.4 Tela de pagamento: "Já paguei", QR e copia e cola sem guarda (frente F6).
 - [ ] 4.5 Conferir com o ambiente de teste do provedor: um pagamento de ponta a ponta.
 - [ ] 4.6 Conferir com um Pix real de R$ 29,90 e a devolução dele, com o ok do Joel.

@@ -143,6 +143,17 @@ class ManageChallenges:
         await self._repository.save(released)
         return released
 
+    async def revoke(self, challenge_id: ChallengeId) -> None:
+        """Depois de devolver o pagamento: volta a aguardar, se ninguém mais entrou."""
+        challenge = await self._repository.get(challenge_id, lock=True)
+        if challenge is None or not challenge.released:
+            return
+        if len(await self._repository.members(challenge_id)) > 1:
+            return
+        await self._repository.save(
+            replace(challenge, capacity=FREE_CAPACITY, released=False, goal=None)
+        )
+
     async def _rotate(self, challenge: Challenge) -> str:
         version = challenge.invite_version + 1
         token = invite_token(self._secret, challenge.id, version)
