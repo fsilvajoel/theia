@@ -2,6 +2,7 @@
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from tehia.modulos.contas.infra.repository import SqlAccessRepository
 from tehia.shared.portas.exclusao import ApagadorDadosPort, TitularDados
 
 
@@ -11,4 +12,4 @@ class ApagadorContasSQL(ApagadorDadosPort):
 
     async def apagar(self, titular: TitularDados) -> None:
         """Delega a ``SqlAccessRepository.delete_user_data``."""
-        raise NotImplementedError
+        await SqlAccessRepository(self._sessao).delete_user_data(titular.usuario_id)
