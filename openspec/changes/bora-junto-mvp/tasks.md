@@ -1,6 +1,6 @@
 # Tasks
 
-Tarefas dos dois planos (`docs/superpowers/plans/2026-12-27-bora-junto-1-conta-web.md` e `...-2-desafio.md`). Uma tarefa por commit; cada uma termina com `make verificar` verde (e `pnpm lint && pnpm typecheck && pnpm test && pnpm build` nas do portal). Testes de lógica de backend: `uv run pytest <arquivo>`; integração usa o Postgres da porta 5460. Sem teste de componente nesta fase.
+Tarefas dos dois planos (`docs/superpowers/plans/2026-12-27-bora-junto-1-conta-web.md` e `...-2-desafio.md`) (já executados; ver o histórico do git). Uma tarefa por commit; cada uma termina com `make verificar` verde (e `pnpm lint && pnpm typecheck && pnpm test && pnpm build` nas do portal). Testes de lógica de backend: `uv run pytest <arquivo>`; integração usa o Postgres da porta 5460. Sem teste de componente nesta fase.
 
 ## 1. Plano 1: conta na web
 

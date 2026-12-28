@@ -1,6 +1,6 @@
 # Cobrança do desafio pago por Pix
 
-Situação: em implementação com as recomendações da última seção, atrás de flag desligada. Nenhuma conta criada; ligar depende das decisões do dono. Contrato: `docs/superpowers/plans/2026-12-28-bora-junto-parte3.md`.
+Situação: na `main`, com as recomendações da última seção, atrás de `COBRANCA_ATIVA` desligada. Nenhuma conta criada no provedor; ligar depende das decisões do dono (guia em [bora-junto.md](../../deploy/bora-junto.md), seção 11).
 Autoridade: `2026-12-27-bora-junto-design.md`. Consulta a provedores: **28/12/2026**.
 
 ## 1. Intenção [proposta]
@@ -144,15 +144,18 @@ Situações: `criada`, `paga`, `vencida`, `divergente`, `a_devolver`, `estornada
 - Ambiente de teste do provedor: um pagamento de ponta a ponta antes de ligar.
 - Em produção: um Pix real pequeno e a devolução dele, com o ok do dono.
 
-## 12. Tarefas em ordem [proposta]
+## 12. Rotas
 
-1. Dono decide a seção 13 e consulta contador e advogado.
-2. Confirmar no provedor tarifa, pessoa física, teste e devolução (dono cria a conta).
-3. Porta, adaptador falso, regras e migração, com testes.
-4. Adaptador do provedor e rota do aviso.
-5. Conferência periódica, comando de devolução e apagador.
-6. Tela de pagamento; termo; guia de publicação.
-7. Teste no ambiente do provedor e ligar a flag `COBRANCA_ATIVA` (desligada por padrão).
+O código está entregue; o que falta para ligar está na seção 13 e no guia de publicação.
+
+| Rota | Resposta |
+|---|---|
+| `GET /api/desafios/{id}/cobranca` | 200 `Charge` |
+| `POST /api/desafios/{id}/cobranca` `{document}` | 200 `Charge`; 409 `ja_liberado`; 422 `documento_invalido`; 503 `pagamento_indisponivel`; 429 |
+| `POST /api/desafios/{id}/cobranca/conferir` | 200 `Charge`; 503; 429 |
+| `POST /pagamentos/aviso/mercadopago` | 200; 401 assinatura; 413; 500 para reenvio |
+
+`Charge = {state: "none" | "open" | "paid" | "review", amount_cents, copy_paste, qr_png_base64, expires_at}`. `none`: nenhuma, vencida ou criação sem resposta. `review`: divergente ou a devolver. 404 para quem não é dono e com a flag desligada.
 
 ## 13. Decisões do dono [proposta]
 

@@ -1,6 +1,6 @@
 # Portal da Tehia
 
-Next.js. As telas chamam `/api/*` na mesma origem, e o Next repassa para a API (FastAPI).
+Next.js, instalável pelo navegador. Ainda não publicado. Rotas: [inventário](../docs/inventario-telas-urls.md). As telas chamam `/api/*` na mesma origem, e o Next repassa para a API (FastAPI).
 
 ## Desenvolvimento
 

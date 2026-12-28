@@ -1,6 +1,6 @@
 # Retrospectiva do desafio: cartão para compartilhar
 
-Situação: em implementação com as recomendações da última seção, atrás de flag desligada. Contrato: `docs/superpowers/plans/2026-12-28-bora-junto-parte3.md`.
+Situação: na `main`, com as recomendações da última seção, atrás de `RETROSPECTIVA_ATIVA` desligada (guia em [bora-junto.md](../../deploy/bora-junto.md), seção 10).
 Autoridade: `2026-12-27-bora-junto-design.md`. Se houver conflito, vale aquele desenho.
 
 ## 1. Intenção [proposta]
@@ -126,14 +126,9 @@ Detalhes:
 - Desenho: tamanho do PNG e apelidos longos ou 10 nomes cabendo.
 - Sem teste de componente; conferir prévia e compartilhamento no celular.
 
-## 11. Tarefas em ordem [proposta]
+## 11. Disponibilidade
 
-1. Função pura que monta os dados e o texto do cartão, com os testes de privacidade.
-2. Migração e rota de autorização.
-3. Renderizador nos dois formatos, reaproveitando a fonte e as cores dos cards.
-4. Rotas do cartão, limite de pedidos e flag.
-5. Tela: autorização, opções, prévia, compartilhar e baixar.
-6. Termo, OpenSpec e guia de publicação.
+O cartão abre no último dia + 2, considerando o calendário do desafio e o de quem lê (vale o mais tarde). Autorizar o apelido vale em qualquer fase do desafio; 404 para quem não participa.
 
 ## 12. Decisões do dono [proposta]
 

@@ -2,12 +2,16 @@
 
 Referência: os arquivos `ci.yml`, `deploy.yml`, `actions/setup` e `infra/deploy/` do pilla. Copiar a estrutura; muda só o que é da stack (uv no lugar de pnpm, uma imagem só, sem staging).
 
+> **Desenho diferente em produção.** O deploy no ar usa `verificar.yml` + `deploy.yml` (após o verificar verde), o `Dockerfile` da raiz e o `docker-compose.prod.yml`; `infra/deploy/`, `ci.yml` e `actions/setup` não existem. As tarefas 2.1, 2.3 a 2.6 e 3.x como escritas ficaram para trás. Seguem sem fazer: usuário não root e `uv` fixado na imagem, correção de `opensspec/` no `.dockerignore`, `no-new-privileges`/`cap_drop`, normalização da `DATABASE_URL`, pool configurável e gitleaks/`pip-audit` no CI. Revisar o delta antes de arquivar.
+
 ## A. Não depende da API publicada
 
 ### 1. Aplicação (teste antes do código)
-- [ ] 1.1 `env_ignore_empty=True` em `settings.py`; teste: variável booleana e numérica vazias valem o padrão
+- [x] 1.1 `env_ignore_empty=True` em `settings.py`; teste: variável booleana e numérica vazias valem o padrão
+  - `tests/unit/test_settings_env_vazia.py`.
 - [ ] 1.2 Normalizar `DATABASE_URL` como em `url_migracao.py`; teste com `postgresql://` e `postgresql+psycopg://`
-- [ ] 1.3 Desligar `/docs`, `/redoc` e `/openapi.json` em produção (variável definida na imagem); teste: 404 em produção, 200 em dev
+- [x] 1.3 Desligar `/docs`, `/redoc` e `/openapi.json` em produção (variável definida na imagem); teste: 404 em produção, 200 em dev
+  - Feito por `DOCS_ATIVOS` (desligado por padrão), não por variável da imagem.
 - [ ] 1.4 Tornar o tamanho do pool de conexões configurável, com o padrão atual; teste do valor padrão e do definido
 
 ### 2. Imagem e Compose

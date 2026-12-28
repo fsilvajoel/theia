@@ -2,7 +2,7 @@
 
 ## Why
 
-A primeira parte do Bora junto (`bora-junto-mvp`) entregou conta web e desafios. Faltam o "fazer junto" ao vivo, os canais e o atalho no celular. Base: `docs/superpowers/specs/2026-12-27-bora-junto-design.md` (seções 4 a 7) e os planos `docs/superpowers/plans/2026-12-28-bora-junto-3-sessoes.md` e `...-4-ligar-whatsapp.md`. Esta mudança registra o que o código já faz.
+A primeira parte do Bora junto (`bora-junto-mvp`) entregou conta web e desafios. Faltam o "fazer junto" ao vivo, os canais e o atalho no celular. Base: `docs/superpowers/specs/2026-12-27-bora-junto-design.md` (seções 4 a 7) e os planos `docs/superpowers/plans/2026-12-28-bora-junto-3-sessoes.md` e `...-4-ligar-whatsapp.md` (já executados; ver o histórico do git). Esta mudança registra o que o código já faz.
 
 ## What Changes
 

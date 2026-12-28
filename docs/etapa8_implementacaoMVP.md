@@ -26,14 +26,7 @@ W0 e W1 são a base; W2 a W3 preparam o dia 1 do Desafio; P1 a P3 são entregas 
 | **P3** | Oferta do dia 14, planos (regras de acesso), card do dia 21 **(aprovado pelo Joel)** | Oferta enviada no dia 14 |
 | **F5. Transição** | Preparar a versão oficial | Meta Business verificado, parecer jurídico, núcleo em código, psicólogos para o piloto clínico |
 
-Os 10 cards técnicos de execução P0–P3, com DoR/DoD, aceite, dependências, testes e estratégia de paralelismo, estão em [`planejamento/cards-desafio-21-dias.md`](planejamento/cards-desafio-21-dias.md).
-
-**Estado do MVP (P0 a P3):** ondas 1 a 7 na `main` (PRs #8 a #29); nada está no ar. Próxima onda: deploy no Coolify (`openspec/changes/deploy-coolify-go-live`).
-- **P0** (W2 enxuta): feito. Lembrete com teto e recuperação, turmas com vagas e fila (a promoção existe como caso de uso, mas ainda não tem gatilho nem aviso), peso, pontos no "Fiz", meta diária (comando e pergunta no check-in), fechamento às 23h55, resumo noturno de 3 linhas, coringa e resgate, captura encaminhada. Falta o ensaio com 10 pessoas (depende do Joel).
-- **P1**: card do dia 7 e bateria do dia feitos, atrás de flag, desligados por padrão; envio real de imagem testado.
-- **P2**: apelido, guildas essenciais, página web do ranking, bloqueio e aviso do dia 8, ranking de domingo e cutucadas feitos, atrás de flag.
-- **P3**: planos e oferta fora desta entrega (MVP gratuito). Card do dia 21 feito, sem oferta.
-- **Envios em massa:** espaçados por `ESPACAMENTO_ENVIOS_SEGUNDOS` (onda 7).
+**O que foi entregue:** P0 a P2 e o card do dia 21 estão no código; planos e oferta (P3) ficaram fora. Estado atual em `docs/project/project-status.md`.
 
 ## 2. W0 e W1, a base (passo a passo)
 

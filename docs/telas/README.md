@@ -1,6 +1,6 @@
 # Telas do produto (mockups)
 
-Produto: **Tehia**, secretária digital no WhatsApp para adultos com TDAH.
+Produto: **Tehia**. Os dois PNGs são ilustrações antigas do canal WhatsApp, úteis como referência de tom; mostram coisas que o produto não faz (como "quebra isso"). As telas do app estão em [app-bora-junto.md](app-bora-junto.md).
 Todas as conversas usam uma interface de mensageiro genérica, com a faixa "Ilustração: conversa no WhatsApp", sem logo nem identidade visual oficial do WhatsApp. Nomes e dados são fictícios.
 
 | Arquivo | O que mostra |

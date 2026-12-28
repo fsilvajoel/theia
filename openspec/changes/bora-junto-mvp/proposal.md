@@ -2,7 +2,7 @@
 
 ## Why
 
-A Tehia passa a vender companhia para fazer as coisas, não organização. Lembrete, agenda e meta individual já existem em outros produtos, inclusive no Muse. O diferencial é um grupo pequeno, com começo e fim, que percebe quando a pessoa aparece, sem ver o que é só dela. Base: `docs/superpowers/specs/2026-12-27-bora-junto-design.md` (desenho aprovado pelo Joel) e os planos `docs/superpowers/plans/2026-12-27-bora-junto-1-conta-web.md` e `docs/superpowers/plans/2026-12-27-bora-junto-2-desafio.md`.
+A Tehia passa a vender companhia para fazer as coisas, não organização. Lembrete, agenda e meta individual já existem em outros produtos, inclusive no Muse. O diferencial é um grupo pequeno, com começo e fim, que percebe quando a pessoa aparece, sem ver o que é só dela. Base: `docs/superpowers/specs/2026-12-27-bora-junto-design.md` (desenho aprovado pelo Joel) e os planos `docs/superpowers/plans/2026-12-27-bora-junto-1-conta-web.md` e `docs/superpowers/plans/2026-12-27-bora-junto-2-desafio.md` (já executados; ver o histórico do git).
 
 Hoje a Tehia não tem login nem API para o portal, e as guildas medem a meta sobre todas as tarefas da pessoa, o que contraria a regra de que tarefa privada nunca sai para outra pessoa. Por isso o desafio entra como módulo próprio, com a web no centro.
 
