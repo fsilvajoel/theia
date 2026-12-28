@@ -32,3 +32,4 @@ class UsuarioModelo(Base):
     status: Mapped[str] = mapped_column(Text, nullable=False, default="novo")
     consentiu_em: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     criado_em: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    aviso_web_desde: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)

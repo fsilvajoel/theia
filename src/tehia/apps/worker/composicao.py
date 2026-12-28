@@ -157,6 +157,7 @@ from .tarefas import (
     registrar_tarefas,
 )
 from .turmas import TURMA_ATUAL, montar_reservar_vaga
+from .web_notices import NoticeSweep, SqlWebNoticeStore, register_web_notices
 from .whatsapp_link import build_whatsapp_linking
 
 
@@ -724,6 +725,18 @@ def criar_worker(
     if settings.SALAS_ATIVAS and web is not None and settings.email_delivery_active:
         register_room_notices(
             app, engine, _smtp_email(settings), web.secret, web.base_url, partes.relogio
+        )
+    if settings.AVISOS_WEB_ATIVOS:
+        register_web_notices(
+            app,
+            NoticeSweep(
+                SqlWebNoticeStore(engine),
+                partes.canal,
+                partes.fila,
+                partes.textos,
+                partes.relogio,
+                settings.ESPACAMENTO_ENVIOS_SEGUNDOS,
+            ),
         )
     # Só depende das credenciais: desligar a flag não abandona cobrança aberta.
     charging = build_charging(settings, sessoes, partes.relogio)

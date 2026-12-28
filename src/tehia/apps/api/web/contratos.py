@@ -73,6 +73,8 @@ class WebWhatsapp(Protocol):
 class TaskItem(BaseModel):
     id: UUID
     text: str
+    due: datetime | None = None
+    """Só preenchido com ``AVISOS_WEB_ATIVOS``."""
 
 
 class WebTasks(Protocol):
@@ -86,10 +88,24 @@ class WebTasks(Protocol):
         """Quantas estão pendentes; segura outras criações da pessoa até o commit."""
         ...
 
-    async def create(self, user_id: UsuarioId, text: str, now: datetime) -> TaskItem: ...
+    async def create(
+        self, user_id: UsuarioId, text: str, now: datetime, due: datetime | None = None
+    ) -> TaskItem: ...
 
     async def discard_pending(self, user_id: UsuarioId, task_id: UUID) -> bool:
         """``False`` se a tarefa não é da pessoa ou não está pendente."""
+        ...
+
+
+class WebNoticeSwitch(Protocol):
+    """A chave dos avisos no WhatsApp das tarefas da web."""
+
+    async def state(self, user_id: UsuarioId) -> tuple[bool, bool]:
+        """``(número ligado, avisos ligados)``."""
+        ...
+
+    async def turn(self, user_id: UsuarioId, on: bool, now: datetime) -> bool:
+        """``False`` ao ligar sem número ligado."""
         ...
 
 
@@ -111,6 +127,7 @@ class WebWork:
     """Como ``lock_account``, para quem vai alterar a própria conta na transação."""
     whatsapp: WebWhatsapp | None = None
     """Não chame ``lock_account`` antes de ``confirm``: ele trava as duas contas na ordem."""
+    notice_switch: WebNoticeSwitch | None = None
 
 
 WebScope = Callable[[], AbstractAsyncContextManager[WebWork]]
@@ -144,6 +161,10 @@ class WebDependencies:
     """``RETROSPECTIVA_SITE``: texto do rodapé do cartão."""
     charging: Charging | None = None
     """``None`` sem as credenciais do provedor."""
+    web_notice_router: APIRouter | None = None
+    """Só montada com ``AVISOS_WEB_ATIVOS``."""
+    task_times: bool = False
+    """``AVISOS_WEB_ATIVOS``: a tarefa da web aceita horário."""
 
 
 def _encodable(value: str) -> str:
@@ -210,6 +231,12 @@ class DeleteInput(_Input):
 
 class TaskInput(_Input):
     text: InputText
+    due: AwareDatetime | None = None
+
+
+class WebNoticeState(BaseModel):
+    linked: bool
+    on: bool
 
 
 class Me(BaseModel):

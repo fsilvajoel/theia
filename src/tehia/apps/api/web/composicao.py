@@ -7,7 +7,7 @@ from uuid import UUID
 
 import structlog
 from fastapi import FastAPI
-from sqlalchemy import func, select
+from sqlalchemy import func, select, update
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker
 
 from tehia.adaptadores.banco.dias_ativos import SqlActiveDays
@@ -44,6 +44,7 @@ from tehia.shared.resultado import Ok
 
 from . import (
     rotas_acesso,
+    rotas_avisos,
     rotas_cartao,
     rotas_conta,
     rotas_desafios,
@@ -51,24 +52,25 @@ from . import (
     rotas_tarefas,
     rotas_whatsapp,
 )
-from .contratos import TaskItem, WebDependencies, WebTasks, WebWork
+from .contratos import TaskItem, WebDependencies, WebNoticeSwitch, WebTasks, WebWork
 from .seguranca import WebContext, install_security
 
 _log = structlog.get_logger(__name__)
 
 
 class SqlWebTasks(WebTasks):
-    def __init__(self, session: AsyncSession) -> None:
+    def __init__(self, session: AsyncSession, *, task_times: bool = False) -> None:
         self._session = session
+        self._task_times = task_times
         self._repository = RepositorioTarefasSQL(session)
 
     async def pending(self, user_id: UsuarioId) -> list[TaskItem]:
         tasks = await self._repository.listar_pendentes(user_id)
-        return [TaskItem(id=task.id, text=task.texto) for task in tasks]
+        return [self._item(task.id, task.texto, task.quando) for task in tasks]
 
     async def done_since(self, user_id: UsuarioId, since: datetime) -> list[TaskItem]:
         found = await self._session.execute(
-            select(TarefaModelo.id, TarefaModelo.texto)
+            select(TarefaModelo.id, TarefaModelo.texto, TarefaModelo.quando)
             .where(
                 TarefaModelo.usuario_id == user_id,
                 TarefaModelo.status == StatusTarefa.FEITA.value,
@@ -76,7 +78,7 @@ class SqlWebTasks(WebTasks):
             )
             .order_by(TarefaModelo.concluida_em, TarefaModelo.id)
         )
-        return [TaskItem(id=row.id, text=row.texto) for row in found]
+        return [self._item(row.id, row.texto, row.quando) for row in found]
 
     async def pending_count(self, user_id: UsuarioId) -> int:
         # Trava própria até o commit: criações simultâneas não passam juntas pelo teto.
@@ -93,13 +95,45 @@ class SqlWebTasks(WebTasks):
         )
         return count or 0
 
-    async def create(self, user_id: UsuarioId, text: str, now: datetime) -> TaskItem:
-        new = NovaTarefa(texto=text, origem=Origem.WEB, peso=PesoTarefa.MEDIA, quando=None)
+    async def create(
+        self, user_id: UsuarioId, text: str, now: datetime, due: datetime | None = None
+    ) -> TaskItem:
+        new = NovaTarefa(texto=text, origem=Origem.WEB, peso=PesoTarefa.MEDIA, quando=due)
         (task,) = await self._repository.criar(user_id, [new], now)
-        return TaskItem(id=task.id, text=task.texto)
+        return self._item(task.id, task.texto, task.quando)
 
     async def discard_pending(self, user_id: UsuarioId, task_id: UUID) -> bool:
         return await self._repository.discard_pending(user_id, TarefaId(task_id))
+
+    def _item(self, task_id: UUID, text: str, due: datetime | None) -> TaskItem:
+        return TaskItem(id=task_id, text=text, due=due if self._task_times else None)
+
+
+class SqlWebNoticeSwitch(WebNoticeSwitch):
+    def __init__(self, session: AsyncSession) -> None:
+        self._session = session
+
+    async def state(self, user_id: UsuarioId) -> tuple[bool, bool]:
+        found = await self._session.execute(
+            select(UsuarioModelo.telefone, UsuarioModelo.aviso_web_desde).where(
+                UsuarioModelo.id == user_id
+            )
+        )
+        row = found.one_or_none()
+        if row is None:
+            return False, False
+        linked = row.telefone is not None
+        return linked, linked and row.aviso_web_desde is not None
+
+    async def turn(self, user_id: UsuarioId, on: bool, now: datetime) -> bool:
+        if on and not (await self.state(user_id))[0]:
+            return False
+        # Ligar de novo não muda a data: tarefas já criadas seguem valendo.
+        since = func.coalesce(UsuarioModelo.aviso_web_desde, now) if on else None
+        await self._session.execute(
+            update(UsuarioModelo).where(UsuarioModelo.id == user_id).values(aviso_web_desde=since)
+        )
+        return True
 
 
 def web_dependencies(settings: Settings, config: WebConfig, engine: AsyncEngine) -> WebDependencies:
@@ -132,7 +166,7 @@ def web_dependencies(settings: Settings, config: WebConfig, engine: AsyncEngine)
             yield WebWork(
                 access=AccessService(SqlAccessRepository(session), config.secret),
                 guilds=GuildService(SqlGuildRepository(session)),
-                tasks=SqlWebTasks(session),
+                tasks=SqlWebTasks(session, task_times=settings.AVISOS_WEB_ATIVOS),
                 days=SqlActiveDays(session),
                 challenges=SqlChallengeRepository(session),
                 rooms=SqlRoomRepository(session),
@@ -141,6 +175,7 @@ def web_dependencies(settings: Settings, config: WebConfig, engine: AsyncEngine)
                 lock_account=lock_account,
                 lock_account_for_write=lock_account_for_write,
                 whatsapp=build_whatsapp_linking(session, config.secret),
+                notice_switch=SqlWebNoticeSwitch(session),
             )
 
     async def complete(user_id: UsuarioId, timezone: str, task_id: UUID) -> CompletionResult:
@@ -174,6 +209,8 @@ def web_dependencies(settings: Settings, config: WebConfig, engine: AsyncEngine)
         card_renderer=ChallengeCardRenderer(),
         card_site=settings.RETROSPECTIVA_SITE.strip() or None,
         charging=build_charging(settings, sessions, clock),
+        web_notice_router=rotas_avisos.router,
+        task_times=settings.AVISOS_WEB_ATIVOS,
     )
 
 
@@ -203,3 +240,5 @@ def mount_web(app: FastAPI, settings: Settings, config: WebConfig, deps: WebDepe
         app.include_router(deps.card_router)
     if settings.LIGAR_WHATSAPP_ATIVO and deps.whatsapp_router is not None:
         app.include_router(deps.whatsapp_router)
+    if settings.AVISOS_WEB_ATIVOS and deps.web_notice_router is not None:
+        app.include_router(deps.web_notice_router)

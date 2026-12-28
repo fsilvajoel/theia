@@ -74,6 +74,7 @@ services:
       - RETROSPECTIVA_ATIVA
       - RETROSPECTIVA_SITE
       - LIGAR_WHATSAPP_ATIVO
+      - AVISOS_WEB_ATIVOS
       # Pix do desafio pago; desligado por padrão.
       - COBRANCA_ATIVA
       - MERCADO_PAGO_TOKEN
@@ -170,6 +171,7 @@ services:
       - RETROSPECTIVA_ATIVA
       - RETROSPECTIVA_SITE
       - LIGAR_WHATSAPP_ATIVO
+      - AVISOS_WEB_ATIVOS
       # Pix do desafio pago; desligado por padrão.
       - COBRANCA_ATIVA
       - MERCADO_PAGO_TOKEN
