@@ -29,8 +29,15 @@ A tarefa concluída pelo comando MUST NOT receber novos toques de lembrete, e a 
 - **THEN** nada é enviado
 
 ### Requirement: Lembrete aberto tem precedência
-"Fiz" em resposta a um lembrete aberto SHALL continuar concluindo a tarefa daquele lembrete.
+"Fiz" ou "feito" em resposta a um lembrete aberto SHALL concluir a tarefa do lembrete, sem listar as pendentes.
 
 #### Scenario: Fiz com lembrete aberto
-- **WHEN** há uma pergunta de lembrete aberta e a pessoa manda "Fiz"
+- **WHEN** há uma pergunta de lembrete aberta e a pessoa manda "Fiz" ou "feito"
 - **THEN** a tarefa do lembrete é concluída, sem listar as pendentes
+
+### Requirement: Perguntas da tarefa concluída são fechadas
+Ao concluir pelo comando, as perguntas de lembrete abertas daquela tarefa SHALL deixar de receber respostas; as de outras tarefas continuam abertas.
+
+#### Scenario: Resposta depois da conclusão pela lista
+- **WHEN** a pessoa conclui pela lista uma tarefa com lembrete aberto e depois manda "Fiz" ou "1"
+- **THEN** a resposta não cai na pergunta daquela tarefa

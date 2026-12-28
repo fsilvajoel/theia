@@ -23,12 +23,18 @@ from tehia.shared.portas.tarefas import ListarPendentes
 from tehia.shared.resultado import Ok, Resultado
 
 RegisterReply = Callable[[UsuarioId, UUID, datetime], Awaitable[bool]]
+CloseQuestions = Callable[[UUID, datetime], Awaitable[None]]
+# ``None``: não há pergunta de lembrete aberta.
+AnswerOpenReminder = Callable[[Contexto], Awaitable[Resultado[list[Acao], list[Erro]] | None]]
 
 _SEM_TAREFA = ChaveTexto("comandos.concluir.sem_tarefa")
 _PERGUNTA_TAREFA = ChaveTexto("comandos.concluir.pergunta")
 _CANCELADO = ChaveTexto("comandos.concluir.cancelado")
 _INDISPONIVEL = ChaveTexto("comandos.concluir.indisponivel")
 _VALIDADE: Final = timedelta(hours=1)
+# Palavras que, com um lembrete aberto, respondem a ele como o "Fiz".
+_REMINDER_ANSWERS: Final = frozenset({"fiz", "feito"})
+_BORDER_PUNCTUATION: Final = " .,!?;:¿¡"
 
 
 class DoneFlow(FluxoPorPassos):
@@ -36,6 +42,7 @@ class DoneFlow(FluxoPorPassos):
 
     É o caminho de conclusão de quem não recebeu lembrete (tarefa sem horário).
     A lista aparece mesmo com uma só pendente, para não concluir a errada.
+    Com lembrete aberto, "feito" responde a ele em vez de listar.
     """
 
     nome: ClassVar[str] = "concluir"
@@ -46,14 +53,22 @@ class DoneFlow(FluxoPorPassos):
         list_pending: ListarPendentes,
         completion: ConclusaoPorLembretePort,
         register_reply: RegisterReply,
+        close_questions: CloseQuestions,
+        answer_open_reminder: AnswerOpenReminder,
     ) -> None:
         self._list_pending = list_pending
         self._completion = completion
         self._register_reply = register_reply
+        self._close_questions = close_questions
+        self._answer_open_reminder = answer_open_reminder
 
     async def iniciar(
         self, entrada: Entrada, contexto: Contexto
     ) -> Resultado[list[Acao], list[Erro]]:
+        if reply_text(entrada).strip(_BORDER_PUNCTUATION) in _REMINDER_ANSWERS:
+            answered = await self._answer_open_reminder(contexto)
+            if answered is not None:
+                return answered
         pendentes = await self._list_pending(contexto.usuario.id)
         if not pendentes:
             return Ok([EnviarTexto(_SEM_TAREFA)])
@@ -76,6 +91,8 @@ class DoneFlow(FluxoPorPassos):
         if indice is None:
             return Ok(self._ask_task(estado.dados))
         tarefa_id = UUID(str(estado.dados[f"t{indice}_id"]))
+        # Primeiro: a porta de perguntas faz commit, e aqui ainda não há nada a gravar.
+        await self._close_questions(tarefa_id, contexto.agora)
         # Antes de concluir (só vale para pendente): concluir conta como resposta ao lembrete.
         await self._register_reply(contexto.usuario.id, tarefa_id, contexto.agora)
         # Os toques já agendados não saem: só há envio para tarefa pendente.

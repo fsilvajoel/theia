@@ -30,6 +30,7 @@ from tehia.shared.portas.lembretes import (
     ConclusaoPorLembretePort,
     LembretesTarefasPort,
     PedidoConclusao,
+    reminder_question_id,
 )
 from tehia.shared.resultado import Ok, Resultado
 
@@ -269,7 +270,11 @@ class FluxoLembrete(FluxoPorPassos):
             contexto,
             _VALIDADE_PERGUNTA,
         )
-        com_variaveis = replace(pergunta, variaveis={"tarefa": texto})
+        com_variaveis = replace(
+            pergunta,
+            pergunta_id=reminder_question_id(tarefa_id, toque),
+            variaveis={"tarefa": texto},
+        )
         acoes: list[Acao] = [
             com_variaveis,
             RegistrarEvento(TipoEvento(_TIPO_ENVIADO), {"toque": toque, "recuperado": recuperado}),

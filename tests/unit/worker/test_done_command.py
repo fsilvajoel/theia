@@ -9,6 +9,7 @@ from tests.fakes.cenario_lembrete import CenarioLembrete
 from tehia.modulos.captura.tarefa.dominio.tarefa import StatusTarefa
 from tehia.modulos.conversa.textos.carregador import Textos
 from tehia.shared.conversa.acoes import ChaveTexto
+from tehia.shared.ids import PerguntaId
 from tehia.shared.resultado import Ok
 from tehia.shared.tempo import dia_local
 
@@ -120,7 +121,7 @@ async def test_completed_task_gets_no_further_reminders(toque_sent: bool) -> Non
         await scenario.disparar(task, scenario.relogio.agora())
     asked = len(scenario.canal.perguntas_feitas)
 
-    await scenario.responder("feito")
+    await scenario.responder("concluir")
     await scenario.responder("1")
     due = scenario.relogio.agora() + timedelta(minutes=30)
     scenario.ir_para(due)
@@ -137,7 +138,7 @@ async def test_completing_a_reminded_task_counts_as_answered() -> None:
     await scenario.disparar(task, scenario.relogio.agora())
     user = scenario.tarefas.tarefas[0].usuario_id
 
-    await scenario.responder("feito")
+    await scenario.responder("concluir")
     await scenario.responder("1")
 
     later = scenario.relogio.agora() + timedelta(hours=3)
@@ -155,6 +156,74 @@ async def test_fiz_answering_an_open_reminder_completes_that_task() -> None:
     assert _status(scenario, reminded) is StatusTarefa.FEITA
     assert _status(scenario, other) is StatusTarefa.PENDENTE
     assert _last(scenario) == _text("pontuacao.progresso", pontos="1", meta="10")
+
+
+async def _is_open(scenario: CenarioLembrete, question_id: str) -> bool:
+    question = await scenario.perguntas.por_id(PerguntaId(UUID(question_id)))
+    assert question is not None
+    return question.respondida_em is None
+
+
+async def test_completing_by_list_closes_only_that_task_questions() -> None:
+    scenario = CenarioLembrete()
+    other = await scenario.criar_tarefa("outra")
+    task = await scenario.criar_tarefa("pagar boleto")
+    now = scenario.relogio.agora()
+    await scenario.disparar(other, now)
+    await scenario.disparar(task, now)
+    await scenario.disparar(task, now, toque=2)
+    other_question, first, second = (p[1] for p in scenario.canal.perguntas_feitas)
+
+    await scenario.responder("concluir")
+    await scenario.responder("2")
+
+    assert not await _is_open(scenario, first)
+    assert not await _is_open(scenario, second)
+    assert await _is_open(scenario, other_question)
+    assert _status(scenario, other) is StatusTarefa.PENDENTE
+
+
+@pytest.mark.parametrize("answer", ["Fiz", "1"])
+async def test_next_answer_does_not_fall_on_the_closed_question(answer: str) -> None:
+    scenario = CenarioLembrete()
+    task = await scenario.criar_tarefa("pagar boleto")
+    await scenario.disparar(task, scenario.relogio.agora())
+    await scenario.responder("concluir")
+    await scenario.responder("1")
+
+    await scenario.responder(answer)
+
+    assert _last(scenario) != _text("lembrete.nada_pendente")
+    assert len(scenario.points.eventos) == 1
+
+
+@pytest.mark.parametrize("word", ["feito", "Feito!", "fiz!"])
+async def test_done_word_with_open_reminder_completes_the_reminded_task(word: str) -> None:
+    scenario = CenarioLembrete()
+    other = await scenario.criar_tarefa("sem horario")
+    reminded = await scenario.criar_tarefa("pagar boleto")
+    await scenario.disparar(reminded, scenario.relogio.agora())
+    (question,) = (p[1] for p in scenario.canal.perguntas_feitas)
+
+    await scenario.responder(word)
+
+    assert _status(scenario, reminded) is StatusTarefa.FEITA
+    assert _status(scenario, other) is StatusTarefa.PENDENTE
+    assert _last(scenario) == _text("pontuacao.progresso", pontos="1", meta="10")
+    assert not await _is_open(scenario, question)
+    assert f"lembrete.{reminded}.2" not in scenario.chaves_pendentes()
+
+
+async def test_done_word_after_the_question_expired_shows_the_list() -> None:
+    scenario = CenarioLembrete()
+    task = await scenario.criar_tarefa("pagar boleto")
+    await scenario.disparar(task, scenario.relogio.agora())
+    scenario.ir_para(scenario.relogio.agora() + timedelta(hours=13))
+
+    await scenario.responder("feito")
+
+    assert "1. pagar boleto" in _last(scenario)
+    assert _status(scenario, task) is StatusTarefa.PENDENTE
 
 
 async def test_help_mentions_the_command() -> None:

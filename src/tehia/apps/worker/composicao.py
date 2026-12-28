@@ -202,6 +202,7 @@ def registro_de_fluxos(portas: Portas) -> RegistroFluxos:
     guild_flow = FluxoGuilda(
         GuildService(portas.guilds), portas.config, _render_with(portas.textos)
     )
+    reminder_flow = FluxoLembrete(portas.lembretes, portas.config, portas.reminder_completion)
     return RegistroFluxos(
         [
             FluxoOnboarding(
@@ -215,9 +216,15 @@ def registro_de_fluxos(portas: Portas) -> RegistroFluxos:
             FluxoApagar(portas.apagar_dados),
             FluxoAjuda(),
             montar_fluxo_peso(portas.tarefas, portas.alteracao_peso),
-            build_done_flow(portas.tarefas, portas.lembretes, portas.reminder_completion),
+            build_done_flow(
+                portas.tarefas,
+                portas.lembretes,
+                portas.reminder_completion,
+                portas.perguntas,
+                reminder_flow,
+            ),
             FluxoCaptura(portas.extrator, portas.tarefas),
-            FluxoLembrete(portas.lembretes, portas.config, portas.reminder_completion),
+            reminder_flow,
             FluxoCutucada(portas.invites, portas.config, _render_with(portas.textos)),
             FluxoCard(
                 portas.cards,
