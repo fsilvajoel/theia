@@ -77,6 +77,8 @@ class ConfirmStatus(StrEnum):
     NOTHING_PENDING = "nothing_pending"
     """Sem código, vencido, ou o WhatsApp ainda não disse "sim"."""
     ALREADY_LINKED = "already_linked"
+    CODE_CHANGED = "code_changed"
+    """O pendente não é o que a tela mostrou."""
 
 
 def phone_suffix(phone: str) -> str:

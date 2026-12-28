@@ -38,6 +38,7 @@ from tehia.modulos.usuarios.usuario.infra.modelo import UsuarioModelo
 from tehia.settings import Settings
 from tehia.shared.ids import UsuarioId
 from tehia.shared.peso_tarefa import PesoTarefa
+from tehia.shared.resultado import Ok
 
 from . import (
     rotas_acesso,
@@ -142,9 +143,10 @@ def web_dependencies(settings: Settings, config: WebConfig, engine: AsyncEngine)
     async def complete(user_id: UsuarioId, timezone: str, task_id: UUID) -> CompletionResult:
         return await complete_task(engine, clock, user_id, timezone, task_id, source="web")
 
-    async def delete_user(user_id: UsuarioId) -> None:
+    async def delete_user(user_id: UsuarioId) -> bool:
         async with sessions() as session:
-            await montar_apagar_dados(session)(user_id)
+            result = await montar_apagar_dados(session)(user_id, require_account=True)
+        return isinstance(result, Ok)
 
     password = settings.SMTP_SENHA.get_secret_value() if settings.SMTP_SENHA else ""
     return WebDependencies(

@@ -3,7 +3,7 @@
 from collections.abc import AsyncIterator, Iterator
 from contextlib import asynccontextmanager
 from dataclasses import dataclass, field, replace
-from datetime import timedelta
+from datetime import datetime, timedelta
 
 import pytest
 from fastapi.testclient import TestClient
@@ -45,6 +45,7 @@ class Stub(WebWhatsapp):
     had_phone: bool = True
     gone: bool = False
     """A conta sumiu depois de a sessão ser lida: as travas respondem ``False``."""
+    confirmed_at: datetime | None = None
     calls: list[str] = field(default_factory=list)
     users: set[UsuarioId] = field(default_factory=set)
 
@@ -62,8 +63,9 @@ class Stub(WebWhatsapp):
             return IssueResult(self.issued)
         return IssueResult(self.issued, CODE, EXPIRES)
 
-    async def confirm(self, user_id: UsuarioId, now: object) -> ConfirmStatus:
+    async def confirm(self, user_id: UsuarioId, expires_at: datetime, now: object) -> ConfirmStatus:
         self._called("confirm", user_id)
+        self.confirmed_at = expires_at
         return self.confirmed
 
     async def cancel(self, user_id: UsuarioId) -> None:
@@ -144,8 +146,12 @@ def client(world: World, stub: Stub) -> Iterator[TestClient]:
         yield test_client
 
 
+def _body(path: str) -> dict[str, str]:
+    return {"expires_at": "2026-12-27T15:10:00.123456Z"} if path.endswith("confirmar") else {}
+
+
 def _post(client: TestClient, path: str) -> Response:
-    return client.post(path, json={})
+    return client.post(path, json=_body(path))
 
 
 def _answer(response: Response) -> tuple[int, object]:
@@ -157,7 +163,7 @@ def test_flag_off_has_none_of_the_routes(world: World, stub: Stub) -> None:
         _signed_up(off, world)
         stub.calls.clear()
         for method, path in ROUTES:
-            assert off.request(method, path, json={}).status_code == 404, path
+            assert off.request(method, path, json=_body(path)).status_code == 404, path
         assert off.get("/api/eu").status_code == 200
     assert stub.calls == []
 
@@ -167,18 +173,18 @@ def test_requires_session_and_registration(
     world: World, stub: Stub, method: str, path: str
 ) -> None:
     with _app(world, stub) as client:
-        anonymous = client.request(method, path, json={})
+        anonymous = client.request(method, path, json=_body(path))
         assert _answer(anonymous) == (401, {"code": "nao_autenticado"})
         enter(client, world, KNOWN)
         stub.calls.clear()  # registrar a entrada também trava a conta
-        unregistered = client.request(method, path, json={})
+        unregistered = client.request(method, path, json=_body(path))
         assert _answer(unregistered) == (403, {"code": "cadastro_pendente"})
     assert stub.calls == []
 
 
 @pytest.mark.parametrize("path", WRITES)
 def test_write_from_other_origin_is_refused(client: TestClient, stub: Stub, path: str) -> None:
-    response = client.post(path, json={}, headers={"Origin": "https://mal.com"})
+    response = client.post(path, json=_body(path), headers={"Origin": "https://mal.com"})
     assert _answer(response) == (403, {"code": "origem_invalida"})
     assert stub.calls == []
 
@@ -274,6 +280,7 @@ def test_code_for_vanished_account(client: TestClient, stub: Stub) -> None:
     [
         (ConfirmStatus.NOTHING_PENDING, "nada_para_confirmar"),
         (ConfirmStatus.ALREADY_LINKED, "whatsapp_ja_ligado"),
+        (ConfirmStatus.CODE_CHANGED, "codigo_mudou"),
     ],
 )
 def test_confirm_refusals_still_commit(
@@ -293,6 +300,8 @@ def test_confirm_takes_no_lock_and_records_nothing(
     response = _post(client, "/api/whatsapp/confirmar")
     assert (response.status_code, response.content) == (204, b"")
     assert stub.calls == ["confirm"]
+    # O instante chega ao caso de uso com os microssegundos.
+    assert stub.confirmed_at == EXPIRES + timedelta(microseconds=123456)
     assert len(world.recorded.registrados) == before
 
 
@@ -321,5 +330,23 @@ def test_each_route_acts_on_the_session_account(
     client: TestClient, world: World, stub: Stub
 ) -> None:
     for method, path in ROUTES:
-        assert client.request(method, path, json={}).status_code in (200, 204), path
+        assert client.request(method, path, json=_body(path)).status_code in (200, 204), path
     assert stub.users == set(world.access.accounts)
+
+
+@pytest.mark.parametrize("body", [{}, {"expires_at": "2026-12-27T15:10:00"}])
+def test_confirm_requires_the_instant_with_timezone(
+    client: TestClient, stub: Stub, body: dict[str, str]
+) -> None:
+    assert client.post("/api/whatsapp/confirmar", json=body).status_code == 422
+    assert stub.calls == []
+
+
+def test_delete_of_a_vanished_account_does_not_say_deleted(
+    client: TestClient, world: World
+) -> None:
+    world.account_vanished = True
+    response = client.request("DELETE", "/api/eu", json={"confirm": "APAGAR"})
+    assert _answer(response) == (401, {"code": "nao_autenticado"})
+    assert "set-cookie" not in response.headers
+    assert world.deleted == []

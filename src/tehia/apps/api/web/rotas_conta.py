@@ -68,7 +68,9 @@ async def change_nickname(body: NicknameInput, session: Registered, context: Con
 
 @router.delete("/eu", status_code=204)
 async def delete_account(body: DeleteInput, session: Session, context: Context) -> Response:
-    await context.deps.delete_user(session.user_id)
+    if not await context.deps.delete_user(session.user_id):
+        # A conta mudou no meio do caminho: sem limpar o cookie, repetir o pedido funciona.
+        raise ApiError(401, "nao_autenticado")
     response = Response(status_code=204)
     clear_session_cookie(response, context)
     return response

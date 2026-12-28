@@ -8,7 +8,7 @@ from typing import Annotated, Literal, Protocol
 from uuid import UUID
 
 from fastapi import APIRouter
-from pydantic import AfterValidator, BaseModel, ConfigDict
+from pydantic import AfterValidator, AwareDatetime, BaseModel, ConfigDict
 
 from tehia.apps.api.conclusao import CompletionResult
 from tehia.modulos.contas.dominio.access import WebSession
@@ -55,7 +55,9 @@ class WebWhatsapp(Protocol):
 
     async def issue(self, user_id: UsuarioId, now: datetime) -> IssueResult: ...
 
-    async def confirm(self, user_id: UsuarioId, now: datetime) -> ConfirmStatus: ...
+    async def confirm(
+        self, user_id: UsuarioId, expires_at: datetime, now: datetime
+    ) -> ConfirmStatus: ...
 
     async def cancel(self, user_id: UsuarioId) -> None: ...
 
@@ -117,7 +119,8 @@ class WebDependencies:
     clock: RelogioPort
     complete_task: Callable[[UsuarioId, str, UUID], Awaitable[CompletionResult]]
     """Pessoa, fuso e tarefa; abre a própria transação."""
-    delete_user: Callable[[UsuarioId], Awaitable[None]]
+    delete_user: Callable[[UsuarioId], Awaitable[bool]]
+    """``False``: a conta já não existe (juntada a outra, por exemplo) e nada foi apagado."""
     challenge_router: APIRouter | None = None
     """Rotas de desafios; só são montadas com ``DESAFIOS_ATIVOS``."""
     room_router: APIRouter | None = None
@@ -272,6 +275,11 @@ class WhatsappStatusOutput(BaseModel):
     linked: bool
     phone_suffix: str | None
     pending: PendingLinkOutput | None
+
+
+class ConfirmLinkInput(_Input):
+    expires_at: AwareDatetime
+    """O ``pending.expires_at`` que a tela mostrou: identifica o código confirmado."""
 
 
 class LinkCodeOutput(BaseModel):

@@ -95,19 +95,27 @@ class WhatsappLinking(PhoneSideLinking):
             return False
         return await self._repository.answer(phone_user_id, accept, now)
 
-    async def confirm(self, user_id: UsuarioId, now: datetime) -> ConfirmStatus:
+    async def confirm(
+        self, user_id: UsuarioId, expires_at: datetime, now: datetime
+    ) -> ConfirmStatus:
         """Só em ``WAITING_WEB``. Trava as contas, depois o código, revalida e junta.
 
+        ``expires_at`` é o do pendente que a tela mostrou: outro código não é confirmado.
         Número com cadastro: ele sobrevive. Sem cadastro: sobrevive a conta da web.
         """
         seen = await self._repository.find(user_id, now)
+        # Sem o "sim" não há contas para travar: o código novo já se recusa aqui.
+        if seen is not None and seen.expires_at != expires_at:
+            return ConfirmStatus.CODE_CHANGED
         phone_user_id = _confirmable_phone(seen)
         if phone_user_id is None:
             return ConfirmStatus.NOTHING_PENDING
         if not await self._merger.lock_accounts(user_id, phone_user_id):
             return ConfirmStatus.NOTHING_PENDING
-        # Relido com as travas: só vale o mesmo par que passou pelo "sim".
+        # Relido com as travas: só vale o mesmo código e o mesmo par que passou pelo "sim".
         locked = await self._repository.find(user_id, now, lock=True)
+        if locked is not None and locked.expires_at != expires_at:
+            return ConfirmStatus.CODE_CHANGED
         if _confirmable_phone(locked) != phone_user_id:
             return ConfirmStatus.NOTHING_PENDING
         web = await self._repository.account(user_id)

@@ -20,8 +20,11 @@ import { redirectIfExpired } from "@/lib/sessao";
 import {
   actionErrorText,
   announcement,
+  PAIR_CHANGED,
+  pairChanged,
   pendingFromCode,
   viewOf,
+  type LinkPair,
 } from "@/lib/whatsapp";
 
 import { CodeMessage } from "./code-message";
@@ -42,6 +45,8 @@ export function WhatsappSection(): ReactNode {
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [dialog, setDialog] = useState<"confirm" | "unlink" | null>(null);
+  // O par congelado ao abrir o diálogo de confirmação: é o que vai no envio.
+  const [shown, setShown] = useState<LinkPair | null>(null);
   // Uma resposta de consulta antiga, ou durante um envio, é ignorada.
   const version = useRef(0);
   const writing = useRef(false);
@@ -92,6 +97,12 @@ export function WhatsappSection(): ReactNode {
 
   const view = status === null ? null : viewOf(status, code);
   const kind = view?.kind;
+
+  // A consulta trouxe outro pedido com o diálogo aberto: fecha e avisa.
+  if (dialog === "confirm" && !sending && shown && pairChanged(shown, view)) {
+    setDialog(null);
+    setError(PAIR_CHANGED);
+  }
 
   // O botão que tinha o foco pode sumir quando o estado muda.
   useLayoutEffect(() => {
@@ -150,9 +161,13 @@ export function WhatsappSection(): ReactNode {
     );
   }
 
-  function confirm(): void {
+  function confirm(pair: LinkPair): void {
     void send(
-      () => api<void>("/whatsapp/confirmar", { method: "POST" }),
+      () =>
+        api<void>("/whatsapp/confirmar", {
+          method: "POST",
+          body: { expires_at: pair.expiresAt },
+        }),
       () => {
         // Continua travado até a carga completa: a conta pode ter mudado, e
         // uma consulta em voo com o id antigo levaria a Entrar.
@@ -178,6 +193,7 @@ export function WhatsappSection(): ReactNode {
     // Durante o envio não há o que cancelar: o pedido já saiu.
     if (writing.current) return;
     setError(null);
+    setShown(open && name === "confirm" && view?.kind === "waiting_web" ? view : null);
     setDialog(open ? name : null);
   }
 
@@ -303,16 +319,18 @@ export function WhatsappSection(): ReactNode {
             open={dialog === "confirm"}
             onOpenChange={(open) => toggle("confirm", open)}
             trigger="Confirmar"
-            title={`Ligar o número terminado em ${view.suffix ?? ""}?`}
+            title={`Ligar o número terminado em ${(shown ?? view).suffix ?? ""}?`}
             description={
-              view.merges
+              (shown ?? view).merges
                 ? "As duas contas viram uma só, e fica a do WhatsApp. Não dá para desfazer."
                 : "Quem usa esse número passa a falar com a Tehia nesta conta."
             }
-            action={view.merges ? "Juntar as contas" : "Ligar o número"}
+            action={
+              (shown ?? view).merges ? "Juntar as contas" : "Ligar o número"
+            }
             sending={sending}
             error={error}
-            onConfirm={() => guard(confirm)}
+            onConfirm={() => guard(() => shown && confirm(shown))}
           />
           {cancelButton}
         </>

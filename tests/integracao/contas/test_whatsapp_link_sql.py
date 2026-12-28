@@ -5,6 +5,7 @@ que trava as contas como a porta pede e apaga a absorvida.
 """
 
 import asyncio
+import json
 import os
 from collections.abc import AsyncIterator, Coroutine
 from dataclasses import dataclass, field
@@ -17,6 +18,7 @@ from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from tehia.adaptadores.banco.sessao import criar_engine
+from tehia.apps.api.web.contratos import ConfirmLinkInput, PendingLinkOutput
 from tehia.apps.worker.exclusao import montar_apagar_dados
 from tehia.modulos.contas.casos_de_uso.whatsapp_link import WhatsappLinking
 from tehia.modulos.contas.dominio.whatsapp_link import (
@@ -119,7 +121,7 @@ class Database:
 
     async def confirm(self, web: UsuarioId) -> ConfirmStatus:
         async with self.sessions() as session, session.begin():
-            return await _linking(session).confirm(web, NOW)
+            return await _linking(session).confirm(web, NOW + TTL, NOW)
 
     async def erase(self, user_id: UsuarioId) -> None:
         async with self.sessions() as session:
@@ -318,7 +320,7 @@ async def test_erasing_waits_for_the_confirmation_without_deadlock(
     web, phone = await database.user(email=True), await database.user(phone=True)
     await database.accepted(web, phone)
     async with database.sessions() as session:
-        assert await _linking(session).confirm(web, NOW) is ConfirmStatus.LINKED
+        assert await _linking(session).confirm(web, NOW + TTL, NOW) is ConfirmStatus.LINKED
         erasing = await _blocked(database.erase(web if erased == "web" else phone))
         await session.commit()
         await asyncio.wait_for(erasing, timeout=5)
@@ -387,3 +389,29 @@ async def test_erasing_removes_the_codes_and_the_errors(database: Database) -> N
     assert await database.rows(web, phone) == 2
     await database.erase(phone)
     assert await database.rows(web, phone) == 0
+
+
+async def test_the_screen_instant_survives_the_json_round_trip(database: Database) -> None:
+    """Microssegundos: o que sai em ``GET`` volta igual e confirma; um a menos, não."""
+    web, phone = await database.user(email=True), await database.user(phone=True)
+    now = NOW.replace(microsecond=123457)
+    async with database.sessions() as session, session.begin():
+        linking = _linking(session)
+        code = (await linking.issue(web, now)).code
+        assert code is not None
+        await linking.claim(phone, code, now)
+        assert await linking.answer(phone, True, now)
+        pending = (await linking.status(web, now)).pending
+    assert pending is not None
+    sent = PendingLinkOutput(
+        state=pending.state,
+        expires_at=pending.expires_at,
+        phone_suffix=pending.phone_suffix,
+        merges_accounts=pending.merges_accounts,
+    ).model_dump(mode="json")["expires_at"]
+    back = ConfirmLinkInput.model_validate_json(json.dumps({"expires_at": sent})).expires_at
+    async with database.sessions() as session, session.begin():
+        linking = _linking(session)
+        older = back - timedelta(microseconds=1)
+        assert await linking.confirm(web, older, now) is ConfirmStatus.CODE_CHANGED
+        assert await linking.confirm(web, back, now) is ConfirmStatus.LINKED
