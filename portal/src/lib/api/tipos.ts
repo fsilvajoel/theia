@@ -19,6 +19,8 @@ export interface Registration {
 export interface Task {
   id: string;
   text: string;
+  /** Horário opcional, ISO 8601; ausente sem horário ou com os avisos desligados. */
+  due?: string;
 }
 
 export interface TaskList {
@@ -205,6 +207,12 @@ export interface RoomAnswerResult {
  * `POST /api/avisos/desligar` (corpo `{token}`, sem login, 204 ou 404).
  */
 export interface NoticeState {
+  on: boolean;
+}
+
+/** Avisos no WhatsApp das tarefas da web. */
+export interface WebNoticeState {
+  linked: boolean;
   on: boolean;
 }
 

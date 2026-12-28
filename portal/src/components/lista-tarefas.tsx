@@ -11,6 +11,8 @@ import {
 } from "react";
 
 import { Festa } from "@/components/festa";
+import Link from "next/link";
+
 import { useScreen } from "@/components/navegacao";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -18,7 +20,13 @@ import { Input } from "@/components/ui/input";
 import { Bones } from "@/components/ui/skeleton";
 import { api } from "@/lib/api/cliente";
 import { ApiError } from "@/lib/api/erros";
-import type { CompletionResult, Task, TaskList } from "@/lib/api/tipos";
+import type {
+  CompletionResult,
+  Task,
+  TaskList,
+  WebNoticeState,
+} from "@/lib/api/tipos";
+import { dueFrom, dueLabel, timeHint } from "@/lib/horario";
 import { redirectIfExpired } from "@/lib/sessao";
 import {
   add,
@@ -198,6 +206,7 @@ export function ListaTarefas(): ReactNode {
                 <div className="flex flex-wrap items-center justify-end gap-2">
                   <p className="min-w-40 flex-1 text-base wrap-anywhere">
                     {task.text}
+                    {task.due && <Due due={task.due} />}
                   </p>
                   <Button
                     data-done
@@ -256,12 +265,47 @@ export function ListaTarefas(): ReactNode {
   }
 }
 
+function Due({ due }: { due: string }): ReactNode {
+  const { text, state } = dueLabel(due, new Date());
+  return (
+    <span
+      className={`block text-sm ${state ? "font-medium text-primary" : "text-muted-foreground"}`}
+    >
+      {text}
+      {state && ` · ${state}`}
+    </span>
+  );
+}
+
+/** A chave dos avisos; `null` enquanto não se sabe ou com a função desligada (404). */
+function useWebNotices(): WebNoticeState | null {
+  const screen = useScreen();
+  const [state, setState] = useState<WebNoticeState | null>(null);
+
+  useEffect(() => {
+    const here = screen();
+    api<WebNoticeState>("/avisos-whatsapp")
+      .then((data) => {
+        if (here()) setState(data);
+      })
+      .catch((error: unknown) => {
+        // Sem resposta, a tarefa segue sendo anotada sem horário.
+        if (here()) redirectIfExpired(error);
+      });
+  }, [screen]);
+
+  return state;
+}
+
 function NewTask({
   onCreated,
 }: {
   onCreated: (task: Task) => void;
 }): ReactNode {
   const screen = useScreen();
+  const notices = useWebNotices();
+  const [time, setTime] = useState("");
+  const [hint, setHint] = useState<"link" | "turn-on" | null>(null);
   const [text, setText] = useState("");
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<CreateError | null>(null);
@@ -281,11 +325,13 @@ function NewTask({
     try {
       const task = await api<Task>("/tarefas", {
         method: "POST",
-        body: { text: value },
+        body: { text: value, due: notices ? dueFrom(time, new Date()) : undefined },
       });
       if (here()) {
         onCreated(task);
         setText("");
+        setTime("");
+        setHint(task.due && notices ? timeHint(notices) : null);
         setSending(false);
       }
     } catch (failure) {
@@ -320,6 +366,25 @@ function NewTask({
           Anotar
         </Button>
       </div>
+      {notices && (
+        <label className="flex items-center gap-2 text-sm text-muted-foreground">
+          Horário (opcional)
+          <Input
+            type="time"
+            value={time}
+            onChange={(event) => setTime(event.target.value)}
+            className="w-auto"
+          />
+        </label>
+      )}
+      {hint && (
+        <p role="status" className="text-sm text-muted-foreground">
+          <Link href="/conta" className="text-primary underline">
+            {hint === "link" ? "Ligue o WhatsApp" : "Ligue os avisos em Conta"}
+          </Link>{" "}
+          para ser avisado no horário.
+        </p>
+      )}
       {error === "invalid" && (
         <p role="alert" className="text-sm text-destructive">
           Escreva de 1 a 120 caracteres.

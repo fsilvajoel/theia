@@ -104,10 +104,12 @@ class FakeWebTasks(WebTasks):
     async def pending_count(self, user_id: UsuarioId) -> int:
         return len(await self.pending(user_id))
 
-    async def create(self, user_id: UsuarioId, text: str, now: datetime) -> TaskItem:
+    async def create(
+        self, user_id: UsuarioId, text: str, now: datetime, due: datetime | None = None
+    ) -> TaskItem:
         task_id = uuid4()
         self.open[task_id] = (user_id, text)
-        return TaskItem(id=task_id, text=text)
+        return TaskItem(id=task_id, text=text, due=due)
 
     async def discard_pending(self, user_id: UsuarioId, task_id: UUID) -> bool:
         if self.open.get(task_id, (None, ""))[0] != user_id:
