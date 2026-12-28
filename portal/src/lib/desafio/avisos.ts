@@ -11,6 +11,12 @@ const REPEAT_TEXTS: Readonly<Record<string, string>> = {
   ja_repetido: "A próxima rodada desse desafio já foi criada.",
 };
 
+/** Passa com o tempo: diferente das outras recusas, vale tentar de novo. */
+const PENDING_TEXTS: Readonly<Record<string, string>> = {
+  aguardando_liberacao:
+    "Esse desafio ainda está sendo liberado. Tente de novo mais tarde.",
+};
+
 export const INVALID_START =
   "Escolha uma data de início entre hoje e os próximos 30 dias.";
 
@@ -26,6 +32,7 @@ export function errorText(error: ApiError, texts: StatusTexts = {}): string {
   const known =
     CLOSED_TEXTS[error.code] ??
     REPEAT_TEXTS[error.code] ??
+    PENDING_TEXTS[error.code] ??
     texts[error.status];
   if (known) return known;
   if (error.status === 404) return "Isso não está mais disponível.";

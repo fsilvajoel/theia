@@ -12,6 +12,7 @@ const next: ChallengeCard = {
   phase: "em_breve",
   marked_today: false,
   today: "2027-01-05",
+  starts_on: "2027-01-05",
 };
 
 describe("próxima rodada", () => {

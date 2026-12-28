@@ -29,6 +29,12 @@ describe("avisos", () => {
     }
   });
 
+  it("convida a tentar mais tarde enquanto a liberação não sai", () => {
+    const waiting = new ApiError(409, "aguardando_liberacao");
+    expect(errorText(waiting)).toContain("sendo liberado");
+    expect(canRetry(waiting)).toBe(true);
+  });
+
   it("separa data recusada de criação sem resposta", () => {
     expect(createProblem(new ApiError(422, "dados_invalidos"))).toBe(
       "data_invalida",

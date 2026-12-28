@@ -30,9 +30,4 @@ describe("período no dia da pessoa", () => {
     expect(canMarkToday({ ...card, phase: "aguardando" })).toBe(false);
   });
 
-  it("sem o início, segue a fase", () => {
-    const old = { ...card, starts_on: undefined };
-    expect(canMarkToday(old)).toBe(false);
-    expect(canMarkToday({ ...old, phase: "aberto" })).toBe(true);
-  });
 });
