@@ -129,7 +129,7 @@ async def test_summary_lists_the_batch_once_after_the_pause() -> None:
     await world.run(minutes=1)
 
     assert world.sent == [
-        "Anotei o que você colocou no portal:\n"
+        "Anotei o que você colocou na lista:\n"
         "• Separar os documentos (sem horário)\n"
         "• Pagar o boleto (14:00)\n"
         "Eu aviso nos horários. Para parar, desligue em Conta."
@@ -143,7 +143,7 @@ async def test_summary_without_times_does_not_promise_reminders() -> None:
     await world.run()
 
     assert world.sent == [
-        "Anotei o que você colocou no portal:\n• ler (sem horário)\nPara parar, desligue em Conta."
+        "Anotei o que você colocou na lista:\n• ler (sem horário)\nPara parar, desligue em Conta."
     ]
 
 

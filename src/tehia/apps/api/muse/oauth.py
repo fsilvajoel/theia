@@ -323,6 +323,7 @@ class MuseOAuthProvider(
             grant.user_id,
             grant.timezone,
             credentials.covers_challenges(grant.consent_version),
+            credentials.covers_task_creation(grant.consent_version),
         )
 
     async def revoke_token(self, token: AccessToken | RefreshToken) -> None:

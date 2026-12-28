@@ -19,7 +19,7 @@ Cada item pesa o mesmo. **No ar:** em produção e ligado. **Desligado:** códig
 | Canal WhatsApp | 7 | 6 | 0 | 0 | 1 | 86% |
 | Jogo e gamificação | 8 | 3 | 4 | 0 | 1 | 88% |
 | Portal web | 8 | 2 | 5 | 1 | 0 | 94% |
-| Canal Muse | 2 | 0 | 0 | 1 | 1 | 25% |
+| Canal Muse | 2 | 1 | 0 | 1 | 0 | 75% |
 | Operação e privacidade | 9 | 2 | 1 | 2 | 4 | 44% |
 | **Total** | **34** | **13** | **10** | **4** | **7** | **74%** |
 
@@ -52,8 +52,8 @@ Cada item pesa o mesmo. **No ar:** em produção e ligado. **Desligado:** códig
 | Retrospectiva em cartão | Desligado | `RETROSPECTIVA_ATIVA` |
 | Cobrança por Pix | Desligado | Conta no Mercado Pago e um Pix real |
 | **Muse** | | |
-| Conector (OAuth e ferramentas) | Parcial | Teste real a partir do Muse |
-| Criar e listar tarefas pelo Muse | A fazer | — |
+| Conector (OAuth e ferramentas) | Parcial | Fluxo completo testado localmente com o cliente do SDK; falta liberar o Muse no Cloudflare e o teste real |
+| Criar e listar tarefas pelo Muse | No ar | Teste real; criar exige conectar de novo quem já autorizou |
 | **Operação e privacidade** | | |
 | Deploy automático | No ar | — |
 | Logs sem dado pessoal | No ar | Inspecionar uma amostra |
