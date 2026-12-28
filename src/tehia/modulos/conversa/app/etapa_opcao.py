@@ -10,6 +10,7 @@ from tehia.modulos.conversa.app.registro import RegistroFluxos
 from tehia.shared.conversa.acoes import (
     ChaveTexto,
     EnviarTexto,
+    EsquecerUsuario,
     LimparEstado,
     RegistrarEvento,
     TipoEvento,
@@ -26,6 +27,8 @@ _MAX_OPCOES = 4
 # Nestes fluxos a primeira opção só vale com o "1" digitado pela própria pessoa: nunca pelo
 # rótulo, por mensagem encaminhada ou por voto de enquete.
 _TYPED_ONLY = frozenset({LINK_FLOW})
+_ERASE_FLOW = "apagar"
+_NOT_ERASED = ChaveTexto("comandos.apagar.nao_concluido")
 
 
 def _normalizar(texto: str) -> str:
@@ -135,6 +138,22 @@ class EtapaOpcao:
             pergunta.pergunta_id, indice, contexto.agora
         )
         if not registrada:
+            # A pergunta do APAGAR sumiu (a conta foi juntada a outra no meio do caminho):
+            # sem resposta, a pessoa acharia que apagou. Respondida por outra mensagem, ela
+            # continua existindo e nada é enviado.
+            if (
+                pergunta.fluxo == _ERASE_FLOW
+                and indice == 0
+                and await self.perguntas.por_id(pergunta.pergunta_id) is None
+            ):
+                return Decisao(
+                    etapa="opcao",
+                    # ``EsquecerUsuario``: nada se grava em nome da conta que já não existe.
+                    acoes=[
+                        EsquecerUsuario(),
+                        EnviarTexto(ChaveTexto("comandos.apagar.nao_concluido")),
+                    ],
+                )
             return _ignorada("ja_respondida")
         nome = pergunta.fluxo
         fluxo = self.registro.obter(nome)

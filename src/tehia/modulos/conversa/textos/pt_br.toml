@@ -56,6 +56,7 @@ opcao_apagar = "Apagar tudo"
 opcao_cancelar = "Cancelar"
 concluido = "Pronto, apaguei os seus dados daqui. Se quiser voltar, é só me chamar."
 cancelado = "Tudo bem, não apaguei nada."
+nao_concluido = "Não consegui apagar agora. Mande APAGAR de novo."
 
 [comandos.ligar_whatsapp]
 pergunta = "Este número vai ficar ligado a uma conta da web, e quem a usa verá suas tarefas. Só responda 1 se foi você que pediu o código na sua tela."
