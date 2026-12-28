@@ -25,6 +25,17 @@ export function destinationFor(
 }
 
 /**
+ * Só o portão inicial usa: visitante que abre "/" vê a apresentação em vez de
+ * Entrar. `null` quando vale a regra comum.
+ */
+export function visitorLanding(
+  me: Me | null,
+  currentPath: string,
+): string | null {
+  return me === null && currentPath === "/" ? "/conheca" : null;
+}
+
+/**
  * Sessão vencida (401): leva a Entrar guardando a tela atual e devolve `true`.
  * Use no `catch` de toda chamada autenticada. A carga completa da página descarta
  * o que a navegação do Next guardava em memória.

@@ -7,8 +7,13 @@ import { useScreen } from "@/components/navegacao";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { api } from "@/lib/api/cliente";
+import { ApiError } from "@/lib/api/erros";
 import type { Me } from "@/lib/api/tipos";
-import { destinationFor, redirectIfExpired } from "@/lib/sessao";
+import {
+  destinationFor,
+  redirectIfExpired,
+  visitorLanding,
+} from "@/lib/sessao";
 
 /** Só mostra as telas para quem tem sessão e cadastro completo. */
 export function PortaoSessao({ children }: { children: ReactNode }): ReactNode {
@@ -22,7 +27,8 @@ export function PortaoSessao({ children }: { children: ReactNode }): ReactNode {
         if (!here()) {
           return;
         }
-        const target = destinationFor(me, window.location.pathname);
+        const path = window.location.pathname;
+        const target = visitorLanding(me, path) ?? destinationFor(me, path);
         if (target) {
           window.location.replace(target);
         } else {
@@ -30,7 +36,16 @@ export function PortaoSessao({ children }: { children: ReactNode }): ReactNode {
         }
       })
       .catch((error: unknown) => {
-        if (here() && !redirectIfExpired(error)) {
+        if (!here()) {
+          return;
+        }
+        const landing =
+          error instanceof ApiError && error.status === 401
+            ? visitorLanding(null, window.location.pathname)
+            : null;
+        if (landing) {
+          window.location.replace(landing);
+        } else if (!redirectIfExpired(error)) {
           setState("offline");
         }
       });
