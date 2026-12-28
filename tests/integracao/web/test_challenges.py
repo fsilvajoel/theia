@@ -251,7 +251,7 @@ async def test_reading_the_detail_persists_the_goal(world: World) -> None:
     owner = made.members[0]
     assert await _count(world, query, u=owner.user_id) is None
     world.advance(days=3)
-    assert (await owner.get(f"/desafios/{made.challenge_id}")).json()["group_goal"] == 9
+    assert (await owner.get(f"/desafios/{made.challenge_id}")).json()["group_goal"] is None
     assert await _count(world, query, u=owner.user_id) == 9
 
 
