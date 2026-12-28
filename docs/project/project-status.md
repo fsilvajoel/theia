@@ -11,6 +11,10 @@ Fonte única do status. Os outros documentos apontam para cá. Atualizar a cada 
 - **Ligado em produção:** `JOGO_UNICO_ATIVO`.
 - **Desligado:** ligar WhatsApp, retrospectiva, cobrança, Muse e guildas.
 
+## Conversa inteligente
+
+[Desenho e trade-offs](../superpowers/specs/2026-12-28-conversa-inteligente-design.md). Fases 0 e 1 feitas, sem IA nova: "fiz 1 e 3", "já fiz o relatório", LISTA, "deixa pra lá", "e leite", pergunta na dúvida entre lembretes e conjunto de 69 conversas inventadas (64 passam; as demais dependem das fases 2 e 3). Fases 2 (núcleo de ações, "desfaz") e 3 (IA que interpreta) a fazer. O canal Muse não usa a IA de conversa.
+
 ## Juntos
 
 O app gira em torno de gamificação e grupo. [Desenho](../superpowers/specs/2026-12-28-juntos-design.md), em três ondas.

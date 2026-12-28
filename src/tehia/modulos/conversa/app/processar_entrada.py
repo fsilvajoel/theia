@@ -1,6 +1,7 @@
 """Caso de uso ProcessarEntrada: uma transação por mensagem, efeitos só depois do commit."""
 
 import asyncio
+import time
 from dataclasses import dataclass, replace
 from datetime import datetime
 from typing import Final, Protocol
@@ -15,13 +16,14 @@ from tehia.shared.conversa.acoes import (
     Acao,
     ChaveTexto,
     EnviarTexto,
+    Perguntar,
     RegistrarEvento,
     TipoEvento,
 )
 from tehia.shared.conversa.contexto import Contexto, UsuarioContexto
 from tehia.shared.conversa.entrada import Entrada, EventoProativo
 from tehia.shared.erros import Erro
-from tehia.shared.portas.canal import MensagemRecebida, RespostaOpcao
+from tehia.shared.portas.canal import TIPO_MIDIA, MensagemRecebida, RespostaOpcao
 from tehia.shared.portas.identidade import IdentidadePort
 from tehia.shared.portas.leitura_configuracao import LeituraConfiguracaoPort
 from tehia.shared.portas.relogio import RelogioPort
@@ -97,6 +99,10 @@ class ProcessarEntrada:
                 return Ok(None)
             entrada = replace(entrada, tipo="texto", texto=transcrito)
 
+        if isinstance(entrada, MensagemRecebida) and entrada.tipo == TIPO_MIDIA:
+            await self.efeitos.fase2([EnviarTexto(ChaveTexto("geral.midia"))], contexto)
+            return Ok(None)
+
         if flags["eco_ativo"]:
             return await self._eco(entrada, contexto)
         return await self._rotear(entrada, contexto)
@@ -149,12 +155,14 @@ class ProcessarEntrada:
         return Ok(None)
 
     async def _rotear(self, entrada: Entrada, contexto: Contexto) -> Resultado[None, list[Erro]]:
+        started = time.monotonic()
         try:
             estado = await self.repositorio_estado.obter(contexto.usuario.id, contexto.agora)
             acoes = await self.roteador.handle(entrada, estado, contexto)
         except Exception:
             await self.unidade_trabalho.rollback()
             raise
+        acoes = _measured(acoes, round((time.monotonic() - started) * 1000))
         await self._persistir_e_executar(acoes, contexto)
         return Ok(None)
 
@@ -170,6 +178,17 @@ class ProcessarEntrada:
     def _flag(self, chave: str) -> bool:
         valor = self.config.get(chave)
         return valor is not None and valor.strip().lower() in _VERDADEIROS
+
+
+def _measured(acoes: list[Acao], ms: int) -> list[Acao]:
+    """Junta à rota o resultado (só a chave do texto) e o tempo: nunca o que foi escrito."""
+    reply = next((a.chave for a in acoes if isinstance(a, EnviarTexto | Perguntar)), "")
+    return [
+        replace(a, dados={**a.dados, "resultado": reply, "ms": ms})
+        if isinstance(a, RegistrarEvento) and a.tipo == "rota.decidida"
+        else a
+        for a in acoes
+    ]
 
 
 def _com_rota(decisao: Decisao) -> list[Acao]:

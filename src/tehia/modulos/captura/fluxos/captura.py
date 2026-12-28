@@ -1,3 +1,4 @@
+import re
 import unicodedata
 from collections.abc import Mapping, Sequence
 from dataclasses import replace
@@ -7,7 +8,11 @@ from zoneinfo import ZoneInfo
 
 import structlog
 
-from tehia.modulos.captura.dominio.schema_extracao import Peso, TarefaExtraida
+from tehia.modulos.captura.dominio.schema_extracao import (
+    MAXIMO_DESCRICAO,
+    Peso,
+    TarefaExtraida,
+)
 from tehia.modulos.captura.tarefa.dominio.tarefa import NovaTarefa, Origem
 from tehia.modulos.captura.tarefa.providers.repositorio import RepositorioTarefas
 from tehia.shared.conversa.acoes import (
@@ -20,7 +25,7 @@ from tehia.shared.conversa.acoes import (
 )
 from tehia.shared.conversa.contexto import Contexto
 from tehia.shared.conversa.entrada import Entrada
-from tehia.shared.conversa.estado import DadosEstado, EstadoConversa
+from tehia.shared.conversa.estado import AWAITS_CONFIRMATION, DadosEstado, EstadoConversa
 from tehia.shared.conversa.maquina import FluxoPorPassos
 from tehia.shared.erros import Erro
 from tehia.shared.ids import UsuarioId
@@ -54,6 +59,14 @@ _OPCAO_DESCARTAR = ChaveTexto("captura.opcao_descartar")
 _NAO_ENTENDI = ChaveTexto("captura.nao_entendi")
 _PEDIR_TEXTO = ChaveTexto("captura.pedir_texto")
 _SEM_TAREFA = ChaveTexto("captura.sem_tarefa")
+_IA_FORA = ChaveTexto("captura.ia_fora")
+_LIMITE = ChaveTexto("captura.limite")
+# Erro da extração -> o que dizer. Fora daqui é "não entendi".
+_ERRO_DA_IA: Final[Mapping[str, ChaveTexto]] = {
+    "captura.limite_diario": _LIMITE,
+    "captura.ia_indisponivel": _IA_FORA,
+    "captura.ia_falhou": _IA_FORA,
+}
 _O_QUE_MUDAR = ChaveTexto("captura.o_que_mudar")
 _NAO_AJUSTEI = ChaveTexto("captura.nao_ajustei")
 _SALVO = ChaveTexto("captura.salvo")
@@ -95,6 +108,34 @@ _FRASES_SALVAR: Final = frozenset(
         "isso mesmo",
     }
 )
+
+
+# "e leite", "mais café": acréscimo que dispensa a IA.
+_APPEND: Final = re.compile(r"(?:e tamb[eé]m|tamb[eé]m|e|mais)\s+(.+)", re.IGNORECASE)
+_MAX_APPEND_WORDS: Final = 4
+_MAX_TASKS: Final = 10
+# Com uma destas, é ajuste de horário ou pedido sobre a lista, não um item novo.
+_APPEND_BLOCKERS: Final = frozenset(
+    "hoje amanha agora depois tarde cedo noite manha semana mes dia as ate antes "
+    "segunda terca quarta quinta sexta sabado domingo muda troca tira apaga remove "
+    "nao mudar salvar salva".split()
+)
+
+
+def _appended(entrada: MensagemRecebida) -> str | None:
+    """O item de uma mensagem curta do tipo "e leite"; senão ``None``."""
+    if entrada.encaminhada:
+        return None
+    found = _APPEND.fullmatch(entrada.texto.strip().rstrip(".!"))
+    if found is None:
+        return None
+    item = found.group(1).strip()
+    words = _normalizar_frase(item).split()
+    if not words or len(words) > _MAX_APPEND_WORDS or len(item) > MAXIMO_DESCRICAO:
+        return None
+    if any(w in _APPEND_BLOCKERS or any(c.isdigit() for c in w) for w in words):
+        return None
+    return item
 
 
 def _invalidas(dados: DadosEstado) -> int:
@@ -210,7 +251,8 @@ class FluxoCaptura(FluxoPorPassos):
                 codigo=resultado.erro.codigo,
                 tipo="audio" if entrada.tipo == "audio" else "texto",
             )
-            return [EnviarTexto(_NAO_ENTENDI), LimparEstado()]
+            chave = _ERRO_DA_IA.get(resultado.erro.codigo, _NAO_ENTENDI)
+            return [EnviarTexto(chave), LimparEstado()]
         if not resultado.valor:
             _log.info("captura.sem_tarefas")
             # Sem tarefa na mensagem (ex.: "oi"): convida a mandar e espera o texto.
@@ -280,9 +322,27 @@ class FluxoCaptura(FluxoPorPassos):
         tarefas, origem, expira_em = pacote
         if contexto.agora >= expira_em:
             return Ok([EnviarTexto(_EXPIRADA), LimparEstado()])
+        added = self._append(entrada, tarefas, origem, expira_em, contexto)
+        if added is not None:
+            return Ok(added)
         if not isinstance(entrada, MensagemRecebida) or not entrada.texto.strip():
             return Ok(self._pedir_ajuste(tarefas, origem, expira_em))
         return Ok(await self._revisar(entrada, tarefas, origem, expira_em, contexto))
+
+    def _append(
+        self,
+        entrada: Entrada,
+        tarefas: Sequence[TarefaExtraida],
+        origem: Origem,
+        expira_em: datetime,
+        contexto: Contexto,
+    ) -> list[Acao] | None:
+        if not isinstance(entrada, MensagemRecebida) or len(tarefas) >= _MAX_TASKS:
+            return None
+        item = _appended(entrada)
+        if item is None:
+            return None
+        return self._confirmar([*tarefas, TarefaExtraida(item)], origem, contexto, expira_em)
 
     def _pedir_ajuste(
         self, tarefas: Sequence[TarefaExtraida], origem: Origem, expira_em: datetime
@@ -308,6 +368,9 @@ class FluxoCaptura(FluxoPorPassos):
             return Ok([EnviarTexto(_DESCARTADO), LimparEstado()])
         if escolha == "4" and self._show_weight:
             return Ok(self._iniciar_mudar_peso(tarefas, origem, expira_em, contexto))
+        added = self._append(entrada, tarefas, origem, expira_em, contexto)
+        if added is not None:
+            return Ok(added)
         if _mudou_de_assunto(entrada, estado) and isinstance(entrada, MensagemRecebida):
             return Ok(await self._revisar(entrada, tarefas, origem, expira_em, contexto))
         return Ok(_contar_invalida(self._confirmar(tarefas, origem, contexto), estado))
@@ -521,6 +584,8 @@ def _empacotar(
         "origem": origem.value,
         "expira_em": expira_em.isoformat(),
         "n": len(tarefas),
+        # "Sim" é desta confirmação: a etapa de ack não o engole.
+        AWAITS_CONFIRMATION: True,
     }
     for i, tarefa in enumerate(tarefas):
         dados[f"t{i}_d"] = tarefa.descricao

@@ -2,6 +2,7 @@
 
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
+from datetime import datetime
 from uuid import UUID
 
 from tehia.shared.erros import Erro
@@ -15,6 +16,7 @@ class TarefaPendente:
     id: UUID
     descricao: str
     peso: int
+    quando: datetime | None = None
 
 
 ListarPendentes = Callable[[UsuarioId], Awaitable[list[TarefaPendente]]]

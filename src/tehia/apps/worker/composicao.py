@@ -55,9 +55,14 @@ from tehia.modulos.comandos.fluxos.peso import WeightRetiredFlow
 from tehia.modulos.comandos.fluxos.progresso import GoalAsProgressFlow, ProgressFlow
 from tehia.modulos.comandos.fluxos.voltar import FluxoVoltar
 from tehia.modulos.conversa.app.etapa_ack import EtapaAck
-from tehia.modulos.conversa.app.etapa_comando import COMANDOS_PADRAO, EtapaComando
+from tehia.modulos.conversa.app.etapa_comando import (
+    COMANDOS_PADRAO,
+    EtapaComando,
+    normalizar_comando,
+)
 from tehia.modulos.conversa.app.etapa_ia import EtapaIA
 from tehia.modulos.conversa.app.etapa_opcao import EtapaOpcao
+from tehia.modulos.conversa.app.etapa_papo import EtapaPapo
 from tehia.modulos.conversa.app.etapa_proativo import EtapaProativo
 from tehia.modulos.conversa.app.etapa_regra import EtapaRegra
 from tehia.modulos.conversa.app.etapas import EtapaCadastro, EtapaFluxoAtivo, EtapaPadrao
@@ -127,7 +132,7 @@ from .cards_sql import CardScopesSQL, EnrolledSQL
 from .challenges import challenge_access
 from .charges import build_charging, register_charge_check
 from .checkin import ConvidadosSQL, EnvioCheckin, EscoposCheckinSQL, registrar_checkin
-from .concluir import build_done_flow
+from .concluir import build_done_flow, build_list_flow, reminded_tasks
 from .exclusao import montar_apagar_dados
 from .fechamento import CalendarioDesafioFixo, FechamentoNoturno, registrar_fechamento
 from .fechamento_sql import EscoposSQL, ParticipantesSQL
@@ -253,6 +258,7 @@ def registro_de_fluxos(portas: Portas) -> RegistroFluxos:
                 portas.perguntas,
                 reminder_flow,
             ),
+            build_list_flow(portas.tarefas),
             FluxoCaptura(portas.extrator, portas.tarefas, show_weight=not single_game),
             reminder_flow,
             FluxoCutucada(portas.invites, portas.config, _render_with(portas.textos)),
@@ -291,7 +297,7 @@ def montar_roteador(
 ) -> Roteador:
     """Monta o roteador com o registro de fluxos e as etapas na ordem final.
 
-    Ordem: crise, proativo, opção, comando, fluxo ativo, cadastro, regra, ia
+    Ordem: crise, proativo, opção, ack, comando, papo, fluxo ativo, cadastro, regra, ia
     (atrás da flag ``roteamento_ia_ativo``) e padrão (``captura``). Sem
     ``fluxos``, usa ``registro_de_fluxos`` (o de produção).
     """
@@ -303,9 +309,10 @@ def montar_roteador(
         etapas=[
             EtapaCrise(detector or detector_padrao()),
             EtapaProativo(fluxos),
-            EtapaOpcao(fluxos, portas.perguntas),
+            EtapaOpcao(fluxos, portas.perguntas, reminded_tasks(portas.tarefas)),
             EtapaAck(portas.perguntas),
             EtapaComando(fluxos, portas.config),
+            EtapaPapo(fluxos, portas.config),
             EtapaFluxoAtivo(fluxos),
             EtapaCadastro(fluxos, portas.config),
             EtapaRegra(fluxos),
@@ -522,9 +529,11 @@ async def resolver_voto(
     """
     agora = portas.relogio.agora()
     usuario = await portas.identidade.identificar(mensagem.canal, mensagem.remetente, agora)
-    pergunta = await portas.perguntas.aberta_mais_recente(usuario.id, agora)
-    if pergunta is None:
+    abertas = await portas.perguntas.abertas(usuario.id, agora)
+    if not abertas:
         return None
+    voted = normalizar_comando(mensagem.texto)
+    pergunta = next((q for q in abertas if voted in map(normalizar_comando, q.opcoes)), abertas[0])
     resposta = RespostaOpcao(opcao_id=str(pergunta.pergunta_id), texto=mensagem.texto)
     return resposta, Origem(canal=mensagem.canal, remetente=mensagem.remetente)
 

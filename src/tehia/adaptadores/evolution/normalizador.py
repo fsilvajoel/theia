@@ -2,12 +2,26 @@ from dataclasses import dataclass
 from datetime import UTC, datetime
 
 from tehia.shared.portas.canal import (
+    TIPO_MIDIA,
     Ignorada,
     MensagemRecebida,
     RespostaOpcao,
 )
 
 from .voto import TIPO_MENSAGEM_VOTO, opcao_votada
+
+# Sem texto para ler: a pessoa recebe um aviso. Reação e afins seguem ignorados.
+_TIPOS_DE_MIDIA = frozenset(
+    {
+        "imageMessage",
+        "videoMessage",
+        "stickerMessage",
+        "documentMessage",
+        "documentWithCaptionMessage",
+        "locationMessage",
+        "contactMessage",
+    }
+)
 
 
 def _pontuacao_encaminha(contexto_obj: object) -> bool:
@@ -109,6 +123,9 @@ def _normalizar_evento_evolution(
         if not isinstance(audio_obj, dict):
             return Ignorada(motivo="conteudo de audio invalido")
         tipo = "audio"
+        texto = ""
+    elif tipo_mensagem in _TIPOS_DE_MIDIA:
+        tipo = TIPO_MIDIA
         texto = ""
     else:
         return Ignorada(motivo="tipo nao suportado")

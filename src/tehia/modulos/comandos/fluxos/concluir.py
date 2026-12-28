@@ -1,10 +1,10 @@
-from collections.abc import Awaitable, Callable, Mapping
+from collections.abc import Awaitable, Callable, Mapping, Sequence
+from dataclasses import replace
 from datetime import datetime, timedelta
 from typing import ClassVar, Final
 from uuid import UUID
 
 from tehia.modulos.comandos.fluxos.lista import (
-    chosen_index,
     is_closed,
     pack_tasks,
     reply_text,
@@ -12,19 +12,31 @@ from tehia.modulos.comandos.fluxos.lista import (
 )
 from tehia.shared.conversa.acoes import Acao, ChaveTexto, EnviarTexto, LimparEstado
 from tehia.shared.conversa.contexto import Contexto
-from tehia.shared.conversa.done_command import parse_done_number
+from tehia.shared.conversa.done_command import (
+    DoneCommand,
+    fold,
+    matching,
+    name_words,
+    parse_done,
+    parse_selection,
+)
 from tehia.shared.conversa.entrada import Entrada
 from tehia.shared.conversa.estado import DadosEstado, EstadoConversa
 from tehia.shared.conversa.maquina import FluxoPorPassos
 from tehia.shared.conversa.progresso import progress_messages
+from tehia.shared.dias_ativos import Celebration
 from tehia.shared.erros import Erro
 from tehia.shared.ids import UsuarioId
-from tehia.shared.portas.lembretes import ConclusaoPorLembretePort, PedidoConclusao
+from tehia.shared.portas.lembretes import (
+    CompletionProgress,
+    ConclusaoPorLembretePort,
+    PedidoConclusao,
+)
 from tehia.shared.portas.tarefas import ListarPendentes
 from tehia.shared.resultado import Ok, Resultado
 
 RegisterReply = Callable[[UsuarioId, UUID, datetime], Awaitable[bool]]
-CloseQuestions = Callable[[UUID, datetime], Awaitable[None]]
+CloseQuestions = Callable[[UsuarioId, UUID, datetime], Awaitable[None]]
 # ``None``: não há pergunta de lembrete aberta.
 AnswerOpenReminder = Callable[[Contexto], Awaitable[Resultado[list[Acao], list[Erro]] | None]]
 
@@ -33,9 +45,8 @@ _PERGUNTA_TAREFA = ChaveTexto("comandos.concluir.pergunta")
 _CANCELADO = ChaveTexto("comandos.concluir.cancelado")
 _INDISPONIVEL = ChaveTexto("comandos.concluir.indisponivel")
 _VALIDADE: Final = timedelta(hours=1)
-# Palavras que, com um lembrete aberto, respondem a ele como o "Fiz".
-_REMINDER_ANSWERS: Final = frozenset({"fiz", "feito"})
-_BORDER_PUNCTUATION: Final = " .,!?;:¿¡"
+# "Concluir" é o comando que pede a lista; o resto ("fiz", "já fiz") responde ao lembrete.
+_LIST_COMMANDS: Final = frozenset({"concluir", "conclui"})
 
 
 class DoneFlow(FluxoPorPassos):
@@ -67,13 +78,21 @@ class DoneFlow(FluxoPorPassos):
     async def iniciar(
         self, entrada: Entrada, contexto: Contexto
     ) -> Resultado[list[Acao], list[Erro]]:
-        if reply_text(entrada).strip(_BORDER_PUNCTUATION) in _REMINDER_ANSWERS:
+        texto = reply_text(entrada)
+        command = parse_done(texto)
+        if command is not None and command.bare and fold(texto) not in _LIST_COMMANDS:
             answered = await self._answer_open_reminder(contexto)
             if answered is not None:
                 return answered
         pendentes = await self._list_pending(contexto.usuario.id)
         if not pendentes:
             return Ok([EnviarTexto(_SEM_TAREFA)])
+        if command is not None and command.words:
+            found = matching(command.words, [t.descricao for t in pendentes])
+            if len(found) == 1:
+                return await self._conclude([pendentes[found[0]].id], contexto)
+            if found:  # mais de uma parecida: pergunta só entre elas
+                pendentes = [pendentes[i] for i in found]
         return Ok(self._ask_task(pack_tasks(pendentes, contexto.agora + _VALIDADE)))
 
     def _ask_task(self, dados: DadosEstado) -> list[Acao]:
@@ -87,31 +106,62 @@ class DoneFlow(FluxoPorPassos):
         self, entrada: Entrada, estado: EstadoConversa, contexto: Contexto
     ) -> Resultado[list[Acao], list[Erro]]:
         texto = reply_text(entrada)
-        numero = parse_done_number(texto)
+        command = parse_done(texto)
         if is_closed(texto, estado, contexto):
-            if numero is not None:  # lista vencida: mostra a atual em vez de cancelar
+            if command is not None:  # lista vencida: mostra a atual em vez de cancelar
                 return await self.iniciar(entrada, contexto)
             return Ok([EnviarTexto(_CANCELADO), LimparEstado()])
-        if numero is not None:
-            texto = numero
-        indice = chosen_index(texto, estado.dados)
-        if indice is None:
+        indices = chosen_indices(texto, command, estado.dados)
+        if not indices:
             return Ok(self._ask_task(estado.dados))
-        tarefa_id = UUID(str(estado.dados[f"t{indice}_id"]))
-        # Primeiro: a porta de perguntas faz commit, e aqui ainda não há nada a gravar.
-        await self._close_questions(tarefa_id, contexto.agora)
-        # Antes de concluir (só vale para pendente): concluir conta como resposta ao lembrete.
-        await self._register_reply(contexto.usuario.id, tarefa_id, contexto.agora)
-        # Os toques já agendados não saem: só há envio para tarefa pendente.
-        progress = await self._completion.concluir(
-            PedidoConclusao(
-                usuario_id=contexto.usuario.id,
-                tarefa_id=tarefa_id,
-                fuso=contexto.usuario.fuso,
-                mensagem_id=contexto.id_entrada,
-                agora=contexto.agora,
+        ids = [UUID(str(estado.dados[f"t{i}_id"])) for i in indices]
+        return await self._conclude(ids, contexto)
+
+    async def _conclude(
+        self, ids: Sequence[UUID], contexto: Contexto
+    ) -> Resultado[list[Acao], list[Erro]]:
+        progress: CompletionProgress | None = None
+        restored = milestone = False
+        for tarefa_id in ids:
+            # Primeiro: a porta de perguntas faz commit, e aqui ainda não há nada a gravar.
+            await self._close_questions(contexto.usuario.id, tarefa_id, contexto.agora)
+            # Antes de concluir (só vale para pendente): concluir conta como resposta.
+            await self._register_reply(contexto.usuario.id, tarefa_id, contexto.agora)
+            # Os toques já agendados não saem: só há envio para tarefa pendente.
+            done = await self._completion.concluir(
+                PedidoConclusao(
+                    usuario_id=contexto.usuario.id,
+                    tarefa_id=tarefa_id,
+                    fuso=contexto.usuario.fuso,
+                    mensagem_id=contexto.id_entrada,
+                    agora=contexto.agora,
+                )
             )
-        )
+            if done is not None:
+                restored = restored or done.streak_restored
+                # O marco vem só na primeira conclusão do dia: não se perde nas seguintes.
+                milestone = milestone or (
+                    done.active is not None and done.active.celebration is Celebration.MILESTONE
+                )
+                progress = done
         if progress is None:
             return Ok([EnviarTexto(_INDISPONIVEL), LimparEstado()])
+        active = progress.active
+        if active is not None and milestone:
+            active = replace(active, celebration=Celebration.MILESTONE)
+        progress = replace(progress, streak_restored=restored, active=active)
         return Ok([*progress_messages(progress), LimparEstado()])
+
+
+def chosen_indices(texto: str, command: DoneCommand | None, dados: DadosEstado) -> list[int]:
+    """Posições (a partir de zero) que a resposta escolheu na lista mostrada.
+
+    Qualquer número fora da lista invalida a resposta inteira: nada é marcado pela metade.
+    """
+    total = task_count(dados)
+    numbers = command.numbers if command is not None else parse_selection(texto)
+    if numbers:
+        return [n - 1 for n in numbers] if all(1 <= n <= total for n in numbers) else []
+    words = command.words if command is not None else name_words(texto)
+    found = matching(words, [str(dados[f"t{i}_d"]) for i in range(total)])
+    return found if len(found) == 1 else []

@@ -18,6 +18,9 @@ _log = structlog.get_logger()
 # resposta inválida não avançam: valem para qualquer modelo ou são falha de conteúdo.
 _CODIGOS_QUE_AVANCAM = frozenset({"timeout", "transporte", "http_402", "http_404", "http_429"})
 
+# Passado este tempo, a cadeia não tenta mais um modelo (a pessoa está esperando).
+TEMPO_DA_CADEIA_SEGUNDOS = 12.0
+
 # Proteções de dados da ADR 0011 enviadas à OpenRouter em toda chamada de chat:
 # zdr = zero data retention, data_collection = nega coleta de dados,
 # require_parameters = só usa provedor que aceite todos os parâmetros enviados.
@@ -105,7 +108,10 @@ class OpenRouterIA:
         ultimo: Resultado[str, ErroIA] = Err(
             ErroIA(codigo="cadeia_vazia", mensagem="Nenhum modelo de IA configurado.")
         )
+        inicio = time.monotonic()
         for posicao, modelo in enumerate(modelos):
+            if posicao and time.monotonic() - inicio >= TEMPO_DA_CADEIA_SEGUNDOS:
+                return ultimo
             ultimo = self._pedir_ao_modelo(modelo, sistema, usuario, formato_json=formato_json)
             if isinstance(ultimo, Ok):
                 if self._estado is not None:

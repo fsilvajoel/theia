@@ -1,8 +1,9 @@
 """Etapa 1 do roteador: interpreta, por código, a resposta a uma pergunta com opções."""
 
 import unicodedata
+from collections.abc import Awaitable, Callable, Mapping, Sequence
 from dataclasses import dataclass
-from typing import ClassVar
+from typing import ClassVar, Final
 from uuid import UUID
 
 from tehia.modulos.conversa.app.etapas import Decisao, _iniciar, _tratar
@@ -17,9 +18,10 @@ from tehia.shared.conversa.acoes import (
 )
 from tehia.shared.conversa.contexto import Contexto
 from tehia.shared.conversa.entrada import Entrada
-from tehia.shared.conversa.estado import ESPERA_NUMERO, EstadoConversa
+from tehia.shared.conversa.estado import AWAITS_CONFIRMATION, ESPERA_NUMERO, EstadoConversa
+from tehia.shared.conversa.open_reminders import REMINDER_FLOW, has_rival_reminder
 from tehia.shared.conversa.whatsapp_link import LINK_FLOW
-from tehia.shared.ids import PerguntaId
+from tehia.shared.ids import PerguntaId, UsuarioId
 from tehia.shared.portas.canal import MensagemRecebida, RespostaOpcao
 from tehia.shared.portas.perguntas import PerguntaAberta, PerguntasPort
 
@@ -29,6 +31,21 @@ _MAX_OPCOES = 4
 _TYPED_ONLY = frozenset({LINK_FLOW})
 _ERASE_FLOW = "apagar"
 _NOT_ERASED = ChaveTexto("comandos.apagar.nao_concluido")
+_CAPTURE_FLOW: Final = "captura"
+_DONE_FLOW: Final = "concluir"
+_WHICH_ONE = ChaveTexto("conversa.duvida_salvar")
+# Jeitos de dizer "adiar" e "hoje não" ao lembrete, além do número e do rótulo.
+_REMINDER_PHRASES: Final[Mapping[str, int]] = {
+    "agora nao": 1,
+    "depois": 1,
+    "mais tarde": 1,
+    "adiar": 1,
+    "nao vou fazer hoje": 2,
+    "hoje nao vai dar": 2,
+}
+
+# Id de cada pergunta de lembrete possível para a descrição da tarefa pendente.
+RemindedTasks = Callable[[UsuarioId], Awaitable[Mapping[PerguntaId, str]]]
 
 
 def _normalizar(texto: str) -> str:
@@ -70,6 +87,7 @@ class EtapaOpcao:
 
     registro: RegistroFluxos
     perguntas: PerguntasPort
+    reminded: RemindedTasks | None = None
 
     async def aplicar(
         self, entrada: Entrada, estado: EstadoConversa | None, contexto: Contexto
@@ -100,14 +118,20 @@ class EtapaOpcao:
         indice = _indice_da_opcao(entrada.texto, pergunta.opcoes)
         if indice is None:
             return _ignorada("opcao_invalida")
+        if pergunta.fluxo == REMINDER_FLOW:
+            abertas = await self.perguntas.abertas(contexto.usuario.id, contexto.agora)
+            doubt = await self._doubt(pergunta, abertas, entrada.texto, estado, contexto)
+            if doubt is not None:
+                return doubt
         return await self._responder(pergunta, indice, estado, contexto)
 
     async def _texto(
         self, entrada: MensagemRecebida, estado: EstadoConversa | None, contexto: Contexto
     ) -> Decisao | None:
-        pergunta = await self.perguntas.aberta_mais_recente(contexto.usuario.id, contexto.agora)
-        if pergunta is None:
+        abertas = await self.perguntas.abertas(contexto.usuario.id, contexto.agora)
+        if not abertas:
             return None
+        pergunta = abertas[0]
         # O dígito responde à pergunta mais recente; no empate, vale o fluxo que espera número.
         if (
             estado is not None
@@ -117,6 +141,8 @@ class EtapaOpcao:
         ):
             return None
         indice = _indice_da_opcao(entrada.texto, pergunta.opcoes)
+        if indice is None and pergunta.fluxo == REMINDER_FLOW and not entrada.encaminhada:
+            indice = _REMINDER_PHRASES.get(_normalizar(entrada.texto).strip(" .,!?"))
         if indice is None:
             return None
         if (
@@ -125,7 +151,62 @@ class EtapaOpcao:
             and (entrada.encaminhada or entrada.texto.strip() != "1")
         ):
             return None
+        if pergunta.fluxo == REMINDER_FLOW:
+            doubt = await self._doubt(pergunta, abertas, entrada.texto, estado, contexto)
+            if doubt is not None:
+                return doubt
         return await self._responder(pergunta, indice, estado, contexto)
+
+    async def _doubt(
+        self,
+        newest: PerguntaAberta,
+        abertas: Sequence[PerguntaAberta],
+        texto: str,
+        estado: EstadoConversa | None,
+        contexto: Contexto,
+    ) -> Decisao | None:
+        """Resposta que serve a este lembrete e a outra coisa: pergunta em vez de agir.
+
+        ``None``: não há dúvida.
+        """
+        if self.reminded is None:
+            return None
+        digit = texto.strip().rstrip(".").isdigit()
+        # O número pode ser da lista (a confirmar ou já mostrada) que veio antes do lembrete.
+        confirming = (
+            digit
+            and estado is not None
+            and estado.fluxo == _CAPTURE_FLOW
+            and estado.dados.get(AWAITS_CONFIRMATION) is True
+        )
+        listing = (
+            digit
+            and estado is not None
+            and estado.fluxo == _DONE_FLOW
+            and estado.dados.get(ESPERA_NUMERO) is True
+        )
+        others = [q for q in abertas if q.pergunta_id != newest.pergunta_id]
+        if not (confirming or listing or any(q.fluxo == REMINDER_FLOW for q in others)):
+            return None
+        targets = await self.reminded(contexto.usuario.id)
+        task = targets.get(newest.pergunta_id)
+        if task is None:
+            return None
+        if confirming:
+            return Decisao(
+                etapa="opcao",
+                acoes=[
+                    EnviarTexto(_WHICH_ONE, {"tarefa": task}),
+                    RegistrarEvento(TipoEvento("opcao.duvida"), {"motivo": "confirmacao"}),
+                ],
+            )
+        if not (listing or has_rival_reminder(newest, others, targets)):
+            return None
+        done_flow = self.registro.obter(_DONE_FLOW)
+        if done_flow is None:
+            return None
+        ask = MensagemRecebida("evolution", contexto.id_entrada, "", "texto", "concluir", False, "")
+        return await _iniciar(done_flow, ask, contexto, "opcao", _DONE_FLOW)
 
     async def _responder(
         self,

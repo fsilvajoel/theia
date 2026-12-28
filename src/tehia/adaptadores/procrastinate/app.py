@@ -10,9 +10,10 @@ def _conninfo_para_psycopg(database_url: str) -> str:
     return database_url.replace("postgresql+psycopg://", "postgresql://", 1)
 
 
-# Worker com um job por vez: busca, heartbeat e fecho do job são comandos curtos.
-# A escuta de avisos (LISTEN) usa mais uma conexão, fora do pool.
-_POOL_DO_WORKER = 2
+# Worker com dois jobs por vez (``--concurrency=2``): a espera de uma pessoa não trava as
+# outras, e a ordem de cada conversa vem do lock por remetente. Busca, heartbeat e fecho do
+# job são comandos curtos. A escuta de avisos (LISTEN) usa mais uma conexão, fora do pool.
+_POOL_DO_WORKER = 3
 
 
 def criar_app(
