@@ -1,12 +1,14 @@
 """Servidor MCP do conector do Muse: ferramentas sobre ``GamificationPort`` e ``ChallengePort``.
 
 Usa o ``Server`` de baixo nível do SDK para que argumentos, erros e logs fiquem sob controle
-do projeto. A pessoa vem só do token; nenhuma ferramenta aceita identificação ou texto livre.
+do projeto. A pessoa vem só do token; nenhuma ferramenta
+aceita identificação. Argumentos nunca vão ao log.
 """
 
 import json
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
+from datetime import datetime
 from typing import Final, Protocol
 from uuid import UUID
 
@@ -26,7 +28,7 @@ from mcp_types import (
     Tool,
     ToolAnnotations,
 )
-from pydantic import AnyHttpUrl, BaseModel, ConfigDict, ValidationError
+from pydantic import AnyHttpUrl, AwareDatetime, BaseModel, ConfigDict, ValidationError
 from starlette.applications import Starlette
 
 from tehia.adaptadores.configuracao.muse import MuseConfig
@@ -35,6 +37,8 @@ from tehia.shared.portas.eventos import EventosPort
 from tehia.shared.portas.relogio import RelogioPort
 
 from .contracts import (
+    CREATE_TASK,
+    LIST_TASKS,
     MARK_CHALLENGE,
     NEXT_ACTION,
     RECORD_COMPLETION,
@@ -44,14 +48,18 @@ from .contracts import (
     ChallengePort,
     ChallengesOutput,
     CompletionOutput,
+    CreateTaskOutput,
     DayChoice,
     GamificationPort,
     GuildsOutput,
+    ListTasksOutput,
     MarkChallengeOutput,
     MuseUser,
     NextActionOutput,
     ProgressOutput,
+    TaskPort,
     ToolSpec,
+    WeightName,
     tool_description,
 )
 from .guard import HostPolicy, RateLimiter, ToolResult, record_usage
@@ -66,6 +74,9 @@ FORBIDDEN_MESSAGE: Final = (
 INVALID_ARGUMENTS_MESSAGE: Final = "Não entendi o pedido. Confira os campos desta ferramenta."
 OLD_CONSENT_MESSAGE: Final = (
     "Para usar os desafios, conecte a Tehia de novo e aceite o texto atualizado."
+)
+OLD_TASK_CONSENT_MESSAGE: Final = (
+    "Para criar tarefas por aqui, conecte a Tehia de novo e aceite o texto atualizado."
 )
 UNKNOWN_TOOL_MESSAGE: Final = "Essa ferramenta não existe."
 UNAUTHORIZED_MESSAGE: Final = "A conexão não vale mais. Conecte a Tehia de novo."
@@ -95,6 +106,12 @@ class _MarkArguments(_NoArguments):
     day: DayChoice = "hoje"
 
 
+class _CreateTaskArguments(_NoArguments):
+    text: str
+    weight: WeightName = "media"
+    due: AwareDatetime | None = None
+
+
 _Output = (
     ProgressOutput
     | NextActionOutput
@@ -102,6 +119,8 @@ _Output = (
     | GuildsOutput
     | ChallengesOutput
     | MarkChallengeOutput
+    | ListTasksOutput
+    | CreateTaskOutput
 )
 
 
@@ -112,6 +131,13 @@ class _Binding:
     output: type[_Output]
     run: Callable[[GamificationPort, MuseUser, _NoArguments], Awaitable[_Output]]
     needs_challenge_consent: bool = False
+    needs_task_consent: bool = False
+
+    def allowed_for(self, user: MuseUser | None) -> bool:
+        """O aceite gravado cobre a ferramenta?"""
+        if self.needs_challenge_consent and not (user and user.challenges_consented):
+            return False
+        return not self.needs_task_consent or bool(user and user.tasks_consented)
 
 
 async def _progress(port: GamificationPort, user: MuseUser, _: _NoArguments) -> _Output:
@@ -147,6 +173,22 @@ def _challenge_bindings(challenges: ChallengePort) -> tuple[_Binding, ...]:
     )
 
 
+def _task_bindings(tasks: TaskPort) -> tuple[_Binding, ...]:
+    async def show(_: GamificationPort, user: MuseUser, __: _NoArguments) -> _Output:
+        return await tasks.list_tasks(user)
+
+    async def create(_: GamificationPort, user: MuseUser, arguments: _NoArguments) -> _Output:
+        if not isinstance(arguments, _CreateTaskArguments):
+            raise TypeError("argumentos de outra ferramenta")
+        due: datetime | None = arguments.due
+        return await tasks.create_task(user, arguments.text, arguments.weight, due)
+
+    return (
+        _Binding(LIST_TASKS, _NoArguments, ListTasksOutput, show),
+        _Binding(CREATE_TASK, _CreateTaskArguments, CreateTaskOutput, create, False, True),
+    )
+
+
 _BINDINGS: Final = (
     _Binding(SHOW_PROGRESS, _NoArguments, ProgressOutput, _progress),
     _Binding(NEXT_ACTION, _NoArguments, NextActionOutput, _next_action),
@@ -167,7 +209,7 @@ def _describe(binding: _Binding, *, single_game: bool) -> Tool:
             title=spec.title,
             read_only_hint=spec.read_only,
             destructive_hint=False,
-            idempotent_hint=True,
+            idempotent_hint=spec.idempotent,
             open_world_hint=False,
         ),
     )
@@ -203,6 +245,7 @@ class MuseTools:
         challenges: ChallengePort | None = None,
         *,
         single_game: bool = False,
+        tasks: TaskPort | None = None,
     ) -> None:
         self._single_game = single_game
         self._gamification = gamification
@@ -210,30 +253,32 @@ class MuseTools:
         self._events = events
         self._clock = clock
         self._limiter = limiter
-        # Sem a porta de desafios, as ferramentas deles não existem.
-        extra = () if challenges is None else _challenge_bindings(challenges)
+        # Sem a porta, as ferramentas dela não existem.
+        extra = () if tasks is None else _task_bindings(tasks)
+        if challenges is not None:
+            extra += _challenge_bindings(challenges)
         self._bindings = {binding.spec.name: binding for binding in _BINDINGS + extra}
 
     async def list_tools(
         self, _ctx: ServerRequestContext[None, object], _params: PaginatedRequestParams | None
     ) -> ListToolsResult:
         bindings = list(self._bindings.values())
-        if any(b.needs_challenge_consent for b in bindings) and not await self._consented():
-            bindings = [b for b in bindings if not b.needs_challenge_consent]
+        if not all(binding.allowed_for(None) for binding in bindings):
+            user = await self._current_user()
+            bindings = [binding for binding in bindings if binding.allowed_for(user)]
         tools = [_describe(binding, single_game=self._single_game) for binding in bindings]
         return ListToolsResult(tools=tools)
 
-    async def _consented(self) -> bool:
-        """Na dúvida, não: sem pessoa ou com falha, as ferramentas de desafio não aparecem."""
+    async def _current_user(self) -> MuseUser | None:
+        """Na dúvida, ninguém: as ferramentas que pedem aceite não aparecem."""
         access = get_access_token()
         if access is None:
-            return False
+            return None
         try:
-            user = await self._authority.user_for_token(access.token)
+            return await self._authority.user_for_token(access.token)
         except Exception as error:
             _log.error("muse.auth_failed", tipo=type(error).__name__)
-            return False
-        return user is not None and user.challenges_consented
+            return None
 
     async def call_tool(
         self, _ctx: ServerRequestContext[None, object], params: CallToolRequestParams
@@ -270,6 +315,8 @@ class MuseTools:
         # Antes dos argumentos: a recusa não diz nada sobre desafio nenhum.
         if binding.needs_challenge_consent and not user.challenges_consented:
             return ToolResult.FORBIDDEN, _error(OLD_CONSENT_MESSAGE)
+        if binding.needs_task_consent and not user.tasks_consented:
+            return ToolResult.FORBIDDEN, _error(OLD_TASK_CONSENT_MESSAGE)
         try:
             arguments = binding.arguments.model_validate(params.arguments or {})
         except ValidationError:
