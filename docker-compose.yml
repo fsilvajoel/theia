@@ -12,6 +12,8 @@ services:
       - EVOLUTION_API_KEY=${AUTHENTICATION_API_KEY:?}
       - EVOLUTION_URL
       - EVOLUTION_INSTANCE
+      # Limpeza das cópias na Evolution; desligada por padrão.
+      - EVOLUTION_LIMPEZA_ATIVA
       - WEBHOOK_APIKEY
       - ECO_ATIVO
       - ECO_DESTINO_TESTE
@@ -100,6 +102,10 @@ services:
       - EVOLUTION_API_KEY=${AUTHENTICATION_API_KEY:?}
       - EVOLUTION_URL
       - EVOLUTION_INSTANCE
+      # Limpeza das cópias na Evolution; desligada por padrão.
+      - EVOLUTION_LIMPEZA_ATIVA
+      - EVOLUTION_RETENCAO_DIAS
+      - EVOLUTION_DB_URL=postgresql+psycopg://evolution:${EVOLUTION_DB_PASSWORD:?}@evolution-db:5432/evolution
       - WEBHOOK_APIKEY
       - ECO_ATIVO
       - ECO_DESTINO_TESTE

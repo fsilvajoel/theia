@@ -26,7 +26,7 @@ Ambientes: **produção** (Coolify + Supabase) e **dev** (máquina local, `docke
 
 O banco da aplicação fica no Supabase, fora do Compose.
 
-O que ainda falta no repositório: limpeza automática das mensagens guardadas na Evolution, envio do heartbeat externo (`HEARTBEAT_URL` é lida, mas nada a chama), usuário não root no `Dockerfile` da API e validação do Compose no CI. Cards em `openspec/changes/`.
+O que ainda falta no repositório: envio do heartbeat externo (`HEARTBEAT_URL` é lida, mas nada a chama), usuário não root no `Dockerfile` da API e validação do Compose no CI. Cards em `openspec/changes/`.
 
 ## 2. Montar do zero
 
@@ -95,6 +95,8 @@ A lista completa repassada aos contêineres está em `docker-compose.prod.yml`; 
 | `GROQ_API_KEY` | Para áudio | console do Groq |
 | `IMAGE_TAG` | Não | `main`; um SHA só no rollback |
 | `FECHAMENTO_ATIVO` | Não | `false` |
+| `EVOLUTION_LIMPEZA_ATIVA` | Para limpar as cópias | `false`; liga a limpeza da Evolution (`api` e `worker`), ver seção 4.2 |
+| `EVOLUTION_RETENCAO_DIAS` | Com a limpeza | 1 a 365 (decidido: 30); vazio ou inválido não apaga por idade (só o `worker`) |
 | `LEMBRETE_ESPACAMENTO_RECUPERACAO_MINUTOS` | Recomendada | 1 a 120; sem ela, lembrete atrasado mais de 5 min não é enviado |
 | `LEMBRETE_INTERVALO_REDUZIDO_MINUTOS` | Não | 31 ou mais |
 | `NUMERO_OPERADOR` | Não | número do dono |
@@ -114,6 +116,8 @@ A lista completa repassada aos contêineres está em `docker-compose.prod.yml`; 
 | `HEARTBEAT_URL` / `MONITOR_WHATSAPP_URL` | Recomendadas | checks do [vigia externo](monitor-externo.md); só o `worker` usa; são segredo |
 | `MUSE_*` | Só com o conector | ver [conector do Muse](../conector-muse.md) |
 | `WEB_*`, `SMTP_*`, `EMAIL_REMETENTE`, `DESAFIOS_ATIVOS`, `SALAS_ATIVAS`, `LIGAR_WHATSAPP_ATIVO`, `RETROSPECTIVA_*`, `COBRANCA_ATIVA`, `MERCADO_PAGO_*` | Não | desligadas; ver [Bora junto](bora-junto.md) |
+
+`EVOLUTION_DB_URL` não se cadastra: o Compose monta a partir da senha do banco da Evolution.
 
 Gerados pelo Coolify, não cadastrar: `SERVICE_PASSWORD_64_EVOAPI`, `SERVICE_PASSWORD_64_WEBHOOK`, `SERVICE_PASSWORD_64_MESTRA`, `SERVICE_PASSWORD_EVODB`, `SERVICE_PASSWORD_64_MUSE`, `SERVICE_PASSWORD_64_WEB`.
 
@@ -142,9 +146,38 @@ Não apaga Auth, Storage nem outros schemas.
 
 **Migrações:** o `migrar` roda a cada deploy. Há **dois heads** por desenho (aplicação e Procrastinate). Não rodar `downgrade` sem cópia do banco e ok do dono.
 
-**Segurança:** as tabelas ficam no schema `public` sem RLS. Manter a Data API desligada e conferir o *Security Advisor*.
+**Segurança:** ver seção 4.1. Manter a Data API desligada e conferir o *Security Advisor*.
 
 **Backup:** adiado por decisão do dono. Mínimo sugerido: `pg_dump` manual antes de deploy com migração, guardado fora do repo.
+
+### 4.1. RLS
+
+A migração `0033_rls` liga RLS, sem políticas e sem `FORCE`, em todas as tabelas do schema `public` (inclusive as da fila e a `alembic_version`) e põe a view em `security_invoker`. Aplicação, worker e Alembic usam o dono das tabelas, que não é afetado; outro papel não lê linha alguma.
+
+- [ ] 🧑 Antes do merge: conferir, no SQL Editor, que o dono das tabelas é o usuário da `DATABASE_URL` (`select tableowner, count(*) from pg_tables where schemaname='public' group by 1;`). Se houver outro dono, não publicar. Postgres 15 ou mais.
+- [ ] 🧑 Depois do deploy: `/health`, mensagem de teste e `alembic current` com `0033_rls`.
+- O `migrar` roda com a versão antiga ainda no ar; se não conseguir a trava em 30 s ele falha sem aplicar nada. Nesse caso, parar o `worker` e repetir o deploy.
+- Tabela nova precisa de `ENABLE ROW LEVEL SECURITY` na própria migração (o teste `test_rls.py` cobra).
+- Reverter: rodar o SQL abaixo como dono, ou `alembic downgrade` para a revisão anterior (desfaz também a tabela de pendências). Voltar só a imagem não desfaz o RLS e o `migrar` antigo falha por não conhecer a revisão.
+
+```sql
+do $$ declare t record; begin
+  for t in select tablename from pg_tables where schemaname = 'public' and tableowner = current_user loop
+    execute format('alter table public.%I disable row level security', t.tablename);
+  end loop;
+end $$;
+```
+
+### 4.2. Limpeza das cópias na Evolution
+
+Desligada por padrão. Ligada, o `worker` apaga de hora em hora as mensagens com mais de `EVOLUTION_RETENCAO_DIAS` dias e, a cada 5 minutos, as de quem confirmou o APAGAR (inclusive pela web). O apagamento **não tem volta**.
+
+- [ ] 🧑 Manter a imagem da Evolution fixada na versão atual: a limpeza escreve direto nas tabelas dela.
+- [ ] 🧑 Definir `EVOLUTION_RETENCAO_DIAS=30` e `EVOLUTION_LIMPEZA_ATIVA=true`; redeploy.
+- [ ] 🧑 Na hora seguinte, o log do `worker` mostra `channel_copies.expired` com a contagem, sem `channel_copies.not_configured` nem `..._failed`.
+- Parar: `EVOLUTION_LIMPEZA_ATIVA=false` e redeploy. Pedidos já registrados ficam em `apagamentos_canal` até religar.
+- Quem usou APAGAR com a limpeza desligada não gera pedido: a cópia sai pelo prazo.
+- Não alcança: a conversa no aparelho da pessoa e no da Tehia, o cache do Redis, os logs da Evolution e backups dos volumes.
 
 ## 5. nginx: o que expor
 
@@ -215,5 +248,5 @@ server {
 
 1. Backup continua adiado?
 2. O monitor externo era requisito do go-live e ainda não existe: quando entra? (ver [plano de monitoramento](plano-monitoramento-logs.md))
-3. A limpeza de 30 dias da Evolution precisa existir antes de mais convidados?
+3. Ativar a limpeza de 30 dias da Evolution (seção 4.2) antes de mais convidados?
 4. Sem staging, o deploy sai a cada merge na `main`. Quer aprovação manual antes do job `deploy`?

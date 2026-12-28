@@ -13,15 +13,17 @@ Caminhos de código relativos a `src/tehia/`. Cada tarefa leva até ~2 h. Verifi
 
 - [x] 2.1 Criar `API_DOCS_ATIVOS` (padrão falso) e desligar `docs_url`, `redoc_url` e `openapi_url`. Arquivos: `settings.py`, `apps/api/composicao.py`, `.env.example`, `tests/unit/api/test_docs_api.py`. Verificação: 404 por padrão, 200 quando ligado.
   - Implementado com o nome `DOCS_ATIVOS`; teste em `tests/unit/api/test_docs_exposure.py`.
-- [ ] 2.2 Migração que liga RLS em todas as tabelas do schema `public`, incluindo fila e controle do Alembic. Arquivos: `migrations/versions/<nova>_rls.py`. Verificação: `alembic upgrade heads` em banco vazio e em banco na revisão atual; aplicação e worker funcionam.
-- [ ] 2.3 Teste que falha se houver tabela sem RLS e que um papel sem privilégio não lê linhas. Arquivos: `tests/integracao/test_rls.py`. Verificação: passa após 2.2 e falha com uma tabela sem RLS.
+- [x] 2.2 Migração que liga RLS em todas as tabelas do schema `public`, incluindo fila e controle do Alembic. Arquivos: `migrations/versions/<nova>_rls.py`. Verificação: `alembic upgrade heads` em banco vazio e em banco na revisão atual; aplicação e worker funcionam.
+- [x] 2.3 Teste que falha se houver tabela sem RLS e que um papel sem privilégio não lê linhas. Arquivos: `tests/integracao/test_rls.py`. Verificação: passa após 2.2 e falha com uma tabela sem RLS.
 
 ## 3. Cópia das mensagens na Evolution
 
-- [ ] 3.1 No ambiente de dev, com dados inventados, conferir tabelas, colunas, formatos de identificador, se mensagens enviadas também são gravadas e se há rota que apague só a cópia. Arquivo: atualizar `design.md`. Verificação: consulta e resultado descritos, sem número real.
-- [ ] 3.2 Porta e adaptador para apagar cópias por titular e por idade; configuração de acesso ao banco da Evolution e prazo. Arquivos: `shared/portas/` (nova porta), `adaptadores/evolution/` (novo), `settings.py`, `.env.example`, `docker-compose.yml`, `tests/integracao/`. Verificação: apaga só o alvo, contra um banco com o esquema conferido em 3.1.
-- [ ] 3.3 Tarefa periódica de limpeza pelo prazo (P5). Arquivos: `apps/worker/` (novo módulo), `apps/worker/app.py`, `tests/unit/worker/`. Verificação: relógio falso; sem prazo não apaga.
-- [ ] 3.4 Incluir a cópia no APAGAR, com pendência e nova tentativa se falhar. Arquivos: `apps/worker/exclusao.py`, migração nova para a pendência, `tests/integracao/usuarios/test_apagar_dados.py`. Verificação: sucesso, falha seguida de retry e outros titulares intactos.
+- [x] 3.1 No ambiente de dev, com dados inventados, conferir tabelas, colunas, formatos de identificador, se mensagens enviadas também são gravadas e se há rota que apague só a cópia. Arquivo: atualizar `design.md`. Verificação: consulta e resultado descritos, sem número real.
+- [x] 3.2 Porta e adaptador para apagar cópias por titular e por idade; configuração de acesso ao banco da Evolution e prazo. Arquivos: `shared/portas/` (nova porta), `adaptadores/evolution/` (novo), `settings.py`, `.env.example`, `docker-compose.yml`, `tests/integracao/`. Verificação: apaga só o alvo, contra um banco com o esquema conferido em 3.1.
+- [x] 3.3 Tarefa periódica de limpeza pelo prazo (P5). Arquivos: `apps/worker/` (novo módulo), `apps/worker/app.py`, `tests/unit/worker/`. Verificação: relógio falso; sem prazo não apaga.
+- [x] 3.4 Incluir a cópia no APAGAR, com pendência e nova tentativa se falhar. Arquivos: `apps/worker/exclusao.py`, migração nova para a pendência, `tests/integracao/usuarios/test_apagar_dados.py`. Verificação: sucesso, falha seguida de retry e outros titulares intactos.
+
+- Seção 3 desligada por `EVOLUTION_LIMPEZA_ATIVA` até o dono ativar. O APAGAR só registra a pendência (`apagamentos_canal`); o worker apaga depois de 5 minutos, para alcançar também a resposta de confirmação.
 
 ## 4. Antes e durante o aceite
 
@@ -36,4 +38,4 @@ Caminhos de código relativos a `src/tehia/`. Cada tarefa leva até ~2 h. Verifi
 ## 5. Documentos
 
 - [ ] 5.1 Atualizar o termo (itens 7, 8 e 9, mensagem pronta e versão) com o que foi implementado. Arquivos: `docs/legal/termo-de-uso.md` e `docs/legal/mensagem-whatsapp.md`. Verificação: cada afirmação bate com um teste ou com o código; segue marcado como rascunho até revisão jurídica.
-- [ ] 5.2 Atualizar o checklist: variáveis novas, RLS, documentação da API e limpeza da Evolution. Arquivo: `docs/deploy/checklist-coolify.md`. Verificação: sem IP, host, token ou telefone.
+- [x] 5.2 Atualizar o checklist: variáveis novas, RLS, documentação da API e limpeza da Evolution. Arquivo: `docs/deploy/checklist-coolify.md`. Verificação: sem IP, host, token ou telefone.
