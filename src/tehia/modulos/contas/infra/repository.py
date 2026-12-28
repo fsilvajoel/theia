@@ -143,15 +143,21 @@ class SqlAccessRepository(AccessRepository):
         email: str | None = result.scalars().first()
         return email
 
-    async def complete_registration(self, user_id: UsuarioId, now: datetime) -> None:
+    async def complete_registration(
+        self, user_id: UsuarioId, now: datetime, timezone: str | None = None
+    ) -> None:
         """Aceite e status ``ativo``."""
         await self._session.execute(
             text(
                 "UPDATE usuarios SET consentiu_em = COALESCE(consentiu_em, :now), "
                 "status = CASE WHEN status IN ('novo', 'em_cadastro') THEN 'ativo' "
-                "ELSE status END WHERE id = :user"
+                "ELSE status END, "
+                # À direita valem os valores antigos: ``consentiu_em`` nulo é o primeiro cadastro.
+                "fuso = CASE WHEN consentiu_em IS NULL AND canal = 'web' "
+                "THEN COALESCE(CAST(:timezone AS TEXT), fuso) ELSE fuso END "
+                "WHERE id = :user"
             ),
-            {"user": user_id, "now": now},
+            {"user": user_id, "now": now, "timezone": timezone},
         )
 
     async def delete_user_data(self, user_id: UsuarioId) -> None:

@@ -8,6 +8,14 @@ export interface Me {
   registered: boolean;
 }
 
+export interface Registration {
+  adult: boolean;
+  terms: boolean;
+  nickname: string;
+  /** Nome IANA do navegador; o servidor ignora o que não conhece. */
+  timezone?: string;
+}
+
 export interface Task {
   id: string;
   text: string;
