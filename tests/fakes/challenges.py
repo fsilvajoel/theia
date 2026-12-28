@@ -97,6 +97,12 @@ class FakeChallengeRepository(ChallengeRepository):
         item = self.stored.get(challenge_id)
         return None if item is None else item.challenge
 
+    async def previous(self, challenge_id: ChallengeId) -> Challenge | None:
+        return next(
+            (i.challenge for i in self.stored.values() if i.challenge.next_id == challenge_id),
+            None,
+        )
+
     async def lock_by_invite(self, invite_digest: str) -> Challenge | None:
         return next(
             (i.challenge for i in self.stored.values() if i.invite_digest == invite_digest), None

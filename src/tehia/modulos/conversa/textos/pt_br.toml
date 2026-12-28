@@ -418,6 +418,8 @@ voce = "Você: {pontos} dias"
 voce_um = "Você: {pontos} dia"
 voce_posicao = "Você: {pontos} dias, {posicao}º lugar"
 voce_um_posicao = "Você: {pontos} dia, {posicao}º lugar"
+turma = "Turma: você soma {dias} dias em {rodadas} rodadas."
+turma_um = "Turma: você soma {dias} dia em {rodadas} rodadas."
 sala = "Bora junto por 25 minutos: {link}"
 oferta = """{resumo}
 Quer marcar hoje?{sala}"""

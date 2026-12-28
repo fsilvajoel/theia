@@ -154,6 +154,8 @@ export interface ChallengeView {
   /** Só para o dono com liberação pendente. */
   release_code: string | null;
   next_id: string | null;
+  /** Nulo na primeira rodada. */
+  turma?: { rounds: number; board: BoardRow[] } | null;
 }
 
 /** `neutro`: "está focando" (padrão). `assunto`: frase pronta do assunto. */

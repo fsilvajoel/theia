@@ -1,6 +1,6 @@
 """Lista e detalhe dos desafios de quem participa. Sem commit."""
 
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, replace
 from datetime import date, datetime, timedelta
 from typing import Final
 
@@ -29,6 +29,7 @@ from tehia.shared.ids import UsuarioId
 from tehia.shared.portas.dias_ativos import ActiveDaysPort
 
 FEED_LIMIT: Final = 30
+_MAX_ROUNDS: Final = 52
 
 
 @dataclass(frozen=True, slots=True)
@@ -56,6 +57,15 @@ class ChallengeSummary(ChallengeCard):
 
 
 @dataclass(frozen=True, slots=True)
+class Turma:
+    """O grupo que continua de um desafio para outro. Só dias marcados, nunca tarefa."""
+
+    rounds: int
+    board: list[BoardRow]
+    """Como o placar: três primeiros e a própria linha; zero só aparece para si."""
+
+
+@dataclass(frozen=True, slots=True)
 class ChallengeView:
     card: ChallengeCard
     is_owner: bool
@@ -73,6 +83,8 @@ class ChallengeView:
     next_id: ChallengeId | None
     today: date
     """Dia local de quem lê, pelo fuso da ``MemberRow`` da pessoa."""
+    turma: Turma | None
+    """``None`` na primeira rodada: é o mesmo que o placar."""
 
 
 class ViewChallenges:
@@ -169,7 +181,29 @@ class ViewChallenges:
             release_code=release_code,
             next_id=challenge.next_id,
             today=mine.today,
+            turma=await self._turma(challenge_id, members, user_id),
         )
+
+    async def _turma(
+        self, challenge_id: ChallengeId, members: list[Member], user_id: UsuarioId
+    ) -> Turma | None:
+        """Soma as rodadas anteriores de quem está nesta; quem não está nunca aparece."""
+        marked = {member.user_id: set(member.marked) for member in members}
+        rounds = 1
+        current = challenge_id
+        while rounds < _MAX_ROUNDS:
+            previous = await self._repository.previous(current)
+            if previous is None:
+                break
+            for row in await self._repository.members(previous.id):
+                if row.user_id in marked:
+                    marked[row.user_id] |= row.marked
+            current = previous.id
+            rounds += 1
+        if rounds == 1:
+            return None
+        summed = [replace(m, marked=frozenset(marked[m.user_id])) for m in members]
+        return Turma(rounds, leaderboard(summed, user_id))
 
 
 def _group(challenge: Challenge, members: list[Member]) -> tuple[int | None, int | None]:

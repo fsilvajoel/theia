@@ -2,14 +2,22 @@ import type { BoardRow } from "@/lib/api/tipos";
 
 import { PANEL } from "./comum";
 
-export function Placar({ rows }: { rows: BoardRow[] }) {
+export function Placar({
+  rows,
+  title = "Placar",
+  id = "placar",
+}: {
+  rows: BoardRow[];
+  title?: string;
+  id?: string;
+}) {
   // Quem ainda não marcou não aparece para os outros.
   const visible = rows.filter((row) => row.is_me || row.points > 0);
 
   return (
-    <section aria-labelledby="placar" className={PANEL}>
-      <h2 id="placar" className="text-lg">
-        Placar
+    <section aria-labelledby={id} className={PANEL}>
+      <h2 id={id} className="text-lg">
+        {title}
       </h2>
       <ol className="mt-2 flex flex-col gap-1">
         {visible.map((row) => (
