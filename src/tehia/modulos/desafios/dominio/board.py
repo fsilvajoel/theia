@@ -3,9 +3,12 @@
 from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import date
+from typing import Final
 
-from tehia.modulos.desafios.dominio.challenge import Challenge
+from tehia.modulos.desafios.dominio.challenge import MIN_FOR_TOTAL, Challenge
 from tehia.shared.ids import UsuarioId
+
+_TOP: Final = 3
 
 
 @dataclass(frozen=True, slots=True)
@@ -29,7 +32,7 @@ class BoardRow:
 
 def group_goal(members: int, duration: int) -> int:
     """60% de participantes vezes dias, arredondado para cima, só com inteiros."""
-    raise NotImplementedError
+    return (members * duration * 3 + 4) // 5
 
 
 def group_total(challenge: Challenge, members: Sequence[Member]) -> int | None:
@@ -37,7 +40,16 @@ def group_total(challenge: Challenge, members: Sequence[Member]) -> int | None:
 
     Por pessoa, ``active`` unido a ``marked`` desde a entrada, sem o hoje não marcado.
     """
-    raise NotImplementedError
+    if len(members) < MIN_FOR_TOTAL:
+        return None
+    total = 0
+    for member in members:
+        first = max(challenge.starts_on, member.joined_on)
+        total += sum(
+            first <= day <= challenge.last_day and (day in member.marked or day < member.today)
+            for day in member.active | member.marked
+        )
+    return total
 
 
 def leaderboard(members: Sequence[Member], me: UsuarioId) -> list[BoardRow]:
@@ -45,4 +57,16 @@ def leaderboard(members: Sequence[Member], me: UsuarioId) -> list[BoardRow]:
 
     Pontos são os dias de ``marked``: quem chama passa só os dias do período desde a entrada.
     """
-    raise NotImplementedError
+    ranked = sorted(members, key=lambda m: (-len(m.marked), m.nickname.casefold()))
+    rows: list[BoardRow] = []
+    position = 0
+    for index, member in enumerate(ranked):
+        points = len(member.marked)
+        if index == 0 or points != len(ranked[index - 1].marked):
+            position = index + 1
+        is_me = member.user_id == me
+        if index < _TOP:
+            rows.append(BoardRow(member.nickname, points, position, is_me))
+        elif is_me:
+            rows.append(BoardRow(member.nickname, points, None, is_me))
+    return rows
