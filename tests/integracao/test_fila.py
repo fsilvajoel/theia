@@ -26,8 +26,7 @@ async def test_fila_enfileirar_e_agendar() -> None:
         lock="conversa:remetente",
     )
     assert isinstance(resultado, Ok)
-    async with fila._app.open_async():
-        [job] = await fila._app.job_manager.list_jobs_async(queueing_lock=queueing_lock)
+    [job] = await fila._app.job_manager.list_jobs_async(queueing_lock=queueing_lock)
     assert job.lock == "conversa:remetente"
     assert isinstance(await fila.cancelar(queueing_lock), Ok)
 
@@ -53,3 +52,4 @@ async def test_fila_enfileirar_e_agendar() -> None:
     assert duplicado.erro.codigo == "fila.ja_enfileirado"
     assert isinstance(await fila.cancelar(chave), Ok)
     assert isinstance(await fila.cancelar(chave), Ok)
+    await fila.fechar()

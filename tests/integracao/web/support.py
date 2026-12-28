@@ -140,6 +140,8 @@ def web_settings(**overrides: object) -> Settings:
         "SMTP_HOST": "localhost",
         "EMAIL_REMETENTE": "tehia@exemplo.com",
         "DESAFIOS_ATIVOS": True,
+        # Portão e observador dos testes de trava usam o mesmo engine da app.
+        "BANCO_POOL_EXCEDENTE": 8,
         **overrides,
     }
     return Settings.model_validate(values)

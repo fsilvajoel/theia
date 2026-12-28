@@ -11,6 +11,7 @@ from tehia.modulos.conversa.app.etapas import ConfiguracaoPort, Decisao, _inicia
 from tehia.modulos.conversa.app.registro import RegistroFluxos
 from tehia.shared.conversa.acoes import ChaveTexto, EnviarTexto
 from tehia.shared.conversa.contexto import Contexto
+from tehia.shared.conversa.done_command import parse_done_number
 from tehia.shared.conversa.entrada import Entrada
 from tehia.shared.conversa.estado import EstadoConversa
 from tehia.shared.conversa.guilds import parse_guild_command
@@ -55,6 +56,7 @@ COMANDOS_PADRAO: Final[Mapping[str, str]] = MappingProxyType(
 
 _VOLTAR: Final = "voltar"
 _CUTUCADA: Final = "cutucada"
+_CONCLUIR: Final = "concluir"
 _GUILDA: Final = "guilda"
 # Comandos que só existem com a chave ligada: nome do fluxo -> chave.
 _CHAVE_DO_COMANDO: Final[Mapping[str, str]] = MappingProxyType(
@@ -88,7 +90,7 @@ def normalizar_comando(texto: str) -> str:
 
 @dataclass(frozen=True, slots=True)
 class EtapaComando:
-    """Só vale a mensagem inteira: palavra da tabela ou comando reconhecido (guilda, ligar)."""
+    """Só vale a mensagem inteira: palavra da tabela ou comando (guilda, ligar, "fiz N")."""
 
     nome: ClassVar[str] = "comando"
 
@@ -113,6 +115,10 @@ class EtapaComando:
         if not isinstance(entrada, MensagemRecebida):
             return None
         nome = self.registro.comandos.get(normalizar_comando(entrada.texto))
+        if nome is None and parse_done_number(entrada.texto) is not None:
+            if estado is not None and estado.fluxo == _CONCLUIR:
+                return None  # o número é da lista mostrada: o próprio fluxo responde
+            nome = self.registro.comandos.get("fiz")
         if nome is None and is_send_for_me(entrada.texto):
             nome = _CUTUCADA
         if nome is None and parse_guild_command(entrada.texto) is not None:
