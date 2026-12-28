@@ -315,7 +315,7 @@ legenda_dia21_sem_link = "Aqui está o card dos seus 21 dias de desafio.\n\nPara
 indisponivel = "Ainda não tenho um card seu por aqui. Ele é feito no fim do dia 7 do desafio."
 
 [cutucada]
-convite = "Bora começar 2027 comigo? Entrei no desafio da Tehia, uma secretária no WhatsApp que me lembra das tarefas. Toca aqui para entrar também: {link}"
+convite = "Bora junto? Estou usando a Tehia, que anota minhas tarefas pelo WhatsApp e me lembra delas. Toca aqui para entrar também: {link}"
 pronta = "Convite pronto:\n\n{convite}\n\nToque aqui, escolha o contato e envie:\n{link}"
 quem_envia = "Eu só escrevo para quem já fala comigo. Quem envia é você, e já deixei tudo pronto."
 incentivo = "Passando para torcer por você no desafio. Um passo de cada vez já conta!"
