@@ -2,12 +2,12 @@
 
 import Link from "next/link";
 
-import { Button } from "@/components/ui/button";
 import { api } from "@/lib/api/cliente";
 import type { ChallengeCard, CompletionResult } from "@/lib/api/tipos";
+import { canMarkToday } from "@/lib/desafio/periodo";
 import { challengeName, markLabel } from "@/lib/desafio/textos";
 
-import { PANEL, TEXT_LINK, TOUCH, useAction } from "./comum";
+import { BotaoMarcar, PANEL, TOUCH, useAction } from "./comum";
 
 export function phaseText(card: ChallengeCard): string {
   switch (card.phase) {
@@ -65,24 +65,15 @@ export function Cartao({
         </h3>
         <p className="text-sm text-muted-foreground">{phaseText(card)}</p>
       </div>
-      {!isRunning(card) ? null : card.marked_today ? (
-        <div className="flex items-center justify-between gap-3">
-          <p className="font-medium text-primary">✓ Hoje está marcado</p>
-          <Button
-            variant="link"
-            className={TEXT_LINK}
-            disabled={busy}
-            aria-label="Desfazer a marcação de hoje"
-            onClick={toggle}
-          >
-            Desfazer
-          </Button>
-        </div>
-      ) : (
-        <Button className={`${TOUCH} w-full`} disabled={busy} onClick={toggle}>
-          {markLabel(card.topic)}
-        </Button>
-      )}
+      {canMarkToday(card) ? (
+        <BotaoMarcar
+          marked={card.marked_today}
+          label={markLabel(card.topic)}
+          className={TOUCH}
+          busy={busy}
+          onToggle={toggle}
+        />
+      ) : null}
       {feedback}
       {festa}
     </article>

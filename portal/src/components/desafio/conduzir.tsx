@@ -17,12 +17,14 @@ import { PANEL, TEXT_LINK, TOUCH, useAction } from "./comum";
 /** Botão que só age depois de confirmar. */
 export function Confirmacao({
   label,
+  ariaLabel,
   title,
   description,
   confirm,
   onConfirm,
 }: {
   label: string;
+  ariaLabel?: string;
   title: string;
   description: string;
   confirm: string;
@@ -33,7 +35,10 @@ export function Confirmacao({
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger render={<Button variant="link" className={TEXT_LINK} />}>
+      <DialogTrigger
+        aria-label={ariaLabel}
+        render={<Button variant="link" className={TEXT_LINK} />}
+      >
         {label}
       </DialogTrigger>
       <DialogContent>
@@ -98,6 +103,7 @@ export function Conduzir({
             <span className="min-w-0 truncate">{nickname}</span>
             <Confirmacao
               label="Remover"
+              ariaLabel={`Remover ${nickname}`}
               title={`Remover ${nickname}?`}
               description="Pontos, marcações e palmas dessa pessoa saem do grupo, e o link do convite é trocado."
               confirm="Remover"

@@ -9,13 +9,13 @@ import { Button } from "@/components/ui/button";
 import { api } from "@/lib/api/cliente";
 import type { ApiError } from "@/lib/api/erros";
 import type { InvitePreview, Me } from "@/lib/api/tipos";
+import { CLOSED_TEXTS } from "@/lib/desafio/avisos";
 import { shortDate } from "@/lib/desafio/datas";
 import { challengeName } from "@/lib/desafio/textos";
 import { destinationFor, redirectIfExpired } from "@/lib/sessao";
 
 import {
   Aviso,
-  CLOSED_TEXTS,
   PANEL,
   PRIMARY_LINK,
   TEXT_LINK,

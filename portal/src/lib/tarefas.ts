@@ -118,3 +118,11 @@ export const TAP_GUARD_MS = 400;
 export function tapAllowed(removedAt: number | null, now: number): boolean {
   return removedAt === null || now - removedAt >= TAP_GUARD_MS;
 }
+
+export type CreateError = "invalid" | "limit" | "save";
+
+/** O que dizer quando a tarefa não é anotada. */
+export function createError(code: string): CreateError {
+  if (code === "texto_invalido") return "invalid";
+  return code === "limite_de_tarefas" ? "limit" : "save";
+}

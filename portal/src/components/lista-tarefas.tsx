@@ -23,6 +23,7 @@ import { redirectIfExpired } from "@/lib/sessao";
 import {
   add,
   celebrate,
+  createError,
   fail,
   forgetSaving,
   keepMilestone,
@@ -34,6 +35,7 @@ import {
   visible,
   type Action,
   type Board,
+  type CreateError,
   type Party,
 } from "@/lib/tarefas";
 
@@ -300,7 +302,7 @@ function NewTask({
   const screen = useScreen();
   const [text, setText] = useState("");
   const [sending, setSending] = useState(false);
-  const [error, setError] = useState<"invalid" | "save" | null>(null);
+  const [error, setError] = useState<CreateError | null>(null);
 
   // Ao voltar à tela, o envio interrompido não pode deixar o botão preso.
   useEffect(() => () => setSending(false), []);
@@ -328,11 +330,8 @@ function NewTask({
       if (!here() || redirectIfExpired(failure)) {
         return;
       }
-      setError(
-        failure instanceof ApiError && failure.code === "texto_invalido"
-          ? "invalid"
-          : "save",
-      );
+      // O texto fica no campo para a próxima tentativa.
+      setError(createError(failure instanceof ApiError ? failure.code : ""));
       setSending(false);
     }
   }
@@ -362,6 +361,11 @@ function NewTask({
       {error === "invalid" && (
         <p role="alert" className="text-sm text-destructive">
           Escreva de 1 a 120 caracteres.
+        </p>
+      )}
+      {error === "limit" && (
+        <p role="alert" className="text-sm text-destructive">
+          A lista está cheia. Conclua ou descarte alguma antes.
         </p>
       )}
       {error === "save" && (

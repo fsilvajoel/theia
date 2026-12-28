@@ -4,6 +4,7 @@ import type { CompletionResult, TaskList } from "./api/tipos";
 import {
   add,
   celebrate,
+  createError,
   fail,
   forgetSaving,
   keepMilestone,
@@ -101,5 +102,13 @@ describe("toque duplo", () => {
     expect(tapAllowed(1000, 1001)).toBe(false);
     expect(tapAllowed(1000, 1399)).toBe(false);
     expect(tapAllowed(1000, 1400)).toBe(true);
+  });
+});
+
+describe("tarefa não anotada", () => {
+  it("separa texto inválido, limite de pendentes e o resto", () => {
+    expect(createError("texto_invalido")).toBe("invalid");
+    expect(createError("limite_de_tarefas")).toBe("limit");
+    expect(createError("corpo_grande_demais")).toBe("save");
   });
 });

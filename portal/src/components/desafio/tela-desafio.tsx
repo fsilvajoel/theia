@@ -9,15 +9,23 @@ import { Input } from "@/components/ui/input";
 import { useScreen } from "@/components/navegacao";
 import { api } from "@/lib/api/cliente";
 import type { ApiError } from "@/lib/api/erros";
-import type { ChallengeView, CompletionResult } from "@/lib/api/tipos";
+import type {
+  ChallengeCard,
+  ChallengeView,
+  CompletionResult,
+} from "@/lib/api/tipos";
+import { INVALID_START, NEXT_ROUND_GONE } from "@/lib/desafio/avisos";
 import { addDays } from "@/lib/desafio/datas";
 import { markedOn, myNickname, withClap, withMark } from "@/lib/desafio/marcacao";
+import { canMarkToday } from "@/lib/desafio/periodo";
+import { nextRound } from "@/lib/desafio/rodada";
 import { challengeName, markLabel } from "@/lib/desafio/textos";
 import { redirectIfExpired } from "@/lib/sessao";
 
 import { isRunning, phaseText } from "./cartao";
 import {
   Aviso,
+  BotaoMarcar,
   NaoEncontrado,
   PAGE,
   PANEL,
@@ -25,6 +33,7 @@ import {
   TEXT_LINK,
   TOUCH,
   useAction,
+  useTapGuard,
 } from "./comum";
 import { Conduzir, Confirmacao } from "./conduzir";
 import { Convite } from "./convite";
@@ -85,6 +94,8 @@ function Marcar({ view, change }: { view: ChallengeView; change: Change }) {
   const { busy, run, feedback, festa } = useAction();
   const { card, today } = view;
   const yesterday = addDays(today, -1);
+  const markedYesterday = markedOn(view, yesterday);
+  const guard = useTapGuard();
 
   function set(day: string, on: boolean): void {
     void run(() =>
@@ -104,45 +115,24 @@ function Marcar({ view, change }: { view: ChallengeView; change: Change }) {
 
   return (
     <div className="flex flex-col gap-1">
-      {!isRunning(card) ? null : card.marked_today ? (
-        <div className="flex items-center justify-between gap-3">
-          <p className="font-medium text-primary">✓ Hoje está marcado</p>
-          <Button
-            variant="link"
-            className={TEXT_LINK}
-            disabled={busy}
-            aria-label="Desfazer a marcação de hoje"
-            onClick={() => set(today, false)}
-          >
-            Desfazer
-          </Button>
-        </div>
-      ) : (
-        <Button
-          className="min-h-14 w-full text-lg"
-          disabled={busy}
-          onClick={() => set(today, true)}
-        >
-          {markLabel(card.topic)}
-        </Button>
-      )}
-      {markedOn(view, yesterday) ? (
+      {canMarkToday(card) ? (
+        <BotaoMarcar
+          marked={card.marked_today}
+          label={markLabel(card.topic)}
+          className="min-h-14 text-lg"
+          busy={busy}
+          onToggle={() => set(today, !card.marked_today)}
+        />
+      ) : null}
+      {markedYesterday || view.can_mark_yesterday ? (
         <Button
           variant="link"
-          className={`${TEXT_LINK} self-start`}
+          className={`${TEXT_LINK} self-start data-disabled:opacity-50`}
           disabled={busy}
-          onClick={() => set(yesterday, false)}
+          focusableWhenDisabled
+          onClick={() => guard(() => set(yesterday, !markedYesterday))}
         >
-          Desfazer ontem
-        </Button>
-      ) : view.can_mark_yesterday ? (
-        <Button
-          variant="link"
-          className={`${TEXT_LINK} self-start`}
-          disabled={busy}
-          onClick={() => set(yesterday, true)}
-        >
-          Marcar ontem
+          {markedYesterday ? "Desfazer ontem" : "Marcar ontem"}
         </Button>
       ) : null}
       {feedback}
@@ -151,22 +141,54 @@ function Marcar({ view, change }: { view: ChallengeView; change: Change }) {
   );
 }
 
-function Fim({ view }: { view: ChallengeView }) {
+/** Próxima rodada: ver, para quem já está nela; entrar, para os demais. */
+function Proxima({
+  challengeId,
+  nextId,
+}: {
+  challengeId: string;
+  nextId: string;
+}) {
   const router = useRouter();
   const screen = useScreen();
-  const [startsOn, setStartsOn] = useState(view.today);
-  const { busy, run, feedback } = useAction();
+  const mine = useConsulta<ChallengeCard[]>("/desafios");
+  const { busy, run, feedback } = useAction({ 404: NEXT_ROUND_GONE });
+  const action = nextRound(nextId, mine.data, mine.error !== null);
 
-  function joinNext(): void {
+  function join(): void {
     void run(async () => {
       const here = screen();
       const next = await api<{ id: string }>(
-        `/desafios/${view.card.id}/proxima`,
+        `/desafios/${challengeId}/proxima`,
         { method: "POST" },
       );
       if (here()) router.push(`/desafios/${next.id}`);
     });
   }
+
+  return (
+    <>
+      {action === "carregando" ? (
+        <p className="text-muted-foreground">Carregando…</p>
+      ) : action === "ver" ? (
+        <Link href={`/desafios/${nextId}`} className={PRIMARY_LINK}>
+          Ver a próxima rodada
+        </Link>
+      ) : (
+        <Button className={TOUCH} disabled={busy} onClick={join}>
+          Entrar na próxima rodada
+        </Button>
+      )}
+      {feedback}
+    </>
+  );
+}
+
+function Fim({ view }: { view: ChallengeView }) {
+  const router = useRouter();
+  const screen = useScreen();
+  const [startsOn, setStartsOn] = useState(view.today);
+  const { busy, run, feedback } = useAction({ 422: INVALID_START });
 
   function repeat(event: FormEvent): void {
     event.preventDefault();
@@ -188,15 +210,7 @@ function Fim({ view }: { view: ChallengeView }) {
           : `Juntos, vocês somaram ${view.group_total} dias ativos.`}
       </p>
       {view.next_id !== null ? (
-        view.is_owner ? (
-          <Link href={`/desafios/${view.next_id}`} className={PRIMARY_LINK}>
-            Ver a próxima rodada
-          </Link>
-        ) : (
-          <Button className={TOUCH} disabled={busy} onClick={joinNext}>
-            Entrar na próxima rodada
-          </Button>
-        )
+        <Proxima challengeId={view.card.id} nextId={view.next_id} />
       ) : view.is_owner ? (
         <form onSubmit={repeat} className="flex flex-col gap-2">
           <label htmlFor="proximo-inicio" className="font-medium">
@@ -264,7 +278,9 @@ function Desafio({ id }: { id: string }) {
   const entryOpen =
     data !== null &&
     ["aguardando", "em_breve", "aberto"].includes(data.card.phase);
-  const invite = useInvite(`${path}/convite`, entryOpen && data.is_owner);
+  // Antes da liberação o link não serve: o convidado veria a entrada fechada.
+  const linkOpen = entryOpen && data.card.phase !== "aguardando";
+  const invite = useInvite(`${path}/convite`, linkOpen && data.is_owner);
 
   if (data === null) {
     return (
@@ -297,7 +313,7 @@ function Desafio({ id }: { id: string }) {
     });
     // Remover troca o link.
     invite.replace(null);
-    await Promise.all([reload(), entryOpen ? invite.load() : null]);
+    await Promise.all([reload(), linkOpen ? invite.load() : null]);
   }
 
   async function leave(): Promise<void> {
@@ -339,16 +355,14 @@ function Desafio({ id }: { id: string }) {
 
       <Marcar view={data} change={change} />
 
-      {data.is_owner && entryOpen ? (
+      {data.is_owner && card.phase === "aguardando" ? (
+        <p className="text-sm text-muted-foreground">
+          O link de convite aparece aqui depois que o desafio for liberado.
+        </p>
+      ) : null}
+      {data.is_owner && linkOpen ? (
         invite.url !== null ? (
-          <>
-            {card.phase === "aguardando" ? (
-              <p className="text-sm text-muted-foreground">
-                O link passa a valer depois da liberação.
-              </p>
-            ) : null}
-            <Convite url={invite.url} />
-          </>
+          <Convite url={invite.url} />
         ) : invite.error ? (
           <Aviso error={invite.error} onRetry={() => void invite.load()} />
         ) : null
@@ -379,7 +393,7 @@ function Desafio({ id }: { id: string }) {
       {data.is_owner ? (
         <Conduzir
           members={data.member_nicknames.filter((nickname) => nickname !== me)}
-          canRotate={entryOpen}
+          canRotate={linkOpen}
           onRotate={rotate}
           onRemove={remove}
         />
