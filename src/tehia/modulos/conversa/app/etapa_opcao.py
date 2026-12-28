@@ -151,7 +151,7 @@ class EtapaOpcao:
                     # ``EsquecerUsuario``: nada se grava em nome da conta que já não existe.
                     acoes=[
                         EsquecerUsuario(),
-                        EnviarTexto(ChaveTexto("comandos.apagar.nao_concluido")),
+                        EnviarTexto(_NOT_ERASED),
                     ],
                 )
             return _ignorada("ja_respondida")
