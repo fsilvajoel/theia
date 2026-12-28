@@ -19,6 +19,7 @@ from tehia.adaptadores.banco.eventos import EventosSQL
 from tehia.adaptadores.banco.mensagens_recebidas import MensagensRecebidasRepositorio
 from tehia.adaptadores.banco.sessao import criar_engine
 from tehia.adaptadores.banco.unidade_trabalho import UnidadeTrabalho
+from tehia.adaptadores.configuracao.muse import muse_config
 from tehia.adaptadores.configuracao.settings import ConfiguracaoSettings
 from tehia.adaptadores.evolution.audio import BaixadorAudioEvolution
 from tehia.adaptadores.evolution.cliente import EvolutionCliente
@@ -73,6 +74,8 @@ from tehia.modulos.guildas.fluxos.guild import FluxoGuilda
 from tehia.modulos.guildas.infra.repository import SqlGuildRepository
 from tehia.modulos.guildas.providers.repository import GuildRepository
 from tehia.modulos.lembretes.fluxos.lembrete import FluxoLembrete
+from tehia.modulos.muse.infra.repository import SqlMuseRepository
+from tehia.modulos.muse.providers.repository import MuseRepository
 from tehia.modulos.perguntas.pergunta.infra.repositorio import PerguntasSQL
 from tehia.modulos.pontuacao.casos_de_uso.bateria import BateriaCasoDeUso
 from tehia.modulos.pontuacao.fluxos.bateria import FluxoBateria, FluxoConsentimentoBateria
@@ -119,6 +122,8 @@ from .guilds import GuildMessages, register_guild_messages
 from .guilds_sql import GuildMembersSQL, GuildScopesSQL
 from .invites import montar_invites
 from .meta import montar_fluxo_meta
+from .muse import register_link_confirmation
+from .muse_commands import build_muse_flows
 from .peso import montar_fluxo_peso
 from .pontos import montar_reminder_completion
 from .processador import ConsumidorMensagens, EntregaMotor, ProcessadorEco, ProcessadorMensagem
@@ -166,6 +171,8 @@ class Portas:
     cards: CardRepository
     guilds: GuildRepository
     dias: RepositorioDias
+    muse: MuseRepository | None = None
+    muse_secret: str | None = field(default=None, repr=False)
 
 
 class _DetectorCriseAdaptado:
@@ -226,6 +233,7 @@ def registro_de_fluxos(portas: Portas) -> RegistroFluxos:
             FluxoBateria(portas.bateria, portas.config),
             FluxoRevogarBateria(portas.bateria),
             montar_fluxo_meta(portas.dias),
+            *(build_muse_flows(portas.muse, portas.muse_secret) if portas.muse else ()),
         ],
         comandos=COMANDOS_PADRAO,
     )
@@ -402,6 +410,7 @@ class Compartilhadas:
     config: LeituraConfiguracaoPort
     textos: Textos
     extrator: ExtrairTarefas
+    muse_secret: str | None = field(default=None, repr=False)
 
 
 def portas_da_sessao(sessao: AsyncSession, compartilhadas: Compartilhadas) -> Portas:
@@ -436,6 +445,8 @@ def portas_da_sessao(sessao: AsyncSession, compartilhadas: Compartilhadas) -> Po
         cards=SqlCardRepository(sessao),
         guilds=SqlGuildRepository(sessao),
         dias=RepositorioDiasSqlAlchemy(sessao),
+        muse=SqlMuseRepository(sessao),
+        muse_secret=compartilhadas.muse_secret,
     )
 
 
@@ -512,7 +523,9 @@ def criar_compartilhadas(settings: Settings, relogio: RelogioPort | None = None)
         if settings.GROQ_API_KEY is not None
         else TranscricaoIndisponivel()
     )
+    muse = muse_config(settings)
     return Compartilhadas(
+        muse_secret=muse.secret if muse is not None else None,
         # 3 a 6 s antes de cada envio, contra banimento no canal não oficial.
         canal=EvolutionCliente(settings, atraso=(3.0, 6.0)),
         fila=FilaProcrastinate(settings),
@@ -587,6 +600,7 @@ def criar_worker(
 
     registrar_limpeza_periodica(app, limpar)
     registrar_apagamento_bateria(app, engine, partes.config, partes.relogio)
+    register_link_confirmation(app, engine, partes.canal, partes.textos)
     registrar_checkin(
         app,
         EnvioCheckin(

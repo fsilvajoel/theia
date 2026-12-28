@@ -21,6 +21,10 @@ CAMPOS_PERMITIDOS = {
     "modelo",
     "tentativa",
     "nivel",
+    # Endereço de redirecionamento recusado pelo conector do Muse (nunca a consulta).
+    "uri_esquema",
+    "uri_host",
+    "uri_caminho",
     # Chaves nativas do structlog: nome do evento (constante no código) e carimbo de tempo.
     "event",
     "timestamp",
@@ -70,6 +74,29 @@ def filtrar_health_do_access_log() -> None:
     logger = logging.getLogger("uvicorn.access")
     if not any(isinstance(f, _FiltroHealth) for f in logger.filters):
         logger.addFilter(_FiltroHealth())
+
+
+_CONNECTOR_PREFIXES = ("/muse", "/.well-known/oauth-")
+
+
+class _ConnectorQueryFilter(logging.Filter):
+    """Tira os parâmetros de consulta das rotas do conector no access log do uvicorn."""
+
+    def filter(self, record: logging.LogRecord) -> bool:
+        # Argumentos do uvicorn: cliente, método, caminho com consulta, versão HTTP e status.
+        args = record.args
+        if isinstance(args, tuple) and len(args) >= 3:
+            path = args[2]
+            if isinstance(path, str) and path.startswith(_CONNECTOR_PREFIXES):
+                record.args = (*args[:2], path.split("?", 1)[0], *args[3:])
+        return True
+
+
+def redact_connector_query_in_access_log() -> None:
+    """Pedido, código, desafio PKCE e ``state`` do conector não vão para o access log."""
+    logger = logging.getLogger("uvicorn.access")
+    if not any(isinstance(f, _ConnectorQueryFilter) for f in logger.filters):
+        logger.addFilter(_ConnectorQueryFilter())
 
 
 def _processador_campos_permitidos(

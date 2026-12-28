@@ -21,7 +21,7 @@ Desligado por padrão. Com `MUSE_ATIVO=true`, a API e o worker recusam subir se 
 |---|---|
 | `MUSE_ATIVO` | Liga o conector e o comando `MUSE` |
 | `MUSE_URL_BASE` | Endereço público com HTTPS, sem caminho (`http` só em `localhost`) |
-| `MUSE_SEGREDO` | 32 caracteres ou mais; `openssl rand -hex 32`. Igual na API e no worker. Trocar derruba todos os vínculos |
+| `MUSE_SEGREDO` | 32 caracteres ou mais; `openssl rand -hex 32`. No Coolify, gerado sozinho (`SERVICE_PASSWORD_64_MUSE`). Igual na API e no worker. Trocar derruba todos os vínculos |
 | `MUSE_OAUTH_REDIRECT_URIS` | Endereços de retorno aceitos, separados por vírgula, comparação exata. Vazia recusa todos |
 | `MUSE_OAUTH_CLIENT_ID`, `MUSE_OAUTH_CLIENT_SECRET` | Só para cliente pré-registrado; o registro dinâmico não precisa |
 

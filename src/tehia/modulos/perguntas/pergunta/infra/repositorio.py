@@ -14,8 +14,8 @@ from tehia.shared.portas.perguntas import PerguntaAberta, PerguntasPort
 class RepositorioPerguntasSQL(RepositorioPerguntas):
     """Repositório de perguntas sobre uma ``AsyncSession`` do Postgres.
 
-    Cada escrita faz commit. ``marcar_respondida`` é um ``UPDATE ... WHERE
-    respondida_em IS NULL``: só a primeira resposta vale, mesmo concorrente.
+    Cada escrita faz commit, exceto ``close_open_by_flow``. ``marcar_respondida`` é um
+    ``UPDATE ... WHERE respondida_em IS NULL``: só a primeira resposta vale, mesmo concorrente.
     """
 
     def __init__(self, sessao: AsyncSession) -> None:
@@ -82,6 +82,21 @@ class RepositorioPerguntasSQL(RepositorioPerguntas):
         marcada = resultado.scalar_one_or_none() is not None
         await self._sessao.commit()
         return marcada
+
+    async def close_open_by_flow(self, user_id: UsuarioId, flow: str, now: datetime) -> int:
+        """Encerra as perguntas abertas de um fluxo. Sem commit: é de quem chama."""
+        result = await self._sessao.execute(
+            update(PerguntaModelo)
+            .where(
+                PerguntaModelo.usuario_id == user_id,
+                PerguntaModelo.fluxo == flow,
+                PerguntaModelo.respondida_em.is_(None),
+                PerguntaModelo.expira_em > now,
+            )
+            .values(respondida_em=now)
+            .returning(PerguntaModelo.id)
+        )
+        return len(result.all())
 
     @staticmethod
     def _para_dominio(modelo: PerguntaModelo) -> PerguntaAberta:
