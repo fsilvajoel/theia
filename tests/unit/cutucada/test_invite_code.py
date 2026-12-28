@@ -25,7 +25,8 @@ def test_alphabet_is_base32_without_ambiguous_chars() -> None:
 def test_generated_codes_have_length_alphabet_and_do_not_repeat() -> None:
     codes = [generate_code() for _ in range(2000)]
     assert all(len(code) == CODE_LENGTH and is_valid_code(code) for code in codes)
-    assert len(set(codes)) == len(codes)
+    # Sorteio real: uma repetição é rara, mas possível; um gerador preso repete quase tudo.
+    assert len(set(codes)) >= len(codes) - 2
 
 
 async def test_same_user_keeps_the_same_code() -> None:
