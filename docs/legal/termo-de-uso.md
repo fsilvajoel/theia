@@ -111,6 +111,8 @@ Antes de entrar, quem abre um link de convite vê o assunto, a duração e o ape
 
 Em grupo pequeno, alguém pode comparar o total com as marcações e deduzir que houve um dia ativo por tarefa pessoal, mas não o que foi feito.
 
+**Se alguém do grupo usar o Muse:** o Muse é o assistente da Meta. Quando essa pessoa vê ou marca um desafio por lá, os apelidos e os pontos do grupo passam pela Meta, junto com as marcações em frase pronta e o total e a meta do grupo. **Tarefas de outras pessoas nunca vão.**
+
 Ao sair de um desafio (ou ser removido dele) ou apagar a conta, seus pontos, marcações e reações somem do grupo. Os dias já somados ficam no total do grupo como um número sem ligação com você.
 
 Se você sair sem apagar a conta, as datas que marcou continuam guardadas só para você, para não perder seus dias ativos.
@@ -145,7 +147,7 @@ A Tehia **não pergunta** diagnóstico, remédio ou humor. Mas uma tarefa como "
 | Evolution API (roda no nosso servidor) | Mensagens recebidas e enviadas | Conectar ao WhatsApp |
 | Groq | O **áudio inteiro**, do jeito que você falou | Transcrever em texto |
 | OpenRouter e o modelo de IA usado (hoje: OpenAI, com Google Gemma de reserva) | O texto da sua tarefa. Telefones e e-mails são trocados por marcadores quando identificados. **Nomes e informações de saúde não são removidos** | Separar tarefas e datas |
-| Muse (Meta), **só se você ligar** | Quando você pede algo ao Muse: seus pontos, meta e sequência, o **texto da próxima tarefa** e o resumo das suas guildas (nome, total de integrantes e a sua posição). Não vai seu telefone, sua bateria nem dados de outros integrantes | Mostrar e registrar seu progresso dentro do Muse |
+| Muse (Meta), **só se você ligar** | Quando você pede algo ao Muse: seus pontos, meta e sequência, o **texto da próxima tarefa** e o resumo das suas guildas (nome, total de integrantes e a sua posição). Se o seu aceite incluir os desafios, vão também os apelidos, pontos, marcações em frase pronta, total e meta dos seus grupos. Não vai seu telefone, sua bateria nem tarefas de outras pessoas | Mostrar e registrar seu progresso dentro do Muse |
 | Supabase (banco de dados) [A PREENCHER: confirmar e informar a região] | Os dados do item "O que guardamos" | Armazenar |
 
 A conversa também fica no seu próprio celular e no WhatsApp. A Tehia não apaga essas cópias.
