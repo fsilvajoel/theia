@@ -268,7 +268,8 @@ _UPDATE_SURVIVOR: Final = text(
 )
 
 _DETACH_ACCOUNT: Final = text(
-    "UPDATE usuarios SET canal = 'web', telefone = NULL, horario_checkin = NULL WHERE id = :user"
+    "UPDATE usuarios SET canal = 'web', telefone = NULL, horario_checkin = NULL, "
+    "aviso_web_desde = NULL WHERE id = :user"
 )
 _DETACH_PERSONAL: Final = _statements(
     "DELETE FROM estado_conversa WHERE usuario_id = :user",

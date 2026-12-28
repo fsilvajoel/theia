@@ -9,10 +9,12 @@ Referência: os arquivos `ci.yml`, `deploy.yml`, `actions/setup` e `infra/deploy
 ### 1. Aplicação (teste antes do código)
 - [x] 1.1 `env_ignore_empty=True` em `settings.py`; teste: variável booleana e numérica vazias valem o padrão
   - `tests/unit/test_settings_env_vazia.py`.
-- [ ] 1.2 Normalizar `DATABASE_URL` como em `url_migracao.py`; teste com `postgresql://` e `postgresql+psycopg://`
+- [x] 1.2 Normalizar `DATABASE_URL` como em `url_migracao.py`; teste com `postgresql://` e `postgresql+psycopg://`
+  - Feito: `src/tehia/adaptadores/banco/url_migracao.py` e `tests/unit/banco/test_url_migracao.py`.
 - [x] 1.3 Desligar `/docs`, `/redoc` e `/openapi.json` em produção (variável definida na imagem); teste: 404 em produção, 200 em dev
   - Feito por `DOCS_ATIVOS` (desligado por padrão), não por variável da imagem.
-- [ ] 1.4 Tornar o tamanho do pool de conexões configurável, com o padrão atual; teste do valor padrão e do definido
+- [x] 1.4 Tornar o tamanho do pool de conexões configurável, com o padrão atual; teste do valor padrão e do definido
+  - Feito: `BANCO_POOL_TAMANHO` em `src/tehia/settings.py` (padrão 2); `tests/unit/banco/test_sessao.py` (padrão e valor definido).
 
 ### 2. Imagem e Compose
 - [ ] 2.1 Mover o Dockerfile para `infra/deploy/Dockerfile`, alvo `api`, `USER` não root, versão do `uv` fixada; conferir com `docker build`
