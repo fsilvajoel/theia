@@ -163,3 +163,12 @@ def test_board_does_not_repeat_me_inside_the_top_three() -> None:
     members = [me, _with_points("ana", 3), _with_points("leo", 2), _with_points("rui", 1)]
     rows = leaderboard(members, me.user_id)
     assert [row.nickname for row in rows] == ["eu", "ana", "leo"]
+
+
+def test_tied_for_third_but_listed_fourth_keeps_the_shared_position() -> None:
+    members = [_with_points(name, points) for name, points in (("ana", 5), ("bia", 4))]
+    members += [_with_points("caio", 3), me := _with_points("duda", 3)]
+    assert _summary(leaderboard(members, me.user_id))[-2:] == [
+        ("caio", 3, 3, False),
+        ("duda", 3, 3, True),
+    ]

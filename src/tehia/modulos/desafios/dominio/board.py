@@ -58,7 +58,7 @@ def group_total(challenge: Challenge, members: Sequence[Member]) -> int | None:
 
 
 def leaderboard(members: Sequence[Member], me: UsuarioId) -> list[BoardRow]:
-    """Os 3 primeiros e a própria linha (sem posição se fora deles); empate por apelido.
+    """Os 3 primeiros e a própria linha (sem posição se abaixo do 3º lugar); empate por apelido.
 
     Pontos são os dias de ``marked``: quem chama passa só os dias do período desde a entrada.
     """
@@ -73,5 +73,6 @@ def leaderboard(members: Sequence[Member], me: UsuarioId) -> list[BoardRow]:
         if index < _TOP:
             rows.append(BoardRow(member.nickname, points, position, is_me))
         elif is_me:
-            rows.append(BoardRow(member.nickname, points, None, is_me))
+            shown = position if position <= _TOP else None
+            rows.append(BoardRow(member.nickname, points, shown, is_me))
     return rows
