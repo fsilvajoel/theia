@@ -17,6 +17,9 @@ services:
         condition: service_completed_successfully
     environment:
       - DATABASE_URL=${DATABASE_URL:?}
+      # Teto do pool por processo; vazio usa o padrão (2 + 1).
+      - BANCO_POOL_TAMANHO
+      - BANCO_POOL_EXCEDENTE
       - EVOLUTION_API_KEY=${SERVICE_PASSWORD_64_EVOAPI}
       - EVOLUTION_URL
       - EVOLUTION_INSTANCE
@@ -109,6 +112,9 @@ services:
         condition: service_completed_successfully
     environment:
       - DATABASE_URL=${DATABASE_URL:?}
+      # Teto do pool por processo; vazio usa o padrão (2 + 1).
+      - BANCO_POOL_TAMANHO
+      - BANCO_POOL_EXCEDENTE
       - EVOLUTION_API_KEY=${SERVICE_PASSWORD_64_EVOAPI}
       - EVOLUTION_URL
       - EVOLUTION_INSTANCE

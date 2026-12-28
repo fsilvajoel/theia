@@ -8,7 +8,8 @@ Fonte única do status. Os outros documentos apontam para cá. Atualizar a cada 
 - **Portal publicado** em https://tehia.fsilvajoel.com.br, com web, desafios e salas ligados.
 - **Entrada:** só a conta do dono, por e-mail e senha definidos no Coolify. Os demais cadastros abrem quando houver serviço de e-mail.
 - **API no mesmo domínio:** `/health`, `/muse`, `/.well-known`, `/pagamentos` e `/g`. O webhook do WhatsApp não é público.
-- **Desligado:** `JOGO_UNICO_ATIVO`, ligar WhatsApp, retrospectiva, cobrança, Muse e guildas.
+- **Ligado em produção:** `JOGO_UNICO_ATIVO`.
+- **Desligado:** ligar WhatsApp, retrospectiva, cobrança, Muse e guildas.
 
 ## Juntos
 
@@ -16,7 +17,7 @@ O app gira em torno de gamificação e grupo. [Desenho](../superpowers/specs/202
 
 | Onda | O que entrega | Estado |
 |---|---|---|
-| 1 | WhatsApp e Muse falam de dias ativos e sequência; pontos, meta, guildas e cards antigos saem de cena | Pronta, atrás de `JOGO_UNICO_ATIVO` (desligada) |
+| 1 | WhatsApp e Muse falam de dias ativos e sequência; pontos, meta, guildas e cards antigos saem de cena | Ligada em produção (`JOGO_UNICO_ATIVO`) |
 | 2 | Tela inicial "Juntos": total e meta do grupo, pontos, quem está focando | Publicada no portal |
 | 3 | Aba "Meu jogo": dias ativos, sequência, marcos e histórico | Publicada no portal |
 
@@ -48,10 +49,10 @@ Depende de decisão ou cadastro:
 
 1. Confirmar o bot respondendo a um "FIZ" no WhatsApp.
 2. Serviço de e-mail (SMTP) para os demais entrarem; depois apagar `LOGIN_FIXO_EMAIL` e `LOGIN_FIXO_SENHA`.
-6. Ativar o [monitor externo](../deploy/monitor-externo.md): bot no Telegram, checks e variáveis. Sem isso ninguém é avisado.
-3. Preencher os campos `[A PREENCHER]` do termo, com revisão jurídica.
-4. Conta no Mercado Pago (pessoa física ou CNPJ), contador ou advogado, política de devolução, prazo de guarda e um Pix real de R$ 29,90.
-5. Decidir se o preço aparece em `/conheca`.
+3. Ativar o [monitor externo](../deploy/monitor-externo.md): bot no Telegram, checks e variáveis. Sem isso ninguém é avisado.
+4. Preencher os campos `[A PREENCHER]` do termo, com revisão jurídica.
+5. Conta no Mercado Pago (pessoa física ou CNPJ), contador ou advogado, política de devolução, prazo de guarda e um Pix real de R$ 29,90.
+6. Decidir se o preço aparece em `/conheca`.
 
 Pendências menores de código, achadas em revisão:
 
@@ -60,6 +61,11 @@ Pendências menores de código, achadas em revisão:
 - Toda recusa do provedor de pagamento aparece como documento inválido (há log).
 - Estornar uma cobrança divergente não reabre o desafio.
 
+## Correções recentes
+
+- **Conexões com o banco:** a fila abre um pool uma vez por processo; no worker ela usa o pool do próprio worker. O SQLAlchemy tem teto (`BANCO_POOL_TAMANHO` 2 e `BANCO_POOL_EXCEDENTE` 1). Teto somado: API 4 (5 com `ADMIN_API_TOKEN`) e worker 7. Falha do banco ao enfileirar vira 503.
+- **"Fiz 1" e "feito 1":** mostram a lista e pedem o número; com a lista já na tela, marcam o número.
+
 ## O que existe no código
 
 Tudo na `main`. "Flag" indica que o padrão do código é desligado. O valor em produção das flags anteriores ao "Bora junto", e quais chaves estão configuradas lá, **não foram conferidos**.
@@ -67,7 +73,7 @@ Tudo na `main`. "Flag" indica que o padrão do código é desligado. O valor em 
 | Recurso | Flag | Falta ou ressalva |
 |---|---|---|
 | Webhook, fila, worker e healthcheck do worker | — | — |
-| Cadastro pelo WhatsApp com consentimento, turma com vagas, fila e limite diário | — | O aceite do WhatsApp não cobre termo nem 18+ |
+| Cadastro pelo WhatsApp com consentimento, turma com vagas, fila e limite diário | — | — |
 | Promoção da fila quando abre vaga | — | **Não ligada**: nada chama `PromoverNaTurmaCasoDeUso`; sem aviso |
 | Captura por texto, áudio e encaminhada | — | Precisa das chaves de IA e transcrição; teste real de áudio e encaminhada sem registro |
 | Comandos (AJUDA, PAUSAR, VOLTAR, APAGAR, peso) e concluir sem lembrete | — | — |
@@ -90,7 +96,10 @@ Tudo na `main`. "Flag" indica que o padrão do código é desligado. O valor em 
 
 - **Monitor externo e heartbeat:** código na `main` ([guia](../deploy/monitor-externo.md)), ainda não ativado: sem as variáveis e os checks, a queda do bot passa sem aviso.
 - **Backup:** não há nada no repositório (adiado pelo dono).
-- **Limpeza de 30 dias das mensagens guardadas na Evolution** (decisão 6): não encontrada no código nem no Compose.
+- **Limpeza de 30 dias das mensagens guardadas na Evolution** (decisão 6): não há limpeza automática.
+- **Tarefa criada na web não gera lembrete:** decisão de produto em aberto.
+- **Contas web e WhatsApp são separadas** enquanto `LIGAR_WHATSAPP_ATIVO` estiver desligada.
+- **Mensagem sem job:** se o enfileiramento falha, ela fica em `mensagens_pendentes` e só volta à fila se a Evolution reenviar o webhook; depois de 24 h é apagada.
 - **Contêiner da aplicação** roda como root (`Dockerfile` sem `USER`).
 - **Termo e privacidade:** [rascunho](../legal/termo-de-uso.md) sem revisão jurídica.
 - **WhatsApp não oficial** (banimento derruba o canal) e **servidor em casa** (queda de luz ou internet; lembretes são recuperados até 2 h).
