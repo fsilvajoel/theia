@@ -29,6 +29,7 @@ MAX_TASK_TEXT: Final = 120
 MAX_PENDING_TASKS: Final = 200
 _RECENT_DAYS: Final = 30
 _HISTORY_DAYS: Final = 84
+_MAX_AHEAD: Final = timedelta(days=366)
 
 
 def _today(context: WebContext, session: WebSession) -> date:
@@ -42,13 +43,22 @@ def _task_id(raw: str) -> UUID:
         raise ApiError(404, "tarefa_nao_encontrada") from None
 
 
+def _check_due(context: WebContext, due: datetime) -> None:
+    if not context.deps.task_times:
+        raise ApiError(422, "horario_indisponivel")
+    now = context.deps.clock.agora()
+    # Folga de um minuto: o campo só tem minutos.
+    if not now - timedelta(minutes=1) <= due <= now + _MAX_AHEAD:
+        raise ApiError(422, "horario_invalido")
+
+
 async def _active_days(context: WebContext, session: WebSession, today: date) -> frozenset[date]:
     async with context.deps.scope() as work:
         found = await work.days.days_by_user([session.user_id], date.min, today)
     return found[session.user_id]
 
 
-@router.get("/tarefas")
+@router.get("/tarefas", response_model_exclude_none=True)
 async def list_tasks(session: Registered, context: Context) -> TaskList:
     since = datetime.combine(_today(context, session), time.min, ZoneInfo(session.timezone))
     async with context.deps.scope() as work:
@@ -58,18 +68,20 @@ async def list_tasks(session: Registered, context: Context) -> TaskList:
         )
 
 
-@router.post("/tarefas", status_code=201)
+@router.post("/tarefas", status_code=201, response_model_exclude_none=True)
 async def create_task(body: TaskInput, session: Registered, context: Context) -> TaskItem:
     text = body.text.strip()
     # O NUL o Postgres não guarda.
     if not 1 <= len(text) <= MAX_TASK_TEXT or "\x00" in text:
         raise ApiError(422, "texto_invalido")
+    if body.due is not None:
+        _check_due(context, body.due)
     async with context.deps.scope() as work:
         if not await work.lock_account(session.user_id):
             raise ApiError(401, "nao_autenticado")
         if await work.tasks.pending_count(session.user_id) >= MAX_PENDING_TASKS:
             raise ApiError(409, "limite_de_tarefas")
-        return await work.tasks.create(session.user_id, text, context.deps.clock.agora())
+        return await work.tasks.create(session.user_id, text, context.deps.clock.agora(), body.due)
 
 
 @router.post("/tarefas/{task_id}/concluir")
