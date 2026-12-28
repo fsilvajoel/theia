@@ -86,13 +86,18 @@ export function DesafiosAtivos({
             <ul aria-label="Desafios encerrados">
               {finished.map((card) => (
                 <li key={card.id}>
-                  <Link href={`/desafios/${card.id}`} className={TEXT_LINK}>
-                    {challengeName(
-                      card.topic,
-                      card.owner_nickname,
-                      card.duration,
-                    )}{" "}
-                    · encerrado
+                  <Link
+                    href={`/desafios/${card.id}`}
+                    className={`${TEXT_LINK} max-w-full`}
+                  >
+                    <span className="min-w-0">
+                      {challengeName(
+                        card.topic,
+                        card.owner_nickname,
+                        card.duration,
+                      )}{" "}
+                      · encerrado
+                    </span>
                   </Link>
                 </li>
               ))}

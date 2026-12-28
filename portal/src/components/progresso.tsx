@@ -8,10 +8,10 @@ export function Progresso({ progress }: { progress: Progress }): ReactNode {
   return (
     <section
       aria-label="Seu progresso"
-      className="flex items-center justify-between gap-4 rounded-3xl bg-primary p-5 text-primary-foreground"
+      className="flex items-center justify-between gap-3 rounded-3xl bg-primary p-4 min-[360px]:gap-4 min-[360px]:p-5 text-primary-foreground"
     >
       <p className="flex items-center gap-3">
-        <span className="font-heading text-6xl leading-none tabular-nums">
+        <span className="font-heading text-6xl leading-none whitespace-nowrap tabular-nums">
           {days}
         </span>
         <span className="text-base leading-tight font-medium">
@@ -19,7 +19,7 @@ export function Progresso({ progress }: { progress: Progress }): ReactNode {
         </span>
       </p>
       <p className="border-l border-primary-foreground/30 pl-4 text-center text-sm">
-        <span className="block font-heading text-2xl tabular-nums">
+        <span className="block font-heading text-2xl whitespace-nowrap tabular-nums">
           {streak}
         </span>
         em sequência
