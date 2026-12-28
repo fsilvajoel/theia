@@ -1,7 +1,8 @@
 services:
   api:
     build: .
-    command: uvicorn tehia.apps.api.main:app --host 0.0.0.0 --port 8000
+    # Sem log de acesso: caminhos podem levar tokens.
+    command: uvicorn tehia.apps.api.main:app --host 0.0.0.0 --port 8000 --no-access-log
     ports:
       - "8000:8000"
     depends_on:
@@ -41,9 +42,37 @@ services:
       - MUSE_OAUTH_CLIENT_ID
       - MUSE_OAUTH_CLIENT_SECRET
       - MUSE_OAUTH_REDIRECT_URIS
+      # Web e desafios: desligados por padrão (WEB_ATIVA e DESAFIOS_ATIVOS).
+      - WEB_ATIVA
+      - WEB_URL_BASE
+      - WEB_SEGREDO
+      - WEB_CABECALHO_IP
+      - SMTP_HOST
+      - SMTP_PORTA
+      - SMTP_USUARIO
+      - SMTP_SENHA
+      - SMTP_TLS
+      - EMAIL_REMETENTE
+      - DESAFIOS_ATIVOS
     restart: unless-stopped
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=4)"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+  portal:
+    build:
+      context: ./portal
+      args:
+        API_INTERNA: http://api:8000
+    ports:
+      - "3000:3000"
+    depends_on:
+      - api
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/entrar').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
       interval: 30s
       timeout: 5s
       retries: 3
@@ -88,6 +117,18 @@ services:
       - MUSE_OAUTH_CLIENT_ID
       - MUSE_OAUTH_CLIENT_SECRET
       - MUSE_OAUTH_REDIRECT_URIS
+      # Web e desafios: desligados por padrão (WEB_ATIVA e DESAFIOS_ATIVOS).
+      - WEB_ATIVA
+      - WEB_URL_BASE
+      - WEB_SEGREDO
+      - WEB_CABECALHO_IP
+      - SMTP_HOST
+      - SMTP_PORTA
+      - SMTP_USUARIO
+      - SMTP_SENHA
+      - SMTP_TLS
+      - EMAIL_REMETENTE
+      - DESAFIOS_ATIVOS
       - DEMO_ATIVA
       - ESPACAMENTO_ENVIOS_SEGUNDOS
     restart: unless-stopped

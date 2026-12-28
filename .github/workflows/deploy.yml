@@ -1,4 +1,4 @@
-# Deploy: depois que o workflow "verificar" fecha verde na main, compila a imagem, publica no GHCR
+# Deploy: depois que o workflow "verificar" fecha verde na main, compila as imagens (API e portal), publica no GHCR
 # (tags "main" e SHA do commit) e aciona o Coolify, que só baixa e sobe. Auto Deploy desligado no Coolify.
 # Também pode ser disparado à mão (workflow_dispatch).
 # Secrets do repositório: COOLIFY_WEBHOOK (URL de deploy do recurso) e COOLIFY_TOKEN (só o token, sem "Bearer").
@@ -48,7 +48,7 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Compila e publica a imagem
+      - name: Compila e publica a imagem da API
         uses: docker/build-push-action@v6
         with:
           context: .
@@ -58,6 +58,19 @@ jobs:
             ghcr.io/fsilvajoel/theia-api:${{ env.SHA }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
+
+      - name: Compila e publica a imagem do portal
+        uses: docker/build-push-action@v6
+        with:
+          context: portal
+          push: true
+          build-args: |
+            API_INTERNA=http://api:8000
+          tags: |
+            ghcr.io/fsilvajoel/theia-portal:main
+            ghcr.io/fsilvajoel/theia-portal:${{ env.SHA }}
+          cache-from: type=gha,scope=portal
+          cache-to: type=gha,mode=max,scope=portal
 
   deploy:
     needs: imagem

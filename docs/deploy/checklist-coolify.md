@@ -71,7 +71,7 @@ Fluxo de referência (conferido nos workflows):
 - [ ] 🧑 Projeto novo, ambiente `production`, recurso *Public Repository*, build pack **Docker Compose**.
 - [ ] 🧑 Branch `main`, compose `/infra/deploy/docker-compose.yml`.
 - [ ] 🧑 Cadastrar as variáveis (seção 3). Segredos marcados como tal. **Não criar variável vazia**; conferir as que o Coolify criar sozinho.
-- [ ] 🧑 Domínio **só no serviço `api`**: `http://<dominio-publico>:8000` (`http` porque o TLS termina no nginx). `evolution`, `redis`, `evolution-db` e `worker` sem domínio.
+- [ ] 🧑 Domínio do serviço `api`: `http://<dominio-publico>:8000` (`http` porque o TLS termina no nginx). Domínio do serviço `portal` só ao publicar o [Bora junto](bora-junto.md): `http://<dominio-portal>:3000`. `evolution`, `redis`, `evolution-db` e `worker` sem domínio.
 - [ ] 🧑 Desligar *Auto Deploy*.
 - [ ] 🧑 Conferir os volumes `evolution_instances` e `evolution_db` (a sessão do WhatsApp mora neles).
 - [ ] 🤖 `migrar` e `evolution-webhook` rodam uma vez e saem com código 0. Se o Coolify marcar a stack como não saudável, excluí-los do healthcheck do Coolify [verificar na versão instalada].
@@ -138,6 +138,11 @@ PY
 | `ESPACAMENTO_ENVIOS_SEGUNDOS` | Não | 2 (o compose repassa só ao `worker`) |
 | `EVOLUTION_URL` / `EVOLUTION_INSTANCE` / `EVOLUTION_AUDIO_MAX_BYTES` | Não | não definir (padrões: serviço interno, `tehia`, 16 MiB) |
 | `HEARTBEAT_URL` | Não | sem efeito hoje |
+| `WEB_ATIVA` / `DESAFIOS_ATIVOS` | Não | `false`; ver [Bora junto](bora-junto.md) |
+| `WEB_URL_BASE` / `SMTP_HOST` / `EMAIL_REMETENTE` | Com `WEB_ATIVA` | sem eles `api` e `worker` não sobem |
+| `WEB_CABECALHO_IP` | Obrigatória para publicar a web | cabeçalho que o proxy da frente sobrescreve; vazio = sem limite por IP |
+| `SMTP_PORTA` / `SMTP_USUARIO` / `SMTP_SENHA` / `SMTP_TLS` | Conforme o provedor | 587 com STARTTLS |
+| `WEB_SEGREDO` | Não cadastrar | o Coolify gera (`SERVICE_PASSWORD_64_WEB`) |
 
 Secrets do GitHub (environment `production`): `COOLIFY_WEBHOOK` e `COOLIFY_TOKEN`, obtidos no Coolify.
 
@@ -189,7 +194,7 @@ Isso remove tabelas, funções, tipos e extensões instaladas em `public`, além
 | `/health` | Opcional | monitor externo |
 | `/muse/`, `/.well-known/oauth-authorization-server/muse`, `/.well-known/oauth-protected-resource/muse/mcp` | Só com `MUSE_ATIVO=true` | [conector do Muse](../conector-muse.md) |
 
-Não há painel nem rota de admin na API (o `portal/` não entra neste deploy). O WhatsApp não precisa de nenhuma porta de entrada.
+Não há painel nem rota de admin na API. O `portal` tem domínio e `server` próprios, só ao publicar o [Bora junto](bora-junto.md) (exige revisão jurídica do termo e ok do Joel); no domínio da API, `/api/` continua bloqueado. O WhatsApp não precisa de nenhuma porta de entrada.
 
 Modelo (liberar só o necessário):
 
@@ -225,6 +230,7 @@ server {
 - [ ] Áudio de teste transcrito.
 - [ ] Redeploy sem pedir QR de novo (volume persistiu).
 - [ ] Logs sem segredo, telefone ou conteúdo de mensagem.
+- [ ] A `api` não grava log de acesso (`--no-access-log`): o token do convite e outros tokens de caminho ficam fora.
 
 `/health` não testa banco: só os itens do worker e da mensagem provam que ele está ligado.
 
