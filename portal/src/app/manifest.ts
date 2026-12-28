@@ -6,6 +6,7 @@ export default function manifest(): MetadataRoute.Manifest {
     short_name: "Tehia",
     description: "Faça junto. Sem culpa.",
     lang: "pt-BR",
+    id: "/",
     start_url: "/",
     display: "standalone",
     theme_color: "#1E6F6A",
@@ -20,6 +21,12 @@ export default function manifest(): MetadataRoute.Manifest {
         src: "/icone-512.png",
         sizes: "512x512",
         type: "image/png",
+      },
+      {
+        src: "/icone-maskable-512.png",
+        sizes: "512x512",
+        type: "image/png",
+        purpose: "maskable",
       },
     ],
   };

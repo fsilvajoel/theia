@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 
+import { InstallCard } from "@/components/app-install/install-card";
 import { DesafiosAtivos } from "@/components/desafio/desafios-ativos";
 import { ListaTarefas } from "@/components/lista-tarefas";
 import { useScreen } from "@/components/navegacao";
@@ -68,6 +69,7 @@ export default function Inicio(): ReactNode {
           />
         </div>
       </div>
+      <InstallCard />
     </main>
   );
 }
