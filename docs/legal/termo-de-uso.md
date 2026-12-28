@@ -160,6 +160,15 @@ Se você sair sem apagar a conta, as datas que marcou continuam guardadas só pa
 - Para desligar, use o link do próprio e-mail ou a tela **Conta**.
 - Guardamos que o aviso está ligado e o dia e a hora de cada envio. O registro de envio é apagado depois de cerca de 7 dias.
 
+### Avisos no WhatsApp das tarefas da web (só com a função ligada)
+
+- Vêm desligados. Depois de ligar o número, você liga em **Conta** e desliga lá quando quiser. Desligar o WhatsApp também desliga os avisos.
+- Só valem para tarefas criadas na web depois que você ligou. O horário da tarefa é opcional.
+- **Resumo:** o que você anotou, depois que para de cadastrar, até 3 por dia e nunca das 21h às 8h.
+- **Lembrete:** no horário que você escolheu, mesmo de noite.
+- As mensagens levam o texto das suas tarefas, pelo WhatsApp. **PAUSAR** silencia os dois.
+- Guardamos que os avisos estão ligados, desde quando, e o dia e a hora de cada envio.
+
 ### Ligar o WhatsApp à conta da web
 
 - Se o número já tinha cadastro, as duas contas viram uma. **Juntar não tem volta.**

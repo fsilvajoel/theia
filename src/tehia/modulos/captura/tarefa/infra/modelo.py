@@ -42,3 +42,7 @@ class TarefaModelo(Base):
     lembrete_recuperacao_em: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True), nullable=True
     )
+    aviso_criacao_em: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    aviso_hora_em: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
