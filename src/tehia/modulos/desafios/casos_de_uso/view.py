@@ -35,6 +35,7 @@ class ChallengeCard:
     id: ChallengeId
     topic: Topic
     duration: int
+    starts_on: date
     owner_nickname: str
     day: int
     """Dia do desafio, de 1 a ``duration``; 0 antes do início."""
@@ -137,6 +138,7 @@ def _card(
         id=challenge.id,
         topic=challenge.topic,
         duration=challenge.duration,
+        starts_on=challenge.starts_on,
         # Se o dono saiu entre as leituras, vale quem herda: quem entrou primeiro.
         owner_nickname=next(
             (r.nickname for r in rows if r.user_id == challenge.owner_id), rows[0].nickname

@@ -10,7 +10,7 @@ from tehia.shared.ids import UsuarioId
 from tehia.shared.portas.dias_ativos import ActiveDaysPort
 
 # ``pontos_eventos.dia_local`` é texto AAAA-MM-DD (compara como texto, usando o índice);
-# ``marcacoes.dia`` é DATE. O UNION junta o mesmo dia vindo das duas fontes.
+# ``marcacoes.dia`` e ``dias_guardados.dia`` são DATE. O UNION conta cada dia uma vez.
 _ACTIVE_DAYS = text(
     """
     SELECT usuario_id, CAST(dia_local AS date) AS dia
@@ -20,12 +20,16 @@ _ACTIVE_DAYS = text(
     SELECT usuario_id, dia
       FROM marcacoes
      WHERE usuario_id = ANY(:users) AND dia BETWEEN :since AND :until
+     UNION
+    SELECT usuario_id, dia
+      FROM dias_guardados
+     WHERE usuario_id = ANY(:users) AND dia BETWEEN :since AND :until
     """
 )
 
 
 class SqlActiveDays(ActiveDaysPort):
-    """Tarefas concluídas (``pontos_eventos``) e marcações de desafio (``marcacoes``)."""
+    """Tarefas concluídas e marcações de desafio, inclusive as guardadas ao sair de um."""
 
     def __init__(self, session: AsyncSession) -> None:
         self._session = session

@@ -48,6 +48,8 @@ class FakeChallengeRepository(ChallengeRepository):
     stored: dict[ChallengeId, FakeStored] = field(default_factory=dict)
     joined: dict[ChallengeId, dict[UsuarioId, datetime]] = field(default_factory=dict)
     marks: list[FakeMark] = field(default_factory=list)
+    used_free: set[UsuarioId] = field(default_factory=set)
+    kept_days: dict[UsuarioId, set[date]] = field(default_factory=dict)
 
     def add_person(
         self, user_id: UsuarioId, nickname: str, timezone: str = "America/Sao_Paulo"
@@ -63,8 +65,11 @@ class FakeChallengeRepository(ChallengeRepository):
     async def lock_user(self, user_id: UsuarioId) -> None:
         return None
 
-    async def created_count(self, user_id: UsuarioId) -> int:
-        return sum(item.creator_id == user_id for item in self.stored.values())
+    async def claim_free(self, user_id: UsuarioId, now: datetime) -> bool:
+        if user_id in self.used_free:
+            return False
+        self.used_free.add(user_id)
+        return True
 
     async def create(
         self, challenge: Challenge, release_code: str, invite_digest: str, now: datetime
@@ -136,6 +141,8 @@ class FakeChallengeRepository(ChallengeRepository):
 
     async def remove_member(self, challenge_id: ChallengeId, user_id: UsuarioId) -> None:
         self.joined.get(challenge_id, {}).pop(user_id, None)
+        kept = {m.day for m in self.marks if (m.challenge_id, m.user_id) == (challenge_id, user_id)}
+        self.kept_days.setdefault(user_id, set()).update(kept)
         self.marks = [
             m for m in self.marks if (m.challenge_id, m.user_id) != (challenge_id, user_id)
         ]

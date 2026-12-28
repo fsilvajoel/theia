@@ -110,12 +110,16 @@ class SqlChallengeRepository(ChallengeRepository):
             text("SELECT pg_advisory_xact_lock(hashtext(:key))"), {"key": f"desafios:{user_id}"}
         )
 
-    async def created_count(self, user_id: UsuarioId) -> int:
-        """Desafios com ``criador_id`` da pessoa."""
+    async def claim_free(self, user_id: UsuarioId, now: datetime) -> bool:
+        """Insere em ``desafios_gratis``; ``False`` se a pessoa já constava."""
         result = await self._session.execute(
-            text("SELECT count(*) FROM desafios WHERE criador_id = :user"), {"user": user_id}
+            text(
+                "INSERT INTO desafios_gratis (usuario_id, usado_em) VALUES (:user, :now) "
+                "ON CONFLICT DO NOTHING RETURNING usuario_id"
+            ),
+            {"user": user_id, "now": now},
         )
-        return int(result.scalar_one())
+        return result.scalar_one_or_none() is not None
 
     async def create(
         self, challenge: Challenge, release_code: str, invite_digest: str, now: datetime
@@ -219,8 +223,17 @@ class SqlChallengeRepository(ChallengeRepository):
         )
 
     async def remove_member(self, challenge_id: ChallengeId, user_id: UsuarioId) -> None:
-        """Apaga participação, marcações e reações dadas e recebidas."""
+        """Guarda os dias marcados e apaga participação, marcações e reações."""
         params = {"challenge": challenge_id, "user": user_id}
+        await self._session.execute(
+            text(
+                "INSERT INTO dias_guardados (usuario_id, dia) "
+                "SELECT usuario_id, dia FROM marcacoes "
+                "WHERE desafio_id = :challenge AND usuario_id = :user "
+                "ON CONFLICT DO NOTHING"
+            ),
+            params,
+        )
         # As reações recebidas saem em cascata; as dadas a outros, não.
         await self._session.execute(
             text(

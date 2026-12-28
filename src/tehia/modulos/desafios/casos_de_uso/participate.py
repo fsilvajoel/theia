@@ -29,6 +29,7 @@ class JoinStatus(StrEnum):
     FULL = "lotado"
     CLOSED = "entrada_encerrada"
     NOT_FOUND = "nao_encontrado"
+    WAITING_RELEASE = "aguardando_liberacao"
 
 
 class MarkStatus(StrEnum):
@@ -179,6 +180,8 @@ class Participation:
         members = await self._repository.members(challenge.id)
         if any(member.user_id == user_id for member in members):
             return JoinStatus.ALREADY_IN, challenge.id
+        if not challenge.released:
+            return JoinStatus.WAITING_RELEASE, challenge.id
         if not challenge.accepts_entry(local_day(now, challenge.timezone)):
             return JoinStatus.CLOSED, challenge.id
         if len(members) >= challenge.capacity:
