@@ -8,7 +8,9 @@ from fastapi import APIRouter, BackgroundTasks, Request, Response
 
 from tehia.modulos.contas.dominio.access import normalize_email, safe_next_path
 from tehia.modulos.conversa.textos.carregador import Textos
+from tehia.shared.conversa.acoes import TipoEvento
 from tehia.shared.portas.email import EmailPort
+from tehia.shared.portas.eventos import EventoDominio
 from tehia.shared.resultado import Err
 
 from .contratos import ConfirmInput, LoginInput
@@ -79,6 +81,14 @@ async def confirm(body: ConfirmInput, request: Request, context: Context) -> Res
         token = await work.access.confirm(body.token, context.deps.clock.agora())
         if token is not None and previous:
             await work.access.sign_out(previous)
+        if token is not None:
+            now = context.deps.clock.agora()
+            session = await work.access.session(token, now)
+            # Trava a conta: um APAGAR simultâneo não deixa evento órfão.
+            if session is not None and await work.lock_account(session.user_id):
+                await work.events.registrar(
+                    EventoDominio(TipoEvento("web.entrou"), session.user_id, now, {})
+                )
     if token is None:
         raise ApiError(400, "link_invalido")
     response = Response(status_code=204)

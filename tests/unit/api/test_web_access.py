@@ -13,6 +13,8 @@ from fastapi.testclient import TestClient
 from httpx import Response
 from structlog.testing import capture_logs
 from tests.fakes.accounts import FakeAccessRepository, FakeEmail
+from tests.fakes.challenges import FakeChallengeRepository
+from tests.fakes.eventos import FakeEventos
 from tests.fakes.fake_fila import FakeFila
 from tests.fakes.fake_mensagens import FakeMensagensRecebidas
 from tests.fakes.fake_relogio import FakeRelogio
@@ -146,6 +148,8 @@ class World:
                 guilds=GuildService(self.guilds),
                 tasks=self.tasks,
                 days=self.days,
+                challenges=FakeChallengeRepository(),
+                events=FakeEventos(),
                 lock_account=lock_account,
             )
             self.events.append("commit")

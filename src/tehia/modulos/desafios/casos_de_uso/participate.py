@@ -113,6 +113,37 @@ class Participation:
         challenge = await self._repository.lock_by_invite(digest(self._secret, token))
         if challenge is None:
             return JoinStatus.NOT_FOUND, None
+        return await self._enter(user_id, challenge, now)
+
+    async def join_next(
+        self, user_id: UsuarioId, challenge_id: ChallengeId, now: datetime
+    ) -> tuple[JoinStatus, ChallengeId | None]:
+        """Quem participa de um desafio entra sem link na rodada seguinte.
+
+        Vale só enquanto o convite da rodada seguinte não foi trocado: depois de remover
+        alguém (ou de trocar o link), entra-se apenas pelo link novo.
+        """
+        await self._repository.lock_user(user_id)
+        # O anterior é lido sem trava: só o desafio em que se entra é travado.
+        previous = await self._repository.get(challenge_id)
+        if previous is None or previous.next_id is None:
+            return JoinStatus.NOT_FOUND, None
+        members = await self._repository.members(challenge_id)
+        if all(member.user_id != user_id for member in members):
+            return JoinStatus.NOT_FOUND, None
+        challenge = await self._repository.get(previous.next_id, lock=True)
+        if challenge is None:
+            return JoinStatus.NOT_FOUND, None
+        members = await self._repository.members(challenge.id)
+        joined = any(member.user_id == user_id for member in members)
+        if not joined and challenge.invite_version > 1:
+            return JoinStatus.NOT_FOUND, None
+        return await self._enter(user_id, challenge, now)
+
+    async def _enter(
+        self, user_id: UsuarioId, challenge: Challenge, now: datetime
+    ) -> tuple[JoinStatus, ChallengeId]:
+        """Regras de vaga e prazo. Chame com a pessoa e o desafio travados."""
         members = await self._repository.members(challenge.id)
         if any(member.user_id == user_id for member in members):
             return JoinStatus.ALREADY_IN, challenge.id

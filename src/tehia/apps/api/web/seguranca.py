@@ -24,12 +24,18 @@ API_PREFIX: Final = "/api/"
 ORIGIN_LIMIT: Final = 10
 TOTAL_LIMIT: Final = 200
 LIMIT_WINDOW: Final = timedelta(minutes=15)
+INVITE_ORIGIN_LIMIT: Final = 30
+INVITE_TOTAL_LIMIT: Final = 600
 
 _SAFE_METHODS: Final = frozenset({"GET", "HEAD", "OPTIONS"})
 
 
 def _limiter() -> OriginLimiter:
     return OriginLimiter(ORIGIN_LIMIT, TOTAL_LIMIT, LIMIT_WINDOW)
+
+
+def _invite_limiter() -> OriginLimiter:
+    return OriginLimiter(INVITE_ORIGIN_LIMIT, INVITE_TOTAL_LIMIT, LIMIT_WINDOW)
 
 
 @dataclass(frozen=True, slots=True)
@@ -43,6 +49,8 @@ class WebContext:
     """Vazio: sem limite por IP."""
     login_limit: OriginLimiter = field(default_factory=_limiter)
     confirm_limit: OriginLimiter = field(default_factory=_limiter)
+    invite_limit: OriginLimiter = field(default_factory=_invite_limiter)
+    """Prévia e entrada pelo convite, juntas."""
 
     @property
     def base_url(self) -> str:
