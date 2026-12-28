@@ -112,6 +112,7 @@ from .bateria import montar_bateria, registrar_apagamento_bateria
 from .cards import DayCards, InviteShareLink, register_cards
 from .cards_sql import CardScopesSQL, EnrolledSQL
 from .checkin import ConvidadosSQL, EnvioCheckin, EscoposCheckinSQL, registrar_checkin
+from .concluir import build_done_flow
 from .exclusao import montar_apagar_dados
 from .fechamento import CalendarioDesafioFixo, FechamentoNoturno, registrar_fechamento
 from .fechamento_sql import EscoposSQL, ParticipantesSQL
@@ -214,6 +215,7 @@ def registro_de_fluxos(portas: Portas) -> RegistroFluxos:
             FluxoApagar(portas.apagar_dados),
             FluxoAjuda(),
             montar_fluxo_peso(portas.tarefas, portas.alteracao_peso),
+            build_done_flow(portas.tarefas, portas.lembretes, portas.reminder_completion),
             FluxoCaptura(portas.extrator, portas.tarefas),
             FluxoLembrete(portas.lembretes, portas.config, portas.reminder_completion),
             FluxoCutucada(portas.invites, portas.config, _render_with(portas.textos)),

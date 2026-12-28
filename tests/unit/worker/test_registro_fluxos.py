@@ -66,6 +66,7 @@ FLUXOS_DE_PRODUCAO = {
     "bateria_revogar",
     "peso",
     "meta",
+    "concluir",
 }
 
 
