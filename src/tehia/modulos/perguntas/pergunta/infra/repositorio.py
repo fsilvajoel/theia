@@ -1,3 +1,4 @@
+from collections.abc import Sequence
 from datetime import datetime
 
 from sqlalchemy import select, update
@@ -14,7 +15,8 @@ from tehia.shared.portas.perguntas import PerguntaAberta, PerguntasPort
 class RepositorioPerguntasSQL(RepositorioPerguntas):
     """Repositório de perguntas sobre uma ``AsyncSession`` do Postgres.
 
-    Cada escrita faz commit, exceto ``close_open_by_flow``. ``marcar_respondida`` é um
+    Cada escrita faz commit, exceto ``close_open_by_flow`` e ``close_by_ids``.
+    ``marcar_respondida`` é um
     ``UPDATE ... WHERE respondida_em IS NULL``: só a primeira resposta vale, mesmo concorrente.
     """
 
@@ -97,6 +99,20 @@ class RepositorioPerguntasSQL(RepositorioPerguntas):
             .returning(PerguntaModelo.id)
         )
         return len(result.all())
+
+    async def close_by_ids(
+        self, user_id: UsuarioId, question_ids: Sequence[PerguntaId], now: datetime
+    ) -> None:
+        """Encerra estas perguntas da pessoa, se abertas. Sem commit: é de quem chama."""
+        await self._sessao.execute(
+            update(PerguntaModelo)
+            .where(
+                PerguntaModelo.usuario_id == user_id,
+                PerguntaModelo.id.in_(question_ids),
+                PerguntaModelo.respondida_em.is_(None),
+            )
+            .values(respondida_em=now)
+        )
 
     @staticmethod
     def _para_dominio(modelo: PerguntaModelo) -> PerguntaAberta:
