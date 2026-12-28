@@ -1,5 +1,6 @@
 """Normalizar e-mail, prazos e destino após entrar. Sem I/O."""
 
+import re
 from dataclasses import dataclass
 from datetime import timedelta
 from typing import Final
@@ -9,6 +10,15 @@ from tehia.shared.ids import UsuarioId
 LOGIN_LINK_TTL: Final = timedelta(minutes=15)
 RESEND_INTERVAL: Final = timedelta(seconds=60)
 SESSION_TTL: Final = timedelta(days=30)
+
+_EMAIL_MAX_LENGTH: Final = 254
+# Separadores de cabeçalho: ``a,b@x.com`` endereçaria duas caixas.
+_EMAIL_FORBIDDEN: Final = frozenset(',;:<>()[]\\"')
+_NEXT_PATH: Final = re.compile(
+    r"/|/espaco|/conta|/desafios/novo"
+    r"|/desafios/[0-9a-fA-F]{8}(?:-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}"
+    r"|/convite/[A-Za-z0-9_-]{22,64}"
+)
 
 
 @dataclass(frozen=True, slots=True)
@@ -24,7 +34,18 @@ def normalize_email(typed: str) -> str | None:
 
     Até 254 caracteres, uma ``@``, domínio com ponto, sem espaço nem caractere de controle.
     """
-    raise NotImplementedError
+    email = typed.strip().lower()
+    if len(email) > _EMAIL_MAX_LENGTH or any(
+        char.isspace() or not char.isprintable() or char in _EMAIL_FORBIDDEN for char in email
+    ):
+        return None
+    local, separator, domain = email.partition("@")
+    if not local or not separator or "@" in domain:
+        return None
+    labels = domain.split(".")
+    if len(labels) < 2 or not all(labels):
+        return None
+    return email
 
 
 def safe_next_path(path: str | None) -> str:
@@ -33,4 +54,6 @@ def safe_next_path(path: str | None) -> str:
     Aceitos: ``/``, ``/espaco``, ``/conta``, ``/desafios/novo``, ``/desafios/<uuid>`` e
     ``/convite/<22 a 64 caracteres de base64 url>``.
     """
-    raise NotImplementedError
+    if path is None or _NEXT_PATH.fullmatch(path) is None:
+        return "/"
+    return path

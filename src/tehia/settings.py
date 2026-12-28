@@ -5,6 +5,7 @@ from pydantic import Field, SecretStr, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 _MUSE_SECRET_MIN_LENGTH = 32
+_WEB_SECRET_MIN_LENGTH = 32
 _LOCAL_HOSTS = frozenset({"localhost", "127.0.0.1"})
 
 
@@ -97,4 +98,22 @@ class Settings(BaseSettings):
         secret = self.MUSE_SEGREDO.get_secret_value() if self.MUSE_SEGREDO is not None else ""
         if len(secret) < _MUSE_SECRET_MIN_LENGTH:
             raise ValueError("MUSE_SEGREDO: obrigatório, com 32 caracteres ou mais")
+        return self
+
+    @model_validator(mode="after")
+    def _check_web(self) -> Self:
+        """Com a web ligada, exige URL, segredo e e-mail. Só nomeia a variável."""
+        if self.DESAFIOS_ATIVOS and not self.WEB_ATIVA:
+            raise ValueError("DESAFIOS_ATIVOS: exige WEB_ATIVA=true")
+        if not self.WEB_ATIVA:
+            return self
+        if not _is_safe_base_url(self.WEB_URL_BASE):
+            raise ValueError("WEB_URL_BASE: use https://dominio, sem caminho (http só local)")
+        secret = self.WEB_SEGREDO.get_secret_value() if self.WEB_SEGREDO is not None else ""
+        if len(secret) < _WEB_SECRET_MIN_LENGTH:
+            raise ValueError("WEB_SEGREDO: obrigatório, com 32 caracteres ou mais")
+        if not self.SMTP_HOST.strip():
+            raise ValueError("SMTP_HOST: obrigatório com WEB_ATIVA=true")
+        if not self.EMAIL_REMETENTE.strip():
+            raise ValueError("EMAIL_REMETENTE: obrigatório com WEB_ATIVA=true")
         return self
