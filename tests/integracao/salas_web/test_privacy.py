@@ -72,3 +72,22 @@ async def test_pending_is_only_of_who_was_there(rooms: World) -> None:
     later = (await enter_room(rui, made.challenge_id)).json()
     assert [p["nickname"] for p in later["room"]["people"]] == [rui.nickname]
     assert later["pending"] is None
+
+
+async def test_group_total_only_moves_on_the_next_day(rooms: World) -> None:
+    # Com menos de 4 participantes o total nem aparece.
+    made = await group(rooms, "ana", "leo", "rui", "bia")
+    ana, *others = made.members
+
+    async def totals() -> list[int]:
+        found = [await p.get(f"/desafios/{made.challenge_id}") for p in others]
+        return [response.json()["group_total"] for response in found]
+
+    session_id = (await enter_room(ana, made.challenge_id)).json()["room"]["id"]
+    before = await totals()
+    rooms.advance(minutes=25)
+    assert (await answer_room(ana, session_id, "fiz")).status_code == 200
+
+    assert await totals() == before
+    rooms.advance(days=1)
+    assert await totals() == [total + 1 for total in before]
