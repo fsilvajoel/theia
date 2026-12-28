@@ -69,6 +69,9 @@ class ConfiguracaoSettings(LeituraConfiguracaoPort):
             "fechamento_ativo": lambda: _booleano(settings.FECHAMENTO_ATIVO),
             "cutucada_ativa": lambda: _booleano(settings.CUTUCADA_ATIVA),
             "jogo_unico_ativo": lambda: _booleano(settings.JOGO_UNICO_ATIVO),
+            "meta_diaria_ativa": lambda: _booleano(
+                settings.META_DIARIA_ATIVA and settings.JOGO_UNICO_ATIVO
+            ),
             "cards_ativos": lambda: self._old_game(settings.CARDS_ATIVOS),
             "guildas_ativas": lambda: self._old_game(settings.GUILDAS_ATIVAS),
             "guildas_bloqueio_dia8": lambda: _booleano(settings.GUILDAS_BLOQUEIO_DIA8),

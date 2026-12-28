@@ -11,6 +11,7 @@ from fastapi import FastAPI
 from sqlalchemy import func, select, update
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker
 
+from tehia.adaptadores.banco.daily_goal import SqlDailyGoal
 from tehia.adaptadores.banco.dias_ativos import SqlActiveDays
 from tehia.adaptadores.banco.eventos import EventosSQL
 from tehia.adaptadores.banco.resumo import SqlSummaryPreference
@@ -173,6 +174,7 @@ def web_dependencies(settings: Settings, config: WebConfig, engine: AsyncEngine)
                 lock_account_for_write=lock_account_for_write,
                 whatsapp=build_whatsapp_linking(session, config.secret),
                 summary=SqlSummaryPreference(session),
+                daily_goals=SqlDailyGoal(session),
                 notice_switch=SqlWebNoticeSwitch(session),
             )
 
@@ -213,6 +215,7 @@ def web_dependencies(settings: Settings, config: WebConfig, engine: AsyncEngine)
         summary_enabled=settings.JOGO_UNICO_ATIVO and settings.FECHAMENTO_ATIVO,
         web_notice_router=rotas_avisos.router,
         task_times=settings.AVISOS_WEB_ATIVOS,
+        daily_goal_enabled=settings.META_DIARIA_ATIVA and settings.JOGO_UNICO_ATIVO,
     )
 
 

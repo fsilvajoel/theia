@@ -92,6 +92,7 @@ desligado = "Pronto, desliguei o Muse da sua Tehia. Ele não acessa mais nada se
 sem_vinculo = "Não há Muse ligado à sua Tehia. Se havia um código esperando, ele não vale mais."
 
 [comandos.ajuda]
+meta_diaria = "META 5: escolhe uma meta de pontos para o dia. SEM META: tira a meta."
 lista_jogo_unico = """Estes são os comandos:
 APAGAR: apaga os seus dados.
 PAUSAR: pausa os lembretes.
@@ -206,6 +207,17 @@ progresso_sem_sequencia_pontos = "Dias ativos: {dias}. Pontos de hoje: {pontos}.
 coringa = "Seu coringa da semana segurou a sequência ontem."
 resgate_feito = "Você usou o resgate: sua sequência voltou, com {sequencia} dias."
 resgate_disponivel = "Uma tarefa de peso 3 ou mais hoje traz seus {dias} dias de volta."
+
+# Meta diária opcional, em pontos. Só a própria pessoa vê.
+[meta_diaria]
+andamento = "Pontos de hoje: {pontos} de {meta}."
+batida = "Meta de hoje feita! Pontos: {pontos}, meta: {meta}."
+escolhida = "Combinado: sua meta é de {meta} pontos por dia."
+minimo = "A meta começa em 3 pontos. Deixei em {meta} por dia."
+maximo = "Deixei no maior valor possível: {meta} pontos por dia."
+removida = "Pronto, sem meta. Fazer qualquer coisa continua contando o dia."
+como_escolher = "Se quiser uma meta de pontos por dia, mande META e o número. Um bom começo é META 5."
+como_mudar = "Para mudar a meta, mande META e o número. Para tirar, SEM META."
 
 # Resumo do fim do dia no jogo único.
 [resumo_dia]

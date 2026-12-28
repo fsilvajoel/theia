@@ -27,6 +27,7 @@ from tehia.shared.resultado import Ok, Resultado
 from tests.fakes.bateria import FakeBateria
 from tests.fakes.captura import FakeAlteracaoPeso, FakeExtrator, FakeRepositorioTarefas
 from tests.fakes.challenges import FakeSummaryPreference
+from tests.fakes.daily_goal import FakeDailyGoals
 from tests.fakes.estado_conversa import FakeRepositorioEstado
 from tests.fakes.eventos import FakeEventos
 from tests.fakes.fake_canal import FakeCanal
@@ -121,6 +122,7 @@ class CenarioLembrete:
         self.points = FakePontuacao()
         self.summary = FakeSummaryPreference()
         self.days = FakeDias()
+        self.daily_goals = FakeDailyGoals()
         self.perguntas = FakePerguntas()
         self.identidade = FakeIdentidade()
         if config is None:
@@ -148,6 +150,7 @@ class CenarioLembrete:
                 tarefas=self.tarefas,
                 alteracao_peso=FakeAlteracaoPeso(),
                 summary=self.summary,
+                daily_goals=self.daily_goals,
                 lembretes=self.tarefas,
                 ia=self.ia,
                 concluir_onboarding=_concluir_onboarding,
@@ -159,6 +162,7 @@ class CenarioLembrete:
                     ),
                     self.days,
                     active_days=self.active_days if single_game else None,
+                    goals=self.daily_goals if config.get("meta_diaria_ativa") == "true" else None,
                 ),
                 active_days=self.active_days,
                 invites=InviteService(FakeInviteRepository()),

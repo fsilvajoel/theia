@@ -64,6 +64,9 @@ _MOVE: Final = _statements(
     # Quem desligou o resumo em uma das contas continua sem ele.
     "UPDATE usuarios SET resumo_noturno = resumo_noturno AND "
     "(SELECT resumo_noturno FROM usuarios WHERE id = :a) WHERE id = :s",
+    # Vale a meta da conta que fica; sem ela, a da outra.
+    "UPDATE usuarios SET meta_diaria = COALESCE(meta_diaria, "
+    "(SELECT meta_diaria FROM usuarios WHERE id = :a)) WHERE id = :s",
     "UPDATE acessos SET usuario_id = :s WHERE usuario_id = :a",
     "UPDATE sessoes_web SET usuario_id = :s WHERE usuario_id = :a",
     "UPDATE tarefas SET usuario_id = :s WHERE usuario_id = :a",

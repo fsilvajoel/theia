@@ -27,6 +27,7 @@ from tehia.modulos.salas.providers.repository import NoticeRepository, RoomRepos
 from tehia.shared.ids import UsuarioId
 from tehia.shared.peso_tarefa import PesoTarefa
 from tehia.shared.portas.challenge_card import ChallengeCardRendererPort
+from tehia.shared.portas.daily_goal import DailyGoalPort
 from tehia.shared.portas.dias_ativos import ActiveDaysPort
 from tehia.shared.portas.email import EmailPort
 from tehia.shared.portas.eventos import EventosPort
@@ -140,6 +141,7 @@ class WebWork:
     whatsapp: WebWhatsapp | None = None
     """Não chame ``lock_account`` antes de ``confirm``: ele trava as duas contas na ordem."""
     summary: SummaryPreferencePort | None = None
+    daily_goals: DailyGoalPort | None = None
     notice_switch: WebNoticeSwitch | None = None
 
 
@@ -180,6 +182,8 @@ class WebDependencies:
     """Só montada com ``AVISOS_WEB_ATIVOS``."""
     task_times: bool = False
     """``AVISOS_WEB_ATIVOS``: a tarefa da web aceita horário."""
+    daily_goal_enabled: bool = False
+    """``META_DIARIA_ATIVA`` com o jogo único."""
 
 
 def _encodable(value: str) -> str:
@@ -273,6 +277,15 @@ class SummaryState(BaseModel):
 
 class SummaryInput(_Input):
     on: bool
+
+
+class DailyGoalState(BaseModel):
+    goal: int | None
+    """``None``: sem meta."""
+
+
+class DailyGoalInput(_Input):
+    goal: int | None
 
 
 class TaskList(BaseModel):

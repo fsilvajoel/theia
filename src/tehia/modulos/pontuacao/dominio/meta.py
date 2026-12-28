@@ -3,15 +3,19 @@
 from collections.abc import Sequence
 from typing import Final
 
+from tehia.shared.daily_goal import META_MAXIMA, META_MINIMA, ajustar_meta
+
+__all__ = [
+    "DIAS_DE_HISTORICO",
+    "META_MAXIMA",
+    "META_MINIMA",
+    "META_PADRAO",
+    "ajustar_meta",
+    "sugerir_meta",
+]
+
 META_PADRAO: Final = 10
-META_MINIMA: Final = 3
-META_MAXIMA: Final = 1000
 DIAS_DE_HISTORICO: Final = 7
-
-
-def ajustar_meta(meta: int) -> int:
-    """Traz a meta escolhida pela pessoa para os limites aceitos (mínimo 3)."""
-    return min(max(meta, META_MINIMA), META_MAXIMA)
 
 
 def sugerir_meta(pontos_recentes: Sequence[int], fator: float = 1.0) -> int:

@@ -39,5 +39,5 @@ Regra em uma frase: **fez algo, o dia conta; coisa pesada vale mais para você; 
 
 ## Fora do escopo
 
-- **Meta diária**: próximo passo, ainda não feito.
+- **Meta diária**: etapa seguinte, em [desenho próprio](2026-12-28-meta-diaria-design.md).
 - Ranking entre turmas e itens pagos.

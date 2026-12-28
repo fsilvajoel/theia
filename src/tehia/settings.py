@@ -78,6 +78,8 @@ class Settings(BaseSettings):
     # Um jogo só: WhatsApp e Muse falam de dias ativos e sequência; pontos, meta, peso,
     # guildas e cards ficam como desligados. Nada é apagado; desligar volta ao anterior.
     JOGO_UNICO_ATIVO: bool = False
+    META_DIARIA_ATIVA: bool = False
+    """Meta de pontos por dia, opcional; só vale com o jogo único."""
     CAPTURA_IA_LIMITE_DIARIO: int = 20
     LEMBRETE_INTERVALO_REDUZIDO_MINUTOS: int | None = Field(default=None, ge=31)
     LEMBRETE_ESPACAMENTO_RECUPERACAO_MINUTOS: int | None = Field(default=None, ge=1, le=120)

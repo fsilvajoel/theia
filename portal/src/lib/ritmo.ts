@@ -13,6 +13,24 @@ export function pointsText(points: number): string | null {
   return `Hoje: ${points} ${points === 1 ? "ponto" : "pontos"}.`;
 }
 
+export const GOAL_MIN = 3;
+export const GOAL_MAX = 1000;
+
+export function goalText(points: number, goal: number): string {
+  if (points >= goal) {
+    return `Meta de hoje feita! Pontos: ${points}, meta: ${goal}.`;
+  }
+  return `Meta de hoje: ${points} de ${goal} pontos.`;
+}
+
+/** O que foi digitado no campo, ou `null` se não serve como meta. */
+export function parseGoal(value: string): number | null {
+  const goal = Number(value.trim());
+  return Number.isInteger(goal) && goal >= GOAL_MIN && goal <= GOAL_MAX
+    ? goal
+    : null;
+}
+
 export interface Rhythm {
   streak?: number;
   joker_held?: boolean;

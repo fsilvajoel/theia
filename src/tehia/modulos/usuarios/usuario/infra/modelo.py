@@ -1,7 +1,16 @@
 from datetime import datetime, time
 from uuid import UUID
 
-from sqlalchemy import Boolean, CheckConstraint, DateTime, Text, Time, UniqueConstraint, text
+from sqlalchemy import (
+    Boolean,
+    CheckConstraint,
+    DateTime,
+    SmallInteger,
+    Text,
+    Time,
+    UniqueConstraint,
+    text,
+)
 from sqlalchemy.dialects.postgresql import UUID as PGUUID
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
@@ -33,6 +42,7 @@ class UsuarioModelo(Base):
     resumo_noturno: Mapped[bool] = mapped_column(
         Boolean, nullable=False, server_default=text("true")
     )
+    meta_diaria: Mapped[int | None] = mapped_column(SmallInteger, nullable=True)
     consentiu_em: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     criado_em: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     aviso_web_desde: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)

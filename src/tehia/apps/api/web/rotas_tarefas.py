@@ -15,14 +15,18 @@ from tehia.modulos.captura.tarefa.dominio.criacao import (
     clean_text,
 )
 from tehia.modulos.contas.dominio.access import WebSession
+from tehia.shared.daily_goal import META_MAXIMA, META_MINIMA
 from tehia.shared.dias_ativos import celebration, load_streak, milestones
 from tehia.shared.peso_tarefa import PesoTarefa
+from tehia.shared.portas.daily_goal import DailyGoalPort
 from tehia.shared.portas.resumo import SummaryPreferencePort
 from tehia.shared.streak import Streak
 from tehia.shared.tempo import dia_local
 
 from .contratos import (
     CompletionOutput,
+    DailyGoalInput,
+    DailyGoalState,
     GameOutput,
     MilestoneOutput,
     ProgressOutput,
@@ -163,6 +167,30 @@ async def set_summary(body: SummaryInput, session: Registered, context: Context)
         if not await work.lock_account_for_write(session.user_id):
             raise ApiError(401, "nao_autenticado")
         await preference.set_summary(session.user_id, body.on)
+    return Response(status_code=204)
+
+
+def _goals(context: WebContext, work: WebWork) -> DailyGoalPort:
+    if not context.deps.daily_goal_enabled or work.daily_goals is None:
+        raise ApiError(404, "nao_encontrado")
+    return work.daily_goals
+
+
+@router.get("/meta")
+async def daily_goal(session: Registered, context: Context) -> DailyGoalState:
+    async with context.deps.scope() as work:
+        return DailyGoalState(goal=await _goals(context, work).daily_goal(session.user_id))
+
+
+@router.post("/meta", status_code=204)
+async def set_daily_goal(body: DailyGoalInput, session: Registered, context: Context) -> Response:
+    async with context.deps.scope() as work:
+        goals = _goals(context, work)
+        if body.goal is not None and not META_MINIMA <= body.goal <= META_MAXIMA:
+            raise ApiError(422, "meta_invalida")
+        if not await work.lock_account_for_write(session.user_id):
+            raise ApiError(401, "nao_autenticado")
+        await goals.set_daily_goal(session.user_id, body.goal)
     return Response(status_code=204)
 
 

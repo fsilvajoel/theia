@@ -68,3 +68,21 @@ async def test_summary_preference(world: World) -> None:
     assert (await client.get("/api/resumo")).json() == {"on": False}
     # Sem jogo único com fechamento, não há o que desligar.
     assert (await ana.get("/resumo")).status_code == 404
+
+
+async def test_daily_goal_is_mine_and_only_with_the_flag(world: World) -> None:
+    ana = await world.person("ana")
+    leo = await world.person("leo")
+    settings = web_settings(JOGO_UNICO_ATIVO=True, META_DIARIA_ATIVA=True)
+    mine = await world.sign_in(ana.email, world.client(settings))
+    other = await world.sign_in(leo.email, world.client(settings))
+
+    assert (await mine.get("/api/meta")).json() == {"goal": None}
+    assert (await mine.post("/api/meta", json={"goal": 2})).status_code == 422
+    assert (await mine.post("/api/meta", json={"goal": 5})).status_code == 204
+    assert (await mine.get("/api/meta")).json() == {"goal": 5}
+    assert (await other.get("/api/meta")).json() == {"goal": None}
+    assert (await mine.post("/api/meta", json={"goal": None})).status_code == 204
+    assert (await mine.get("/api/meta")).json() == {"goal": None}
+    # Sem a flag, a rota não existe para a pessoa.
+    assert (await ana.get("/meta")).status_code == 404
