@@ -53,6 +53,9 @@ services:
       - SMTP_SENHA
       - SMTP_TLS
       - EMAIL_REMETENTE
+      # Entrada provisória de uma conta só; com as duas, a web dispensa o SMTP.
+      - LOGIN_FIXO_EMAIL
+      - LOGIN_FIXO_SENHA
       - DESAFIOS_ATIVOS
       - SALAS_ATIVAS
       - RETROSPECTIVA_ATIVA
@@ -139,6 +142,9 @@ services:
       - SMTP_SENHA
       - SMTP_TLS
       - EMAIL_REMETENTE
+      # Entrada provisória de uma conta só; com as duas, a web dispensa o SMTP.
+      - LOGIN_FIXO_EMAIL
+      - LOGIN_FIXO_SENHA
       - DESAFIOS_ATIVOS
       - SALAS_ATIVAS
       - RETROSPECTIVA_ATIVA

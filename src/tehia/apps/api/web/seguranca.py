@@ -13,7 +13,7 @@ from fastapi.responses import JSONResponse, Response
 from starlette.datastructures import Headers, MutableHeaders
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
-from tehia.adaptadores.configuracao.web import WebConfig
+from tehia.adaptadores.configuracao.web import FixedLogin, WebConfig
 from tehia.apps.api.limites import OriginLimiter, SlidingWindowLimiter
 from tehia.modulos.contas.dominio.access import SESSION_TTL, WebSession
 from tehia.modulos.conversa.textos.carregador import Textos
@@ -86,6 +86,9 @@ class WebContext:
     texts: Textos
     ip_header: str
     """Vazio: sem limite por IP."""
+    email_link_enabled: bool = True
+    """Há SMTP: a entrada por link no e-mail é oferecida."""
+    fixed_login: FixedLogin | None = None
     login_ip_limit: SlidingWindowLimiter = field(default_factory=_ip_limiter)
     confirm_ip_limit: SlidingWindowLimiter = field(default_factory=_ip_limiter)
     """``confirmar`` não tem teto global: um script não pode trancar quem já tem o link."""
@@ -93,6 +96,11 @@ class WebContext:
     """Teto global de envios, com uma chave só."""
     email_send_limit: SlidingWindowLimiter = field(default_factory=_email_limiter)
     """Envios por e-mail, pelo HMAC dele."""
+    password_ip_limit: SlidingWindowLimiter = field(default_factory=_ip_limiter)
+    password_email_limit: SlidingWindowLimiter = field(default_factory=_email_limiter)
+    """Erros de senha por e-mail digitado, pelo HMAC dele."""
+    password_total_limit: SlidingWindowLimiter = field(default_factory=_total_limiter)
+    """Teto global de erros de senha, com uma chave só."""
     invite_limit: OriginLimiter = field(default_factory=_invite_limiter)
     """Prévia e entrada pelo convite, juntas."""
     link_code_limit: SlidingWindowLimiter = field(default_factory=_link_code_limiter)

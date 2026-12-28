@@ -90,6 +90,10 @@ class Settings(BaseSettings):
     SMTP_SENHA: SecretStr | None = None
     SMTP_TLS: bool = True
     EMAIL_REMETENTE: str = ""
+    # Entrada provisória por e-mail e senha, para uma conta só. Com as duas preenchidas,
+    # WEB_ATIVA não exige SMTP.
+    LOGIN_FIXO_EMAIL: SecretStr | None = None
+    LOGIN_FIXO_SENHA: SecretStr | None = None
     # Desafios em grupo; exige WEB_ATIVA.
     DESAFIOS_ATIVOS: bool = False
     # Sessões de 25 minutos e aviso de sessão; exige DESAFIOS_ATIVOS.
@@ -105,6 +109,22 @@ class Settings(BaseSettings):
     MERCADO_PAGO_TOKEN: SecretStr | None = None
     MERCADO_PAGO_SEGREDO_AVISO: SecretStr | None = None
     MERCADO_PAGO_URL_AVISO: str = ""
+
+    @property
+    def fixed_login_active(self) -> bool:
+        """E-mail e senha da entrada provisória preenchidos."""
+        email, password = self.LOGIN_FIXO_EMAIL, self.LOGIN_FIXO_SENHA
+        return bool(
+            email is not None
+            and email.get_secret_value().strip()
+            and password is not None
+            and password.get_secret_value()
+        )
+
+    @property
+    def email_delivery_active(self) -> bool:
+        """Há SMTP e remetente para enviar e-mail."""
+        return bool(self.SMTP_HOST.strip() and self.EMAIL_REMETENTE.strip())
 
     @model_validator(mode="after")
     def _check_charging(self) -> Self:
@@ -135,7 +155,7 @@ class Settings(BaseSettings):
 
     @model_validator(mode="after")
     def _check_web(self) -> Self:
-        """Com a web ligada, exige URL, segredo e e-mail. Só nomeia a variável."""
+        """Com a web ligada, exige URL, segredo e um meio de entrar. Só nomeia a variável."""
         if self.DESAFIOS_ATIVOS and not self.WEB_ATIVA:
             raise ValueError("DESAFIOS_ATIVOS: exige WEB_ATIVA=true")
         if self.SALAS_ATIVAS and not self.DESAFIOS_ATIVOS:
@@ -151,6 +171,8 @@ class Settings(BaseSettings):
         secret = self.WEB_SEGREDO.get_secret_value() if self.WEB_SEGREDO is not None else ""
         if len(secret) < _WEB_SECRET_MIN_LENGTH:
             raise ValueError("WEB_SEGREDO: obrigatório, com 32 caracteres ou mais")
+        if self.fixed_login_active:
+            return self
         if not self.SMTP_HOST.strip():
             raise ValueError("SMTP_HOST: obrigatório com WEB_ATIVA=true")
         if not self.EMAIL_REMETENTE.strip():

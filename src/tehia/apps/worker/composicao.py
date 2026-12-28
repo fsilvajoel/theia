@@ -716,7 +716,8 @@ def criar_worker(
         ),
     )
     web = web_config(settings)
-    if settings.SALAS_ATIVAS and web is not None:
+    # Sem SMTP o aviso nem é reservado: a tarefa não existe.
+    if settings.SALAS_ATIVAS and web is not None and settings.email_delivery_active:
         register_room_notices(
             app, engine, _smtp_email(settings), web.secret, web.base_url, partes.relogio
         )

@@ -2,7 +2,7 @@
 
 from dataclasses import dataclass, field
 
-from pydantic import AnyHttpUrl
+from pydantic import AnyHttpUrl, SecretStr
 
 from tehia.settings import Settings
 
@@ -12,6 +12,23 @@ class WebConfig:
     base_url: str
     """Origem pública do portal, normalizada e sem barra no fim."""
     secret: str = field(repr=False)
+
+
+@dataclass(frozen=True, slots=True)
+class FixedLogin:
+    """A única conta que entra por senha."""
+
+    email: str = field(repr=False)
+    """Sem espaços nas pontas e em minúsculas."""
+    password: SecretStr
+
+
+def fixed_login(settings: Settings) -> FixedLogin | None:
+    """``None`` sem as duas variáveis."""
+    email, password = settings.LOGIN_FIXO_EMAIL, settings.LOGIN_FIXO_SENHA
+    if not settings.fixed_login_active or email is None or password is None:
+        return None
+    return FixedLogin(email.get_secret_value().strip().lower(), password)
 
 
 def web_config(settings: Settings) -> WebConfig | None:

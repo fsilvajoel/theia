@@ -8,6 +8,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { api } from "@/lib/api/cliente";
 import { ApiError } from "@/lib/api/erros";
 import type { NoticeState } from "@/lib/api/tipos";
+import { loadLoginModes } from "@/lib/login";
 import { redirectIfExpired } from "@/lib/sessao";
 
 type State =
@@ -25,9 +26,12 @@ export function NoticeOption(): ReactNode {
 
   const load = useCallback((): void => {
     const here = screen();
-    api<NoticeState>("/avisos")
-      .then(({ on }) => {
-        if (here()) setState({ kind: "ready", on });
+    Promise.all([api<NoticeState>("/avisos"), loadLoginModes()])
+      .then(([{ on }, { email_link }]) => {
+        // Sem envio de e-mail, não há aviso a oferecer.
+        if (here()) {
+          setState(email_link ? { kind: "ready", on } : { kind: "hidden" });
+        }
       })
       .catch((error: unknown) => {
         if (!here() || redirectIfExpired(error)) return;

@@ -39,6 +39,8 @@ class AccessPort(Protocol):
 
     async def confirm(self, token: str, now: datetime) -> str | None: ...
 
+    async def sign_in(self, email: str, now: datetime) -> str: ...
+
     async def session(self, token: str, now: datetime) -> WebSession | None: ...
 
     async def sign_out(self, token: str) -> None: ...
@@ -157,6 +159,14 @@ InputText = Annotated[str, AfterValidator(_encodable)]
 """Todo texto que chega de fora."""
 
 
+def _encodable_secret(value: SecretStr) -> SecretStr:
+    _encodable(value.get_secret_value())
+    return value
+
+
+InputSecret = Annotated[SecretStr, AfterValidator(_encodable_secret)]
+
+
 class _Input(BaseModel):
     model_config = ConfigDict(extra="forbid", hide_input_in_errors=True)
 
@@ -164,6 +174,18 @@ class _Input(BaseModel):
 class LoginInput(_Input):
     email: InputText
     next: InputText | None = None
+
+
+class PasswordLoginInput(_Input):
+    email: InputText
+    password: InputSecret
+
+
+class LoginModes(BaseModel):
+    """O que a tela de entrar oferece nesta instalação."""
+
+    email_link: bool
+    password: bool
 
 
 class ConfirmInput(_Input):

@@ -56,12 +56,33 @@ server {
 
 ## 3. E-mail (SMTP)
 
-A entrada é só por link no e-mail: sem SMTP ninguém entra.
+A entrada das pessoas é por link no e-mail. Antes do SMTP, só a conta da entrada provisória (seção 3.1) consegue entrar.
 
 - [ ] Contratar um provedor de e-mail transacional e verificar o domínio do remetente.
 - [ ] Publicar no DNS o **SPF** e o **DKIM** que o provedor indicar (DMARC recomendado).
 - [ ] `SMTP_HOST`, `SMTP_PORTA` (587), `SMTP_USUARIO`, `SMTP_SENHA`, `EMAIL_REMETENTE`. A conexão usa **STARTTLS** (`SMTP_TLS=true`); a porta 465 (TLS implícito) não funciona.
 - [ ] Desligar no provedor o rastreamento de cliques: ele reescreve o link de entrada.
+
+### 3.1. Entrada provisória (uma conta, sem SMTP)
+
+Serve para publicar o portal antes do provedor de e-mail. Cadastrar **só no Coolify** (o repositório é público: nada de valor real aqui):
+
+- `LOGIN_FIXO_EMAIL`: o e-mail da conta (ex.: `dona@example.com`).
+- `LOGIN_FIXO_SENHA`: a senha. Use uma longa e exclusiva.
+
+Com as duas preenchidas, `WEB_ATIVA=true` dispensa `SMTP_HOST` e `EMAIL_REMETENTE`, e `/entrar` pede e-mail e senha. A conta nova passa pelo cadastro normal. Sem SMTP, nenhum e-mail é enviado (nem o aviso de sessão). Erros de senha: 5 por hora por e-mail, 10 a cada 15 minutos por IP (com `WEB_CABECALHO_IP`) e 200 no total; passou disso, 429.
+
+**Desligar:** primeiro configure o SMTP **ou** ponha `WEB_ATIVA=false` (e as flags que dependem dela, seção 9). Só então apague `LOGIN_FIXO_EMAIL` e `LOGIN_FIXO_SENHA` e refaça o deploy. Apagar sem SMTP e com a web ligada impede `api` e `worker` de subir, e o bot cai junto.
+
+As sessões abertas seguem valendo até expirar (30 dias). Para encerrar: em **Conta**, "Sair de todos os aparelhos"; ou no *Terminal* do banco, trocando o e-mail:
+
+```sql
+DELETE FROM sessoes_web WHERE usuario_id IN (
+  SELECT usuario_id FROM acessos WHERE tipo = 'email' AND identificador = 'dona@example.com'
+);
+```
+
+Trocar só a senha também não encerra sessões.
 
 ## 4. IP real (obrigatório)
 
@@ -123,8 +144,9 @@ Tudo desligado por padrão. Cadastrar uma vez no Coolify; o Compose repassa a `a
 | `WEB_CABECALHO_IP` | seção 4 |
 | `WEB_SEGREDO` | gerado pelo Coolify (`SERVICE_PASSWORD_64_WEB`); não cadastrar. Trocar invalida os links de convite e de entrada já enviados e as sessões |
 | `SMTP_*`, `EMAIL_REMETENTE` | seção 3 |
+| `LOGIN_FIXO_EMAIL`, `LOGIN_FIXO_SENHA` | opcional; entrada provisória de uma conta (seção 3.1) |
 
-Com `WEB_ATIVA=true` e faltando URL, segredo, `SMTP_HOST` ou `EMAIL_REMETENTE`, `api` e `worker` não sobem. O mesmo vale para uma flag ligada sem a que ela exige, e para `COBRANCA_ATIVA` sem as três `MERCADO_PAGO_*`: **o bot do WhatsApp cai junto**. Por isso, ligue uma por vez nesta ordem e desligue sempre na ordem contrária. `GUILDAS_ATIVAS` continua `false`.
+Com `WEB_ATIVA=true` e faltando URL, segredo, `SMTP_HOST` ou `EMAIL_REMETENTE` (os dois últimos dispensados pela seção 3.1), `api` e `worker` não sobem. O mesmo vale para uma flag ligada sem a que ela exige, e para `COBRANCA_ATIVA` sem as três `MERCADO_PAGO_*`: **o bot do WhatsApp cai junto**. Por isso, ligue uma por vez nesta ordem e desligue sempre na ordem contrária. `GUILDAS_ATIVAS` continua `false`.
 
 Ordem: deploy com tudo desligado → `COMPOSE_PROFILES=portal` → `WEB_ATIVA=true` → testar a entrada por e-mail e a seção 4 → `DESAFIOS_ATIVOS=true` → `SALAS_ATIVAS=true` → `LIGAR_WHATSAPP_ATIVO=true` → `RETROSPECTIVA_ATIVA=true` (seção 10) → `COBRANCA_ATIVA=true` (seção 11, só depois dos testes).
 

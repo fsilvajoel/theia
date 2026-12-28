@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import {
   Suspense,
+  useCallback,
   useEffect,
   useState,
   type FormEvent,
@@ -16,7 +17,10 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { api } from "@/lib/api/cliente";
 import { ApiError } from "@/lib/api/erros";
+import type { LoginModes } from "@/lib/api/tipos";
+import { loadLoginModes, passwordErrorMessage } from "@/lib/login";
 import { safeNext } from "@/lib/navegacao";
+import { currentSession, destinationFor } from "@/lib/sessao";
 
 const RESEND_SECONDS = 60;
 
@@ -47,8 +51,149 @@ export default function Entrar(): ReactNode {
   );
 }
 
+const SOON = "O cadastro de outras pessoas abre em breve. Até já!";
+
+/** Pergunta à API como se entra aqui e mostra o formulário certo. */
 function LoginForm(): ReactNode {
   const next = safeNext(useSearchParams().get("next"));
+  const screen = useScreen();
+  const [modes, setModes] = useState<LoginModes | null>(null);
+  const [offline, setOffline] = useState(false);
+  const [byLink, setByLink] = useState(false);
+
+  const load = useCallback((): void => {
+    const here = screen();
+    loadLoginModes()
+      .then((found) => {
+        if (here()) setModes(found);
+      })
+      .catch(() => {
+        if (here()) setOffline(true);
+      });
+  }, [screen]);
+
+  useEffect(() => {
+    load();
+  }, [load]);
+
+  if (offline) {
+    return (
+      <div className="flex flex-col gap-3 text-center">
+        <p role="alert">Não deu para abrir a entrada agora.</p>
+        <Button
+          variant="secondary"
+          size="lg"
+          onClick={() => {
+            setOffline(false);
+            load();
+          }}
+        >
+          Tentar de novo
+        </Button>
+      </div>
+    );
+  }
+  if (!modes) {
+    return <p className="text-center">Carregando…</p>;
+  }
+  if (!modes.password) {
+    return <EmailLinkForm next={next} />;
+  }
+  if (byLink) {
+    return (
+      <div className="flex flex-col gap-3">
+        <EmailLinkForm next={next} />
+        <Button variant="ghost" onClick={() => setByLink(false)}>
+          Entrar com senha
+        </Button>
+      </div>
+    );
+  }
+  return (
+    <div className="flex flex-col gap-3">
+      <PasswordForm next={next} />
+      {modes.email_link ? (
+        <Button variant="ghost" onClick={() => setByLink(true)}>
+          Receber link por e-mail
+        </Button>
+      ) : (
+        <p className="text-center text-sm text-muted-foreground">{SOON}</p>
+      )}
+    </div>
+  );
+}
+
+function PasswordForm({ next }: { next: string }): ReactNode {
+  const screen = useScreen();
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [sending, setSending] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => () => setSending(false), []);
+
+  async function enter(event: FormEvent): Promise<void> {
+    event.preventDefault();
+    const here = screen();
+    setSending(true);
+    setError(null);
+    try {
+      await api<void>("/entrar/senha", {
+        method: "POST",
+        body: { email, password },
+      });
+    } catch (failure) {
+      if (here()) {
+        setError(passwordErrorMessage(failure));
+        setSending(false);
+      }
+      return;
+    }
+    // Se /eu não responder, a tela de destino resolve.
+    const me = await currentSession();
+    if (here()) {
+      const signup = me && destinationFor(me, next);
+      window.location.replace(signup ?? next);
+    }
+  }
+
+  return (
+    <form onSubmit={(event) => void enter(event)} className="flex flex-col gap-3">
+      <label htmlFor="email" className="font-medium">
+        Seu e-mail
+      </label>
+      <Input
+        id="email"
+        type="email"
+        required
+        autoComplete="username"
+        value={email}
+        onChange={(event) => setEmail(event.target.value)}
+      />
+      <label htmlFor="password" className="font-medium">
+        Senha
+      </label>
+      <Input
+        id="password"
+        type="password"
+        required
+        autoComplete="current-password"
+        value={password}
+        onChange={(event) => setPassword(event.target.value)}
+      />
+      {error && (
+        <p role="alert" className="text-sm text-destructive">
+          {error}
+        </p>
+      )}
+      <Button type="submit" size="lg" disabled={sending}>
+        Entrar
+      </Button>
+    </form>
+  );
+}
+
+function EmailLinkForm({ next }: { next: string }): ReactNode {
   const screen = useScreen();
   const [email, setEmail] = useState("");
   const [sent, setSent] = useState(false);
