@@ -182,7 +182,7 @@ class EtapaOpcao:
         listing = (
             digit
             and estado is not None
-            and estado.fluxo == _DONE_FLOW
+            and estado.fluxo in (_DONE_FLOW, "remover")
             and estado.dados.get(ESPERA_NUMERO) is True
         )
         others = [q for q in abertas if q.pergunta_id != newest.pergunta_id]

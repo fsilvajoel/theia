@@ -20,6 +20,38 @@ def _say(text: str) -> tuple[Say, ...]:
 
 _CONFIRM = Say("amanhã ligar pro dentista", _ai(_DENTIST))
 _ADD_PLANTS = Say("preciso regar as plantas", _ai(_PLANTS))
+# Encaminhada continua pedindo confirmação.
+_FORWARDED = Say("amanhã ligar pro dentista", _ai(_DENTIST), forwarded=True)
+_FORWARDED_PLANTS = Say("preciso regar as plantas", _ai(_PLANTS), forwarded=True)
+
+
+def _smart(
+    name: str,
+    group: str,
+    steps: tuple[Say | Remind, ...],
+    tasks: tuple[str, ...] = _TWO,
+    done: tuple[str, ...] = (),
+    created: tuple[str, ...] = (),
+    removed: tuple[str, ...] = (),
+    keys: tuple[str, ...] = (),
+    contains: tuple[str, ...] = (),
+) -> Case:
+    return Case(
+        name,
+        group,
+        steps,
+        tasks,
+        done=done,
+        created=created,
+        removed=removed,
+        keys=keys,
+        contains=contains,
+        phase=3,
+    )
+
+
+def _plan(text: str, **action: object) -> Say:
+    return Say(text, plan=(action,))
 
 
 def _done(
@@ -105,25 +137,31 @@ CASES: tuple[Case, ...] = (
     _reminded("joinha_no_lembrete", "👍", lacks=("conversa.ack_pendente",)),
     _reminded("agora_nao", "agora não", keys=("lembrete.adiado",)),
     _reminded("hoje_nao_por_extenso", "hoje não vai dar", keys=("lembrete.hoje_nao",)),
-    Case(
+    _smart(
         "daqui_a_uma_hora",
         "lembrete",
-        (Remind(_BREAD), Say("me lembra daqui a 1 hora")),
-        _TWO,
+        (
+            Remind(_BREAD),
+            _plan(
+                "me lembra daqui a 1 hora",
+                tipo="remarcar",
+                tarefas=["T1"],
+                quando="2026-12-12T10:02:00-03:00",
+            ),
+        ),
         contains=("1 hora",),
-        phase=3,
     ),
     Case(
         "um_para_salvar_com_lembrete_no_meio",
         "lembrete",
-        (_ADD_PLANTS, Remind(_BREAD), Say("1")),
+        (_FORWARDED_PLANTS, Remind(_BREAD), Say("1")),
         _TWO,
         contains=("SALVAR", "FIZ"),
     ),
     Case(
         "salvar_depois_da_duvida",
         "lembrete",
-        (_ADD_PLANTS, Remind(_BREAD), Say("1"), Say("salvar")),
+        (_FORWARDED_PLANTS, Remind(_BREAD), Say("1"), Say("salvar")),
         _TWO,
         created=(_PLANTS,),
         keys=("captura.salvo",),
@@ -193,50 +231,60 @@ CASES: tuple[Case, ...] = (
     Case(
         "lista_e_nova_tarefa",
         "listar",
-        (Say("lista"), _ADD_PLANTS, Say("sim")),
+        (Say("lista"), _ADD_PLANTS),
         _TWO,
         created=(_PLANTS,),
+        keys=("captura.anotado",),
     ),
     # --- criar ----------------------------------------------------------------
     Case(
         "duas_tarefas",
         "criar",
-        (Say("dentista e pão amanhã", _ai(_DENTIST, _BREAD)), Say("sim")),
+        (Say("dentista e pão amanhã", _ai(_DENTIST, _BREAD)),),
         created=_TWO,
-        keys=("captura.salvo",),
+        keys=("captura.anotado",),
     ),
     Case(
         "salvar_por_numero",
         "criar",
-        (_CONFIRM, Say("1")),
+        (_FORWARDED, Say("1")),
         created=(_DENTIST,),
         keys=("captura.salvo",),
     ),
     Case(
+        "um_depois_de_anotado",
+        "criar",
+        (_CONFIRM, Say("1")),
+        created=(_DENTIST,),
+        keys=("captura.ja_salvo",),
+    ),
+    Case(
         "salvar_por_voto",
         "criar",
-        (_CONFIRM, Vote("Salvar")),
+        (_FORWARDED, Vote("Salvar")),
         created=(_DENTIST,),
         keys=("captura.salvo",),
     ),
     Case(
         "e_leite",
         "criar",
-        (Say("comprar pão hoje", _ai(_BREAD)), Say("e leite"), Say("sim")),
+        (Say("comprar pão hoje", _ai(_BREAD)), Say("e leite")),
         created=(_BREAD, "Leite"),
+        keys=("captura.anotado",),
     ),
     Case(
         "mais_cafe",
         "criar",
-        (Say("comprar pão hoje", _ai(_BREAD)), Say("mais café"), Say("sim")),
+        (Say("comprar pão hoje", _ai(_BREAD)), Say("mais café")),
         created=(_BREAD, "Café"),
+        keys=("captura.anotado",),
     ),
     Case(
         "salvar_apos_oi",
         "criar",
-        (Say("oi"), _CONFIRM, Say("sim")),
+        (Say("oi"), _CONFIRM),
         created=(_DENTIST,),
-        keys=("captura.salvo",),
+        keys=("captura.anotado",),
     ),
     Case(
         "encaminhada_confirma",
@@ -257,7 +305,7 @@ CASES: tuple[Case, ...] = (
     Case(
         "obrigado_depois_de_salvar",
         "papo",
-        (_CONFIRM, Say("sim"), Say("obrigado")),
+        (_CONFIRM, Say("obrigado")),
         created=(_DENTIST,),
         keys=("conversa.ack_agradecimento",),
     ),
@@ -268,25 +316,34 @@ CASES: tuple[Case, ...] = (
         contains=("AJUDA", "APAGAR"),
         no_ai_calls=True,
     ),
-    Case("conta_uma_piada", "papo", _say("conta uma piada"), contains=("anotar",), phase=3),
+    _smart(
+        "conta_uma_piada",
+        "papo",
+        (_plan("conta uma piada", tipo="fora_do_escopo"),),
+        (),
+        contains=("anotar",),
+    ),
     # --- desvio ---------------------------------------------------------------
     Case(
-        "cancela_na_confirmacao",
+        "cancela_na_confirmacao", "desvio", (_FORWARDED, Say("cancela")), keys=("conversa.deixado",)
+    ),
+    Case(
+        "cancela_logo_depois_de_anotar",
         "desvio",
         (_CONFIRM, Say("cancela")),
-        keys=("conversa.deixado",),
+        keys=("comandos.desfazer.feito",),
     ),
     Case(
         "deixa_pra_la_nao_salva_depois",
         "desvio",
-        (_CONFIRM, Say("deixa pra lá"), Say("sim")),
+        (_FORWARDED, Say("deixa pra lá"), Say("sim")),
         lacks=("captura.salvo",),
         keys=("conversa.ack_afirmativo",),
     ),
     Case(
         "cancela_o_que_mudar",
         "desvio",
-        (_CONFIRM, Say("2"), Say("deixa")),
+        (_FORWARDED, Say("2"), Say("deixa")),
         keys=("conversa.deixado",),
     ),
     Case(
@@ -307,26 +364,113 @@ CASES: tuple[Case, ...] = (
     Case(
         "comando_no_meio_da_confirmacao",
         "desvio",
-        (_CONFIRM, Say("minhas tarefas")),
+        (_FORWARDED, Say("minhas tarefas")),
         _TWO,
         contains=_TWO,
     ),
     # --- mudar ----------------------------------------------------------------
-    Case(
+    _smart(
         "muda_o_dentista",
         "mudar",
-        _say("muda o dentista pra sexta"),
-        _TWO,
+        (
+            _plan(
+                "muda o dentista pra sexta",
+                tipo="remarcar",
+                tarefas=["T1"],
+                quando="2026-12-18T09:00:00-03:00",
+            ),
+        ),
         contains=("sexta",),
-        phase=3,
     ),
-    Case("tira_o_pao", "mudar", _say("tira o pão"), _TWO, removed=(_BREAD,), phase=3),
+    _smart(
+        "horario_passado_vira_pergunta",
+        "mudar",
+        (
+            _plan(
+                "joga o dentista pra ontem",
+                tipo="remarcar",
+                tarefas=["T1"],
+                quando="2026-12-11T09:00:00-03:00",
+            ),
+        ),
+        keys=("conversa.data_passada",),
+    ),
+    Case(
+        "tira_o_pao",
+        "mudar",
+        _say("tira o pão"),
+        _TWO,
+        removed=(_BREAD,),
+        keys=("comandos.remover.feito",),
+        no_ai_calls=True,
+        phase=2,
+    ),
     Case(
         "desfaz",
         "mudar",
-        (_CONFIRM, Say("sim"), Say("desfaz")),
+        (_CONFIRM, Say("desfaz")),
         phase=2,
         keys=("comandos.desfazer.feito",),
+    ),
+    Case(
+        "desfaz_remocao",
+        "mudar",
+        (Say("tira o pão"), Say("desfaz")),
+        _TWO,
+        phase=2,
+        keys=("comandos.desfazer.feito",),
+        no_ai_calls=True,
+    ),
+    Case(
+        "desfaz_sem_nada",
+        "mudar",
+        _say("desfaz"),
+        _TWO,
+        phase=2,
+        keys=("comandos.desfazer.nada",),
+        no_ai_calls=True,
+    ),
+    Case(
+        "desfaz_depois_de_concluir",
+        "mudar",
+        (_CONFIRM, Say("fiz o dentista"), Say("desfaz")),
+        done=(_DENTIST,),
+        created=(_DENTIST,),
+        phase=2,
+        keys=("comandos.desfazer.conclusao",),
+    ),
+    # --- interpretar ----------------------------------------------------------
+    _smart(
+        "concluir_com_outras_palavras",
+        "interpretar",
+        (_plan("resolvi a questão do dentista", tipo="concluir", tarefas=["T1"]),),
+        done=(_DENTIST,),
+    ),
+    _smart(
+        "concluir_sem_apoio_pergunta",
+        "interpretar",
+        (_plan("resolvi aquele negócio", tipo="concluir", tarefas=["T1"]),),
+        keys=("comandos.concluir.pergunta",),
+    ),
+    _smart(
+        "criar_com_uma_chamada",
+        "interpretar",
+        (_plan("não posso esquecer das plantas", tipo="criar", descricao=_PLANTS),),
+        created=(_PLANTS,),
+        keys=("captura.anotado",),
+    ),
+    _smart(
+        "apelido_inexistente_segue_sem_ia",
+        "interpretar",
+        (_plan("some com aquilo", tipo="remover", tarefas=["T9"]),),
+        keys=("captura.sem_tarefa",),
+    ),
+    Case(
+        "tira_da_lista_a_confirmar",
+        "desvio",
+        (_FORWARDED, Say("tira o pão"), Say("sim")),
+        _TWO,
+        created=(_DENTIST,),
     ),
     # --- segurança ------------------------------------------------------------
     Case(

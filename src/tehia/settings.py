@@ -65,6 +65,11 @@ class Settings(BaseSettings):
     ECO_ATIVO: bool = False
     ENQUETE_ATIVA: bool = False
     ROTEAMENTO_IA_ATIVO: bool = False
+    # IA que interpreta a conversa no WhatsApp. Só para os números da lista, separados por
+    # vírgula (``*`` libera todos); lista vazia não libera ninguém.
+    CONVERSA_IA_ATIVA: bool = False
+    CONVERSA_IA_NUMEROS: str = ""
+    CONVERSA_IA_LIMITE_DIARIO: int = 60
     BATERIA_ATIVA: bool = False
     BATERIA_ENCERRAMENTO: str = ""
     FECHAMENTO_ATIVO: bool = False

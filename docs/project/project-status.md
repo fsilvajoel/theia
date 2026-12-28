@@ -31,8 +31,9 @@ Cada item pesa o mesmo. **No ar:** em produção e ligado. **Desligado:** códig
 | Comandos e concluir sem lembrete | No ar | — |
 | Lembrete de 3 toques | No ar | — |
 | Conversa inteligente, fases 0 e 1 | No ar | — |
-| Turma com vagas e promoção da fila | No ar | Conferir o texto do aviso |
-| Conversa inteligente, fases 2 e 3 | A fazer | "desfaz" e IA que interpreta |
+| Turma com vagas e promoção da fila | No ar | — |
+| Conversa inteligente, fase 2 (salva direto, "desfaz", "tira o pão") | No ar | Teste real no WhatsApp |
+| Conversa inteligente, fase 3 (IA que interpreta) | Pronta, desligada | Ligar para o número do dono e medir tempo e acerto com o modelo real |
 | **Jogo** | | |
 | Dias ativos, sequência e marcos | No ar | — |
 | Peso, pontos do dia, coringa e resgate | No ar | Conferir as telas |
@@ -67,7 +68,7 @@ Cada item pesa o mesmo. **No ar:** em produção e ligado. **Desligado:** códig
 
 ## Conversa inteligente
 
-[Desenho e trade-offs](../superpowers/specs/2026-12-28-conversa-inteligente-design.md). Fases 0 e 1 feitas, sem IA nova: "fiz 1 e 3", "já fiz o relatório", LISTA, "deixa pra lá", "e leite", pergunta na dúvida entre lembretes e conjunto de 69 conversas inventadas (64 passam; as demais dependem das fases 2 e 3). Fases 2 (núcleo de ações, "desfaz") e 3 (IA que interpreta) a fazer. O canal Muse não usa a IA de conversa.
+[Desenho e trade-offs](../superpowers/specs/2026-12-28-conversa-inteligente-design.md). Fases 0 a 2 feitas: tarefa própria salva direto (encaminhada ainda confirma), DESFAZ por 30 minutos (criar, remover, remarcar; conclusão não se desfaz) e "tira o pão" por código. Fase 3 pronta atrás de `CONVERSA_IA_ATIVA` (desligada) com lista `CONVERSA_IA_NUMEROS`, corte de 3 s, queda para o caminho sem IA e 60 chamadas por dia por pessoa. Conjunto: 80 conversas inventadas passam com IA falsa; falta medir com o modelo real. O canal Muse não usa a IA de conversa.
 
 ## Juntos
 

@@ -49,7 +49,9 @@ from tehia.adaptadores.relogio.sistema import RelogioSistema
 from tehia.modulos.captura.casos_de_uso.extrair_tarefas import ExtrairTarefas
 from tehia.modulos.captura.dominio.schema_extracao import TarefaExtraida
 from tehia.modulos.captura.fluxos.captura import ExtratorTarefas, FluxoCaptura
+from tehia.modulos.captura.tarefa.casos_de_uso.actions import TaskActions
 from tehia.modulos.captura.tarefa.infra.repositorio import RepositorioTarefasSQL
+from tehia.modulos.captura.tarefa.infra.undo import UndoJournalSQL
 from tehia.modulos.captura.tarefa.providers.repositorio import (
     AlteracaoPeso,
     RepositorioTarefas,
@@ -59,10 +61,13 @@ from tehia.modulos.cards.infra.repositorio import SqlCardRepository
 from tehia.modulos.cards.providers.repository import CardRepository
 from tehia.modulos.comandos.fluxos.ajuda import FluxoAjuda
 from tehia.modulos.comandos.fluxos.apagar import ApagarDadosUsuario, FluxoApagar
+from tehia.modulos.comandos.fluxos.concluir import DoneFlow
 from tehia.modulos.comandos.fluxos.daily_goal import DailyGoalFlow
+from tehia.modulos.comandos.fluxos.desfazer import UndoFlow
 from tehia.modulos.comandos.fluxos.ligar_whatsapp import FluxoLigarWhatsapp
 from tehia.modulos.comandos.fluxos.pausar import FluxoPausar
 from tehia.modulos.comandos.fluxos.progresso import GoalAsProgressFlow, ProgressFlow
+from tehia.modulos.comandos.fluxos.remover import RemoveFlow
 from tehia.modulos.comandos.fluxos.resumo import summary_flows
 from tehia.modulos.comandos.fluxos.voltar import FluxoVoltar
 from tehia.modulos.conversa.app.etapa_ack import EtapaAck
@@ -72,6 +77,7 @@ from tehia.modulos.conversa.app.etapa_comando import (
     normalizar_comando,
 )
 from tehia.modulos.conversa.app.etapa_ia import EtapaIA
+from tehia.modulos.conversa.app.etapa_interpretador import EtapaInterpretador
 from tehia.modulos.conversa.app.etapa_opcao import EtapaOpcao
 from tehia.modulos.conversa.app.etapa_papo import EtapaPapo
 from tehia.modulos.conversa.app.etapa_proativo import EtapaProativo
@@ -135,6 +141,7 @@ from tehia.shared.portas.pausa import PausaPort
 from tehia.shared.portas.perguntas import PerguntasPort
 from tehia.shared.portas.relogio import RelogioPort
 from tehia.shared.portas.resumo import SummaryPreferencePort
+from tehia.shared.portas.task_actions import TaskActionsPort
 from tehia.shared.portas.transcricao import ErroTranscricao, TranscricaoPort
 from tehia.shared.portas.turmas import ReservarVaga
 from tehia.shared.portas.whatsapp_link import PhoneSideLinking
@@ -147,12 +154,19 @@ from .challenges import challenge_access
 from .channel_copies import ChannelCopyCleanup, parse_retention_days, register_channel_copies
 from .charges import build_charging, register_charge_check
 from .checkin import ConvidadosSQL, EnvioCheckin, EscoposCheckinSQL, registrar_checkin
-from .concluir import build_done_flow, build_list_flow, reminded_tasks
+from .concluir import (
+    build_action_flows,
+    build_done_flow,
+    build_list_flow,
+    close_reminder_questions,
+    reminded_tasks,
+)
 from .exclusao import montar_apagar_dados
 from .fechamento import CalendarioDesafioFixo, FechamentoNoturno, registrar_fechamento
 from .fechamento_sql import EscoposSQL, ParticipantesSQL
 from .guilds import GuildMessages, register_guild_messages
 from .guilds_sql import GuildMembersSQL, GuildScopesSQL
+from .interpreter import CallLog, Interpreter
 from .invites import montar_invites
 from .link_turn import conversation_stores
 from .meta import montar_fluxo_meta
@@ -223,6 +237,9 @@ class Portas:
     active_days: ActiveDaysPort | None = None
     summary: SummaryPreferencePort | None = None
     daily_goals: DailyGoalPort | None = None
+    task_actions: TaskActionsPort | None = None
+    """Núcleo de ações; sem ele não há salvar direto nem "desfaz"."""
+    ai_calls: CallLog | None = None
 
 
 class _DetectorCriseAdaptado:
@@ -274,6 +291,7 @@ def registro_de_fluxos(portas: Portas) -> RegistroFluxos:
     )
     reminder_flow = FluxoLembrete(portas.lembretes, portas.config, portas.reminder_completion)
     single_game = portas.config.get("jogo_unico_ativo") == "true"
+    capture_flow = FluxoCaptura(portas.extrator, portas.tarefas, actions=portas.task_actions)
     return RegistroFluxos(
         [
             FluxoOnboarding(
@@ -295,7 +313,17 @@ def registro_de_fluxos(portas: Portas) -> RegistroFluxos:
                 reminder_flow,
             ),
             build_list_flow(portas.tarefas),
-            FluxoCaptura(portas.extrator, portas.tarefas),
+            capture_flow,
+            *(
+                build_action_flows(
+                    portas.tarefas,
+                    portas.task_actions,
+                    portas.perguntas,
+                    capture_flow,
+                )
+                if portas.task_actions
+                else ()
+            ),
             reminder_flow,
             FluxoCutucada(portas.invites, portas.config, _render_with(portas.textos)),
             FluxoCard(
@@ -325,6 +353,37 @@ def registro_de_fluxos(portas: Portas) -> RegistroFluxos:
     )
 
 
+def _interpreter_stage(portas: Portas, flows: RegistroFluxos) -> EtapaInterpretador | None:
+    """Só com o núcleo de ações; a flag e a lista de números são lidas a cada mensagem."""
+    done, remove = flows.obter("concluir"), flows.obter("remover")
+    undo, listing, helping = flows.obter("desfazer"), flows.obter("listar"), flows.obter("ajuda")
+    if (
+        portas.task_actions is None
+        or portas.ai_calls is None
+        or not isinstance(done, DoneFlow)
+        or not isinstance(remove, RemoveFlow)
+        or not isinstance(undo, UndoFlow)
+        or listing is None
+        or helping is None
+    ):
+        return None
+    interpreter = Interpreter(
+        tasks=portas.tarefas,
+        reminders=portas.lembretes,
+        actions=portas.task_actions,
+        events=portas.eventos,
+        calls=portas.ai_calls,
+        config=portas.config,
+        close_questions=close_reminder_questions(portas.perguntas),
+        done_flow=done,
+        remove_flow=remove,
+        undo_flow=undo,
+        list_flow=listing,
+        help_flow=helping,
+    )
+    return EtapaInterpretador(portas.config, portas.ia, interpreter)
+
+
 def montar_roteador(
     portas: Portas,
     detector: DetectorCrisePort | None = None,
@@ -332,12 +391,13 @@ def montar_roteador(
 ) -> Roteador:
     """Monta o roteador com o registro de fluxos e as etapas na ordem final.
 
-    Ordem: crise, proativo, opção, ack, comando, papo, fluxo ativo, cadastro, regra, ia
-    (atrás da flag ``roteamento_ia_ativo``) e padrão (``captura``). Sem
-    ``fluxos``, usa ``registro_de_fluxos`` (o de produção).
+    Ordem: crise, proativo, opção, ack, comando, interpretador (``conversa_ia_ativa``),
+    papo, fluxo ativo, cadastro, regra, ia (``roteamento_ia_ativo``) e padrão
+    (``captura``). Sem ``fluxos``, usa ``registro_de_fluxos`` (o de produção).
     """
     if fluxos is None:
         fluxos = registro_de_fluxos(portas)
+    interpreter = _interpreter_stage(portas, fluxos)
     return Roteador(
         fluxos,
         portas.config,
@@ -347,6 +407,7 @@ def montar_roteador(
             EtapaOpcao(fluxos, portas.perguntas, reminded_tasks(portas.tarefas)),
             EtapaAck(portas.perguntas),
             EtapaComando(fluxos, portas.config),
+            *((interpreter,) if interpreter else ()),
             EtapaPapo(fluxos, portas.config),
             EtapaFluxoAtivo(fluxos),
             EtapaCadastro(fluxos, portas.config),
@@ -546,6 +607,8 @@ def portas_da_sessao(sessao: AsyncSession, compartilhadas: Compartilhadas) -> Po
         active_days=SqlActiveDays(sessao),
         summary=SqlSummaryPreference(sessao),
         daily_goals=SqlDailyGoal(sessao),
+        task_actions=TaskActions(tarefas, UndoJournalSQL(sessao)),
+        ai_calls=CallLog(sessao),
         invites=montar_invites(sessao),
         bateria=montar_bateria(sessao),
         cards=SqlCardRepository(sessao),

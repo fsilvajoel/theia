@@ -1,0 +1,4 @@
+- [x] 1. Núcleo de ações e diário do "desfaz"
+- [x] 2. Salvar direto, DESFAZ e remover por código
+- [x] 3. Interpretador atrás de flag, com limite e queda segura
+- [ ] 4. Rodar o conjunto contra o modelo real e ligar para o número do dono

@@ -56,6 +56,7 @@ _RULES: Final[dict[Column, MergeRule]] = {
     ("muse_link_codes", "user_id"): MergeRule.DISCARD,
     ("estado_conversa", "usuario_id"): MergeRule.DISCARD,
     ("perguntas", "usuario_id"): MergeRule.DISCARD,
+    ("acoes_desfazer", "usuario_id"): MergeRule.DISCARD,
     ("acoes_executadas", "chave"): MergeRule.DISCARD,
     ("agendamentos", "chave"): MergeRule.DISCARD,
     ("procrastinate_jobs", "args"): MergeRule.DISCARD,

@@ -60,6 +60,7 @@ async def test_detach_keeps_the_account_and_drops_the_channel(db: Database) -> N
     gone = {
         ("estado_conversa", "usuario_id"),
         ("perguntas", "usuario_id"),
+        ("acoes_desfazer", "usuario_id"),
         ("muse_links", "user_id"),
         ("muse_link_codes", "user_id"),
         ("whatsapp_link_codes", "user_id"),

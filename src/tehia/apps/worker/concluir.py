@@ -6,8 +6,10 @@ from typing import Final
 from uuid import UUID
 
 from tehia.modulos.captura.tarefa.providers.repositorio import RepositorioTarefas
-from tehia.modulos.comandos.fluxos.concluir import DoneFlow
+from tehia.modulos.comandos.fluxos.concluir import CloseQuestions, DoneFlow
+from tehia.modulos.comandos.fluxos.desfazer import UndoFlow
 from tehia.modulos.comandos.fluxos.listar import ListFlow
+from tehia.modulos.comandos.fluxos.remover import RemoveFlow
 from tehia.shared.conversa.acoes import Acao
 from tehia.shared.conversa.contexto import Contexto
 from tehia.shared.conversa.fluxo import Fluxo
@@ -23,6 +25,7 @@ from tehia.shared.portas.lembretes import (
 )
 from tehia.shared.portas.perguntas import PerguntasPort
 from tehia.shared.portas.tarefas import TarefaPendente
+from tehia.shared.portas.task_actions import TaskActionsPort
 from tehia.shared.resultado import Resultado
 
 # Opção "Fiz" da pergunta de lembrete (posição a partir de zero).
@@ -58,6 +61,27 @@ def build_list_flow(tasks: RepositorioTarefas) -> ListFlow:
     return ListFlow(_pending(tasks))
 
 
+def close_reminder_questions(questions: PerguntasPort) -> CloseQuestions:
+    async def close(user_id: UsuarioId, tarefa_id: UUID, agora: datetime) -> None:
+        # Só as que estão abertas: cada escrita é uma ida ao banco com commit.
+        ids = {reminder_question_id(tarefa_id, t) for t in range(1, TOQUES_MAXIMOS + 1)}
+        for question in await questions.abertas(user_id, agora):
+            if question.pergunta_id in ids:
+                await questions.marcar_respondida(question.pergunta_id, _DONE_OPTION, agora)
+
+    return close
+
+
+def build_action_flows(
+    tasks: RepositorioTarefas,
+    actions: TaskActionsPort,
+    questions: PerguntasPort,
+    fallback: Fluxo,
+) -> tuple[UndoFlow, RemoveFlow]:
+    close = close_reminder_questions(questions)
+    return UndoFlow(actions, close), RemoveFlow(_pending(tasks), actions, close, fallback)
+
+
 def build_done_flow(
     tasks: RepositorioTarefas,
     reminders: LembretesTarefasPort,
@@ -65,13 +89,6 @@ def build_done_flow(
     questions: PerguntasPort,
     reminder_flow: Fluxo,
 ) -> DoneFlow:
-    async def close_questions(user_id: UsuarioId, tarefa_id: UUID, agora: datetime) -> None:
-        # Só as que estão abertas: cada escrita é uma ida ao banco com commit.
-        ids = {reminder_question_id(tarefa_id, t) for t in range(1, TOQUES_MAXIMOS + 1)}
-        for question in await questions.abertas(user_id, agora):
-            if question.pergunta_id in ids:
-                await questions.marcar_respondida(question.pergunta_id, _DONE_OPTION, agora)
-
     targets = reminded_tasks(tasks)
 
     async def answer_open_reminder(
@@ -95,6 +112,6 @@ def build_done_flow(
         _pending(tasks),
         completion,
         reminders.registrar_resposta,
-        close_questions,
+        close_reminder_questions(questions),
         answer_open_reminder,
     )

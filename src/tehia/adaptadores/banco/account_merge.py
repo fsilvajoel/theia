@@ -241,6 +241,7 @@ _MUSE: Final = _statements(
 _DISCARD: Final = _statements(
     "DELETE FROM estado_conversa WHERE usuario_id = :a",
     "DELETE FROM perguntas WHERE usuario_id = :a",
+    "DELETE FROM acoes_desfazer WHERE usuario_id = :a",
     "DELETE FROM acoes_executadas WHERE strpos(chave, :a_text) > 0",
     "DELETE FROM agendamentos WHERE strpos(chave, :a_text) > 0",
     # Nunca por telefone nem ``lock``: depois da junção eles são da sobrevivente.
@@ -277,6 +278,7 @@ _DETACH_ACCOUNT: Final = text(
 _DETACH_PERSONAL: Final = _statements(
     "DELETE FROM estado_conversa WHERE usuario_id = :user",
     "DELETE FROM perguntas WHERE usuario_id = :user",
+    "DELETE FROM acoes_desfazer WHERE usuario_id = :user",
     "DELETE FROM procrastinate_jobs WHERE status = 'todo' AND args->>'usuario_id' = :user_text",
     "DELETE FROM mensagens_pendentes WHERE canal = :channel AND remetente = :phone",
     "DELETE FROM whatsapp_link_codes WHERE user_id = :user OR phone_user_id = :user",

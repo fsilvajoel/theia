@@ -154,11 +154,10 @@ async def test_jornada_onboarding_captura_e_lembrete(
     await receber("8h")
     assert canal.mensagens_enviadas[-1][1] == textos["onboarding.concluido"]
 
-    # --- captura: confirmação e salvamento da tarefa -----------------------
+    # --- captura: salva direto, sem pedir confirmação -----------------------
     await receber("comprar pão daqui a uma hora")
-    assert len(canal.perguntas_feitas) == 2  # confirmação da captura
-    await receber("1")
-    assert canal.mensagens_enviadas[-1][1] == textos["captura.salvo"]
+    assert len(canal.perguntas_feitas) == 1  # só a do consentimento
+    assert canal.mensagens_enviadas[-1][1].startswith("Anotei:")
 
     # A tarefa só persiste com o commit da unidade de trabalho do job (TD-01):
     # lê numa sessão nova.

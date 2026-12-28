@@ -2,6 +2,7 @@
 
 from dataclasses import replace
 from datetime import UTC, datetime, time, timedelta
+from unittest.mock import Mock
 from uuid import uuid4
 
 import pytest
@@ -33,6 +34,7 @@ from tehia.apps.worker.composicao import (
     registro_de_fluxos,
 )
 from tehia.modulos.captura.dominio.schema_extracao import TarefaExtraida
+from tehia.modulos.captura.tarefa.casos_de_uso.actions import TaskActions
 from tehia.modulos.captura.tarefa.dominio.tarefa import NovaTarefa, Origem, StatusTarefa
 from tehia.modulos.conversa.textos.carregador import Textos
 from tehia.modulos.cutucada.casos_de_uso.invites import InviteService
@@ -186,7 +188,8 @@ def test_registro_tem_exatamente_os_fluxos_de_producao() -> None:
 
 
 def test_todo_comando_e_toda_regra_apontam_para_fluxo_registrado() -> None:
-    registro = registro_de_fluxos(_Cenario().portas)
+    portas = replace(_Cenario().portas, task_actions=TaskActions(Mock(), Mock()))
+    registro = registro_de_fluxos(portas)
     assert set(registro.comandos) >= {"apagar", "pausar", "parar", "voltar", "ajuda"}
     for destino in registro.comandos.values():
         assert registro.obter(destino) is not None

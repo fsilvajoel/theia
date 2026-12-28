@@ -290,5 +290,5 @@ Trocar o limite diário em memória por contagem no banco. Sugestão: 60 por dia
 
 - **Fases 0 e 1: feitas.** Conjunto de 69 conversas inventadas em `tests/integracao/conversa_conjunto/`. Nota: 11/69 antes, 64/69 depois; tarefa errada concluída: 6 antes, 0 depois. As 5 que faltam dependem das fases 2 e 3.
 - Medição: `rota.decidida` leva a camada, a chave do texto respondido e o tempo da decisão, sem texto da pessoa. O conjunto mostra as idas ao banco por mensagem (média perto de 12, mediana 10): ainda alto para um banco distante. Juntar identificação, estado e perguntas numa leitura e reduzir os commits fica para a fase 2.
-- **Fase 2:** núcleo de ações, "desfaz", salvar direto, remarcar e remover.
-- **Fase 3:** IA que interpreta, atrás de `CONVERSA_IA_ATIVA`.
+- **Fase 2: feita.** Núcleo em `captura/tarefa/casos_de_uso/actions.py` (remover, remarcar, desfazer), tabela `acoes_desfazer`, salvar direto e "tira o pão" por código. A web segue no repositório de tarefas, sem mudança.
+- **Fase 3: feita, desligada.** `CONVERSA_IA_ATIVA` e `CONVERSA_IA_NUMEROS`; sem o modelo real no conjunto ainda. Faltam: comando que roda o conjunto contra o modelo, limite de tokens e raciocínio desligado no pedido, soltar a transação durante a chamada e a taxa de "desfaz" em produção.
