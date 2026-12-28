@@ -212,6 +212,13 @@ services:
       CACHE_REDIS_ENABLED: "true"
       CACHE_REDIS_URI: redis://redis:6379/6
       CACHE_LOCAL_ENABLED: "false"
+      # A v2.3.8 imprime cada mensagem recebida (telefone e texto) com console.log, fora do
+      # controle de LOG_LEVEL. O preload descarta tudo que não passe pelo logger dela, e o
+      # logger fica só em erro. console.error (stderr) continua.
+      LOG_LEVEL: ERROR
+      LOG_BAILEYS: error
+      LOG_COLOR: "false"
+      NODE_OPTIONS: "--import=data:text/javascript,const{log:o}=console;console.log=(...a)=>a[0]==='[Evolution%20API]'&&o(...a);console.info=console.warn=console.debug=()=>{}"
     restart: unless-stopped
     healthcheck:
       test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/"]

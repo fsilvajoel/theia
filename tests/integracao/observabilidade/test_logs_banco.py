@@ -143,7 +143,12 @@ async def test_worker_cli_logs_job_without_args_or_lock(tmp_path: Path) -> None:
     )
 
     output = result.stdout + result.stderr
-    lines = [json.loads(item) for item in output.splitlines()]
+    # A CLI avisa a fila com um print próprio, fora do ``logging``: só o nome da fila.
+    lines = [
+        json.loads(item)
+        for item in output.splitlines()
+        if not item.startswith("Launching a worker on ")
+    ]
     mine = [line for line in lines if line.get("id_job") == job_id]
     assert mine, output
     assert {line["tarefa"] for line in mine} == {
