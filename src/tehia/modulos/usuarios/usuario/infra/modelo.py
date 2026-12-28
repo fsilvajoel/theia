@@ -20,11 +20,12 @@ class UsuarioModelo(Base):
             "status IN ('novo', 'em_cadastro', 'ativo', 'pausado')",
             name="ck_usuarios_status",
         ),
+        CheckConstraint("canal = 'web' OR telefone IS NOT NULL", name="ck_usuarios_telefone"),
     )
 
     id: Mapped[UUID] = mapped_column(PGUUID(as_uuid=True), primary_key=True)
     canal: Mapped[str] = mapped_column(Text, nullable=False)
-    telefone: Mapped[str] = mapped_column(Text, nullable=False)
+    telefone: Mapped[str | None] = mapped_column(Text, nullable=True)
     nome: Mapped[str | None] = mapped_column(Text, nullable=True)
     fuso: Mapped[str] = mapped_column(Text, nullable=False, default="America/Sao_Paulo")
     horario_checkin: Mapped[time | None] = mapped_column(Time, nullable=True)

@@ -30,12 +30,14 @@ class GuildMembersSQL(ParticipantesPort):
             result = await session.execute(
                 select(UsuarioModelo).where(
                     UsuarioModelo.status == "ativo",
+                    UsuarioModelo.telefone.is_not(None),
                     text("EXISTS (SELECT 1 FROM membros m WHERE m.usuario_id = usuarios.id)"),
                 )
             )
             return [
                 Participante(UsuarioId(m.id), m.fuso, m.telefone, m.criado_em)
                 for m in result.scalars()
+                if m.telefone is not None
             ]
 
 

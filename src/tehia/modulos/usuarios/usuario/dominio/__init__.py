@@ -15,7 +15,7 @@ class Usuario:
 
     id: UsuarioId
     canal: str
-    telefone: str = field(repr=False)
+    telefone: str | None = field(repr=False)  # nulo em conta só da web
     nome: str | None
     fuso: str
     horario_checkin: time | None

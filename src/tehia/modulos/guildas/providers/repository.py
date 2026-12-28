@@ -25,6 +25,10 @@ class GuildRepository(Protocol):
         """``False`` se o apelido ou a pessoa já tiver linha."""
         ...
 
+    async def replace_nickname(self, user_id: UsuarioId, nickname: str, now: datetime) -> bool:
+        """Troca (ou cria) o apelido e libera o antigo; ``False`` se outra pessoa usa o novo."""
+        ...
+
     async def guilds_of(self, user_id: UsuarioId) -> list[Guild]: ...
 
     async def lock_by_code(self, code: str) -> Guild | None:

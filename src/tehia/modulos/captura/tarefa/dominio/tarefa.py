@@ -14,6 +14,7 @@ class Origem(StrEnum):
     TEXTO = "texto"
     AUDIO = "audio"
     ENCAMINHADA = "encaminhada"
+    WEB = "web"
 
 
 class StatusTarefa(StrEnum):

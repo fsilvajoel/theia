@@ -71,6 +71,21 @@ class Settings(BaseSettings):
     MUSE_OAUTH_CLIENT_ID: str = ""
     MUSE_OAUTH_CLIENT_SECRET: SecretStr | None = None
     MUSE_OAUTH_REDIRECT_URIS: str = ""
+    # API web e conta por e-mail. Desligada: as demais WEB_*, SMTP_* e o remetente são ignorados.
+    WEB_ATIVA: bool = False
+    WEB_URL_BASE: str = ""
+    WEB_SEGREDO: SecretStr | None = None
+    # Cabeçalho com o IP real, que a borda sobrescreve (ex.: CF-Connecting-IP).
+    # Vazio: sem limite por IP.
+    WEB_CABECALHO_IP: str = ""
+    SMTP_HOST: str = ""
+    SMTP_PORTA: int = 587
+    SMTP_USUARIO: str = ""
+    SMTP_SENHA: SecretStr | None = None
+    SMTP_TLS: bool = True
+    EMAIL_REMETENTE: str = ""
+    # Desafios em grupo; exige WEB_ATIVA.
+    DESAFIOS_ATIVOS: bool = False
 
     @model_validator(mode="after")
     def _check_muse(self) -> Self:

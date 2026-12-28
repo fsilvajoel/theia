@@ -62,10 +62,13 @@ class SqlDemoStore(DemoStore):
 
     async def list_accounts(self) -> list[Account]:
         async with self._sessions() as session:
-            result = await session.execute(select(UsuarioModelo))
+            result = await session.execute(
+                select(UsuarioModelo).where(UsuarioModelo.telefone.is_not(None))
+            )
             return [
                 Account(UsuarioId(u.id), u.telefone, u.status, u.fuso, u.horario_checkin)
                 for u in result.scalars()
+                if u.telefone is not None
             ]
 
     async def has_real_points(self, user_id: UsuarioId) -> bool:
