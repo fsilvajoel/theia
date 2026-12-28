@@ -637,9 +637,7 @@ def criar_worker(
     baixador_audio = baixador if baixador is not None else BaixadorAudioEvolution(settings)
     if consumidor is None:
         repositorio: MensagensRecebidasPort = (
-            mensagens
-            if mensagens is not None
-            else MensagensRecebidasRepositorio(criar_engine(settings))
+            mensagens if mensagens is not None else MensagensRecebidasRepositorio(engine)
         )
         eco = (
             ProcessadorEco(
@@ -653,6 +651,9 @@ def criar_worker(
         entrega = EntregaMotor(motor, baixador_audio, eco=eco, detector=detector)
         consumidor = ConsumidorMensagens(repositorio, entrega)
     app = criar_app(settings, consumidor)
+    # O worker já mantém o pool do próprio app aberto: a fila criada aqui enfileira por ele.
+    if compartilhadas is None and isinstance(partes.fila, FilaProcrastinate):
+        partes.fila.usar_app(app)
     registrar_tarefas(app, motor, baixador_audio)
     registrar_tarefa_proativa(app, motor, partes.relogio)
 

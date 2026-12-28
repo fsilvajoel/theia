@@ -12,6 +12,7 @@ from tehia.modulos.comandos.fluxos.lista import (
 )
 from tehia.shared.conversa.acoes import Acao, ChaveTexto, EnviarTexto, LimparEstado
 from tehia.shared.conversa.contexto import Contexto
+from tehia.shared.conversa.done_command import parse_done_number
 from tehia.shared.conversa.entrada import Entrada
 from tehia.shared.conversa.estado import DadosEstado, EstadoConversa
 from tehia.shared.conversa.maquina import FluxoPorPassos
@@ -43,6 +44,7 @@ class DoneFlow(FluxoPorPassos):
     É o caminho de conclusão de quem não recebeu lembrete (tarefa sem horário).
     A lista aparece mesmo com uma só pendente, para não concluir a errada.
     Com lembrete aberto, "feito" responde a ele em vez de listar.
+    "Fiz 1" só marca se a lista já está na tela; fora disso, mostra a lista.
     """
 
     nome: ClassVar[str] = "concluir"
@@ -85,8 +87,13 @@ class DoneFlow(FluxoPorPassos):
         self, entrada: Entrada, estado: EstadoConversa, contexto: Contexto
     ) -> Resultado[list[Acao], list[Erro]]:
         texto = reply_text(entrada)
+        numero = parse_done_number(texto)
         if is_closed(texto, estado, contexto):
+            if numero is not None:  # lista vencida: mostra a atual em vez de cancelar
+                return await self.iniciar(entrada, contexto)
             return Ok([EnviarTexto(_CANCELADO), LimparEstado()])
+        if numero is not None:
+            texto = numero
         indice = chosen_index(texto, estado.dados)
         if indice is None:
             return Ok(self._ask_task(estado.dados))

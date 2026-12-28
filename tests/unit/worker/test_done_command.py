@@ -228,3 +228,54 @@ async def test_done_word_after_the_question_expired_shows_the_list() -> None:
 
 async def test_help_mentions_the_command() -> None:
     assert "FIZ:" in _text("comandos.ajuda.lista")
+
+
+@pytest.mark.parametrize("command", ["Fiz 1", "feito 2", "FIZ 9!"])
+async def test_done_with_number_lists_first_and_marks_nothing(command: str) -> None:
+    scenario = CenarioLembrete()
+    first = await scenario.criar_tarefa("pagar boleto")
+    second = await scenario.criar_tarefa("ligar pro dentista")
+
+    await scenario.responder(command)
+
+    assert _last(scenario) == _text(
+        "comandos.concluir.pergunta", resumo="1. pagar boleto\n2. ligar pro dentista"
+    )
+    assert _status(scenario, first) is StatusTarefa.PENDENTE
+    assert _status(scenario, second) is StatusTarefa.PENDENTE
+
+
+@pytest.mark.parametrize("answer", ["fiz 2", "Feito 2."])
+async def test_done_with_number_completes_from_the_list_just_shown(answer: str) -> None:
+    scenario = CenarioLembrete()
+    first = await scenario.criar_tarefa("pagar boleto")
+    second = await scenario.criar_tarefa("ligar pro dentista")
+    await scenario.responder("fiz")
+
+    await scenario.responder(answer)
+
+    assert _status(scenario, second) is StatusTarefa.FEITA
+    assert _status(scenario, first) is StatusTarefa.PENDENTE
+
+
+async def test_done_with_number_after_the_list_expired_lists_again() -> None:
+    scenario = CenarioLembrete()
+    task = await scenario.criar_tarefa("pagar boleto")
+    await scenario.responder("fiz")
+    scenario.ir_para(scenario.relogio.agora() + timedelta(hours=1))
+
+    await scenario.responder("fiz 1")
+
+    assert "1. pagar boleto" in _last(scenario)
+    assert _status(scenario, task) is StatusTarefa.PENDENTE
+
+
+async def test_done_with_number_and_open_reminder_still_asks() -> None:
+    scenario = CenarioLembrete()
+    task = await scenario.criar_tarefa("pagar boleto")
+    await scenario.disparar(task, scenario.relogio.agora())
+
+    await scenario.responder("fiz 1")
+
+    assert "1. pagar boleto" in _last(scenario)
+    assert _status(scenario, task) is StatusTarefa.PENDENTE

@@ -33,6 +33,9 @@ class Settings(BaseSettings):
     )
 
     DATABASE_URL: str
+    # Teto do pool do SQLAlchemy em cada processo (API e worker).
+    BANCO_POOL_TAMANHO: int = Field(default=2, ge=1)
+    BANCO_POOL_EXCEDENTE: int = Field(default=1, ge=0)
     EVOLUTION_API_KEY: SecretStr
     EVOLUTION_URL: str = "http://evolution:8080"
     EVOLUTION_INSTANCE: str = "tehia"

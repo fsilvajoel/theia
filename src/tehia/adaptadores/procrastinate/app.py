@@ -10,7 +10,21 @@ def _conninfo_para_psycopg(database_url: str) -> str:
     return database_url.replace("postgresql+psycopg://", "postgresql://", 1)
 
 
-def criar_app(settings: Settings, processador: ProcessadorMensagem | None = None) -> App:
-    app = App(connector=PsycopgConnector(conninfo=_conninfo_para_psycopg(settings.DATABASE_URL)))
+# Worker com um job por vez: busca, heartbeat e fecho do job são comandos curtos.
+# A escuta de avisos (LISTEN) usa mais uma conexão, fora do pool.
+_POOL_DO_WORKER = 2
+
+
+def criar_app(
+    settings: Settings,
+    processador: ProcessadorMensagem | None = None,
+    pool_maximo: int = _POOL_DO_WORKER,
+) -> App:
+    connector = PsycopgConnector(
+        conninfo=_conninfo_para_psycopg(settings.DATABASE_URL),
+        min_size=1,
+        max_size=pool_maximo,
+    )
+    app = App(connector=connector)
     tarefas.registrar_tarefas(app, processador)
     return app

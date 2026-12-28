@@ -90,6 +90,7 @@ A lista completa repassada aos contêineres está em `docker-compose.prod.yml`; 
 | Nome | Obrigatória | Onde obter / padrão |
 |---|---|---|
 | `DATABASE_URL` | Sim | Supabase (seção 4) |
+| `BANCO_POOL_TAMANHO` e `BANCO_POOL_EXCEDENTE` | Não | 2 e 1, por processo (API e worker) |
 | `OPENROUTER_API_KEY` | Para extrair tarefas | painel do OpenRouter |
 | `GROQ_API_KEY` | Para áudio | console do Groq |
 | `IMAGE_TAG` | Não | `main`; um SHA só no rollback |

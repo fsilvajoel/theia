@@ -3,12 +3,11 @@ from contextlib import AbstractAsyncContextManager, asynccontextmanager, nullcon
 from dataclasses import dataclass
 
 from fastapi import FastAPI
-from sqlalchemy import create_engine
 from sqlalchemy.ext.asyncio import AsyncEngine, async_sessionmaker
 from starlette.routing import Route
 
 from tehia.adaptadores.banco.mensagens_recebidas import MensagensRecebidasRepositorio
-from tehia.adaptadores.banco.sessao import criar_engine
+from tehia.adaptadores.banco.sessao import criar_engine, criar_engine_sincrono
 from tehia.adaptadores.configuracao.armazenamento import ArmazenamentoSql
 from tehia.adaptadores.configuracao.muse import MuseConfig, muse_config
 from tehia.adaptadores.configuracao.settings import ConfiguracaoSettings
@@ -168,7 +167,13 @@ def criar_app(
         repositorio = mensagens
     if ranking is None and engine is not None:
         ranking = _ranking_reader(engine)
-    fila_entrada = fila if fila is not None else FilaProcrastinate(configuracoes)
+    # A fila criada aqui é fechada no desligamento; a recebida é de quem a passou.
+    fila_propria: FilaProcrastinate | None = None
+    fila_entrada: FilaPort
+    if fila is None:
+        fila_entrada = fila_propria = FilaProcrastinate(configuracoes)
+    else:
+        fila_entrada = fila
 
     # Com o conector ligado, o ciclo de vida do SDK envolve o da aplicação.
     muse_lifespan: Callable[[], AbstractAsyncContextManager[None]] = nullcontext
@@ -181,6 +186,8 @@ def criar_app(
             yield
         if charging is not None:
             await charging.client.aclose()
+        if fila_propria is not None:
+            await fila_propria.fechar()
         if engine is not None:
             await engine.dispose()
 
@@ -201,9 +208,7 @@ def criar_app(
     # API administrativa: sem ADMIN_API_TOKEN as rotas não existem (404).
     if configuracoes.ADMIN_API_TOKEN is not None:
         if admin_ia is None:
-            engine_sync = create_engine(
-                configuracoes.DATABASE_URL, pool_pre_ping=True, hide_parameters=True
-            )
+            engine_sync = criar_engine_sincrono(configuracoes)
             admin_ia = AdminIA(ArmazenamentoSql(engine_sync), ArmazenamentoEstadoSql(engine_sync))
         app.state.admin_ia = admin_ia
         app.include_router(admin_ia_router)

@@ -9,6 +9,7 @@ from sqlalchemy import delete, extract, func, select, text, update
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker
 
 from tehia.adaptadores.banco.sessao import criar_engine
+from tehia.adaptadores.procrastinate.fila import FilaProcrastinate
 from tehia.modulos.captura.tarefa.infra.modelo import TarefaModelo
 from tehia.modulos.cards.infra.modelo import CardModel
 from tehia.modulos.conversa.app.infra.registro_execucao import RegistroExecucaoSQL
@@ -384,4 +385,6 @@ async def open_ports(settings: Settings) -> AsyncIterator[DemoPorts]:
             process=motor.executar,
         )
     finally:
+        if isinstance(shared.fila, FilaProcrastinate):
+            await shared.fila.fechar()
         await engine.dispose()
