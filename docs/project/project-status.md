@@ -7,7 +7,7 @@ Fonte única do status. Os outros documentos apontam para cá. Atualizar a cada 
 - **No ar:** WhatsApp (cadastro, captura, comandos, lembretes, conversa fases 0 a 2; a IA que interpreta está pronta e desligada), jogo (dias ativos, peso, coringa e resgate, turma com ranking), portal com desafios e salas, conector do Muse ligado, com listar e criar tarefas (sem teste real), deploy automático e logs sem dado pessoal. Banco na migração `0039_meta_diaria`.
 - **Construído:** 79% do escopo listado abaixo. **Em uso:** 41%.
 - **Portal:** https://tehia.fsilvajoel.com.br
-- **Entrada:** conta do dono por e-mail e senha definidos no Coolify. O SMTP está preenchido; o envio real do link ainda não foi confirmado.
+- **Entrada:** conta do dono por e-mail e senha definidos no Coolify. Contas de teste extras por `LOGIN_CONTAS_TESTE` (vazia por padrão; [roteiro com 2+ pessoas](../deploy/teste-com-varias-pessoas.md)). O SMTP está preenchido; o envio real do link ainda não foi confirmado (localmente o fluxo funciona de ponta a ponta).
 - **Ligado em produção:** `JOGO_UNICO_ATIVO`, `WEB_ATIVA`, `DESAFIOS_ATIVOS`, `SALAS_ATIVAS`, `MUSE_ATIVO`.
 
 ## Escopo e andamento
@@ -108,10 +108,11 @@ Guia de ativação: [bora-junto.md](../deploy/bora-junto.md).
 
 ### Telas do portal
 
-`/conheca`, `/entrar`, `/cadastro`, `/`, `/jogo`, `/espaco`, `/desafios/novo`, `/desafios/[id]`, `/desafios/[id]/sala`, `/convite/[token]`, `/conta`, `/avisos/desligar`, `/termo`.
+`/conheca`, `/entrar`, `/cadastro`, `/`, `/ajuda` (tudo o que está ligado, no portal, WhatsApp e Muse), `/jogo`, `/espaco`, `/desafios/novo`, `/desafios/[id]`, `/desafios/[id]/sala`, `/convite/[token]`, `/conta`, `/avisos/desligar`, `/termo`.
 
 ## Últimas verificações
 
+- Todos os recursos visíveis (branch `feat/tudo-visivel`): `make verificar` e integração completa (481) sem falhas; lint, tipos, testes e build do portal. Ensaio local com API, worker, portal e banco reais, todas as flags ligadas (menos cobrança), navegador sem interface a 360 px, 4 contas; WhatsApp pelo webhook com Evolution falsa, IA e transcrição falsas, e-mail por SMTP falso, Muse por OAuth e MCP. Corrigido: o log perdia a linha de fim de todo job do worker (`log.falha_de_escrita`).
 - PR 66 (Muse: listar e criar tarefas): `make verificar` e integração completa passaram localmente. Não testado no Muse real.
 - PR 67 (meta diária, desligada): `make verificar` e integração completa sem falhas; lint, tipos, testes e build do portal; navegador sem interface, 360 px, sem quebra nas telas conferidas.
 - Integração de 63, 57 e 64: ruff format, mypy e import-linter (6 contratos) sem erros; 2.292 testes sem marca de integração e 463 de integração passando.
@@ -123,7 +124,7 @@ Guia de ativação: [bora-junto.md](../deploy/bora-junto.md).
 
 Depende do dono (decisão, cadastro ou teste):
 
-1. Confirmar o bot respondendo a uma mensagem no WhatsApp e testar o Muse.
+1. Seguir o [roteiro com 2+ pessoas](../deploy/teste-com-varias-pessoas.md), confirmando o bot no WhatsApp e testando o Muse.
 2. Confirmar o e-mail do link de entrada; depois apagar `LOGIN_FIXO_EMAIL` e `LOGIN_FIXO_SENHA`.
 3. Ligar o resumo noturno (`FECHAMENTO_ATIVO`) e, se quiser, a área administrativa e os avisos da web.
 4. Ativar o [monitor externo](../deploy/monitor-externo.md). Sem isso ninguém é avisado de queda.

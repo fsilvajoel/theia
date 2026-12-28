@@ -98,3 +98,15 @@ def test_access_log_is_off_even_when_uvicorn_configured_it() -> None:
     configurar_logs("api")
 
     assert not access.hasHandlers()
+
+
+@pytest.mark.usefixtures("_logs")
+def test_record_with_exc_info_false_is_written(capsys: pytest.CaptureFixture[str]) -> None:
+    logging.getLogger("procrastinate.worker").info(
+        "Job ended", exc_info=False, extra={"action": "job_success"}
+    )
+
+    captured = capsys.readouterr()
+    assert captured.err == ""
+    [line] = _lines(captured.out)
+    assert line["acao"] == "job_success"

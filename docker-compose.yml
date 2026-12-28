@@ -70,6 +70,8 @@ services:
       # Entrada provisória de uma conta só; com as duas, a web dispensa o SMTP.
       - LOGIN_FIXO_EMAIL
       - LOGIN_FIXO_SENHA
+      # Contas de teste extras (email:senha separadas por vírgula); vazia por padrão.
+      - LOGIN_CONTAS_TESTE
       # Área administrativa do portal (/admin); sem as duas, 404.
       - ADMIN_WEB_EMAILS
       - ADMIN_TOTP_SECRET
@@ -178,6 +180,8 @@ services:
       # Entrada provisória de uma conta só; com as duas, a web dispensa o SMTP.
       - LOGIN_FIXO_EMAIL
       - LOGIN_FIXO_SENHA
+      # Contas de teste extras (email:senha separadas por vírgula); vazia por padrão.
+      - LOGIN_CONTAS_TESTE
       - DESAFIOS_ATIVOS
       - SALAS_ATIVAS
       - RETROSPECTIVA_ATIVA

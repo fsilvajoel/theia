@@ -15,7 +15,7 @@ from tehia.adaptadores.banco.daily_goal import SqlDailyGoal
 from tehia.adaptadores.banco.dias_ativos import SqlActiveDays
 from tehia.adaptadores.banco.eventos import EventosSQL
 from tehia.adaptadores.banco.resumo import SqlSummaryPreference
-from tehia.adaptadores.configuracao.web import WebConfig, fixed_login
+from tehia.adaptadores.configuracao.web import WebConfig, admin_config, password_accounts
 from tehia.adaptadores.email.smtp import SmtpEmail
 from tehia.adaptadores.relogio.sistema import RelogioSistema
 from tehia.apps.api.conclusao import CompletionResult, complete_task
@@ -52,11 +52,13 @@ from . import (
     rotas_cartao,
     rotas_conta,
     rotas_desafios,
+    rotas_recursos,
     rotas_salas,
     rotas_tarefas,
     rotas_whatsapp,
 )
 from .contratos import TaskItem, WebDependencies, WebNoticeSwitch, WebTasks, WebWork
+from .features import product_features
 from .seguranca import WebContext, install_security
 
 _log = structlog.get_logger(__name__)
@@ -220,22 +222,30 @@ def web_dependencies(settings: Settings, config: WebConfig, engine: AsyncEngine)
 
 
 def mount_web(app: FastAPI, settings: Settings, config: WebConfig, deps: WebDependencies) -> None:
+    owners = admin_config(settings)
     context = WebContext(
         config,
         deps,
         Textos.carregar(),
         settings.WEB_CABECALHO_IP.strip(),
         email_link_enabled=settings.email_delivery_active,
-        fixed_login=fixed_login(settings),
+        password_accounts=password_accounts(settings),
+        features=product_features(settings),
+        admin_emails=owners.emails if owners is not None else frozenset(),
     )
     app.state.web = context
     if context.secure and not context.ip_header:
         # Publicado sem o cabeçalho da borda: só os tetos global e por e-mail valem.
         _log.warning("web.ip_limit_disabled")
     install_security(app, context.base_url)
-    for router in (rotas_acesso.router, rotas_conta.router, rotas_tarefas.router):
+    for router in (
+        rotas_acesso.router,
+        rotas_conta.router,
+        rotas_tarefas.router,
+        rotas_recursos.router,
+    ):
         app.include_router(router)
-    if context.fixed_login is not None:
+    if context.password_accounts:
         app.include_router(rotas_acesso.password_router)
     if settings.DESAFIOS_ATIVOS and deps.challenge_router is not None:
         app.include_router(deps.challenge_router)

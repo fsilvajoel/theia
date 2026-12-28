@@ -20,8 +20,22 @@ OWNER: Final = "dona@example.com"
 PASSWORD: Final = "senha-de-teste-ç"  # noqa: S105
 
 
+TESTERS: Final = (
+    "Ana@Example.com:senha-da-ana,"
+    "bia@example.com:outra:com:dois-pontos,"
+    "dona@example.com:senha-repetida,"
+    "curta@example.com:1234567,"
+    "sem-arroba:senha-comprida"
+)
+
+
 def _client(
-    world: World, *, fixed: bool = True, smtp: bool = False, ip_header: str = ""
+    world: World,
+    *,
+    fixed: bool = True,
+    smtp: bool = False,
+    ip_header: str = "",
+    testers: str = "",
 ) -> TestClient:
     values: dict[str, object] = {
         "DATABASE_URL": "postgresql+psycopg://localhost:5432/tehia",
@@ -36,6 +50,7 @@ def _client(
         "LOGIN_FIXO_EMAIL": " Dona@Example.com " if fixed else "",
         "LOGIN_FIXO_SENHA": PASSWORD if fixed else "",
         "WEB_CABECALHO_IP": ip_header,
+        "LOGIN_CONTAS_TESTE": testers,
     }
     app = composicao.criar_app(
         settings=Settings.model_validate(values),
@@ -174,3 +189,50 @@ def test_without_smtp_no_link_is_sent(client: TestClient, world: World) -> None:
     assert (response.status_code, response.json()) == (404, {"code": "email_indisponivel"})
     assert not world.mail.sent
     assert not world.access.links
+
+
+@pytest.mark.parametrize(
+    ("email", "password"),
+    [("ana@example.com", "senha-da-ana"), ("bia@example.com", "outra:com:dois-pontos")],
+)
+def test_each_test_account_has_its_own_password(world: World, email: str, password: str) -> None:
+    with _client(world, testers=TESTERS) as configured:
+        assert sign_in(configured, email, password).status_code == 204
+        assert configured.get("/api/eu").json()["email"] == email
+        # A conta da entrada provisória segue valendo com a senha dela.
+        assert sign_in(configured).status_code == 204
+        assert configured.get("/api/eu").json()["email"] == OWNER
+
+
+@pytest.mark.parametrize(
+    ("email", "password"),
+    [
+        ("ana@example.com", PASSWORD),
+        (OWNER, "senha-da-ana"),
+        ("ana@example.com", "outra:com:dois-pontos"),
+        # Item repetido, curto ou inválido não vira conta.
+        (OWNER, "senha-repetida"),
+        ("curta@example.com", "1234567"),
+        ("sem-arroba", "senha-comprida"),
+    ],
+)
+def test_test_passwords_do_not_cross_accounts(world: World, email: str, password: str) -> None:
+    with _client(world, testers=TESTERS) as configured:
+        assert sign_in(configured, email, password).status_code == 401
+    assert not world.access.accounts
+
+
+def test_test_accounts_work_without_the_fixed_login_and_keep_the_limit(world: World) -> None:
+    with _client(world, fixed=False, testers=TESTERS) as configured:
+        assert configured.get("/api/entrar/modo").json() == {"email_link": False, "password": True}
+        codes = [sign_in(configured, "ana@example.com", "errada").status_code for _ in range(6)]
+        assert codes == [401] * 5 + [429]
+        assert sign_in(configured, "bia@example.com", "outra:com:dois-pontos").status_code == 204
+
+
+def test_ignored_items_are_counted_without_values(world: World) -> None:
+    with capture_logs() as entries, _client(world, testers=TESTERS):
+        pass
+    ignored = [e for e in entries if e["event"] == "login.contas_teste_ignoradas"]
+    assert [e["quantidade"] for e in ignored] == [3]
+    assert "senha-" not in str(entries)

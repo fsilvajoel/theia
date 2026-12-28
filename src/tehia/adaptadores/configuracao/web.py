@@ -21,20 +21,27 @@ class WebConfig:
 
 
 @dataclass(frozen=True, slots=True)
-class FixedLogin:
-    """A única conta que entra por senha."""
+class PasswordAccount:
+    """Conta que entra por senha."""
 
     email: str = field(repr=False)
     """Sem espaços nas pontas e em minúsculas."""
     password: SecretStr
 
 
-def fixed_login(settings: Settings) -> FixedLogin | None:
-    """``None`` sem as duas variáveis."""
+def password_accounts(settings: Settings) -> tuple[PasswordAccount, ...]:
+    """A da entrada provisória primeiro, depois as de teste; vazio sem nenhuma."""
+    accounts: list[PasswordAccount] = []
     email, password = settings.LOGIN_FIXO_EMAIL, settings.LOGIN_FIXO_SENHA
-    if not settings.fixed_login_active or email is None or password is None:
-        return None
-    return FixedLogin(email.get_secret_value().strip().lower(), password)
+    if settings.fixed_login_active and email is not None and password is not None:
+        accounts.append(PasswordAccount(email.get_secret_value().strip().lower(), password))
+    tests = settings.test_accounts
+    accounts.extend(PasswordAccount(address, secret) for address, secret in tests)
+    ignored = len(settings.listed_test_accounts) - len(tests)
+    if ignored:
+        # Só a quantidade: nenhum valor vai ao log.
+        _log.warning("login.contas_teste_ignoradas", quantidade=ignored)
+    return tuple(accounts)
 
 
 @dataclass(frozen=True, slots=True)

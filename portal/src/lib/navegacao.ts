@@ -7,6 +7,7 @@ const ALLOWED_PATHS: readonly RegExp[] = [
   /^\/espaco$/,
   /^\/jogo$/,
   /^\/conta$/,
+  /^\/ajuda$/,
   /^\/desafios\/novo$/,
   /^\/desafios\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i,
   /^\/desafios\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\/sala$/i,

@@ -116,6 +116,7 @@ A lista completa repassada aos contêineres está em `docker-compose.prod.yml`; 
 | `ADMIN_API_TOKEN` | Não | liga `/admin/ia/*` (ver [admin-ia.md](admin-ia.md)) |
 | `HEARTBEAT_URL` / `MONITOR_WHATSAPP_URL` / `MONITOR_LEMBRETES_URL` / `MONITOR_IA_URL` | Recomendadas | checks do [vigia externo](monitor-externo.md); só o `worker` usa; são segredo |
 | `MUSE_*` | Só com o conector | ver [conector do Muse](../conector-muse.md) |
+| `LOGIN_CONTAS_TESTE` | Não | vazia; contas de teste `email:senha` separadas por vírgula ([roteiro](teste-com-varias-pessoas.md)) |
 | `WEB_*`, `SMTP_*`, `EMAIL_REMETENTE`, `DESAFIOS_ATIVOS`, `SALAS_ATIVAS`, `LIGAR_WHATSAPP_ATIVO`, `RETROSPECTIVA_*`, `COBRANCA_ATIVA`, `MERCADO_PAGO_*` | Não | desligadas; ver [Bora junto](bora-junto.md) |
 
 `EVOLUTION_DB_URL` não se cadastra: o Compose monta a partir da senha do banco da Evolution.

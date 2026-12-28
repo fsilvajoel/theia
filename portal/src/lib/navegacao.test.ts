@@ -19,6 +19,7 @@ describe("navegacao", () => {
 
   it("aceita Meu jogo como destino", () => {
     expect(safeNext("/jogo")).toBe("/jogo");
+    expect(safeNext("/ajuda")).toBe("/ajuda");
     expect(safeNext("/jogo/x")).toBe("/");
   });
 
