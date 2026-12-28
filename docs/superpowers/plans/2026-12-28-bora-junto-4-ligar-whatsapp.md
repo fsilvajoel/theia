@@ -124,8 +124,19 @@ Testes: cada linha da tabela da seção 3; mesmo desafio e mesmo dia (uma partic
 Testes: "ligar dentista" segue como tarefa; flag desligada não muda nada; funciona para `novo`; crise vem antes; respostas sem dado da web.
 
 **(d) Rotas e tela**
-`apps/api/web/rotas_whatsapp.py`, `portal/src/app/(app)/conta/page.tsx`, `portal/src/components/whatsapp/`, `portal/src/lib/whatsapp.ts` e teste, `portal/src/lib/api/cliente.ts`, `tests/unit/api/test_web_whatsapp.py`.
+`apps/api/web/rotas_whatsapp.py`, `portal/src/app/(app)/conta/page.tsx`, `portal/src/components/whatsapp/`, `portal/src/lib/whatsapp.ts` e teste, `tests/unit/api/test_web_whatsapp.py`.
 
 Depois de juntar as quatro: um teste de integração de ponta a ponta (código, mensagem, "1", confirmar) com tarefa marcadora de privacidade, e conferência no navegador.
 
-Pendência: a 0028 aponta para `0026_desafios` enquanto a 0027 das salas não existe. Trocar o `down_revision` antes do merge.
+## 9. Pendência: juntar com as salas (0027)
+
+A `0027_salas` já existe em `bj2/salas-contratos`, mas não nesta branch; por isso a 0028 aponta para `0026_desafios`. Ao integrar: trocar o `down_revision` para `0027_salas` e acrescentar, na tarefa (b), as regras abaixo (sem elas o teste de inventário falha).
+
+| Tabela.coluna | Regra |
+|---|---|
+| `salas_presencas.usuario_id` | Unir, **antes** de apagar a participação de A (a FK para `participacoes` apaga presenças em cascata); na mesma sessão fica a de S, que herda `resposta` e `respondida_em` de A se não tiver |
+| `salas_avisos_ligados.usuario_id` | Unir: ligado se uma das duas ligou |
+| `salas_avisos_enviados.usuario_id` | Unir por `(usuario_id, dia)`, para não avisar duas vezes |
+| `salas_sessoes.id`, `salas_sessoes.desafio_id`, `salas_presencas.sessao_id`, `salas_presencas.desafio_id` | Não apontam para pessoa (`NOT_A_PERSON`) |
+
+Se o "Fiz" de sessão virar fonte de dia ativo, conferir que sair de um desafio e juntar contas preservam o dia.

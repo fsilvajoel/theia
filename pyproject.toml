@@ -129,6 +129,7 @@ ignore_imports = [
     "tehia.modulos.muse.infra.repository -> sqlalchemy",
     "tehia.modulos.contas.infra.exclusao -> sqlalchemy",
     "tehia.modulos.contas.infra.repository -> sqlalchemy",
+    "tehia.modulos.contas.infra.whatsapp_link -> sqlalchemy",
     "tehia.modulos.desafios.infra.exclusao -> sqlalchemy",
     "tehia.modulos.desafios.infra.repository -> sqlalchemy",
     "tehia.modulos.cutucada.infra.repositorio -> sqlalchemy",

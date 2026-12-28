@@ -101,3 +101,29 @@ export interface ChallengeView {
   release_code: string | null;
   next_id: string | null;
 }
+
+export type LinkState = "waiting_code" | "waiting_phone" | "waiting_web";
+
+export interface PendingLink {
+  state: LinkState;
+  /** Instante ISO 8601. */
+  expires_at: string;
+  /** Final do número que enviou o código; só em `waiting_web`. */
+  phone_suffix: string | null;
+  /** O número já tem cadastro: confirmar junta duas contas. */
+  merges_accounts: boolean;
+}
+
+export interface WhatsappStatus {
+  linked: boolean;
+  phone_suffix: string | null;
+  pending: PendingLink | null;
+}
+
+export interface LinkCode {
+  code: string;
+  /** Texto a enviar à Tehia. */
+  message: string;
+  whatsapp_url: string | null;
+  expires_at: string;
+}
