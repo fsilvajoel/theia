@@ -11,7 +11,7 @@ Um desafio SHALL ter um assunto da lista fechada: estudos, leitura, idiomas, pro
 
 #### Scenario: Criar desafio com assunto da lista
 - **WHEN** a pessoa escolhe um dos cinco assuntos
-- **THEN** o desafio é criado com esse assunto e o nome automático "Leitura da Ana · 21 dias"
+- **THEN** o desafio é criado com esse assunto e o nome automático "Leitura · ana · 21 dias"
 
 #### Scenario: Tarefa fora da lista
 - **WHEN** a pessoa conclui uma tarefa que não corresponde a nenhum assunto

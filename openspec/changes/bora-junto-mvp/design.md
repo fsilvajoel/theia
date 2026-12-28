@@ -50,7 +50,7 @@
 
 ### Desafio
 
-- Assuntos em lista fechada no código. Nome automático ("Leitura da Ana · 21 dias"), sem campo de texto livre em nenhuma tabela do grupo.
+- Assuntos em lista fechada no código. Nome automático ("Leitura · ana · 21 dias"), sem campo de texto livre em nenhuma tabela do grupo.
 - Meta do grupo em inteiros: `(membros × duração × 3 + 4) // 5`, que equivale a 60% arredondado para cima. Com 5 pessoas em 21 dias, são 63.
 - Total de dias ativos do grupo só aparece com 4 ou mais participantes.
 - Contra pista: dia ativo de tarefa privada entra no total do grupo no dia seguinte.
