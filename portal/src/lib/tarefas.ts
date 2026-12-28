@@ -107,3 +107,14 @@ export function celebrate(
     active_days: result.active_days,
   };
 }
+
+export const TAP_GUARD_MS = 400;
+
+/**
+ * Logo depois que uma linha sai, a vizinha sobe para baixo do dedo: o segundo
+ * toque de um toque duplo não pode agir nela. Os dois valores são do mesmo
+ * relógio, em milissegundos.
+ */
+export function tapAllowed(removedAt: number | null, now: number): boolean {
+  return removedAt === null || now - removedAt >= TAP_GUARD_MS;
+}

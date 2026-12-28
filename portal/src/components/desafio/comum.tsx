@@ -34,9 +34,18 @@ export function useToday(): string {
   );
 }
 
+export const CLOSED_TEXTS: Readonly<Record<string, string>> = {
+  lotado: "Esse grupo já está completo. Que tal criar o seu?",
+  entrada_encerrada:
+    "A entrada desse desafio já fechou. Que tal criar o seu?",
+};
+
 export function errorText(error: ApiError): string {
   if (error.code === "sem_conexao") return "Sem conexão agora.";
   if (error.code === "dia_invalido") return "Esse dia já não pode ser marcado.";
+  const closed = CLOSED_TEXTS[error.code];
+  if (closed) return closed;
+  if (error.status === 404) return "Isso não está mais disponível.";
   if (error.status === 429) return "Muitos toques seguidos. Espere um pouco.";
   return "Não deu certo agora.";
 }
@@ -51,7 +60,11 @@ export function Aviso({
   return (
     <div role="alert" className="flex flex-wrap items-center gap-x-3 gap-y-1">
       <p className="text-sm text-destructive">{errorText(error)}</p>
-      {onRetry && error.code !== "dia_invalido" ? (
+      {CLOSED_TEXTS[error.code] ? (
+        <Link href="/desafios/novo" className={TEXT_LINK}>
+          Criar desafio
+        </Link>
+      ) : onRetry && error.code !== "dia_invalido" && error.status !== 404 ? (
         <Button variant="outline" className={TOUCH} onClick={onRetry}>
           Tentar de novo
         </Button>
@@ -84,9 +97,7 @@ export function useAction() {
   const screen = useScreen();
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState<Failure | null>(null);
-  const [party, setParty] = useState<(CompletionResult & { n: number }) | null>(
-    null,
-  );
+  const [party, setParty] = useState<CompletionResult | null>(null);
 
   async function run(
     send: () => Promise<CompletionResult | void>,
@@ -98,7 +109,7 @@ export function useAction() {
       const result = await send();
       if (!here()) return;
       if (result && result.celebration !== "none") {
-        setParty((previous) => ({ ...result, n: (previous?.n ?? 0) + 1 }));
+        setParty(result);
       } else {
         setParty(null);
       }
@@ -112,18 +123,16 @@ export function useAction() {
     }
   }
 
-  const feedback = (
-    <>
-      {failure ? <Aviso error={failure.error} onRetry={failure.retry} /> : null}
-      {party ? (
-        <Festa
-          key={party.n}
-          kind={party.celebration}
-          activeDays={party.active_days}
-        />
-      ) : null}
-    </>
+  const feedback = failure ? (
+    <Aviso error={failure.error} onRetry={failure.retry} />
+  ) : null;
+  // Quem comemora deixa a festa sempre montada, para o leitor de tela anunciar.
+  const festa = (
+    <Festa
+      kind={party?.celebration ?? "none"}
+      activeDays={party?.active_days ?? 0}
+    />
   );
 
-  return { busy, run, feedback };
+  return { busy, run, feedback, festa };
 }

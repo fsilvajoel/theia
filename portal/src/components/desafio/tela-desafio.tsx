@@ -82,7 +82,7 @@ function Total({ total, goal }: { total: number; goal: number | null }) {
 }
 
 function Marcar({ view, change }: { view: ChallengeView; change: Change }) {
-  const { busy, run, feedback } = useAction();
+  const { busy, run, feedback, festa } = useAction();
   const { card, today } = view;
   const yesterday = addDays(today, -1);
 
@@ -146,6 +146,7 @@ function Marcar({ view, change }: { view: ChallengeView; change: Change }) {
         </Button>
       ) : null}
       {feedback}
+      {festa}
     </div>
   );
 }
@@ -155,6 +156,17 @@ function Fim({ view }: { view: ChallengeView }) {
   const screen = useScreen();
   const [startsOn, setStartsOn] = useState(view.today);
   const { busy, run, feedback } = useAction();
+
+  function joinNext(): void {
+    void run(async () => {
+      const here = screen();
+      const next = await api<{ id: string }>(
+        `/desafios/${view.card.id}/proxima`,
+        { method: "POST" },
+      );
+      if (here()) router.push(`/desafios/${next.id}`);
+    });
+  }
 
   function repeat(event: FormEvent): void {
     event.preventDefault();
@@ -176,9 +188,15 @@ function Fim({ view }: { view: ChallengeView }) {
           : `Juntos, vocês somaram ${view.group_total} dias ativos.`}
       </p>
       {view.next_id !== null ? (
-        <Link href={`/desafios/${view.next_id}`} className={PRIMARY_LINK}>
-          {view.is_owner ? "Ver a próxima rodada" : "Entrar na próxima rodada"}
-        </Link>
+        view.is_owner ? (
+          <Link href={`/desafios/${view.next_id}`} className={PRIMARY_LINK}>
+            Ver a próxima rodada
+          </Link>
+        ) : (
+          <Button className={TOUCH} disabled={busy} onClick={joinNext}>
+            Entrar na próxima rodada
+          </Button>
+        )
       ) : view.is_owner ? (
         <form onSubmit={repeat} className="flex flex-col gap-2">
           <label htmlFor="proximo-inicio" className="font-medium">

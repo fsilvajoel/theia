@@ -18,10 +18,8 @@ from tests.fakes.fake_mensagens import FakeMensagensRecebidas
 from tests.fakes.fake_relogio import FakeRelogio
 from tests.fakes.guilds import FakeGuildRepository
 
-from tehia.adaptadores.configuracao.web import WebConfig
 from tehia.apps.api import composicao
 from tehia.apps.api.conclusao import CompletionResult, CompletionStatus
-from tehia.apps.api.web import rotas_acesso
 from tehia.apps.api.web.contratos import TaskItem, WebDependencies, WebTasks, WebWork
 from tehia.modulos.contas.dominio.access import (
     LOGIN_LINK_TTL,
@@ -173,18 +171,6 @@ class World:
         )
 
 
-@pytest.fixture(autouse=True)
-def _stubs(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Substitui o que ainda é esqueleto, de outros cards."""
-
-    def normalize(typed: str) -> str | None:
-        email = typed.strip().lower()
-        return email if "@" in email else None
-
-    monkeypatch.setattr(rotas_acesso, "normalize_email", normalize)
-    monkeypatch.setattr(rotas_acesso, "safe_next_path", lambda path: path or "/")
-
-
 def _client(
     monkeypatch: pytest.MonkeyPatch,
     world: World,
@@ -195,13 +181,16 @@ def _client(
     challenges: bool = False,
     router: APIRouter | None = None,
 ) -> TestClient:
-    monkeypatch.setattr(composicao, "web_config", lambda _: WebConfig(base, "s" * 32))
     settings = Settings(
         DATABASE_URL="postgresql+psycopg://localhost:5432/tehia",
         EVOLUTION_API_KEY="x",
         WEBHOOK_APIKEY="x",
         CHAVE_MESTRA="x",
         WEB_ATIVA=active,
+        WEB_URL_BASE=base,
+        WEB_SEGREDO="s" * 32,
+        SMTP_HOST="localhost",
+        EMAIL_REMETENTE="tehia@exemplo.com",
         WEB_CABECALHO_IP=ip_header,
         DESAFIOS_ATIVOS=challenges,
     )
