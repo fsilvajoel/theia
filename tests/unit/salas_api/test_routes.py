@@ -11,7 +11,7 @@ from httpx import Response
 from structlog.testing import capture_logs
 from tests.fakes.fake_fila import FakeFila
 from tests.fakes.fake_mensagens import FakeMensagensRecebidas
-from tests.fakes.rooms import FakeRoomRepository
+from tests.fakes.rooms import FakeNoticeRepository, FakeRoomRepository
 from tests.unit.api.test_web_access import BASE, KNOWN, NOW, World, enter, register
 
 from tehia.apps.api import composicao
@@ -114,6 +114,10 @@ def _install(monkeypatch: pytest.MonkeyPatch, stubs: Stubs, world: World) -> Non
     async def lock_user(_: FakeRoomRepository, user_id: UsuarioId) -> None:
         stubs.calls.append(("lock_user",))
 
+    async def claim(_: FakeNoticeRepository, user_id: UsuarioId, day: date, now: datetime) -> bool:
+        stubs.calls.append(("claim", day))
+        return True
+
     async def is_on(_: RoomNotices, user_id: UsuarioId) -> bool:
         return stubs.notice_on
 
@@ -132,6 +136,7 @@ def _install(monkeypatch: pytest.MonkeyPatch, stubs: Stubs, world: World) -> Non
     monkeypatch.setattr(RoomNotices, "turn", turn)
     monkeypatch.setattr(RoomNotices, "unsubscribe", unsubscribe)
     monkeypatch.setattr(FakeRoomRepository, "lock_user", lock_user)
+    monkeypatch.setattr(FakeNoticeRepository, "claim", claim)
 
 
 def _app(world: World, *, rooms: bool) -> TestClient:
@@ -289,7 +294,9 @@ def test_leave(client: TestClient, world: World, stubs: Stubs) -> None:
     assert client.post(f"/api/salas/{ID}/sair", json={}).status_code == 204
     stubs.left = False
     assert _answer(client.post(f"/api/salas/{ID}/sair", json={})) == NOT_FOUND
-    assert stubs.calls == [("leave", UUID(ID))] * 2
+    # Só a saída de verdade gasta o aviso do dia.
+    left = ("leave", UUID(ID))
+    assert stubs.calls == [left, ("claim", NOW.date()), left]
     assert world.recorded.registrados == []
 
 

@@ -5,8 +5,10 @@ from uuid import uuid4
 
 import pytest
 
+from tehia.apps.worker.salas_avisos import send_room_notices
 from tehia.modulos.salas.dominio.notice import unsubscribe_token
-from tests.integracao.web.support import NOW, TODAY, World, group
+from tests.fakes.accounts import FakeEmail
+from tests.integracao.web.support import BASE, NOW, TODAY, World, group
 
 from .support import answer_room, enter_room, show_room
 
@@ -62,6 +64,25 @@ async def test_leave_only_from_an_open_session_one_is_in(rooms: World) -> None:
     rooms.advance(minutes=25)
     ended = await leo.post(path)
     assert (ended.status_code, ended.json()) == NOT_FOUND
+
+
+async def test_who_leaves_is_not_notified_until_the_next_day(rooms: World) -> None:
+    made = await group(rooms, "ana", "leo")
+    ana, leo = made.members
+    assert (await ana.post("/avisos", {"on": True})).status_code == 204
+    session_id = (await enter_room(leo, made.challenge_id)).json()["room"]["id"]
+    await enter_room(ana, made.challenge_id)
+    assert (await ana.post(f"/salas/{session_id}/sair")).status_code == 204
+
+    async def notified() -> bool:
+        mail = FakeEmail()
+        await send_room_notices(rooms.engine, mail, "s" * 32, BASE, rooms.clock)
+        return ana.email in [sent.to for sent in mail.sent]
+
+    assert not await notified()
+    rooms.advance(days=1)
+    await enter_room(leo, made.challenge_id)
+    assert await notified()
 
 
 async def test_others_challenge_and_session_do_not_exist(rooms: World) -> None:
