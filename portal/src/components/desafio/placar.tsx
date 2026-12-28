@@ -22,7 +22,7 @@ export function Placar({ rows }: { rows: BoardRow[] }) {
             <span className="w-6 tabular-nums">
               {row.position === null ? "" : `${row.position}.`}
             </span>
-            <span className="min-w-0 flex-1 truncate font-medium">
+            <span className="min-w-0 flex-1 py-1 font-medium">
               {row.nickname}
               {row.is_me ? " (você)" : ""}
             </span>

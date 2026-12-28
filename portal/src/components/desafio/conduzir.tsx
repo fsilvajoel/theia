@@ -100,7 +100,7 @@ export function Conduzir({
             key={nickname}
             className="flex items-center justify-between gap-3 border-t border-border"
           >
-            <span className="min-w-0 truncate">{nickname}</span>
+            <span className="min-w-0 py-1">{nickname}</span>
             <Confirmacao
               label="Remover"
               ariaLabel={`Remover ${nickname}`}

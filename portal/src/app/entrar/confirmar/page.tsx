@@ -63,6 +63,8 @@ export default function Confirmar(): ReactNode {
       return;
     }
     if (me) {
+      // "Continuar como estou" leva ao destino do link.
+      setBack(link.current?.next ?? "/");
       setSignedAs(me.nickname);
       setState("signed-in");
     } else {
