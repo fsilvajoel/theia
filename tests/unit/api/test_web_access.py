@@ -19,6 +19,7 @@ from tests.fakes.fake_fila import FakeFila
 from tests.fakes.fake_mensagens import FakeMensagensRecebidas
 from tests.fakes.fake_relogio import FakeRelogio
 from tests.fakes.guilds import FakeGuildRepository
+from tests.fakes.rooms import FakeNoticeRepository, FakeRoomRepository
 
 from tehia.apps.api import composicao
 from tehia.apps.api.conclusao import CompletionResult, CompletionStatus
@@ -156,6 +157,8 @@ class World:
                 tasks=self.tasks,
                 days=self.days,
                 challenges=FakeChallengeRepository(),
+                rooms=FakeRoomRepository(FakeChallengeRepository()),
+                notices=FakeNoticeRepository(),
                 events=FakeEventos(),
                 lock_account=lock_account,
                 lock_account_for_write=lock_account_for_write,
