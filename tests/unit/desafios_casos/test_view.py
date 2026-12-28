@@ -57,11 +57,13 @@ async def test_total_is_hidden_with_three_and_private_today_waits() -> None:
     leo = await scenario.enter(challenge.id, "leo")
     await scenario.enter(challenge.id, "rui")
     scenario.active.add(leo, FIRST)
-    assert (await scenario.details(ana, challenge.id, at_day(2))).group_total is None
+    hidden = await scenario.details(ana, challenge.id, at_day(2))
+    assert (hidden.group_total, hidden.group_goal) == (None, None)
 
     await scenario.enter(challenge.id, "bia")
 
-    assert (await scenario.details(ana, challenge.id)).group_total == 0
+    shown = await scenario.details(ana, challenge.id)
+    assert (shown.group_total, shown.group_goal) == (0, 17)
     tomorrow = await scenario.details(ana, challenge.id, at_day(2))
     assert tomorrow.group_total == 1
     assert [(row.is_me, row.points) for row in tomorrow.board] == [(True, 0)]
