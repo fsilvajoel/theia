@@ -32,13 +32,17 @@
 
 ## 6. Ritmo de resposta do WhatsApp
 
+Feito na área administrativa: 6.1 em `adaptadores/configuracao/parametros.py` e 6.5. O padrão é o
+das variáveis `ATRASO_DIGITACAO_*`. O cliente lê a faixa a cada envio, mas ainda não separa conversa
+de agendados (6.2 e 6.3 parciais), sem auditoria de sessão (6.4) nem teste de integração próprio (6.6).
+
 Ordem: 4.1 (migração) → 1.1 (tabela/cache) → 6.1 → 6.2 → 6.3 → 6.4 → 6.5 → 6.6. Seção 3 (autenticação admin, 3.1) antes de 6.5.
 
-- [ ] 6.1 Função pura `ler_ritmo(config) -> Ritmo` (dataclass `min_ms`, `max_ms`), validação `0 <= min <= max <= 30000`, inteiros, queda para 3000/6000 + aviso `ritmo_invalido`, banco fora → cache → padrão. Arquivos: novo `src/tehia/adaptadores/evolution/ritmo.py`. Teste: `uv run pytest tests/unit/evolution/test_ritmo.py -q` (válido, min>max, negativo, >30000, não inteiro, JSON quebrado, ausente, banco fora, 0/0)
+- [x] 6.1 Função pura `ler_ritmo(config) -> Ritmo` (dataclass `min_ms`, `max_ms`), validação `0 <= min <= max <= 30000`, inteiros, queda para 3000/6000 + aviso `ritmo_invalido`, banco fora → cache → padrão. Arquivos: novo `src/tehia/adaptadores/evolution/ritmo.py`. Teste: `uv run pytest tests/unit/evolution/test_ritmo.py -q` (válido, min>max, negativo, >30000, não inteiro, JSON quebrado, ausente, banco fora, 0/0)
 - [ ] 6.2 `EvolutionCliente` passa a receber provedor de ritmo (em vez de `atraso` fixo) e `com_atraso`; sorteio `random.uniform`, `delay` em ms no corpo do `sendText`, timeout = base + atraso; sem `delay` se `com_atraso=False` ou 0/0. Arquivos: `src/tehia/adaptadores/evolution/cliente.py`. Teste: `uv run pytest tests/unit/evolution -q` (faixa respeitada com `random` fixado, timeout soma, sem delay nos agendados, 0/0, mudança de ritmo entre chamadas)
 - [ ] 6.3 Composição com dois canais sobre o mesmo `httpx.AsyncClient`: `canal_conversa` (com ritmo) para o motor de conversa e o eco; `canal_agendado` (sem ritmo) para check-in, cards, guildas, bateria, lembretes. Remove `atraso=(3.0, 6.0)`. Arquivos: `src/tehia/apps/worker/composicao.py`. Teste: `uv run pytest tests/unit -q -k "composicao or canal"`
 - [ ] 6.4 Auditar o caminho de resposta (`MotorConversa` → `enviar_texto`) e garantir que nenhuma sessão/transação de banco fique aberta durante o envio com atraso; mover o envio para depois do commit se preciso. Arquivos prováveis: `src/tehia/apps/worker/processador.py` e o módulo do motor. Teste: `uv run pytest tests/unit/conversa -q` (sessão falsa que falha se aberta durante o envio)
-- [ ] 6.5 `GET/PUT /admin/whatsapp/ritmo`, mesma dependência de autenticação da 3.1; validação 422; grava em `whatsapp.ritmo_resposta`. Arquivos: novo `src/tehia/apps/api/rotas/admin_whatsapp.py`, `src/tehia/apps/api/main.py`. Teste: `uv run pytest tests/unit/api/test_admin_whatsapp_ritmo.py -q` (401, 403, 404 desligada, 422, gravação, GET com origem `padrao` e `banco`)
+- [x] 6.5 `GET/PUT /admin/whatsapp/ritmo`, mesma dependência de autenticação da 3.1; validação 422; grava em `whatsapp.ritmo_resposta`. Arquivos: novo `src/tehia/apps/api/rotas/admin_whatsapp.py`, `src/tehia/apps/api/main.py`. Teste: `uv run pytest tests/unit/api/test_admin_whatsapp_ritmo.py -q` (401, 403, 404 desligada, 422, gravação, GET com origem `padrao` e `banco`)
 - [ ] 6.6 Teste de integração: PUT do ritmo e a próxima resposta usa a nova faixa em até o TTL, sem reinício (relógio simulado). Teste: `uv run pytest tests/integracao/test_ritmo_editavel.py -q`
 
 ## 7. Observabilidade e painel Grafana

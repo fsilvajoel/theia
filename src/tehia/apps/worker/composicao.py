@@ -21,9 +21,12 @@ from tehia.adaptadores.banco.dias_ativos import SqlActiveDays
 from tehia.adaptadores.banco.eventos import EventosSQL
 from tehia.adaptadores.banco.mensagens_recebidas import MensagensRecebidasRepositorio
 from tehia.adaptadores.banco.queue_health import QueueHealthSQL
-from tehia.adaptadores.banco.sessao import criar_engine
+from tehia.adaptadores.banco.sessao import criar_engine, criar_engine_sincrono
 from tehia.adaptadores.banco.unidade_trabalho import UnidadeTrabalho
+from tehia.adaptadores.configuracao.adaptador import ConfiguracaoTabela
+from tehia.adaptadores.configuracao.armazenamento import ArmazenamentoSql
 from tehia.adaptadores.configuracao.muse import muse_config
+from tehia.adaptadores.configuracao.parametros import ConfiguracaoComBanco, ler_ritmo
 from tehia.adaptadores.configuracao.settings import ConfiguracaoSettings
 from tehia.adaptadores.configuracao.web import web_config
 from tehia.adaptadores.email.smtp import SmtpEmail
@@ -592,7 +595,9 @@ class MotorPorSessao:
 def criar_compartilhadas(settings: Settings, relogio: RelogioPort | None = None) -> Compartilhadas:
     """Adaptadores reais; sem chave da OpenRouter ou da Groq, usa a reserva indisponível."""
     relogio_real = relogio if relogio is not None else RelogioSistema()
-    config = ConfiguracaoSettings(settings)
+    # Parâmetros que o administrador troca sem deploy (cache de 45 s).
+    tabela = ConfiguracaoTabela(settings, ArmazenamentoSql(criar_engine_sincrono(settings)))
+    config = ConfiguracaoComBanco(ConfiguracaoSettings(settings), tabela)
     ia: IAPort = (
         _IAPorLista(criar_ia_openrouter(settings, OpenRouterCliente(settings.OPENROUTER_API_KEY)))
         if settings.OPENROUTER_API_KEY is not None
@@ -609,7 +614,7 @@ def criar_compartilhadas(settings: Settings, relogio: RelogioPort | None = None)
         link_secret=web.secret if web is not None and settings.LIGAR_WHATSAPP_ATIVO else None,
         muse_secret=muse.secret if muse is not None else None,
         # "Digitando..." curto antes de cada envio, contra banimento no canal não oficial.
-        canal=EvolutionCliente(settings, atraso=settings.typing_delay),
+        canal=EvolutionCliente(settings, atraso=lambda: ler_ritmo(tabela, settings.typing_delay)),
         fila=FilaProcrastinate(settings),
         transcricao=transcricao,
         ia=ia,
