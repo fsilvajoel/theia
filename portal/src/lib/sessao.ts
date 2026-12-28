@@ -1,3 +1,4 @@
+import { api } from "./api/cliente";
 import { ApiError } from "./api/erros";
 import type { Me } from "./api/tipos";
 import { loginPath, safeNext } from "./navegacao";
@@ -34,4 +35,12 @@ export function redirectIfExpired(error: unknown): boolean {
   }
   window.location.replace(loginPath(window.location.pathname));
   return true;
+}
+
+/**
+ * Quem está com sessão neste aparelho, ou `null`. Falha de rede também dá
+ * `null`: serve para avisar, nunca para barrar a pessoa.
+ */
+export function currentSession(): Promise<Me | null> {
+  return api<Me>("/eu").catch(() => null);
 }
