@@ -31,6 +31,7 @@ Algumas funções podem estar desligadas:
 - **Cards:** imagens com seu progresso.
 - **Convites:** a Tehia prepara o texto. Quem envia é você.
 - **Guildas:** grupos com ranking. Os outros veem seu apelido, dias na meta e percentual. Há uma página de ranking: **quem tiver o link consegue ver**.
+- **Muse:** você pode ligar sua conta do Muse (assistente da Meta) à Tehia, com aceite à parte. Mande **MUSE** para ligar e **MUSE SAIR** para desligar.
 
 ## 3. O que a Tehia não é
 
@@ -74,6 +75,7 @@ A Tehia não tem parceria com o WhatsApp ou a Meta.
 - Respostas, andamento da conversa, pontos, metas e sequência.
 - Eventos de uso (exemplo: "tarefa anotada"), ligados ao seu cadastro.
 - Se você usar: bateria, cards, convites, turma, guildas e apelido.
+- Se você ligar o Muse: a data e a versão do aceite, o que foi autorizado e um resumo embaralhado das credenciais (nunca a credencial em si).
 
 **Atenção:** seu número é registrado **assim que você manda a primeira mensagem**, antes do aceite. Se você não aceitar, pode pedir para apagar com **APAGAR**.
 
@@ -106,6 +108,7 @@ A Tehia **não pergunta** diagnóstico, remédio ou humor. Mas uma tarefa como "
 | Evolution API (roda no nosso servidor) | Mensagens recebidas e enviadas | Conectar ao WhatsApp |
 | Groq | O **áudio inteiro**, do jeito que você falou | Transcrever em texto |
 | OpenRouter e o modelo de IA usado (hoje: OpenAI, com Google Gemma de reserva) | O texto da sua tarefa. Telefones e e-mails são trocados por marcadores quando identificados. **Nomes e informações de saúde não são removidos** | Separar tarefas e datas |
+| Muse (Meta), **só se você ligar** | Quando você pede algo ao Muse: seus pontos, meta e sequência, o **texto da próxima tarefa** e o resumo das suas guildas (nome, total de integrantes e a sua posição). Não vai seu telefone, sua bateria nem dados de outros integrantes | Mostrar e registrar seu progresso dentro do Muse |
 | Supabase (banco de dados) [A PREENCHER: confirmar e informar a região] | Os dados do item "O que guardamos" | Armazenar |
 
 A conversa também fica no seu próprio celular e no WhatsApp. A Tehia não apaga essas cópias.
@@ -115,6 +118,12 @@ A conversa também fica no seu próprio celular e no WhatsApp. A Tehia não apag
 - Hoje o sistema **não envia, em cada pedido, a instrução que proíbe guardar ou usar seu texto**. Por isso **não garantimos** que OpenRouter ou o provedor do modelo não guardem o que você mandar, nem que não usem para treinar.
 - Na transcrição (Groq), a opção de não guardar dados depende da configuração da conta: [A PREENCHER: confirmar se está ativada].
 - Cada empresa segue a própria política de privacidade.
+
+### Se você ligar o Muse
+
+- O texto da tarefa vai para a Meta **do jeito que você escreveu**. Se ele falar de saúde, isso vai junto. Por isso o aceite é à parte.
+- O que a Meta faz com esses dados segue a política dela.
+- **MUSE SAIR** corta o acesso na hora. **APAGAR** também. Nenhum dos dois apaga o que já foi para a Meta: isso se pede a ela.
 
 ### Dados fora do Brasil
 
@@ -130,11 +139,12 @@ Essas empresas podem processar seus dados em **outros países** (transferência 
 | Identificador de mensagem (para não repetir) | Cerca de 7 dias |
 | Cópia das mensagens na Evolution | **Sem prazo automático** |
 | Registros técnicos da fila de tarefas | **Sem prazo automático** |
+| Ligação com o Muse | Até você mandar MUSE SAIR ou APAGAR. Sem uso por 30 dias, o acesso vence |
 | Áudio | A Tehia não guarda |
 
 ### APAGAR
 
-Mande **APAGAR** e confirme. Apagamos cadastro, tarefas, pontos, bateria, cards, convites, apelido e participação em guildas e turma. Não dá para desfazer.
+Mande **APAGAR** e confirme. Apagamos cadastro, tarefas, pontos, bateria, cards, convites, apelido, participação em guildas e turma e a ligação com o Muse. Não dá para desfazer.
 
 **O que o APAGAR não alcança:**
 
@@ -155,6 +165,8 @@ Para pedir a exclusão do que não saiu, escreva para o contato do item 1.
 | **APAGAR** | Apaga seus dados, depois de você confirmar |
 | **PESO** | Muda o peso de uma tarefa |
 | **SEM BATERIA** | Para de perguntar sua bateria |
+| **MUSE** | Manda um código para ligar sua conta do Muse (se a função estiver ativa) |
+| **MUSE SAIR** | Desliga o Muse na hora |
 
 PAUSAR **não** retira o consentimento nem apaga nada. Para isso, use APAGAR.
 

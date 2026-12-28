@@ -187,6 +187,7 @@ Isso remove tabelas, funções, tipos e extensões instaladas em `public`, além
 | `/docs`, `/redoc`, `/openapi.json` | **Não** | revelam a API |
 | `/g/{token}` | Só com `GUILDAS_ATIVAS=true` | página do ranking |
 | `/health` | Opcional | monitor externo |
+| `/muse/`, `/.well-known/oauth-authorization-server/muse`, `/.well-known/oauth-protected-resource/muse/mcp` | Só com `MUSE_ATIVO=true` | [conector do Muse](../conector-muse.md) |
 
 Não há painel nem rota de admin na API (o `portal/` não entra neste deploy). O WhatsApp não precisa de nenhuma porta de entrada.
 
@@ -201,6 +202,10 @@ server {
 
     location = /health { proxy_pass http://<proxy-do-coolify>; include proxy_params; }
     location ^~ /g/    { proxy_pass http://<proxy-do-coolify>; include proxy_params; access_log off; }
+    # Conector do Muse: só depois de decidir ligar. access_log off porque a consulta leva credenciais.
+    location ^~ /muse/ { proxy_pass http://<proxy-do-coolify>; include proxy_params; access_log off; }
+    location = /.well-known/oauth-authorization-server/muse       { proxy_pass http://<proxy-do-coolify>; include proxy_params; }
+    location = /.well-known/oauth-protected-resource/muse/mcp     { proxy_pass http://<proxy-do-coolify>; include proxy_params; }
     location /         { return 404; }
 }
 ```
