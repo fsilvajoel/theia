@@ -107,7 +107,7 @@ services:
   worker:
     image: ghcr.io/fsilvajoel/theia-api:${IMAGE_TAG:-main}
     pull_policy: always
-    command: procrastinate --app=tehia.apps.worker.app.app worker
+    command: procrastinate --app=tehia.apps.worker.app.app worker --concurrency=2
     depends_on:
       migrar:
         condition: service_completed_successfully

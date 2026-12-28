@@ -15,7 +15,7 @@ from zoneinfo import ZoneInfo
 
 from tehia.modulos.captura.dominio.schema_extracao import TarefaExtraida
 
-VERSAO_PROMPT = "v1"
+VERSAO_PROMPT = "v2"
 VERSAO_PROMPT_REVISAO = "rev-v1"
 
 _PASTA_PROMPTS = Path(__file__).resolve().parent.parent / "prompts"

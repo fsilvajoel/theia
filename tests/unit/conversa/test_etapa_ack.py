@@ -90,12 +90,40 @@ async def test_joinha_sem_pendencia_recebe_ack_afirmativo(texto: str) -> None:
     )
 
 
-@pytest.mark.parametrize("texto", ["ok", "OK!", "Beleza", "vlw", "tá", "tudo bem", "Okey."])
+@pytest.mark.parametrize("texto", ["ok", "OK!", "Beleza", "tá", "tudo bem", "Okey."])
 async def test_palavra_de_confirmacao_sem_pendencia_recebe_ack_afirmativo(texto: str) -> None:
     decisao = await EtapaAck(FakePerguntas()).aplicar(_texto(texto), None, _contexto())
 
     assert decisao is not None
     assert decisao.acoes[0] == EnviarTexto(ChaveTexto("conversa.ack_afirmativo"))
+
+
+@pytest.mark.parametrize("texto", ["vlw", "Valeu!", "obrigado", "Muito obrigada"])
+async def test_agradecimento_nunca_cobra_resposta(texto: str) -> None:
+    perguntas = FakePerguntas()
+    await _lembrete_aberto(perguntas)
+
+    decisao = await EtapaAck(perguntas).aplicar(_texto(texto), None, _contexto())
+
+    assert decisao == Decisao(
+        etapa="ack",
+        acoes=[EnviarTexto(ChaveTexto("conversa.ack_agradecimento")), _evento("d")],
+    )
+    assert perguntas.respostas == {}
+
+
+@pytest.mark.parametrize("texto", ["ok", "👍"])
+async def test_ok_ao_lembrete_nao_cobra_nem_conclui(texto: str) -> None:
+    perguntas = FakePerguntas()
+    await _lembrete_aberto(perguntas)
+
+    decisao = await EtapaAck(perguntas).aplicar(_texto(texto), None, _contexto())
+
+    assert decisao == Decisao(
+        etapa="ack",
+        acoes=[EnviarTexto(ChaveTexto("conversa.ack_lembrete")), _evento("e")],
+    )
+    assert perguntas.respostas == {}
 
 
 @pytest.mark.parametrize("texto", ["🦄", "🙃😂", "...", "?!", "❤️", "   ", ""])
@@ -108,7 +136,7 @@ async def test_emoji_desconhecido_ou_sem_letra_recebe_ack_generico(texto: str) -
     )
 
 
-@pytest.mark.parametrize("texto", ["ok", "👍", "🦄"])
+@pytest.mark.parametrize("texto", ["🦄"])
 async def test_com_lembrete_aberto_pede_o_numero_e_nao_conclui(texto: str) -> None:
     perguntas = FakePerguntas()
     await _lembrete_aberto(perguntas)

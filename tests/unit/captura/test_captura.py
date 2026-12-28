@@ -210,7 +210,7 @@ async def test_extracao_com_erro_nao_pergunta_e_limpa() -> None:
     assert not any(isinstance(a, Perguntar) for a in acoes)
     assert not any(isinstance(a, SalvarEstado) for a in acoes)
     assert LimparEstado() in acoes
-    assert _chaves(acoes) == ["captura.nao_entendi"]
+    assert _chaves(acoes) == ["captura.ia_fora"]
     assert repo.criadas == []
 
 
