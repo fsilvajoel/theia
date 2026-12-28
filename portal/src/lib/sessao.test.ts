@@ -1,6 +1,7 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { destinationFor } from "./sessao";
+import { ApiError } from "./api/erros";
+import { destinationFor, redirectIfExpired } from "./sessao";
 
 describe("destinationFor", () => {
   it("manda para entrar e guarda a volta", () => {
@@ -23,5 +24,30 @@ describe("destinationFor", () => {
         "/",
       ),
     ).toBeNull();
+  });
+});
+
+describe("redirectIfExpired", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  function stubLocation(pathname: string) {
+    const replace = vi.fn();
+    vi.stubGlobal("window", { location: { pathname, replace } });
+    return replace;
+  }
+
+  it("no 401 vai para Entrar e guarda a tela", () => {
+    const replace = stubLocation("/espaco");
+    expect(redirectIfExpired(new ApiError(401, "sem_sessao"))).toBe(true);
+    expect(replace).toHaveBeenCalledWith("/entrar?next=%2Fespaco");
+  });
+
+  it("outros erros ficam na tela", () => {
+    const replace = stubLocation("/espaco");
+    expect(redirectIfExpired(new ApiError(0, "sem_conexao"))).toBe(false);
+    expect(redirectIfExpired(new Error("x"))).toBe(false);
+    expect(replace).not.toHaveBeenCalled();
   });
 });

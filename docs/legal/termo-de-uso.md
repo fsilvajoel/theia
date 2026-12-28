@@ -4,7 +4,8 @@
 
 ## Resumo de 30 segundos
 
-- A Tehia é uma secretária digital no WhatsApp: anota tarefas e te lembra.
+- A Tehia é uma secretária digital no WhatsApp: anota tarefas e te lembra. Também pode ser usada pela web, só com e-mail.
+- Nos grupos, os outros veem seu apelido e o que você marca no desafio. **Nunca veem suas tarefas.**
 - **Não é serviço de saúde. Não é canal de emergência.**
 - Só para maiores de 18 anos.
 - É um teste (beta) grátis. Pode errar, atrasar ou parar.
@@ -79,6 +80,34 @@ A Tehia não tem parceria com o WhatsApp ou a Meta.
 
 **Atenção:** seu número é registrado **assim que você manda a primeira mensagem**, antes do aceite. Se você não aceitar, pode pedir para apagar com **APAGAR**.
 
+### Se você usar a Tehia pela web
+
+- **E-mail:** serve para enviar o link de entrada e reconhecer sua conta. Também guardamos seu apelido, a data do aceite e a declaração de que você tem 18 anos ou mais. Quem usa só a web não precisa informar telefone.
+- **Link de entrada:** vale por 15 minutos e funciona uma vez só. Pedir outro cancela o anterior.
+- **Sessão:** depois de entrar, um cookie mantém seu acesso por 30 dias neste aparelho. Ele serve só para isso. Guardamos um resumo embaralhado, nunca o segredo em si. Você encerra em **Conta**, com **Sair** ou **Sair de todos os aparelhos**.
+- **Meu espaço:** suas tarefas ficam visíveis só para você.
+
+### Grupos de desafio
+
+Antes de entrar, quem abre um link de convite vê o assunto, a duração e o apelido de quem criou.
+
+**Quem está no grupo vê:**
+
+- seu apelido e seus pontos no desafio;
+- os dias em que você marca o desafio, em uma frase pronta (exemplo: "Ana leu hoje"), e as reações 👏;
+- o total de dias ativos do grupo, um número só, apenas em grupos com 4 ou mais pessoas. Um dia que vem só de tarefa pessoal entra nesse total no dia seguinte.
+
+**Quem está no grupo nunca vê:**
+
+- suas tarefas pessoais: texto, assunto, horário ou quantidade;
+- seu e-mail ou telefone;
+- os dias ativos de cada pessoa;
+- quem não apareceu.
+
+Em grupo pequeno, alguém pode comparar o total com as marcações e deduzir que houve um dia ativo por tarefa pessoal, mas não o que foi feito.
+
+Ao sair de um desafio, seus pontos, marcações e reações somem do grupo.
+
 ### Áudios e mensagens encaminhadas
 
 - A Tehia **não guarda o áudio**: transcreve e descarta. O texto transcrito é tratado como mensagem sua.
@@ -105,6 +134,7 @@ A Tehia **não pergunta** diagnóstico, remédio ou humor. Mas uma tarefa como "
 | Quem | O que recebe | Para quê |
 |---|---|---|
 | WhatsApp (Meta) | Mensagens, áudios e seu número | Levar e trazer mensagens |
+| Serviço de envio de e-mail [A PREENCHER: nome e país] | Seu e-mail e o link de entrada. Nenhum texto de tarefa | Enviar o link para você entrar pela web |
 | Evolution API (roda no nosso servidor) | Mensagens recebidas e enviadas | Conectar ao WhatsApp |
 | Groq | O **áudio inteiro**, do jeito que você falou | Transcrever em texto |
 | OpenRouter e o modelo de IA usado (hoje: OpenAI, com Google Gemma de reserva) | O texto da sua tarefa. Telefones e e-mails são trocados por marcadores quando identificados. **Nomes e informações de saúde não são removidos** | Separar tarefas e datas |
@@ -141,8 +171,12 @@ Essas empresas podem processar seus dados em **outros países** (transferência 
 | Registros técnicos da fila de tarefas | **Sem prazo automático** |
 | Ligação com o Muse | Até você mandar MUSE SAIR ou APAGAR. Sem uso por 30 dias, o acesso vence |
 | Áudio | A Tehia não guarda |
+| Link de entrada (web) | Vale 15 minutos |
+| Sessão da web | Vale 30 dias, ou até você sair |
 
 ### APAGAR
+
+Pela web, use **Conta → Apagar tudo** e digite APAGAR. Apaga a conta, o e-mail, as sessões, as tarefas, os dias ativos e a participação em desafios.
 
 Mande **APAGAR** e confirme. Apagamos cadastro, tarefas, pontos, bateria, cards, convites, apelido, participação em guildas e turma e a ligação com o Muse. Não dá para desfazer.
 

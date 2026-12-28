@@ -4,7 +4,7 @@ export default function manifest(): MetadataRoute.Manifest {
   return {
     name: "Tehia",
     short_name: "Tehia",
-    description: "Sua secretária no WhatsApp. Lembra junto, sem culpa.",
+    description: "Faça junto. Sem culpa.",
     lang: "pt-BR",
     start_url: "/",
     display: "standalone",
