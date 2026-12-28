@@ -142,7 +142,8 @@ class _FormatadorBiblioteca(logging.Formatter):
             "origem": record.name,
             "evento": _EVENTO_BIBLIOTECA,
         }
-        if record.exc_info is not None and record.exc_info[1] is not None:
+        # ``exc_info=False`` chega cru (o Procrastinate passa assim em todo fim de job).
+        if record.exc_info and record.exc_info[1] is not None:
             dados.update(_campos_do_erro(record.exc_info[1]))
         if record.name.startswith("procrastinate"):
             dados.update(_campos_do_job(record.__dict__))
