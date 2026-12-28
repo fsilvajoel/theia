@@ -133,6 +133,7 @@ Tudo desligado por padrão. Cadastrar uma vez no Coolify; o Compose repassa a `a
 | `DESAFIOS_ATIVOS` | `true` para ligar os desafios; exige `WEB_ATIVA`. Liga também o comando DESAFIO no WhatsApp e as ferramentas de desafio do Muse (só para quem aceitar o texto novo) |
 | `SALAS_ATIVAS` | `true` para ligar as sessões de 25 minutos e o aviso por e-mail; exige `DESAFIOS_ATIVOS` |
 | `LIGAR_WHATSAPP_ATIVO` | `true` para ligar o número à conta da web e juntar contas; exige `WEB_ATIVA` |
+| `AVISOS_WEB_ATIVOS` | `true` para o horário na tarefa da web e os avisos dela no WhatsApp; exige `LIGAR_WHATSAPP_ATIVO` |
 | `RETROSPECTIVA_ATIVA` | `true` para ligar o cartão de retrospectiva (seção 10); exige `DESAFIOS_ATIVOS` |
 | `RETROSPECTIVA_SITE` | opcional; texto do rodapé do cartão, sem caminho (ex.: `<dominio-portal>`) |
 | `COBRANCA_ATIVA` | `true` para cobrar por Pix (seção 11); exige `DESAFIOS_ATIVOS` e as três `MERCADO_PAGO_*` |
@@ -148,7 +149,7 @@ Tudo desligado por padrão. Cadastrar uma vez no Coolify; o Compose repassa a `a
 
 Com `WEB_ATIVA=true` e faltando URL, segredo, `SMTP_HOST` ou `EMAIL_REMETENTE` (os dois últimos dispensados pela seção 3.1), `api` e `worker` não sobem. O mesmo vale para uma flag ligada sem a que ela exige, e para `COBRANCA_ATIVA` sem as três `MERCADO_PAGO_*`: **o bot do WhatsApp cai junto**. Por isso, ligue uma por vez nesta ordem e desligue sempre na ordem contrária. `GUILDAS_ATIVAS` continua `false`.
 
-Ordem: deploy com tudo desligado → `COMPOSE_PROFILES=portal` → `WEB_ATIVA=true` → testar a entrada por e-mail e a seção 4 → `DESAFIOS_ATIVOS=true` → `SALAS_ATIVAS=true` → `LIGAR_WHATSAPP_ATIVO=true` → `RETROSPECTIVA_ATIVA=true` (seção 10) → `COBRANCA_ATIVA=true` (seção 11, só depois dos testes).
+Ordem: deploy com tudo desligado → `COMPOSE_PROFILES=portal` → `WEB_ATIVA=true` → testar a entrada por e-mail e a seção 4 → `DESAFIOS_ATIVOS=true` → `SALAS_ATIVAS=true` → `LIGAR_WHATSAPP_ATIVO=true` → `AVISOS_WEB_ATIVOS=true` (depois de testar a ligação) → `RETROSPECTIVA_ATIVA=true` (seção 10) → `COBRANCA_ATIVA=true` (seção 11, só depois dos testes).
 
 Antes de `LIGAR_WHATSAPP_ATIVO`: juntar duas contas **não tem volta**. Testar primeiro com dois cadastros seus. `NUMERO_TEHIA` preenche o botão que abre o WhatsApp; sem ele, a tela mostra só o código.
 
@@ -187,7 +188,8 @@ Só contagens, sem apelido, e-mail ou id:
 
 1. Desligar tudo de uma vez, no mesmo *Redeploy*: `LIGAR_WHATSAPP_ATIVO`, `SALAS_ATIVAS`, `DESAFIOS_ATIVOS` e `WEB_ATIVA` em `false`. Deixar uma das três primeiras ligada com `WEB_ATIVA=false` impede `api` e `worker` de subir. As rotas `/api` somem; os dados ficam.
    - Só as sessões: `SALAS_ATIVAS=false`.
-   - Só a ligação: `LIGAR_WHATSAPP_ATIVO=false`. Quem já ligou continua ligado, mas não consegue desligar o número pela tela enquanto a flag estiver desligada.
+   - Só os avisos da web: `AVISOS_WEB_ATIVOS=false`.
+   - Só a ligação: `LIGAR_WHATSAPP_ATIVO=false` **e** `AVISOS_WEB_ATIVOS=false`. Quem já ligou continua ligado, mas não consegue desligar o número pela tela enquanto a flag estiver desligada.
    - Só os desafios: `DESAFIOS_ATIVOS=false` **e** `SALAS_ATIVAS=false`.
    - Só o cartão: `RETROSPECTIVA_ATIVA=false`. As rotas do cartão respondem 404 e a tela esconde a função.
    - Só a cobrança: `COBRANCA_ATIVA=false`. Para de criar Pix; o aviso e a conferência das cobranças abertas seguem enquanto a credencial estiver cadastrada. Desligar a flag não cancela cobrança aberta.

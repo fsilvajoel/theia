@@ -76,6 +76,8 @@ class TaskItem(BaseModel):
     id: UUID
     text: str
     weight: PesoTarefa = PesoTarefa.MEDIA
+    due: datetime | None = None
+    """Só preenchido com ``AVISOS_WEB_ATIVOS``."""
 
 
 class WebTasks(Protocol):
@@ -90,7 +92,12 @@ class WebTasks(Protocol):
         ...
 
     async def create(
-        self, user_id: UsuarioId, text: str, now: datetime, weight: PesoTarefa = PesoTarefa.MEDIA
+        self,
+        user_id: UsuarioId,
+        text: str,
+        now: datetime,
+        due: datetime | None = None,
+        weight: PesoTarefa = PesoTarefa.MEDIA,
     ) -> TaskItem: ...
 
     async def set_weight(self, user_id: UsuarioId, task_id: UUID, weight: PesoTarefa) -> bool:
@@ -99,6 +106,18 @@ class WebTasks(Protocol):
 
     async def discard_pending(self, user_id: UsuarioId, task_id: UUID) -> bool:
         """``False`` se a tarefa não é da pessoa ou não está pendente."""
+        ...
+
+
+class WebNoticeSwitch(Protocol):
+    """A chave dos avisos no WhatsApp das tarefas da web."""
+
+    async def state(self, user_id: UsuarioId) -> tuple[bool, bool]:
+        """``(número ligado, avisos ligados)``."""
+        ...
+
+    async def turn(self, user_id: UsuarioId, on: bool, now: datetime) -> bool:
+        """``False`` ao ligar sem número ligado."""
         ...
 
 
@@ -121,6 +140,7 @@ class WebWork:
     whatsapp: WebWhatsapp | None = None
     """Não chame ``lock_account`` antes de ``confirm``: ele trava as duas contas na ordem."""
     summary: SummaryPreferencePort | None = None
+    notice_switch: WebNoticeSwitch | None = None
 
 
 WebScope = Callable[[], AbstractAsyncContextManager[WebWork]]
@@ -156,6 +176,10 @@ class WebDependencies:
     """``None`` sem as credenciais do provedor."""
     summary_enabled: bool = False
     """Há resumo a desligar: jogo único com o fechamento ligado."""
+    web_notice_router: APIRouter | None = None
+    """Só montada com ``AVISOS_WEB_ATIVOS``."""
+    task_times: bool = False
+    """``AVISOS_WEB_ATIVOS``: a tarefa da web aceita horário."""
 
 
 def _encodable(value: str) -> str:
@@ -222,11 +246,17 @@ class DeleteInput(_Input):
 
 class TaskInput(_Input):
     text: InputText
+    due: AwareDatetime | None = None
     weight: PesoTarefa = PesoTarefa.MEDIA
 
 
 class WeightInput(_Input):
     weight: PesoTarefa
+
+
+class WebNoticeState(BaseModel):
+    linked: bool
+    on: bool
 
 
 class Me(BaseModel):

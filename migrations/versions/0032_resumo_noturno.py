@@ -1,14 +1,14 @@
 """Preferência do resumo do fim do dia, ligada por padrão.
 
-Revision ID: 0031_resumo_noturno
-Revises: 0030_cobrancas
+Revision ID: 0032_resumo_noturno
+Revises: 0031_web_notices
 Create Date: 2026-12-28
 """
 
 from alembic import op
 
-revision = "0031_resumo_noturno"
-down_revision = "0030_cobrancas"
+revision = "0032_resumo_noturno"
+down_revision = "0031_web_notices"
 branch_labels = None
 depends_on = None
 

@@ -431,3 +431,17 @@ assunto = "Seu link para entrar na Tehia"
 corpo = """Oi! Toque para entrar: {link}
 
 Vale por 15 minutos e só uma vez. Se não foi você, é só ignorar."""
+
+[avisos_web]
+resumo = """Anotei o que você colocou no portal:
+{itens}
+Eu aviso nos horários. Para parar, desligue em Conta."""
+resumo_sem_horario = """Anotei o que você colocou no portal:
+{itens}
+Para parar, desligue em Conta."""
+grupo = """Para agora:
+{itens}
+Quando terminar, marque no portal."""
+item = "• {tarefa} ({quando})"
+sem_horario = "sem horário"
+mais = "e mais {quantidade}"

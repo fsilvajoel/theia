@@ -111,12 +111,17 @@ class FakeWebTasks(WebTasks):
         return len(await self.pending(user_id))
 
     async def create(
-        self, user_id: UsuarioId, text: str, now: datetime, weight: PesoTarefa = PesoTarefa.MEDIA
+        self,
+        user_id: UsuarioId,
+        text: str,
+        now: datetime,
+        due: datetime | None = None,
+        weight: PesoTarefa = PesoTarefa.MEDIA,
     ) -> TaskItem:
         task_id = uuid4()
         self.open[task_id] = (user_id, text)
         self.weights[task_id] = weight
-        return TaskItem(id=task_id, text=text, weight=weight)
+        return TaskItem(id=task_id, text=text, due=due, weight=weight)
 
     async def set_weight(self, user_id: UsuarioId, task_id: UUID, weight: PesoTarefa) -> bool:
         if self.open.get(task_id, (None, ""))[0] != user_id:
