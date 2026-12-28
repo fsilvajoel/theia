@@ -8,5 +8,5 @@
 
 ## 2. Portal
 
-- [ ] 2.1 Aba "Meu jogo"
-- [ ] 2.2 Conferência em 320 e 360 px
+- [x] 2.1 Aba "Meu jogo"
+- [x] 2.2 Conferência em 320 e 360 px

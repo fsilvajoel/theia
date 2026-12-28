@@ -38,7 +38,7 @@ Instalável (PWA, ADR 0028), com entrada por link de e-mail (ADR 0029). Repassa 
 |---|---|
 | `/conheca`, `/termo` | Apresentação e termo |
 | `/entrar`, `/entrar/confirmar`, `/cadastro` | Entrada e cadastro |
-| `/`, `/espaco`, `/conta` | Início, meu espaço e conta |
+| `/`, `/jogo`, `/espaco`, `/conta` | Juntos, meu jogo, meu espaço e conta |
 | `/desafios/novo`, `/desafios/[id]`, `/desafios/[id]/sala` | Desafios e sessão |
 | `/convite/[token]` | Convite |
 | `/avisos/desligar` | Desligar avisos por e-mail |
