@@ -19,6 +19,7 @@ export interface Registration {
 export interface Task {
   id: string;
   text: string;
+  weight?: 1 | 3 | 5;
 }
 
 export interface TaskList {
@@ -31,6 +32,10 @@ export interface Progress {
   active_last_30: number;
   streak: number;
   active_today: boolean;
+  points_today?: number;
+  joker_held?: boolean;
+  joker_available?: boolean;
+  rescuable?: number;
 }
 
 export interface Milestone {
@@ -48,6 +53,10 @@ export interface Game {
   streak: number;
   active_today: boolean;
   longest_streak: number;
+  points_today?: number;
+  joker_held?: boolean;
+  joker_available?: boolean;
+  rescuable?: number;
   milestones: Milestone[];
   next_milestone: number | null;
   /** Dias ativos dos últimos 84, em ordem crescente. */
@@ -59,6 +68,9 @@ export interface CompletionResult {
   celebration: Celebration;
   active_days: number;
   streak: number;
+  points_today?: number;
+  joker_held?: boolean;
+  rescued?: boolean;
 }
 
 export type Topic = "estudos" | "leitura" | "idiomas" | "projeto" | "criacao";

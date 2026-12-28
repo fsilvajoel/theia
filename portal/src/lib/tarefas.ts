@@ -78,6 +78,19 @@ export function forgetSaving(board: Board): Board {
   };
 }
 
+export function reweigh(
+  board: Board,
+  id: string,
+  weight: NonNullable<Task["weight"]>,
+): Board {
+  return {
+    ...board,
+    pending: board.pending.map((task) =>
+      task.id === id ? { ...task, weight } : task,
+    ),
+  };
+}
+
 export function add(board: Board, task: Task): Board {
   return board.pending.some((item) => item.id === task.id)
     ? board

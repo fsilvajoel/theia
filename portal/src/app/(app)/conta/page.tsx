@@ -11,6 +11,7 @@ import {
 
 import { useScreen } from "@/components/navegacao";
 import { NoticeOption } from "@/components/conta/notice-option";
+import { SummaryOption } from "@/components/conta/summary-option";
 import { WhatsappSection } from "@/components/whatsapp";
 import { Button, buttonVariants } from "@/components/ui/button";
 import {
@@ -37,6 +38,7 @@ export default function Conta(): ReactNode {
       <Nickname />
       <WhatsappSection />
       <NoticeOption />
+      <SummaryOption />
       <SignOut />
       <DeleteAll />
       <Link

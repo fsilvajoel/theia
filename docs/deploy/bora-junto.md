@@ -136,7 +136,7 @@ Tudo desligado por padrão. Cadastrar uma vez no Coolify; o Compose repassa a `a
 | `RETROSPECTIVA_ATIVA` | `true` para ligar o cartão de retrospectiva (seção 10); exige `DESAFIOS_ATIVOS` |
 | `RETROSPECTIVA_SITE` | opcional; texto do rodapé do cartão, sem caminho (ex.: `<dominio-portal>`) |
 | `COBRANCA_ATIVA` | `true` para cobrar por Pix (seção 11); exige `DESAFIOS_ATIVOS` e as três `MERCADO_PAGO_*` |
-| `JOGO_UNICO_ATIVO` | `true` para o WhatsApp e o Muse falarem de dias ativos e sequência, sem pontos, peso, meta, guildas, cards dos dias 7 e 21 nem resumo noturno. Não depende de outra flag e desligar volta ao comportamento anterior |
+| `JOGO_UNICO_ATIVO` | `true` para um jogo só: dias ativos, sequência com coringa e resgate, peso e pontos do dia (só para a própria pessoa), sem meta diária, guildas nem cards dos dias 7 e 21. Com `FECHAMENTO_ATIVO=true` sai também o resumo do fim do dia (ligado por padrão; `SEM RESUMO` desliga). Desligar volta ao comportamento anterior |
 | `MERCADO_PAGO_TOKEN` | token do provedor (seção 11). Primeiro o de teste |
 | `MERCADO_PAGO_SEGREDO_AVISO` | segredo que o provedor usa para assinar o aviso (seção 11) |
 | `MERCADO_PAGO_URL_AVISO` | endereço público do aviso: `https://<dominio-api>/pagamentos/aviso/mercadopago` |
