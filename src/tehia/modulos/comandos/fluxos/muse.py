@@ -27,14 +27,15 @@ class FluxoMuse(FluxoPorPassos):
     nome: ClassVar[str] = "muse"
     passos: ClassVar[Mapping[str, str]] = {}
 
-    def __init__(self, create_code: CreateLinkCode) -> None:
+    def __init__(self, create_code: CreateLinkCode, *, single_game: bool = False) -> None:
         self._create_code = create_code
+        self._key = "comandos.muse.codigo_jogo_unico" if single_game else "comandos.muse.codigo"
 
     async def iniciar(
         self, entrada: Entrada, contexto: Contexto
     ) -> Resultado[list[Acao], list[Erro]]:
         code = await self._create_code(contexto.usuario.id, contexto.agora)
-        return Ok([EnviarTexto(ChaveTexto("comandos.muse.codigo"), {"codigo": code})])
+        return Ok([EnviarTexto(ChaveTexto(self._key), {"codigo": code})])
 
 
 class FluxoMuseSair(FluxoPorPassos):

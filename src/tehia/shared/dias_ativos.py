@@ -1,6 +1,7 @@
 """Sequência e marcos sobre os dias ativos. Sem I/O."""
 
 from collections.abc import Set as AbstractSet
+from dataclasses import dataclass
 from datetime import date, timedelta
 from enum import StrEnum
 from typing import Final
@@ -29,3 +30,19 @@ def celebration(total_before: int, total_after: int, *, did_something: bool) -> 
     if any(total_before < milestone <= total_after for milestone in MILESTONES):
         return Celebration.MILESTONE
     return Celebration.SHORT if did_something else Celebration.NONE
+
+
+@dataclass(frozen=True, slots=True)
+class ActiveProgress:
+    """O que se mostra no jogo único: total de dias ativos, sequência e comemoração."""
+
+    total: int
+    streak: int
+    celebration: Celebration = Celebration.NONE
+
+
+def progress_variant(total: int, streak: int) -> str:
+    """Qual frase usar, para nunca dizer "0 dias" a ninguém."""
+    if total == 0:
+        return "progresso_sem_dias"
+    return "progresso" if streak else "progresso_sem_sequencia"

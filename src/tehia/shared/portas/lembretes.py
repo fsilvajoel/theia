@@ -6,6 +6,7 @@ from datetime import datetime, timedelta
 from typing import Final, Protocol
 from uuid import UUID, uuid5
 
+from tehia.shared.dias_ativos import ActiveProgress
 from tehia.shared.ids import PerguntaId, UsuarioId
 
 TOQUES_MAXIMOS: Final = 3
@@ -75,6 +76,8 @@ class CompletionProgress:
     day_points: int
     day_goal: int
     streak_restored: bool = False
+    active: ActiveProgress | None = None
+    """Só no jogo único; com ele, pontos e meta não são mostrados."""
 
 
 class ConclusaoPorLembretePort(Protocol):

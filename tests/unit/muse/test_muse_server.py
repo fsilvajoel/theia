@@ -412,3 +412,26 @@ async def test_flag_on_mounts_the_connector_without_touching_other_routes() -> N
         for path in ("/", "/nada", "/muse", "/muse/outra", "/.well-known/oauth-protected-resource"):
             missing = await client.get(path)
             assert (missing.status_code, missing.json()) == (404, {"detail": "Not Found"}), path
+
+
+async def test_single_game_descriptions_do_not_mention_points_or_goal() -> None:
+    authority = FakeAuthority()
+    tools = MuseTools(
+        FakeGamification(),
+        authority,
+        FakeEventos(),
+        FakeRelogio(NOW),
+        RateLimiter(),
+        single_game=True,
+    )
+    server, app = build_mcp_app(CONFIG, tools, authority)
+    async with (
+        server.session_manager.run(),
+        httpx.AsyncClient(transport=httpx.ASGITransport(app), base_url=BASE) as client,
+    ):
+        response = await Harness(client, FakeGamification(), FakeEventos()).rpc("tools/list")
+
+    described = {tool["name"]: tool["description"] for tool in response.json()["result"]["tools"]}
+    for name in ("ver_progresso", "registrar_conclusao"):
+        assert "ponto" not in described[name].lower()
+        assert "meta" not in described[name].lower()

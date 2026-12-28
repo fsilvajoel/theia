@@ -4,6 +4,7 @@ from datetime import date
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from tehia.adaptadores.banco.dias_ativos import SqlActiveDays
 from tehia.modulos.captura.tarefa.casos_de_uso.concluir_tarefa import (
     ConcluirTarefaCasoDeUso,
     ConcluirTarefaIn,
@@ -19,6 +20,9 @@ from tehia.modulos.pontuacao.infra.repositorio import (
     RepositorioSequenciasSqlAlchemy,
 )
 from tehia.modulos.pontuacao.providers.fechamento import RepositorioDias
+from tehia.shared.dias_ativos import ActiveProgress, celebration, current_streak
+from tehia.shared.ids import UsuarioId
+from tehia.shared.portas.dias_ativos import ActiveDaysPort
 from tehia.shared.portas.lembretes import (
     CompletionProgress,
     ConclusaoPorLembretePort,
@@ -44,12 +48,27 @@ def montar_concluir_tarefa(sessao: AsyncSession, relogio: RelogioPort) -> Conclu
 class ScoringReminderCompletion(ConclusaoPorLembretePort):
     """O "Fiz" do lembrete conclui e pontua na mesma transição (TD-01)."""
 
-    def __init__(self, complete_task: ConcluirTarefaCasoDeUso, days: RepositorioDias) -> None:
+    def __init__(
+        self,
+        complete_task: ConcluirTarefaCasoDeUso,
+        days: RepositorioDias,
+        active_days: ActiveDaysPort | None = None,
+    ) -> None:
+        """``active_days`` só no jogo único: liga o progresso em dias ativos."""
         self._complete_task = complete_task
         self._days = days
+        self._active_days = active_days
         self._suggest_goal = SugerirMetaCasoDeUso(days)
 
+    async def _active(self, user_id: UsuarioId, today: date) -> frozenset[date]:
+        if self._active_days is None:
+            return frozenset()
+        found = await self._active_days.days_by_user([user_id], date.min, today)
+        return found[user_id]
+
     async def concluir(self, pedido: PedidoConclusao) -> CompletionProgress | None:
+        today = date.fromisoformat(dia_local(pedido.agora, pedido.fuso))
+        before = await self._active(pedido.usuario_id, today)
         balance = await self._complete_task.executar(
             ConcluirTarefaIn(
                 usuario_id=pedido.usuario_id,
@@ -60,7 +79,14 @@ class ScoringReminderCompletion(ConclusaoPorLembretePort):
         )
         if isinstance(balance, Err):
             return None
-        today = date.fromisoformat(dia_local(pedido.agora, pedido.fuso))
+        active = None
+        if self._active_days is not None:
+            after = await self._active(pedido.usuario_id, today)
+            active = ActiveProgress(
+                total=len(after),
+                streak=current_streak(after, today),
+                celebration=celebration(len(before), len(after), did_something=True),
+            )
         day = await self._days.por_dia(pedido.usuario_id, today)
         # Sem meta escolhida, vale a sugerida pelo histórico (a mesma do fechamento).
         goal = (
@@ -72,12 +98,15 @@ class ScoringReminderCompletion(ConclusaoPorLembretePort):
             day_points=balance.valor.pontos_do_dia,
             day_goal=goal,
             streak_restored=balance.valor.sequencia_restaurada,
+            active=active,
         )
 
 
 def montar_reminder_completion(
-    sessao: AsyncSession, relogio: RelogioPort
+    sessao: AsyncSession, relogio: RelogioPort, *, single_game: bool = False
 ) -> ScoringReminderCompletion:
     return ScoringReminderCompletion(
-        montar_concluir_tarefa(sessao, relogio), RepositorioDiasSqlAlchemy(sessao)
+        montar_concluir_tarefa(sessao, relogio),
+        RepositorioDiasSqlAlchemy(sessao),
+        SqlActiveDays(sessao) if single_game else None,
     )

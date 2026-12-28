@@ -108,6 +108,8 @@ def _mount_muse(
     muse: MuseDependencies,
     queue: FilaPort,
     challenges: ChallengePort | None,
+    *,
+    single_game: bool,
 ) -> Callable[[], AbstractAsyncContextManager[None]]:
     """Acrescenta só as rotas exatas do conector e devolve o ciclo de vida do SDK.
 
@@ -115,7 +117,13 @@ def _mount_muse(
     """
     provider = MuseOAuthProvider(config, muse.repository, muse.clock)
     tools = MuseTools(
-        muse.gamification, provider, muse.events, muse.clock, RateLimiter(), challenges
+        muse.gamification,
+        provider,
+        muse.events,
+        muse.clock,
+        RateLimiter(),
+        challenges,
+        single_game=single_game,
     )
     server, mcp_app = build_mcp_app(config, tools, provider)
     # O app do SDK entra inteiro em cada caminho dele, com a autenticação que carrega.
@@ -133,6 +141,7 @@ def _mount_muse(
         queue,
         Textos.carregar(),
         challenges=challenges is not None,
+        single_game=single_game,
     )
     for route in routes:
         route.app = HostGuard(route.app, policy)
@@ -185,7 +194,8 @@ def criar_app(
     app.state.settings = configuracoes
     app.state.fila = fila_entrada
     app.state.mensagens = repositorio
-    app.state.ranking_reader = ranking if configuracoes.GUILDAS_ATIVAS else None
+    guilds_on = configuracoes.GUILDAS_ATIVAS and not configuracoes.JOGO_UNICO_ATIVO
+    app.state.ranking_reader = ranking if guilds_on else None
     app.state.ranking_page = RankingPage(Textos.carregar())
 
     # API administrativa: sem ADMIN_API_TOKEN as rotas não existem (404).
@@ -208,7 +218,14 @@ def criar_app(
             engine = engine or criar_engine(configuracoes)
             muse = _muse_dependencies(configuracoes, engine)
         challenges = muse.challenges if configuracoes.DESAFIOS_ATIVOS else None
-        muse_lifespan = _mount_muse(app, connector, muse, fila_entrada, challenges)
+        muse_lifespan = _mount_muse(
+            app,
+            connector,
+            muse,
+            fila_entrada,
+            challenges,
+            single_game=configuracoes.JOGO_UNICO_ATIVO,
+        )
 
     if configuracoes.WEB_ATIVA and (web_settings := web_config(configuracoes)) is not None:
         if web is None:

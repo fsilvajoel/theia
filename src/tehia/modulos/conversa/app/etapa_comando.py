@@ -32,6 +32,7 @@ COMANDOS_PADRAO: Final[Mapping[str, str]] = MappingProxyType(
         "concluir": "concluir",
         "conclui": "concluir",
         "meta": "meta",
+        "progresso": "progresso",
         "cutucar": "cutucada",
         "cutucar alguem": "cutucada",
         "convidar": "cutucada",
@@ -61,6 +62,7 @@ _CHAVE_DO_COMANDO: Final[Mapping[str, str]] = MappingProxyType(
         _GUILDA: "guildas_ativas",
         "muse": "muse_ativo",
         "desafio": "desafios_ativos",
+        "progresso": "jogo_unico_ativo",
     }
 )
 _ESPACOS: Final = re.compile(r"\s+")

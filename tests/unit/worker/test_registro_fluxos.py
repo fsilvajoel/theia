@@ -73,6 +73,7 @@ FLUXOS_DE_PRODUCAO = {
     "muse_sair",
     "concluir",
     "desafio",
+    "progresso",
 }
 
 

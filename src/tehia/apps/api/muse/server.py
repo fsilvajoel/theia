@@ -52,6 +52,7 @@ from .contracts import (
     NextActionOutput,
     ProgressOutput,
     ToolSpec,
+    tool_description,
 )
 from .guard import HostPolicy, RateLimiter, ToolResult, record_usage
 
@@ -154,12 +155,12 @@ _BINDINGS: Final = (
 )
 
 
-def _describe(binding: _Binding) -> Tool:
+def _describe(binding: _Binding, *, single_game: bool) -> Tool:
     spec = binding.spec
     return Tool(
         name=spec.name,
         title=spec.title,
-        description=spec.description,
+        description=tool_description(spec, single_game=single_game),
         input_schema=binding.arguments.model_json_schema(),
         output_schema=binding.output.model_json_schema(),
         annotations=ToolAnnotations(
@@ -200,7 +201,10 @@ class MuseTools:
         clock: RelogioPort,
         limiter: RateLimiter,
         challenges: ChallengePort | None = None,
+        *,
+        single_game: bool = False,
     ) -> None:
+        self._single_game = single_game
         self._gamification = gamification
         self._authority = authority
         self._events = events
@@ -216,7 +220,8 @@ class MuseTools:
         bindings = list(self._bindings.values())
         if any(b.needs_challenge_consent for b in bindings) and not await self._consented():
             bindings = [b for b in bindings if not b.needs_challenge_consent]
-        return ListToolsResult(tools=[_describe(binding) for binding in bindings])
+        tools = [_describe(binding, single_game=self._single_game) for binding in bindings]
+        return ListToolsResult(tools=tools)
 
     async def _consented(self) -> bool:
         """Na dúvida, não: sem pessoa ou com falha, as ferramentas de desafio não aparecem."""

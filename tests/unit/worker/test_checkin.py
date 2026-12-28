@@ -7,9 +7,11 @@ from datetime import UTC, date, datetime, time, timedelta
 from uuid import uuid4
 
 import pytest
+from sqlalchemy.ext.asyncio import create_async_engine
 from tests.fakes.bateria import FakeBateria
 from tests.fakes.eventos import FakeEventos
 from tests.fakes.fake_canal import FakeCanal
+from tests.fakes.fake_configuracao import FakeConfiguracao
 from tests.fakes.fake_relogio import FakeRelogio
 from tests.fakes.fechamento import FakeDias
 from tests.fakes.registro_execucao import FakeRegistroExecucao
@@ -18,6 +20,7 @@ from tehia.apps.worker.checkin import (
     Convidado,
     EnvioCheckin,
     EscopoCheckin,
+    EscoposCheckinSQL,
     PerguntaBateriaPort,
     PerguntaMetaPort,
     PerguntaMetaSQL,
@@ -474,3 +477,14 @@ async def test_checkin_meta_sem_bateria_envia_meta_atual() -> None:
     assert relatorio == RelatorioCheckin(1, 0)
     enviados = [texto for _, texto in mundo.canal.mensagens_enviadas]
     assert any("15 pontos" in texto for texto in enviados)
+
+
+@pytest.mark.parametrize(("flag", "asks_goal"), [("false", True), ("true", False)])
+async def test_single_game_does_not_ask_the_goal(flag: str, asks_goal: bool) -> None:
+    engine = create_async_engine("postgresql+psycopg://x:x@localhost:1/x")  # nunca conecta
+    scopes = EscoposCheckinSQL(
+        engine, FakeCanal(), Textos.carregar(), FakeConfiguracao({"jogo_unico_ativo": flag})
+    )
+    async with scopes() as scope:
+        assert (scope.meta is not None) is asks_goal
+    await engine.dispose()
