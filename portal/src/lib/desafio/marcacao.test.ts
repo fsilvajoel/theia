@@ -13,6 +13,7 @@ const VIEW: ChallengeView = {
     day: 3,
     phase: "aberto",
     marked_today: false,
+    today: "2027-01-11",
   },
   is_owner: false,
   points: 1,

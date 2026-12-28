@@ -29,6 +29,7 @@ import {
   load,
   start,
   succeed,
+  tapAllowed,
   vanish,
   visible,
   type Action,
@@ -53,6 +54,7 @@ export function ListaTarefas({ limit, onCompleted }: Props): ReactNode {
   const titleRef = useRef<HTMLHeadingElement>(null);
   /** Posição da linha que sumiu enquanto tinha o foco. */
   const focusIndex = useRef<number | null>(null);
+  const removedAt = useRef<number | null>(null);
 
   const update = useCallback((change: (current: Board) => Board) => {
     setBoard((current) => current && change(current));
@@ -98,6 +100,7 @@ export function ListaTarefas({ limit, onCompleted }: Props): ReactNode {
     const here = screen();
     const path = `/tarefas/${task.id}`;
     focusIndex.current = index;
+    removedAt.current = performance.now();
     update((current) => start(current, task.id, action));
     setParty(keepMilestone);
     setAnnouncement("");
@@ -129,6 +132,12 @@ export function ListaTarefas({ limit, onCompleted }: Props): ReactNode {
         return;
       }
       update((current) => fail(current, task.id, action));
+    }
+  }
+
+  function tap(task: Task, action: Action, index: number): void {
+    if (tapAllowed(removedAt.current, performance.now())) {
+      void act(task, action, index);
     }
   }
 
@@ -217,7 +226,7 @@ export function ListaTarefas({ limit, onCompleted }: Props): ReactNode {
                   </p>
                   <Button
                     data-done
-                    onClick={() => void act(task, "done", index)}
+                    onClick={() => tap(task, "done", index)}
                     aria-label={`Fiz: ${task.text}`}
                   >
                     Fiz
@@ -226,7 +235,7 @@ export function ListaTarefas({ limit, onCompleted }: Props): ReactNode {
                     <Button
                       variant="ghost"
                       className="px-2 text-muted-foreground"
-                      onClick={() => void act(task, "discard", index)}
+                      onClick={() => tap(task, "discard", index)}
                       aria-label={`Descartar: ${task.text}`}
                     >
                       Descartar

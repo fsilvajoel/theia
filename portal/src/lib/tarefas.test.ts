@@ -10,6 +10,7 @@ import {
   load,
   start,
   succeed,
+  tapAllowed,
   vanish,
   visible,
   type Board,
@@ -91,5 +92,14 @@ describe("comemoração", () => {
   it("festa curta sai no toque seguinte; marco novo substitui", () => {
     expect(keepMilestone({ celebration: "short", active_days: 2 })).toBeNull();
     expect(celebrate(milestone, result("milestone", 21))?.active_days).toBe(21);
+  });
+});
+
+describe("toque duplo", () => {
+  it("ignora o toque por 400 ms depois que uma linha sai", () => {
+    expect(tapAllowed(null, 0)).toBe(true);
+    expect(tapAllowed(1000, 1001)).toBe(false);
+    expect(tapAllowed(1000, 1399)).toBe(false);
+    expect(tapAllowed(1000, 1400)).toBe(true);
   });
 });

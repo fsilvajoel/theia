@@ -77,6 +77,8 @@ export interface ChallengeCard {
   day: number;
   phase: Phase;
   marked_today: boolean;
+  /** Hoje no fuso de quem lê, `AAAA-MM-DD`. */
+  today: string;
 }
 
 export interface ChallengeView {
