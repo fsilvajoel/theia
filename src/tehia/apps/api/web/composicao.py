@@ -16,6 +16,7 @@ from tehia.adaptadores.configuracao.web import WebConfig
 from tehia.adaptadores.email.smtp import SmtpEmail
 from tehia.adaptadores.relogio.sistema import RelogioSistema
 from tehia.apps.api.conclusao import CompletionResult, complete_task
+from tehia.apps.worker.charges import build_charging
 from tehia.apps.worker.exclusao import montar_apagar_dados
 from tehia.apps.worker.whatsapp_link import build_whatsapp_linking
 from tehia.modulos.captura.tarefa.dominio.tarefa import (
@@ -166,6 +167,7 @@ def web_dependencies(settings: Settings, config: WebConfig, engine: AsyncEngine)
         room_router=rotas_salas.router,
         whatsapp_router=rotas_whatsapp.router,
         whatsapp_number="".join(c for c in settings.NUMERO_TEHIA if c.isdigit()) or None,
+        charging=build_charging(settings, sessions, clock),
     )
 
 

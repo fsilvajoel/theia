@@ -8,9 +8,10 @@ from typing import Annotated, Literal, Protocol
 from uuid import UUID
 
 from fastapi import APIRouter
-from pydantic import AfterValidator, AwareDatetime, BaseModel, ConfigDict
+from pydantic import AfterValidator, AwareDatetime, BaseModel, ConfigDict, SecretStr
 
 from tehia.apps.api.conclusao import CompletionResult
+from tehia.apps.worker.charges import Charging
 from tehia.modulos.contas.dominio.access import WebSession
 from tehia.modulos.contas.dominio.whatsapp_link import (
     ConfirmStatus,
@@ -129,6 +130,8 @@ class WebDependencies:
     """Só montadas com ``LIGAR_WHATSAPP_ATIVO``."""
     whatsapp_number: str | None = None
     """Dígitos de ``NUMERO_TEHIA``, para o ``wa.me``."""
+    charging: Charging | None = None
+    """``None`` sem as credenciais do provedor."""
 
 
 def _encodable(value: str) -> str:
@@ -226,6 +229,11 @@ class ReactionInput(_Input):
 
 class RemoveInput(_Input):
     nickname: InputText
+
+
+class ChargeInput(_Input):
+    document: SecretStr
+    """CPF ou CNPJ; nunca gravado nem logado."""
 
 
 class IdOutput(BaseModel):

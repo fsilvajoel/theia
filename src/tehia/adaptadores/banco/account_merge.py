@@ -238,7 +238,10 @@ _DISCARD: Final = _statements(
     "DELETE FROM whatsapp_link_attempts WHERE user_id = :a",
 )
 
-_STEPS: Final = (_MOVE, _CHALLENGES, _SCORE, _GROUPS, _MUSE, _DISCARD)
+# Por último: quem trava cobrança já travou os desafios.
+_CHARGES: Final = _statements("UPDATE cobrancas SET usuario_id = :s WHERE usuario_id = :a")
+
+_STEPS: Final = (_MOVE, _CHALLENGES, _SCORE, _GROUPS, _MUSE, _DISCARD, _CHARGES)
 
 _DELETE_ACCOUNT: Final = text("DELETE FROM usuarios WHERE id = :a")
 

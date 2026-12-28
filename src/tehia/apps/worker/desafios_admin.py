@@ -2,6 +2,11 @@
 
 python -m tehia.apps.worker.desafios_admin liberar <código>
 python -m tehia.apps.worker.desafios_admin resumo
+python -m tehia.apps.worker.desafios_admin pendencias
+python -m tehia.apps.worker.desafios_admin estornar <código>
+
+``pendencias`` lista as cobranças que pedem conferência. ``estornar`` devolve no provedor, pelo
+código da cobrança ou pelo código de liberação do desafio.
 
 Nada do que sai daqui identifica alguém: só contagens, sem apelido, e-mail ou id.
 """
@@ -15,15 +20,20 @@ from datetime import datetime, timedelta
 from typing import Final
 
 from sqlalchemy import text
-from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from tehia.adaptadores.banco.dias_ativos import SqlActiveDays
 from tehia.adaptadores.banco.sessao import criar_engine
+from tehia.adaptadores.relogio.sistema import RelogioSistema
+from tehia.apps.worker.charges import Charging, build_charging
+from tehia.modulos.cobranca.casos_de_uso.charges import RefundOutcome
+from tehia.modulos.cobranca.dominio.charge import Charge
 from tehia.modulos.desafios.casos_de_uso.manage import ManageChallenges
 from tehia.modulos.desafios.dominio.challenge import Challenge, local_day
 from tehia.modulos.desafios.infra.repository import SqlChallengeRepository
 from tehia.settings import Settings
 from tehia.shared.ids import UsuarioId
+from tehia.shared.portas.pagamento import PaymentRejected, PaymentUnavailable
 from tehia.shared.tempo import agora_utc
 
 # "3º dia" é o dia da entrada mais dois.
@@ -122,17 +132,80 @@ def format_summary(summary: Summary) -> str:
     )
 
 
-async def _run(command: str, code: str) -> int:
-    engine = criar_engine(Settings())
+def format_charge(charge: Charge) -> str:
+    """Sem apelido, e-mail nem id de pessoa ou desafio."""
+    paid = "-" if charge.paid_at is None else f"{charge.paid_at:%Y-%m-%d %H:%M} UTC"
+    return (
+        f"{charge.id} {charge.status.value} R$ {charge.amount_cents / 100:.2f} "
+        f"paga em {paid}, id no provedor {charge.external_id}"
+    )
+
+
+async def pending_charges(charging: Charging) -> int:
+    charges = await charging.service.pending_review()
+    lines = [format_charge(charge) for charge in charges] or ["Nenhuma cobrança pendente."]
+    sys.stdout.write("\n".join(lines) + "\n")
+    return 0
+
+
+async def refund(charging: Charging, code: str) -> int:
+    charges = await charging.service.find_for_refund(code)
+    if not charges:
+        sys.stderr.write("Nenhuma cobrança paga com esse código.\n")
+        return 1
+    if len(charges) > 1:
+        lines = [format_charge(charge) for charge in charges]
+        sys.stderr.write("Mais de uma cobrança; use o código de uma delas:\n")
+        sys.stderr.write("\n".join(lines) + "\n")
+        return 1
     try:
-        async with AsyncSession(engine) as session, session.begin():
+        outcome = await charging.service.refund(charges[0])
+    except (PaymentUnavailable, PaymentRejected) as error:
+        sys.stderr.write(f"O provedor não devolveu ({type(error).__name__}). Tente de novo.\n")
+        return 1
+    if outcome is RefundOutcome.REFUNDED:
+        sys.stdout.write("Cobrança estornada.\n")
+        return 0
+    if outcome is RefundOutcome.PENDING:
+        sys.stdout.write("Devolução pedida; o provedor ainda não confirmou.\n")
+        return 0
+    sys.stderr.write("Nada a devolver nessa cobrança.\n")
+    return 1
+
+
+async def close_charge(charging: Charging, challenge: Challenge) -> None:
+    """Cancela a cobrança aberta do desafio liberado à mão; a conferência repete se falhar."""
+    try:
+        await charging.service.close_for(challenge.id)
+    except (PaymentUnavailable, PaymentRejected):
+        sys.stderr.write("A cobrança aberta será cancelada na próxima conferência.\n")
+
+
+async def _run(command: str, code: str) -> int:
+    settings = Settings()
+    engine = criar_engine(settings)
+    sessions = async_sessionmaker(engine, expire_on_commit=False)
+    charging = build_charging(settings, sessions, RelogioSistema())
+    try:
+        if command in ("pendencias", "estornar"):
+            if charging is None:
+                sys.stderr.write("Sem as credenciais do Mercado Pago.\n")
+                return 1
+            if command == "pendencias":
+                return await pending_charges(charging)
+            return await refund(charging, code)
+        async with sessions() as session, session.begin():
             if command == "resumo":
                 sys.stdout.write(format_summary(await summarize(session, agora_utc())) + "\n")
                 return 0
             challenge = await release(session, code, agora_utc())
+        # Só depois do commit.
+        if challenge is not None and charging is not None:
+            await close_charge(charging, challenge)
     finally:
+        if charging is not None:
+            await charging.client.aclose()
         await engine.dispose()
-    # Só depois do commit.
     if challenge is None:
         sys.stderr.write("Código não encontrado.\n")
         return 1
@@ -147,6 +220,10 @@ def main(argv: Sequence[str] | None = None) -> int:
     commands = parser.add_subparsers(dest="command", required=True)
     commands.add_parser("liberar", help="libera 10 vagas").add_argument("code", metavar="código")
     commands.add_parser("resumo", help="contagens do teste")
+    commands.add_parser("pendencias", help="cobranças que pedem conferência")
+    commands.add_parser("estornar", help="devolve um pagamento").add_argument(
+        "code", metavar="código"
+    )
     arguments = parser.parse_args(argv)
     return asyncio.run(_run(arguments.command, getattr(arguments, "code", "")))
 

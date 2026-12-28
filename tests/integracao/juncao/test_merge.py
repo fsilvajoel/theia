@@ -694,3 +694,14 @@ async def test_refuses_the_same_or_a_missing_account(db: Database) -> None:
 
     assert not await merger.lock_accounts(UsuarioId(survivor), UsuarioId(uuid4()))
     assert await db.totals(survivor) == (1, 0, 0)
+
+
+async def test_charges_follow_the_survivor(db: Database) -> None:
+    survivor, absorbed = await db.account(phone=uuid4().hex), await db.account()
+    challenge = await db.challenge(absorbed)
+    await db.charge(challenge, absorbed)
+
+    await db.merge(survivor, absorbed)
+
+    owners = await db.rows("SELECT usuario_id FROM cobrancas WHERE desafio_id = :c", c=challenge)
+    assert owners == [(survivor,)]
