@@ -22,6 +22,7 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import { Thread } from "@/components/ui/thread";
 import { useScreen } from "@/components/navegacao";
+import { RoomEntry } from "@/components/sala/room-entry";
 import { api } from "@/lib/api/cliente";
 import type { ApiError } from "@/lib/api/erros";
 import type {
@@ -368,6 +369,8 @@ function Desafio({ id }: { id: string }) {
           ) : null}
 
           <Marcar view={data} change={change} />
+
+          <RoomEntry challengeId={card.id} />
 
           {data.is_owner && card.phase === "aguardando" ? (
             <p className="text-sm text-muted-foreground">

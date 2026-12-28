@@ -15,6 +15,10 @@ export function destinationFor(
   if (currentPath === "/entrar" || currentPath === "/entrar/confirmar") {
     return null;
   }
+  // Desligar o aviso por e-mail não pede login.
+  if (currentPath === "/avisos/desligar") {
+    return null;
+  }
   if (me === null) {
     return loginPath(currentPath);
   }

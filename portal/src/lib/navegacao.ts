@@ -8,6 +8,7 @@ const ALLOWED_PATHS: readonly RegExp[] = [
   /^\/conta$/,
   /^\/desafios\/novo$/,
   /^\/desafios\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i,
+  /^\/desafios\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\/sala$/i,
   /^\/convite\/[A-Za-z0-9_-]{22,64}$/,
 ];
 

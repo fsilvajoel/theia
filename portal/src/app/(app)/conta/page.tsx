@@ -10,6 +10,7 @@ import {
 } from "react";
 
 import { useScreen } from "@/components/navegacao";
+import { NoticeOption } from "@/components/conta/notice-option";
 import { Button, buttonVariants } from "@/components/ui/button";
 import {
   Dialog,
@@ -33,6 +34,7 @@ export default function Conta(): ReactNode {
     <main className={PAGE}>
       <PageHeader title="Conta" />
       <Nickname />
+      <NoticeOption />
       <SignOut />
       <DeleteAll />
       <Link

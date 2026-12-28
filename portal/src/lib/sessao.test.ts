@@ -22,6 +22,16 @@ describe("destinationFor", () => {
     ).toBe("/cadastro?next=%2Fconvite%2F" + "a".repeat(43));
   });
 
+  it("o link de desligar o aviso é público", () => {
+    expect(destinationFor(null, "/avisos/desligar")).toBeNull();
+    expect(
+      destinationFor(
+        { nickname: null, email: "a@b.co", registered: false },
+        "/avisos/desligar",
+      ),
+    ).toBeNull();
+  });
+
   it("não redireciona quem está pronto", () => {
     expect(
       destinationFor(
