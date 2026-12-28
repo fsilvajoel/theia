@@ -142,11 +142,19 @@ Um desafio SHALL ter de 2 a 10 pessoas. O desafio grátis aceita até 4 pessoas,
 - **THEN** ela entra uma vez só
 
 ### Requirement: Remoção e saída
-A pessoa SHALL poder sair de um desafio quando quiser. O dono MAY remover alguém. Ao sair ou ser removida, a pessoa MUST deixar de aparecer no grupo, e as pontuações, marcações e reações dela MUST sumir do desafio. A remoção MUST trocar o link de convite, e o link antigo MUST NOT funcionar para a pessoa removida.
+A pessoa SHALL poder sair de um desafio quando quiser. O dono MAY remover alguém. Ao sair ou ser removida, a pessoa MUST deixar de aparecer no grupo, e as pontuações, marcações e reações dela MUST sumir do desafio. O total do grupo MUST NOT cair: os dias já somados ficam num número sem ligação com a pessoa. Os dias ativos dela própria MUST ser preservados na conta. A remoção MUST trocar o link de convite, e o link antigo MUST NOT funcionar para a pessoa removida.
 
 #### Scenario: Pessoa sai
 - **WHEN** a pessoa toca em sair do desafio
 - **THEN** pontos, marcações e reações dela somem do grupo
+
+#### Scenario: Total depois da saída
+- **WHEN** uma pessoa sai, é removida ou apaga a conta e o desafio segue com 4 ou mais participantes
+- **THEN** o total do grupo é o mesmo de antes
+
+#### Scenario: Dias ativos de quem sai
+- **WHEN** a pessoa sai ou é removida e continua com a conta
+- **THEN** os dias que ela marcou continuam contando como dias ativos dela
 
 #### Scenario: Dono remove alguém
 - **WHEN** o dono remove uma participante
@@ -172,7 +180,7 @@ Quem não participa do desafio MUST receber a mesma resposta para desafio alheio
 - **THEN** o link não funciona e a pessoa vê a mesma resposta de link inválido
 
 ### Requirement: Liberação do desafio
-O primeiro desafio criado por uma pessoa SHALL ser grátis. Do segundo em diante, o desafio MUST nascer aguardando liberação e MUST NOT aceitar entrada até o Joel liberar, pelo comando de operação. A liberação repetida MUST NOT mudar nada.
+O primeiro desafio criado SHALL ser grátis, uma única vez por conta: sair dele ou ele ser apagado não devolve o grátis. Do segundo em diante, o desafio MUST nascer aguardando liberação e MUST NOT aceitar entrada até o Joel liberar, pelo comando de operação. A liberação repetida MUST NOT mudar nada.
 
 #### Scenario: Primeiro desafio
 - **WHEN** a pessoa cria o primeiro desafio
@@ -181,6 +189,14 @@ O primeiro desafio criado por uma pessoa SHALL ser grátis. Do segundo em diante
 #### Scenario: Segundo desafio
 - **WHEN** a pessoa cria o segundo desafio
 - **THEN** ele fica aguardando liberação e não aceita entrada
+
+#### Scenario: Entrada em desafio aguardando liberação
+- **WHEN** alguém toca em entrar num desafio que aguarda liberação
+- **THEN** a API responde 409 `aguardando_liberacao` e a pessoa não entra
+
+#### Scenario: Grátis já usado
+- **WHEN** a pessoa sai do primeiro desafio e cria outro
+- **THEN** o novo nasce aguardando liberação
 
 #### Scenario: Liberação depois do início
 - **WHEN** o Joel libera um desafio depois do início escolhido
@@ -204,6 +220,17 @@ A pessoa SHALL criar um desafio com assunto, duração de 7 ou 21 dias e data de
 #### Scenario: Repetir com os mesmos convidados
 - **WHEN** a pessoa repete o desafio
 - **THEN** cada convidado precisa aceitar de novo
+
+### Requirement: Próxima rodada sem link
+Quem participa de um desafio já repetido MAY entrar na rodada seguinte sem o link, com as mesmas regras de liberação, prazo e vaga. Se o link da rodada seguinte foi trocado (inclusive por uma remoção), quem ainda não está nela MUST receber 404 e só entra pelo link novo.
+
+#### Scenario: Entrar na próxima rodada
+- **WHEN** um participante da rodada anterior toca em entrar na próxima e o link dela nunca foi trocado
+- **THEN** ele entra sem precisar do link
+
+#### Scenario: Link da próxima rodada trocado
+- **WHEN** o link da rodada seguinte foi trocado e a pessoa ainda não está nela
+- **THEN** a API responde 404
 
 ### Requirement: Meta do grupo
 A meta do grupo SHALL ser 60% dos participantes vezes os dias, arredondada para cima, em inteiros, e MUST ser fixada quando a entrada fecha, depois do 3º dia.

@@ -6,6 +6,7 @@ from tehia.modulos.contas.dominio.access import (
     LOGIN_LINK_TTL,
     RESEND_INTERVAL,
     SESSION_TTL,
+    known_timezone,
     normalize_email,
 )
 from tehia.modulos.contas.dominio.access import WebSession as WebSession
@@ -60,9 +61,11 @@ class AccessService:
         """Revoga todas as sessões da pessoa."""
         await self._repository.delete_sessions(user_id)
 
-    async def complete_registration(self, user_id: UsuarioId, now: datetime) -> None:
-        """Registra o aceite e ativa a conta."""
-        await self._repository.complete_registration(user_id, now)
+    async def complete_registration(
+        self, user_id: UsuarioId, now: datetime, timezone: str | None = None
+    ) -> None:
+        """Registra o aceite e ativa a conta; o primeiro cadastro guarda o fuso, se conhecido."""
+        await self._repository.complete_registration(user_id, now, known_timezone(timezone))
 
     async def email_of(self, user_id: UsuarioId) -> str | None:
         """E-mail da própria pessoa, para ``GET /api/eu``."""

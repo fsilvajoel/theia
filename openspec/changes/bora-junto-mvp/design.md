@@ -26,7 +26,7 @@
 
 - Link de uso único, com 15 minutos de validade. Só o resumo do segredo fica no banco.
 - Abrir o link mostra um botão de confirmar; só o botão gasta o link, para leitores automáticos de e-mail não o consumirem.
-- Reenviar só depois de 60 segundos, e o envio anterior deixa de valer.
+- Reenviar só depois de 60 segundos, e o envio anterior deixa de valer. Antes disso a API responde 202 neutro e não envia.
 - E-mail normalizado (espaços e maiúsculas) antes de comparar: `Ana@Exemplo.com ` e `ana@exemplo.com` são a mesma conta.
 - Limite de pedidos por e-mail e por origem. A resposta é a mesma exista ou não a conta.
 - Sessão em cookie `__Host-tehia` (`HttpOnly`, `Secure`, `SameSite=Lax`), validade de 30 dias, revogável em Conta.
@@ -35,7 +35,7 @@
 ### Mesma origem
 
 - O portal chama `/api/*` na mesma origem, e o Next.js repassa ao FastAPI (`API_INTERNA`). A API fica só na rede interna, salvo as rotas já públicas.
-- O IP real precisa chegar à API pelo repasse; senão o limite por IP vira limite global.
+- O IP real vem do cabeçalho nomeado em `WEB_CABECALHO_IP`, que a borda sobrescreve. Sem ele não há limite por IP.
 
 ### Conta da web
 
@@ -55,7 +55,9 @@
 - Total de dias ativos do grupo só aparece com 4 ou mais participantes.
 - Contra pista: dia ativo de tarefa privada entra no total do grupo no dia seguinte.
 - Convite com token derivado de segredo, id e versão do convite; o banco guarda só o resumo. Trocar o link (ao remover alguém) invalida o anterior.
-- Primeiro desafio criado é grátis, até 4 pessoas. Do segundo em diante, nasce aguardando liberação pelo Joel, com comando de operação; até liberar, não aceita entrada. Liberação repetida não muda nada.
+- Primeiro desafio criado é grátis, até 4 pessoas. Do segundo em diante, nasce aguardando liberação pelo Joel, com comando de operação; até liberar, não aceita entrada (409 `aguardando_liberacao`). Liberação repetida não muda nada. O grátis vale uma vez por conta (`desafios_gratis`).
+- Saída e remoção: o que a pessoa tinha somado vai para `dias_de_quem_saiu`, sem ligação com ela, e o total não cai. As datas marcadas vão para `dias_guardados`, para ela não perder dias ativos. Apagar a conta apaga essas datas e o registro do grátis.
+- Próxima rodada: participante do desafio repetido entra sem link; se o link da nova rodada foi trocado, recebe 404.
 - Travas: criar, convidar e entrar travam pessoa e depois desafio, sempre nessa ordem, para evitar corrida.
 
 ## Risks / Trade-offs
