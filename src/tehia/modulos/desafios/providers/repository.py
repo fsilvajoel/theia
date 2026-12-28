@@ -33,7 +33,9 @@ class ChallengeRepository(Protocol):
         """Faz fila entre pedidos da mesma pessoa até o fim da transação."""
         ...
 
-    async def created_count(self, user_id: UsuarioId) -> int: ...
+    async def claim_free(self, user_id: UsuarioId, now: datetime) -> bool:
+        """``True`` só na primeira vez da pessoa; o uso fica gravado até ela apagar a conta."""
+        ...
 
     async def create(
         self, challenge: Challenge, release_code: str, invite_digest: str, now: datetime
@@ -76,7 +78,10 @@ class ChallengeRepository(Protocol):
         ...
 
     async def remove_member(self, challenge_id: ChallengeId, user_id: UsuarioId) -> None:
-        """Apaga também marcações e reações feitas e recebidas. O desafio permanece."""
+        """Apaga também marcações e reações feitas e recebidas. O desafio permanece.
+
+        Antes, os dias marcados vão para a guarda pessoal: continuam dias ativos dela.
+        """
         ...
 
     async def forget_creator(self, user_id: UsuarioId) -> None:

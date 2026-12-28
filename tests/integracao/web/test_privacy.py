@@ -19,6 +19,7 @@ CARD_KEYS = {
     "id",
     "topic",
     "duration",
+    "starts_on",
     "owner_nickname",
     "day",
     "phase",
@@ -125,6 +126,29 @@ async def test_private_day_raises_only_the_total_tomorrow(
     assert cleaning_day == control
 
 
+async def test_leaving_on_a_private_day_changes_nothing_for_others(world: World) -> None:
+    made = await group(world, *NAMES)
+    ana, leo, bia = made.members[:3]
+    # Cinco, para o total continuar à vista depois da saída.
+    await world.execute("UPDATE desafios SET capacidade = 10 WHERE id = :id", id=made.challenge_id)
+    duda = await world.person("duda")
+    assert (await duda.post("/convite/entrar", {"token": made.token})).status_code == 200
+    challenge = f"/desafios/{made.challenge_id}"
+    marked = await bia.post(f"{challenge}/marcar", {"day": "2026-12-27"})
+    assert marked.status_code == 200
+    before = await _view(leo, made.challenge_id)
+
+    await _complete_secret(ana)
+    assert (await ana.post(f"{challenge}/sair")).status_code == 204
+
+    for days in (0, 1):
+        world.advance(days=days)
+        after = await _view(leo, made.challenge_id)
+        assert after["group_total"] == before["group_total"] == 1
+        assert after["feed"] == before["feed"]
+        assert SECRET not in str(after)
+
+
 async def test_outsider_cannot_tell_foreign_from_missing(world: World) -> None:
     made = await group(world, "ana", "leo")
     ana = made.members[0]
@@ -170,15 +194,17 @@ async def test_no_answer_carries_another_persons_data(world: World) -> None:
     answers = await _everything_read_by(leo, made)
     feed = (await _view(leo, made.challenge_id))["feed"]
     assert isinstance(feed, list)
-    for response in (
-        await leo.post(f"{challenge}/marcar", day),
-        await leo.post(f"{challenge}/desmarcar", day),
-        await leo.post(f"{challenge}/reacoes", {"mark_id": feed[0]["id"], "on": True}),
-        await leo.post("/convite/entrar", {"token": made.token}),
-        await leo.get("/eu"),
-        await leo.done(pending),
-        await leo.post(f"/tarefas/{pending}/descartar"),
+    for expected, response in (
+        (200, await leo.post(f"{challenge}/marcar", day)),
+        (200, await leo.post(f"{challenge}/desmarcar", day)),
+        (204, await leo.post(f"{challenge}/reacoes", {"mark_id": feed[0]["id"], "on": True})),
+        (200, await leo.post("/convite/entrar", {"token": made.token})),
+        (200, await leo.get("/eu")),
+        # Tarefa de outra pessoa: recusada, sem dizer de quem é.
+        (404, await leo.done(pending)),
+        (404, await leo.post(f"/tarefas/{pending}/descartar")),
     ):
+        assert response.status_code == expected, (response.url, response.text)
         answers.append(response.text)
 
     everything = "\n".join(answers)

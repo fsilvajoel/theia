@@ -1,14 +1,13 @@
 """APAGAR: sai de todos os desafios e deixa de constar como criador."""
 
-from collections.abc import Sequence
-from datetime import UTC, date, datetime
+from datetime import UTC, datetime
+from typing import Final
 
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from tehia.modulos.desafios.casos_de_uso.participate import leave_challenge
 from tehia.modulos.desafios.infra.repository import SqlChallengeRepository
-from tehia.shared.ids import UsuarioId
 from tehia.shared.portas.dias_ativos import ActiveDaysPort
 from tehia.shared.portas.exclusao import ApagadorDadosPort, TitularDados
 
@@ -23,22 +22,10 @@ _LOCK_AFFECTED = text(
     """
 )
 
-
-class _Snapshot(ActiveDaysPort):
-    """Dias lidos antes da primeira saída, que apaga marcações que também contam nos outros."""
-
-    def __init__(self, days: dict[UsuarioId, frozenset[date]]) -> None:
-        self._days = days
-
-    async def days_by_user(
-        self, user_ids: Sequence[UsuarioId], since: date, until: date
-    ) -> dict[UsuarioId, frozenset[date]]:
-        return {
-            user_id: frozenset(
-                day for day in self._days.get(user_id, frozenset()) if since <= day <= until
-            )
-            for user_id in user_ids
-        }
+_DELETE_PERSONAL: Final = tuple(
+    text(f"DELETE FROM {table} WHERE usuario_id = :user")  # noqa: S608
+    for table in ("reacoes", "dias_guardados", "desafios_gratis")
+)
 
 
 class ApagadorDesafiosSQL(ApagadorDadosPort):
@@ -49,24 +36,16 @@ class ApagadorDesafiosSQL(ApagadorDadosPort):
         self._active_days = active_days
 
     async def apagar(self, titular: TitularDados) -> None:
-        """``leave_challenge`` em cada desafio, ``forget_creator`` e reações restantes."""
+        """``leave_challenge`` em cada desafio e apaga tudo que é só da pessoa."""
         user_id = titular.usuario_id
         repository = SqlChallengeRepository(self._sessao)
         # Trava a pessoa e depois os desafios.
         await repository.lock_user(user_id)
         await self._sessao.execute(_LOCK_AFFECTED, {"user": user_id})
-        challenges = await repository.of_user(user_id)
-        if challenges:
-            days = await self._active_days.days_by_user(
-                [user_id],
-                min(item.starts_on for item in challenges),
-                max(item.last_day for item in challenges),
-            )
-            snapshot = _Snapshot(days)
-            now = datetime.now(UTC)
-            for challenge in challenges:
-                await leave_challenge(repository, snapshot, user_id, challenge.id, now)
+        now = datetime.now(UTC)
+        for challenge in await repository.of_user(user_id):
+            await leave_challenge(repository, self._active_days, user_id, challenge.id, now)
         await repository.forget_creator(user_id)
-        await self._sessao.execute(
-            text("DELETE FROM reacoes WHERE usuario_id = :user"), {"user": user_id}
-        )
+        # Depois das saídas, que gravam em ``dias_guardados``.
+        for statement in _DELETE_PERSONAL:
+            await self._sessao.execute(statement, {"user": user_id})

@@ -161,7 +161,7 @@ class ManageChallenges:
         now: datetime,
     ) -> Challenge:
         """Grava o desafio com quem cria dentro. Chame com a pessoa já travada."""
-        free = await self._repository.created_count(user_id) == 0
+        free = await self._repository.claim_free(user_id, now)
         for _ in range(_CODE_ATTEMPTS):
             challenge = Challenge(
                 id=ChallengeId(uuid4()),

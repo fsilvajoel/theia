@@ -170,7 +170,8 @@ async def preview(body: InviteInput, request: Request, context: Context) -> Invi
 
 
 def _joined(status: JoinStatus, challenge_id: ChallengeId | None) -> IdOutput:
-    if status in (JoinStatus.FULL, JoinStatus.CLOSED):
+    refused = (JoinStatus.FULL, JoinStatus.CLOSED, JoinStatus.WAITING_RELEASE)
+    if status in refused:
         raise ApiError(409, status.value)
     if challenge_id is None:
         raise _not_found()

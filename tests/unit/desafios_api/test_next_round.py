@@ -91,7 +91,7 @@ async def test_outsider_and_missing_next_round_are_not_found() -> None:
 async def test_next_round_respects_release_and_deadline() -> None:
     rounds, _, leo, first, second = await _two_rounds(released=False)
     join = rounds.participation.join_next
-    assert await join(leo, first, LATER) == (JoinStatus.CLOSED, second)
+    assert await join(leo, first, LATER) == (JoinStatus.WAITING_RELEASE, second)
     await rounds.release(second)
     assert await join(leo, first, LATER + timedelta(days=3)) == (JoinStatus.CLOSED, second)
 

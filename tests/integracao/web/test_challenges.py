@@ -52,6 +52,7 @@ async def test_create_list_and_show(world: World) -> None:
         "id": challenge_id,
         "topic": "leitura",
         "duration": 7,
+        "starts_on": "2026-12-27",
         "owner_nickname": ana.nickname,
         "day": 1,
         "phase": "aberto",
@@ -122,6 +123,76 @@ async def test_full_group_and_late_entry(world: World) -> None:
     world.advance(days=3)
     late = await fifth.post("/convite/entrar", {"token": made.token})
     assert (late.status_code, late.json()) == (409, {"code": "entrada_encerrada"})
+
+
+async def test_waiting_release_is_not_closed_entry(world: World) -> None:
+    ana = await world.person("ana")
+    await create_challenge(ana)
+    token = await invite_token(ana, await create_challenge(ana))
+    leo = await world.person("leo")
+    refused = await leo.post("/convite/entrar", {"token": token})
+    assert (refused.status_code, refused.json()) == (409, {"code": "aguardando_liberacao"})
+
+
+async def test_leaving_alone_does_not_give_another_free_one(world: World) -> None:
+    ana = await world.person("ana")
+    first = await create_challenge(ana)
+    assert (await ana.post(f"/desafios/{first}/sair")).status_code == 204
+    assert (await ana.get("/desafios")).json() == []
+
+    second = await create_challenge(ana)
+    assert (await ana.get(f"/desafios/{second}")).json()["card"]["phase"] == "aguardando"
+
+    used = "SELECT count(*) FROM desafios_gratis WHERE usuario_id = :u"
+    assert await _count(world, used, u=ana.user_id) == 1
+    erased = await ana.client.request("DELETE", "/api/eu", json={"confirm": "APAGAR"})
+    assert erased.status_code == 204
+    assert await _count(world, used, u=ana.user_id) == 0
+
+
+@pytest.mark.parametrize("way", ["sair", "remover"])
+async def test_leaving_keeps_own_active_days(world: World, way: str) -> None:
+    made = await group(world, "ana", "leo", "bia", "caio")
+    ana, leo = made.members[:2]
+    # Leo conduz um segundo grupo, onde a marcação do primeiro também vale como dia ativo.
+    other = await create_challenge(leo)
+    await world.execute("UPDATE desafios SET capacidade = 10, liberado_em = now()")
+    token = await invite_token(leo, other)
+    for person in (ana, made.members[2], made.members[3]):
+        assert (await person.post("/convite/entrar", {"token": token})).status_code == 200
+    path = f"/desafios/{made.challenge_id}"
+    assert (await leo.post(f"{path}/marcar", DAY)).status_code == 200
+    world.advance(days=1)
+    assert (await leo.post(f"{path}/marcar", {"day": "2026-12-28"})).status_code == 200
+
+    async def mine() -> tuple[int, int]:
+        body = (await leo.get("/progresso")).json()
+        return body["active_days"], body["streak"]
+
+    async def other_total() -> object:
+        return (await ana.get(f"/desafios/{other}")).json()["group_total"]
+
+    assert await mine() == (2, 2)
+    total = await other_total()
+    assert total == 1
+    if way == "sair":
+        left = await leo.post(f"{path}/sair")
+    else:
+        left = await ana.post(f"{path}/remover", {"nickname": leo.nickname})
+    assert left.status_code == 204
+    assert await mine() == (2, 2)
+    assert await other_total() == total
+    world.advance(days=1)
+    assert await other_total() == 2  # hoje e ontem, cada um uma vez
+    view = (await ana.get(path)).json()
+    assert view["feed"] == []
+    assert leo.nickname not in str(view)
+
+    kept = "SELECT count(*) FROM dias_guardados WHERE usuario_id = :u"
+    assert await _count(world, kept, u=leo.user_id) == 2
+    erased = await leo.client.request("DELETE", "/api/eu", json={"confirm": "APAGAR"})
+    assert erased.status_code == 204
+    assert await _count(world, kept, u=leo.user_id) == 0
 
 
 async def test_mark_unmark_and_milestone(world: World) -> None:
@@ -203,7 +274,7 @@ async def test_repeat_and_next_round(world: World) -> None:
 
     # A rodada nova aguarda liberação.
     waiting = await leo.post(f"{path}/proxima")
-    assert (waiting.status_code, waiting.json()) == (409, {"code": "entrada_encerrada"})
+    assert (waiting.status_code, waiting.json()) == (409, {"code": "aguardando_liberacao"})
     await world.execute(
         "UPDATE desafios SET liberado_em = now(), capacidade = 10 WHERE id = :id", id=next_id
     )

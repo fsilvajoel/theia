@@ -72,8 +72,29 @@ def upgrade() -> None:
         """
     )
 
+    # Pessoais, sem ligação com desafio: sair de um não tira o dia nem devolve o grátis.
+    op.execute(
+        """
+        CREATE TABLE dias_guardados (
+            usuario_id UUID NOT NULL REFERENCES usuarios (id) ON DELETE CASCADE,
+            dia DATE NOT NULL,
+            PRIMARY KEY (usuario_id, dia)
+        );
+        """
+    )
+    op.execute(
+        """
+        CREATE TABLE desafios_gratis (
+            usuario_id UUID PRIMARY KEY,
+            usado_em TIMESTAMPTZ NOT NULL
+        );
+        """
+    )
+
 
 def downgrade() -> None:
+    op.execute("DROP TABLE IF EXISTS desafios_gratis;")
+    op.execute("DROP TABLE IF EXISTS dias_guardados;")
     op.execute("DROP TABLE IF EXISTS reacoes;")
     op.execute("DROP TABLE IF EXISTS marcacoes;")
     op.execute("DROP TABLE IF EXISTS participacoes;")
