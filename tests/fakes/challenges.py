@@ -50,6 +50,7 @@ class FakeChallengeRepository(ChallengeRepository):
     marks: list[FakeMark] = field(default_factory=list)
     used_free: set[UsuarioId] = field(default_factory=set)
     kept_days: dict[UsuarioId, set[date]] = field(default_factory=dict)
+    on_card: set[tuple[ChallengeId, UsuarioId]] = field(default_factory=set)
 
     def add_person(
         self, user_id: UsuarioId, nickname: str, timezone: str = "America/Sao_Paulo"
@@ -131,7 +132,10 @@ class FakeChallengeRepository(ChallengeRepository):
             marked = frozenset(
                 m.day for m in self.marks if m.challenge_id == challenge_id and m.user_id == user_id
             )
-            rows.append(MemberRow(user_id, person.nickname, person.timezone, joined_at, marked))
+            consent = (challenge_id, user_id) in self.on_card
+            rows.append(
+                MemberRow(user_id, person.nickname, person.timezone, joined_at, marked, consent)
+            )
         return rows
 
     async def add_member(
@@ -141,6 +145,7 @@ class FakeChallengeRepository(ChallengeRepository):
 
     async def remove_member(self, challenge_id: ChallengeId, user_id: UsuarioId) -> None:
         self.joined.get(challenge_id, {}).pop(user_id, None)
+        self.on_card.discard((challenge_id, user_id))
         kept = {m.day for m in self.marks if (m.challenge_id, m.user_id) == (challenge_id, user_id)}
         self.kept_days.setdefault(user_id, set()).update(kept)
         self.marks = [
@@ -149,6 +154,12 @@ class FakeChallengeRepository(ChallengeRepository):
         for mark in self.marks:
             if mark.challenge_id == challenge_id:
                 mark.claps.discard(user_id)
+
+    async def set_card_consent(
+        self, challenge_id: ChallengeId, user_id: UsuarioId, on: bool
+    ) -> None:
+        change = self.on_card.add if on else self.on_card.discard
+        change((challenge_id, user_id))
 
     async def forget_creator(self, user_id: UsuarioId) -> None:
         for item in self.stored.values():

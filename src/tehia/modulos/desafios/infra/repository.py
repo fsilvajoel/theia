@@ -27,13 +27,14 @@ _MEMBERS = text(
            COALESCE(a.apelido, '') AS apelido,
            COALESCE(u.fuso, 'America/Sao_Paulo') AS fuso,
            p.entrou_em,
+           p.aparece_no_cartao,
            array_remove(array_agg(m.dia), NULL) AS dias
       FROM participacoes p
       LEFT JOIN apelidos a ON a.usuario_id = p.usuario_id
       LEFT JOIN usuarios u ON u.id = p.usuario_id
       LEFT JOIN marcacoes m ON m.desafio_id = p.desafio_id AND m.usuario_id = p.usuario_id
      WHERE p.desafio_id = :challenge
-     GROUP BY p.usuario_id, a.apelido, u.fuso, p.entrou_em
+     GROUP BY p.usuario_id, a.apelido, u.fuso, p.entrou_em, p.aparece_no_cartao
      ORDER BY p.entrou_em, p.usuario_id
     """
 )
@@ -206,6 +207,7 @@ class SqlChallengeRepository(ChallengeRepository):
                 row["fuso"],
                 row["entrou_em"],
                 frozenset(row["dias"]),
+                row["aparece_no_cartao"],
             )
             for row in result.mappings()
         ]
@@ -245,6 +247,18 @@ class SqlChallengeRepository(ChallengeRepository):
         await self._session.execute(
             text("DELETE FROM participacoes WHERE desafio_id = :challenge AND usuario_id = :user"),
             params,
+        )
+
+    async def set_card_consent(
+        self, challenge_id: ChallengeId, user_id: UsuarioId, on: bool
+    ) -> None:
+        """Grava na participação."""
+        await self._session.execute(
+            text(
+                "UPDATE participacoes SET aparece_no_cartao = :on "
+                "WHERE desafio_id = :challenge AND usuario_id = :user"
+            ),
+            {"challenge": challenge_id, "user": user_id, "on": on},
         )
 
     async def forget_creator(self, user_id: UsuarioId) -> None:

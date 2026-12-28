@@ -80,10 +80,12 @@ _CHALLENGES: Final = _statements(
     """,
     # A participação da sobrevivente existe antes de as marcações e presenças mudarem de dono.
     """
-    INSERT INTO participacoes (desafio_id, usuario_id, entrou_em)
-    SELECT desafio_id, :s, entrou_em FROM participacoes WHERE usuario_id = :a
+    INSERT INTO participacoes (desafio_id, usuario_id, entrou_em, aparece_no_cartao)
+    SELECT desafio_id, :s, entrou_em, aparece_no_cartao FROM participacoes WHERE usuario_id = :a
     ON CONFLICT (desafio_id, usuario_id)
-    DO UPDATE SET entrou_em = LEAST(participacoes.entrou_em, EXCLUDED.entrou_em)
+    DO UPDATE SET entrou_em = LEAST(participacoes.entrou_em, EXCLUDED.entrou_em),
+        -- No mesmo desafio, a autorização só vale se as duas participações autorizavam.
+        aparece_no_cartao = participacoes.aparece_no_cartao AND EXCLUDED.aparece_no_cartao
     """,
     # Mesmo dia: a marcação que fica herda as reações da outra.
     """

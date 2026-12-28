@@ -22,6 +22,7 @@ from tehia.modulos.desafios.providers.repository import ChallengeRepository
 from tehia.modulos.guildas.casos_de_uso.guilds import GuildService
 from tehia.modulos.salas.providers.repository import NoticeRepository, RoomRepository
 from tehia.shared.ids import UsuarioId
+from tehia.shared.portas.challenge_card import ChallengeCardRendererPort
 from tehia.shared.portas.dias_ativos import ActiveDaysPort
 from tehia.shared.portas.email import EmailPort
 from tehia.shared.portas.eventos import EventosPort
@@ -129,6 +130,11 @@ class WebDependencies:
     """Só montadas com ``LIGAR_WHATSAPP_ATIVO``."""
     whatsapp_number: str | None = None
     """Dígitos de ``NUMERO_TEHIA``, para o ``wa.me``."""
+    card_router: APIRouter | None = None
+    """Rotas do cartão da retrospectiva; só são montadas com ``RETROSPECTIVA_ATIVA``."""
+    card_renderer: ChallengeCardRendererPort | None = None
+    card_site: str | None = None
+    """``RETROSPECTIVA_SITE``: texto do rodapé do cartão."""
 
 
 def _encodable(value: str) -> str:
@@ -226,6 +232,17 @@ class ReactionInput(_Input):
 
 class RemoveInput(_Input):
     nickname: InputText
+
+
+class CardConsentInput(_Input):
+    on: bool
+
+
+class CardOutput(BaseModel):
+    available: bool
+    available_from: date
+    text: str | None
+    authorized: bool
 
 
 class IdOutput(BaseModel):

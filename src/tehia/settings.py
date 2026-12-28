@@ -89,6 +89,9 @@ class Settings(BaseSettings):
     DESAFIOS_ATIVOS: bool = False
     # Sessões de 25 minutos e aviso de sessão; exige DESAFIOS_ATIVOS.
     SALAS_ATIVAS: bool = False
+    # Cartão da retrospectiva do desafio; exige DESAFIOS_ATIVOS. O site é o texto do rodapé.
+    RETROSPECTIVA_ATIVA: bool = False
+    RETROSPECTIVA_SITE: str = ""
     # Ligar o WhatsApp à conta da web e juntar contas; exige WEB_ATIVA.
     LIGAR_WHATSAPP_ATIVO: bool = False
 
@@ -111,6 +114,8 @@ class Settings(BaseSettings):
             raise ValueError("DESAFIOS_ATIVOS: exige WEB_ATIVA=true")
         if self.SALAS_ATIVAS and not self.DESAFIOS_ATIVOS:
             raise ValueError("SALAS_ATIVAS: exige DESAFIOS_ATIVOS=true")
+        if self.RETROSPECTIVA_ATIVA and not self.DESAFIOS_ATIVOS:
+            raise ValueError("RETROSPECTIVA_ATIVA: exige DESAFIOS_ATIVOS=true")
         if self.LIGAR_WHATSAPP_ATIVO and not self.WEB_ATIVA:
             raise ValueError("LIGAR_WHATSAPP_ATIVO: exige WEB_ATIVA=true")
         if not self.WEB_ATIVA:

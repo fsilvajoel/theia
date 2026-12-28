@@ -7,7 +7,7 @@ from typing import Final
 from tehia.modulos.desafios.casos_de_uso.participate import freeze_goal, to_member
 from tehia.modulos.desafios.dominio.board import (
     BoardRow,
-    group_goal,
+    current_goal,
     group_total,
     leaderboard,
 )
@@ -102,9 +102,7 @@ class ViewChallenges:
         mine = next(member for member in members if member.user_id == user_id)
         yesterday = mine.today - timedelta(days=1)
         is_owner = challenge.owner_id == user_id
-        goal = challenge.goal
-        if goal is None:
-            goal = group_goal(len(members), challenge.duration)
+        goal = current_goal(challenge, len(members))
         total = group_total(challenge, members)
         release_code = None
         if is_owner and not challenge.released:
