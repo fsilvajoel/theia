@@ -28,6 +28,7 @@ NOW: Final = datetime(2026, 12, 28, 12, tzinfo=UTC)
 SIGNING_KEY: Final = "segredo-ficticio-da-ligacao"
 TTL: Final = timedelta(minutes=10)
 WRONG: Final = "ZZZZ9999"
+EXPIRES: Final = NOW + TTL
 
 
 @dataclass
@@ -172,7 +173,7 @@ async def test_new_code_invalidates_the_old_one_and_the_old_yes(world: World) ->
     old = await world.code(web)
     await world.accepted(web, phone)
     new = await world.code(web)
-    assert await world.linking.confirm(web, NOW) is ConfirmStatus.NOTHING_PENDING
+    assert await world.linking.confirm(web, EXPIRES, NOW) is ConfirmStatus.NOTHING_PENDING
     assert await world.linking.claim(phone, old, NOW) is ClaimStatus.INVALID
     assert await world.linking.claim(phone, new, NOW) is ClaimStatus.AWAITING_ANSWER
 
@@ -183,17 +184,17 @@ async def test_number_with_email_is_refused_and_the_code_is_spent(world: World) 
     taken = world.account(phone="5678", web=True)
     assert await world.linking.claim(taken, code, NOW) is ClaimStatus.ALREADY_LINKED
     assert await world.linking.claim(world.phone(), code, NOW) is ClaimStatus.INVALID
-    assert await world.linking.confirm(web, NOW) is ConfirmStatus.NOTHING_PENDING
+    assert await world.linking.confirm(web, EXPIRES, NOW) is ConfirmStatus.NOTHING_PENDING
     assert world.merger.merged == []
 
 
 async def test_web_cannot_confirm_before_the_yes(world: World) -> None:
     web, phone = world.web(), world.phone()
-    assert await world.linking.confirm(web, NOW) is ConfirmStatus.NOTHING_PENDING
+    assert await world.linking.confirm(web, EXPIRES, NOW) is ConfirmStatus.NOTHING_PENDING
     code = await world.code(web)
-    assert await world.linking.confirm(web, NOW) is ConfirmStatus.NOTHING_PENDING
+    assert await world.linking.confirm(web, EXPIRES, NOW) is ConfirmStatus.NOTHING_PENDING
     await world.linking.claim(phone, code, NOW)
-    assert await world.linking.confirm(web, NOW) is ConfirmStatus.NOTHING_PENDING
+    assert await world.linking.confirm(web, EXPIRES, NOW) is ConfirmStatus.NOTHING_PENDING
     assert "lock_accounts" not in world.calls
     assert world.merger.merged == []
 
@@ -204,7 +205,7 @@ async def test_no_erases_the_code(world: World) -> None:
     assert await world.linking.answer(phone, False, NOW)
     assert world.repository.pending == {}
     assert not await world.linking.answer(phone, True, NOW)
-    assert await world.linking.confirm(web, NOW) is ConfirmStatus.NOTHING_PENDING
+    assert await world.linking.confirm(web, EXPIRES, NOW) is ConfirmStatus.NOTHING_PENDING
 
 
 async def test_yes_from_another_number_or_too_late_does_nothing(world: World) -> None:
@@ -212,13 +213,13 @@ async def test_yes_from_another_number_or_too_late_does_nothing(world: World) ->
     await world.linking.claim(phone, await world.code(web), NOW)
     assert not await world.linking.answer(world.phone(), True, NOW)
     assert not await world.linking.answer(phone, True, NOW + TTL)
-    assert await world.linking.confirm(web, NOW) is ConfirmStatus.NOTHING_PENDING
+    assert await world.linking.confirm(web, EXPIRES, NOW) is ConfirmStatus.NOTHING_PENDING
 
 
 async def test_expired_yes_cannot_be_confirmed(world: World) -> None:
     web, phone = world.web(), world.phone()
     await world.accepted(web, phone)
-    assert await world.linking.confirm(web, NOW + TTL) is ConfirmStatus.NOTHING_PENDING
+    assert await world.linking.confirm(web, EXPIRES, NOW + TTL) is ConfirmStatus.NOTHING_PENDING
     assert world.merger.merged == []
 
 
@@ -229,11 +230,45 @@ async def test_confirm_locks_in_order_and_picks_the_survivor(
     web, phone = world.web(), world.phone(registered=registered)
     await world.accepted(web, phone)
     world.calls.clear()
-    assert await world.linking.confirm(web, NOW) is ConfirmStatus.LINKED
+    assert await world.linking.confirm(web, EXPIRES, NOW) is ConfirmStatus.LINKED
     assert world.calls == ["read_code", "lock_accounts", "lock_code", "merge"]
     assert world.merger.merged == [(phone, web) if registered else (web, phone)]
     assert world.repository.pending == {}
-    assert await world.linking.confirm(web, NOW) is ConfirmStatus.NOTHING_PENDING
+    assert await world.linking.confirm(web, EXPIRES, NOW) is ConfirmStatus.NOTHING_PENDING
+
+
+@pytest.mark.parametrize("answered", [True, False])
+async def test_old_screen_cannot_confirm_the_new_code(world: World, answered: bool) -> None:
+    """A aba A mostra o 1234; a aba B gera outro código, e outro número o recebe."""
+    web, shown, intruder = world.web(), world.phone(), world.phone(suffix="9999")
+    await world.accepted(web, shown)
+    screen = (await world.linking.status(web, NOW)).pending
+    assert screen is not None
+    assert screen.phone_suffix == "1234"
+    later = NOW + timedelta(microseconds=1)
+    await world.linking.claim(intruder, await world.code(web, later), later)
+    if answered:
+        assert await world.linking.answer(intruder, True, later)
+    assert await world.linking.confirm(web, screen.expires_at, later) is ConfirmStatus.CODE_CHANGED
+    assert world.merger.merged == []
+    assert web in world.repository.pending
+
+
+async def test_confirm_rechecks_the_code_under_the_lock(world: World) -> None:
+    web, phone, intruder = world.web(), world.phone(), world.phone()
+    await world.accepted(web, phone)
+    later = NOW + timedelta(seconds=1)
+
+    class Swapping(RecordingMerge):
+        async def lock_accounts(self, first: UsuarioId, second: UsuarioId) -> bool:
+            await world.linking.claim(intruder, await world.code(web, later), later)
+            assert await world.linking.answer(intruder, True, later)
+            return True
+
+    merger = Swapping()
+    linking = WhatsappLinking(world.repository, merger, SIGNING_KEY)
+    assert await linking.confirm(web, EXPIRES, later) is ConfirmStatus.CODE_CHANGED
+    assert merger.merged == []
 
 
 async def test_confirm_only_merges_the_pair_that_said_yes(world: World) -> None:
@@ -248,7 +283,7 @@ async def test_confirm_only_merges_the_pair_that_said_yes(world: World) -> None:
 
     merger = Swapping()
     linking = WhatsappLinking(world.repository, merger, SIGNING_KEY)
-    assert await linking.confirm(web, NOW) is ConfirmStatus.NOTHING_PENDING
+    assert await linking.confirm(web, EXPIRES, NOW) is ConfirmStatus.NOTHING_PENDING
     assert merger.merged == []
 
 
@@ -256,7 +291,7 @@ async def test_confirm_after_an_account_is_gone_does_nothing(world: World) -> No
     web, phone = world.web(), world.phone()
     await world.accepted(web, phone)
     world.merger.missing.add(phone)
-    assert await world.linking.confirm(web, NOW) is ConfirmStatus.NOTHING_PENDING
+    assert await world.linking.confirm(web, EXPIRES, NOW) is ConfirmStatus.NOTHING_PENDING
     assert world.merger.merged == []
 
 
@@ -268,7 +303,7 @@ async def test_confirm_refuses_an_account_linked_meanwhile(world: World, side: s
         world.repository.accounts[web] = AccountFacts(True, "0000", True)
     else:
         world.repository.accounts[phone] = AccountFacts(True, "1234", True)
-    assert await world.linking.confirm(web, NOW) is ConfirmStatus.ALREADY_LINKED
+    assert await world.linking.confirm(web, EXPIRES, NOW) is ConfirmStatus.ALREADY_LINKED
     assert world.merger.merged == []
     assert world.repository.pending == {}
 

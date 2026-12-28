@@ -17,6 +17,7 @@ from tehia.modulos.contas.dominio.whatsapp_link import (
 from tehia.shared.ids import UsuarioId
 
 from .contratos import (
+    ConfirmLinkInput,
     LinkCodeOutput,
     PendingLinkOutput,
     WebWhatsapp,
@@ -90,16 +91,20 @@ async def issue_code(session: Registered, context: Context) -> LinkCodeOutput:
 
 
 @router.post("/confirmar", status_code=204)
-async def confirm(session: Registered, context: Context) -> Response:
-    """409 ``nada_para_confirmar`` ou ``whatsapp_ja_ligado``."""
+async def confirm(body: ConfirmLinkInput, session: Registered, context: Context) -> Response:
+    """409 ``nada_para_confirmar``, ``codigo_mudou`` ou ``whatsapp_ja_ligado``."""
     async with context.deps.scope() as work:
         # Sem ``lock_account``: o ``confirm`` trava as duas contas na ordem certa. A conta
         # da sessão pode ser a absorvida; não usar o id dela depois daqui.
-        result = await _linking(work).confirm(session.user_id, context.deps.clock.agora())
+        result = await _linking(work).confirm(
+            session.user_id, body.expires_at, context.deps.clock.agora()
+        )
     if result is ConfirmStatus.ALREADY_LINKED:
         raise _already_linked()
     if result is ConfirmStatus.NOTHING_PENDING:
         raise ApiError(409, "nada_para_confirmar")
+    if result is ConfirmStatus.CODE_CHANGED:
+        raise ApiError(409, "codigo_mudou")
     return Response(status_code=204)
 
 

@@ -11,6 +11,7 @@ from collections.abc import Coroutine, Mapping, Sequence
 from contextvars import ContextVar
 from dataclasses import dataclass, field
 from datetime import datetime
+from functools import partial
 
 from procrastinate import App
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker
@@ -461,7 +462,7 @@ def portas_da_sessao(sessao: AsyncSession, compartilhadas: Compartilhadas) -> Po
         lembretes=tarefas,
         ia=compartilhadas.ia,
         concluir_onboarding=ConcluirOnboardingSQL(sessao),
-        apagar_dados=montar_apagar_dados(sessao),
+        apagar_dados=partial(montar_apagar_dados(sessao), require_account=True),
         reservar_vaga=montar_reservar_vaga(sessao, compartilhadas.relogio),
         reminder_completion=montar_reminder_completion(sessao, compartilhadas.relogio),
         invites=montar_invites(sessao),

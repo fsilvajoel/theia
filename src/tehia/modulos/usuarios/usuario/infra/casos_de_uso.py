@@ -50,13 +50,19 @@ class ApagarDadosUsuario:
 
     Cada dono de dados entra como um ``ApagadorDadosPort``, ligado em ``apps``;
     a linha de ``usuarios`` sai por último.
+
+    ``require_account`` é para quem acabou de ver a conta (WhatsApp e web): se ela sumiu até
+    a trava (juntada a outra, por exemplo), devolve ``usuario_inexistente`` em vez de dizer
+    que apagou.
     """
 
     def __init__(self, sessao: AsyncSession, apagadores: Sequence[ApagadorDadosPort]) -> None:
         self._sessao = sessao
         self._apagadores = tuple(apagadores)
 
-    async def __call__(self, usuario_id: UsuarioId) -> Resultado[None, list[Erro]]:
+    async def __call__(
+        self, usuario_id: UsuarioId, *, require_account: bool = False
+    ) -> Resultado[None, list[Erro]]:
         try:
             resultado = await self._sessao.execute(
                 select(UsuarioModelo.canal, UsuarioModelo.telefone)
@@ -64,6 +70,9 @@ class ApagarDadosUsuario:
                 .with_for_update()
             )
             linha = resultado.one_or_none()
+            if linha is None and require_account:
+                await self._sessao.rollback()
+                return Err([Erro("usuario_inexistente", "Usuário não encontrado.")])
             titular = TitularDados(
                 usuario_id=usuario_id,
                 canal=None if linha is None else linha.canal,

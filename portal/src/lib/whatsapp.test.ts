@@ -5,6 +5,7 @@ import type { LinkCode, PendingLink, WhatsappStatus } from "./api/tipos";
 import {
   actionErrorText,
   announcement,
+  pairChanged,
   pendingFromCode,
   validUntil,
   viewOf,
@@ -83,9 +84,34 @@ describe("viewOf", () => {
     });
     expect(viewOf(status, null)).toEqual({
       kind: "waiting_web",
+      expiresAt: EXPIRES,
       suffix: "1234",
       merges: true,
     });
+  });
+});
+
+describe("pairChanged", () => {
+  const shown = {
+    expiresAt: "2026-12-28T17:10:00.123456Z",
+    suffix: "1234",
+    merges: false,
+  };
+  const now = (expires_at: string): WhatsappStatus =>
+    pending({ state: "waiting_web", expires_at, phone_suffix: "1234" });
+
+  it("mantém o diálogo enquanto o código é o mesmo", () => {
+    expect(pairChanged(shown, viewOf(now(shown.expiresAt), null))).toBe(false);
+  });
+
+  it("percebe outro código, mesmo um microssegundo depois", () => {
+    const other = now("2026-12-28T17:10:00.123457Z");
+    expect(pairChanged(shown, viewOf(other, null))).toBe(true);
+  });
+
+  it("percebe que não há mais o que confirmar", () => {
+    expect(pairChanged(shown, viewOf(pending({}), null))).toBe(true);
+    expect(pairChanged(shown, null)).toBe(true);
   });
 });
 
@@ -103,6 +129,7 @@ describe("actionErrorText", () => {
     [new ApiError(409, "whatsapp_ja_ligado"), "já está ligado"],
     [new ApiError(429, "muitas_tentativas"), "Muitos códigos"],
     [new ApiError(409, "nada_para_confirmar"), "não vale mais"],
+    [new ApiError(409, "codigo_mudou"), "O pedido mudou"],
     [new ApiError(0, "sem_conexao"), "Não deu"],
     [new Error("x"), "Não deu"],
   ])("explica %s", (error, part) => {
@@ -121,7 +148,12 @@ describe("announcement", () => {
   it("diz o que falta em cada espera", () => {
     expect(announcement({ kind: "waiting_phone" })).toContain("responda 1");
     expect(
-      announcement({ kind: "waiting_web", suffix: "1234", merges: false }),
+      announcement({
+        kind: "waiting_web",
+        expiresAt: EXPIRES,
+        suffix: "1234",
+        merges: false,
+      }),
     ).toContain("1234");
   });
 

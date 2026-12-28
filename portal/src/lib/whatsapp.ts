@@ -7,7 +7,25 @@ export type WhatsappView =
   /** `code` é nulo quando a página não tem o código que está valendo. */
   | { kind: "waiting_code"; code: LinkCode | null }
   | { kind: "waiting_phone" }
-  | { kind: "waiting_web"; suffix: string | null; merges: boolean };
+  | ({ kind: "waiting_web" } & LinkPair);
+
+/** O par que a tela mostra; `expiresAt` identifica o código no servidor. */
+export interface LinkPair {
+  expiresAt: string;
+  suffix: string | null;
+  merges: boolean;
+}
+
+/**
+ * O pedido deixou de ser o que o diálogo congelou ao abrir. Compara o texto do
+ * instante, sem passar por `Date`, que perderia os microssegundos.
+ */
+export function pairChanged(shown: LinkPair, view: WhatsappView | null): boolean {
+  return view?.kind !== "waiting_web" || view.expiresAt !== shown.expiresAt;
+}
+
+export const PAIR_CHANGED =
+  "O pedido mudou. Confira o número antes de confirmar.";
 
 function sameInstant(a: string, b: string): boolean {
   return Math.abs(Date.parse(a) - Date.parse(b)) < 1000;
@@ -37,6 +55,7 @@ export function viewOf(
     case "waiting_web":
       return {
         kind: "waiting_web",
+        expiresAt: pending.expires_at,
         suffix: pending.phone_suffix,
         merges: pending.merges_accounts,
       };
@@ -64,6 +83,9 @@ export function actionErrorText(error: unknown): string {
     }
     if (error.code === "nada_para_confirmar") {
       return "Esse pedido não vale mais. Gere outro código.";
+    }
+    if (error.code === "codigo_mudou") {
+      return PAIR_CHANGED;
     }
     if (error.status === 429) {
       return "Muitos códigos em pouco tempo. Tente de novo mais tarde.";

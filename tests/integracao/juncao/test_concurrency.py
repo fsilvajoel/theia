@@ -18,6 +18,7 @@ from tehia.modulos.desafios.infra.repository import SqlChallengeRepository
 from tehia.modulos.usuarios.usuario.infra.modelo import UsuarioModelo
 from tehia.shared.ids import UsuarioId
 from tehia.shared.portas.exclusao import ApagadorDadosPort, TitularDados
+from tehia.shared.resultado import Err, Ok
 from tests.integracao.juncao.support import NOW, TODAY, Database
 from tests.integracao.web.support import URL
 
@@ -139,21 +140,28 @@ async def test_merge_waits_for_delete_and_gives_up(world: World, deleted: str) -
 
 @pytest.mark.parametrize("deleted", ["survivor", "absorbed"])
 async def test_delete_waits_for_the_merge(world: World, deleted: str) -> None:
+    """Como o WhatsApp e a web apagam: exigindo a conta que viram antes."""
     survivor, absorbed = await world.seeded()
+    target = survivor if deleted == "survivor" else absorbed
+
+    async def delete() -> object:
+        async with world.session() as session:
+            return await montar_apagar_dados(session)(UsuarioId(target), require_account=True)
+
     async with world.session() as session, session.begin():
         assert await world.merge(survivor, absorbed, session)
-        deletion = await world.blocked(
-            world.delete(survivor if deleted == "survivor" else absorbed)
-        )
-    await deletion
+        deletion = await world.blocked(delete())
 
     tasks = "SELECT count(*) FROM tarefas WHERE usuario_id IN (:s, :a)"
-    # Apagar a absorvida depois da junção não leva nada; apagar a que ficou leva tudo.
-    expected = 0 if deleted == "survivor" else 2
-    assert await world.value(tasks, s=survivor, a=absorbed) == expected
-    assert await world.references(absorbed) == 0
+    # Apagar a absorvida depois da junção não diz que apagou; apagar a que ficou leva tudo.
     if deleted == "survivor":
+        assert await deletion == Ok(None)
+        assert await world.value(tasks, s=survivor, a=absorbed) == 0
         assert await world.references(survivor) == 0
+    else:
+        assert isinstance(await deletion, Err)
+        assert await world.value(tasks, s=survivor, a=absorbed) == 2
+    assert await world.references(absorbed) == 0
 
 
 async def _challenge(world: World, user: UUID) -> UUID:
