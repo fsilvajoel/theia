@@ -32,6 +32,7 @@ def upgrade() -> None:
             liberado_em TIMESTAMPTZ,
             meta SMALLINT,
             proximo_id UUID REFERENCES desafios (id) ON DELETE SET NULL,
+            dias_de_quem_saiu INTEGER NOT NULL DEFAULT 0 CHECK (dias_de_quem_saiu >= 0),
             criado_em TIMESTAMPTZ NOT NULL
         );
         """

@@ -8,7 +8,7 @@ from datetime import date, datetime
 from enum import StrEnum
 from uuid import UUID
 
-from tehia.modulos.desafios.dominio.board import group_goal
+from tehia.modulos.desafios.dominio.board import Member, group_goal, member_days
 from tehia.modulos.desafios.dominio.challenge import (
     ENTRY_DAYS,
     Challenge,
@@ -17,9 +17,10 @@ from tehia.modulos.desafios.dominio.challenge import (
     can_mark,
     local_day,
 )
-from tehia.modulos.desafios.providers.repository import ChallengeRepository
+from tehia.modulos.desafios.providers.repository import ChallengeRepository, MemberRow
 from tehia.shared.credenciais import digest
 from tehia.shared.ids import UsuarioId
+from tehia.shared.portas.dias_ativos import ActiveDaysPort
 
 
 class JoinStatus(StrEnum):
@@ -45,6 +46,22 @@ class InvitePreview:
     owner_nickname: str
 
 
+def to_member(
+    challenge: Challenge, row: MemberRow, active: frozenset[date], now: datetime
+) -> Member:
+    """``marked`` sai só com os dias do período desde a entrada, no fuso da pessoa."""
+    joined_on = local_day(row.joined_at, row.timezone)
+    first = max(challenge.starts_on, joined_on)
+    return Member(
+        user_id=row.user_id,
+        nickname=row.nickname,
+        joined_on=joined_on,
+        today=local_day(now, row.timezone),
+        marked=frozenset(day for day in row.marked if first <= day <= challenge.last_day),
+        active=active,
+    )
+
+
 async def freeze_goal(
     repository: ChallengeRepository, challenge: Challenge, now: datetime
 ) -> Challenge:
@@ -68,10 +85,15 @@ async def freeze_goal(
 
 
 async def leave_challenge(
-    repository: ChallengeRepository, user_id: UsuarioId, challenge_id: ChallengeId, now: datetime
+    repository: ChallengeRepository,
+    active_days: ActiveDaysPort,
+    user_id: UsuarioId,
+    challenge_id: ChallengeId,
+    now: datetime,
 ) -> bool:
-    """Regra de saída, usada por ``Participation.leave`` e pelo apagador.
+    """Regra de saída, usada por ``leave``, ``remove`` e pelo apagador.
 
+    Os dias da pessoa passam a ``departed_days``, para o total não denunciar o que era dela.
     Fixa a meta antes; o dono passa a quem entrou primeiro; sem ninguém, o desafio é apagado.
     ``False`` se a pessoa não participa.
     """
@@ -79,22 +101,32 @@ async def leave_challenge(
     if challenge is None:
         return False
     members = await repository.members(challenge_id)
-    remaining = [member for member in members if member.user_id != user_id]
-    if len(remaining) == len(members):
+    leaving = next((member for member in members if member.user_id == user_id), None)
+    if leaving is None:
         return False
+    remaining = [member for member in members if member.user_id != user_id]
     challenge = await freeze_goal(repository, challenge, now)
+    # Antes de tirar a pessoa: as marcações dela são fonte de dia ativo.
+    active = await active_days.days_by_user([user_id], challenge.starts_on, challenge.last_day)
+    days = member_days(challenge, to_member(challenge, leaving, active[user_id], now))
     await repository.remove_member(challenge_id, user_id)
     if not remaining:
         await repository.delete(challenge_id)
-    elif challenge.owner_id == user_id:
-        await repository.save(replace(challenge, owner_id=remaining[0].user_id))
+        return True
+    owner_id = remaining[0].user_id if challenge.owner_id == user_id else challenge.owner_id
+    await repository.save(
+        replace(challenge, owner_id=owner_id, departed_days=challenge.departed_days + days)
+    )
     return True
 
 
 class Participation:
-    def __init__(self, repository: ChallengeRepository, secret: str) -> None:
+    def __init__(
+        self, repository: ChallengeRepository, secret: str, active_days: ActiveDaysPort
+    ) -> None:
         self._repository = repository
         self._secret = secret
+        self._active_days = active_days
 
     async def preview(self, token: str, now: datetime) -> InvitePreview | None:
         """Resumo público do convite; ``None`` para link inválido ou trocado."""
@@ -125,7 +157,9 @@ class Participation:
 
     async def leave(self, user_id: UsuarioId, challenge_id: ChallengeId, now: datetime) -> bool:
         """Sai do desafio; ``False`` se não participa."""
-        return await leave_challenge(self._repository, user_id, challenge_id, now)
+        return await leave_challenge(
+            self._repository, self._active_days, user_id, challenge_id, now
+        )
 
     async def mark(
         self,

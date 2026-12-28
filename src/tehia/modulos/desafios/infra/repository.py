@@ -16,7 +16,7 @@ from tehia.shared.ids import UsuarioId
 
 _COLUMNS = (
     "d.id, d.dono_id, d.assunto, d.duracao, d.inicio, d.fuso, d.capacidade, "
-    "d.convite_versao, d.liberado_em, d.meta, d.proximo_id"
+    "d.convite_versao, d.liberado_em, d.meta, d.proximo_id, d.dias_de_quem_saiu"
 )
 
 # Uma consulta só para o grupo inteiro, com os dias de cada pessoa agregados. Os LEFT JOIN
@@ -70,6 +70,7 @@ def _challenge(row: RowMapping) -> Challenge:
         released=row["liberado_em"] is not None,
         goal=row["meta"],
         next_id=None if row["proximo_id"] is None else ChallengeId(row["proximo_id"]),
+        departed_days=row["dias_de_quem_saiu"],
     )
 
 
@@ -85,6 +86,7 @@ def _values(challenge: Challenge) -> dict[str, object]:
         "version": challenge.invite_version,
         "goal": challenge.goal,
         "next_id": challenge.next_id,
+        "departed": challenge.departed_days,
     }
 
 
@@ -123,9 +125,10 @@ class SqlChallengeRepository(ChallengeRepository):
             text(
                 "INSERT INTO desafios (id, criador_id, dono_id, assunto, duracao, inicio, fuso, "
                 "capacidade, convite_versao, convite_resumo, codigo_liberacao, liberado_em, "
-                "meta, proximo_id, criado_em) VALUES (:id, :owner, :owner, :topic, :duration, "
+                "meta, proximo_id, dias_de_quem_saiu, criado_em) VALUES (:id, :owner, :owner, "
+                ":topic, :duration, "
                 ":starts_on, :timezone, :capacity, :version, :digest, :code, :released_at, "
-                ":goal, :next_id, :now) ON CONFLICT DO NOTHING RETURNING id"
+                ":goal, :next_id, :departed, :now) ON CONFLICT DO NOTHING RETURNING id"
             ),
             {
                 **_values(challenge),
@@ -166,7 +169,7 @@ class SqlChallengeRepository(ChallengeRepository):
                 "convite_versao = :version, "
                 "convite_resumo = COALESCE(:digest, convite_resumo), "
                 "liberado_em = CASE WHEN :released THEN COALESCE(liberado_em, now()) END, "
-                "meta = :goal, proximo_id = :next_id WHERE id = :id"
+                "meta = :goal, proximo_id = :next_id, dias_de_quem_saiu = :departed WHERE id = :id"
             ),
             {**_values(challenge), "digest": invite_digest, "released": challenge.released},
         )

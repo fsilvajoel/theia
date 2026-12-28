@@ -59,6 +59,8 @@ class Challenge:
     released: bool
     goal: int | None
     next_id: ChallengeId | None
+    departed_days: int = 0
+    """Dias ativos de quem já saiu, num total sem ligação com pessoa. Nunca vai para a API."""
 
     @property
     def last_day(self) -> date:

@@ -35,21 +35,26 @@ def group_goal(members: int, duration: int) -> int:
     return (members * duration * 3 + 4) // 5
 
 
-def group_total(challenge: Challenge, members: Sequence[Member]) -> int | None:
-    """Dias ativos do grupo no período; ``None`` com menos de 4 participantes.
+def member_days(challenge: Challenge, member: Member) -> int:
+    """Quanto a pessoa soma ao grupo: ``active`` unido a ``marked`` no período, desde a entrada.
 
-    Por pessoa, ``active`` unido a ``marked`` desde a entrada, sem o hoje não marcado.
+    O hoje dela só conta se estiver marcado.
+    """
+    first = max(challenge.starts_on, member.joined_on)
+    return sum(
+        first <= day <= challenge.last_day and (day in member.marked or day < member.today)
+        for day in member.active | member.marked
+    )
+
+
+def group_total(challenge: Challenge, members: Sequence[Member]) -> int | None:
+    """Dias ativos do grupo no período; ``None`` com menos de 4 participantes atuais.
+
+    Soma ``member_days`` de quem está com o que ``departed_days`` guardou de quem saiu.
     """
     if len(members) < MIN_FOR_TOTAL:
         return None
-    total = 0
-    for member in members:
-        first = max(challenge.starts_on, member.joined_on)
-        total += sum(
-            first <= day <= challenge.last_day and (day in member.marked or day < member.today)
-            for day in member.active | member.marked
-        )
-    return total
+    return challenge.departed_days + sum(member_days(challenge, member) for member in members)
 
 
 def leaderboard(members: Sequence[Member], me: UsuarioId) -> list[BoardRow]:

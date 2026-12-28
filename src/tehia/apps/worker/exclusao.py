@@ -2,6 +2,7 @@
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from tehia.adaptadores.banco.dias_ativos import SqlActiveDays
 from tehia.adaptadores.banco.exclusao import ApagadorBancoSQL
 from tehia.adaptadores.procrastinate.exclusao import ApagadorFilaSQL
 from tehia.modulos.captura.tarefa.infra.exclusao import ApagadorTarefasSQL
@@ -24,14 +25,15 @@ def montar_apagar_dados(sessao: AsyncSession) -> ApagarDadosUsuario:
     return ApagarDadosUsuario(
         sessao,
         (
+            # Primeiro: soma os dias ativos ao grupo antes de apagarem as conclusões, e lê os
+            # apelidos antes das guildas.
+            ApagadorDesafiosSQL(sessao, SqlActiveDays(sessao)),
             ApagadorTarefasSQL(sessao),
             ApagadorPontuacaoSQL(sessao),
             ApagadorPerguntasSQL(sessao),
             ApagadorTurmasSQL(sessao),
             ApagadorConvitesSQL(sessao),
             ApagadorCardsSQL(sessao),
-            # Antes das guildas, que apagam os apelidos.
-            ApagadorDesafiosSQL(sessao),
             ApagadorGuildasSQL(sessao),
             ApagadorMuseSQL(sessao),
             ApagadorContasSQL(sessao),

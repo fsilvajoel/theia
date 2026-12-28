@@ -5,7 +5,7 @@ from datetime import date, datetime, timedelta
 from typing import Final
 from uuid import uuid4
 
-from tehia.modulos.desafios.casos_de_uso.participate import freeze_goal
+from tehia.modulos.desafios.casos_de_uso.participate import leave_challenge
 from tehia.modulos.desafios.dominio.challenge import (
     DURATIONS,
     FREE_CAPACITY,
@@ -21,6 +21,7 @@ from tehia.modulos.desafios.providers.repository import ChallengeRepository
 from tehia.shared.credenciais import digest, generate_link_code
 from tehia.shared.erros import Erro
 from tehia.shared.ids import UsuarioId
+from tehia.shared.portas.dias_ativos import ActiveDaysPort
 from tehia.shared.resultado import Err, Ok, Resultado
 
 MAX_DAYS_AHEAD: Final = 30
@@ -44,9 +45,12 @@ def _invalid_start(starts_on: date, today: date) -> Erro | None:
 
 
 class ManageChallenges:
-    def __init__(self, repository: ChallengeRepository, secret: str) -> None:
+    def __init__(
+        self, repository: ChallengeRepository, secret: str, active_days: ActiveDaysPort
+    ) -> None:
         self._repository = repository
         self._secret = secret
+        self._active_days = active_days
 
     async def create(
         self,
@@ -94,9 +98,13 @@ class ManageChallenges:
         target = next((m for m in members if m.nickname == nickname and m.user_id != user_id), None)
         if target is None:
             return False
-        challenge = await freeze_goal(self._repository, challenge, now)
-        await self._repository.remove_member(challenge_id, target.user_id)
-        await self._rotate(challenge)
+        await leave_challenge(
+            self._repository, self._active_days, target.user_id, challenge_id, now
+        )
+        # A saída gravou a meta e os dias de quem saiu: a troca do link parte do estado novo.
+        current = await self._repository.get(challenge_id, lock=True)
+        if current is not None:
+            await self._rotate(current)
         return True
 
     async def repeat(
