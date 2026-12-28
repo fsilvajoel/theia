@@ -27,7 +27,7 @@ _LOCK_ACCOUNT: Final = text(
 
 _ADVISORY_LOCK: Final = text("SELECT pg_advisory_xact_lock(hashtext(:key))")
 
-# Depois das travas consultivas: desafios, guildas, turmas e sequências, sempre na ordem do id.
+# Depois da trava consultiva: desafios, guildas, turmas e sequências, sempre na ordem do id.
 _ROW_LOCKS: Final = _statements(
     """
     SELECT id FROM desafios
@@ -332,10 +332,13 @@ class SqlAccountMerge(AccountMergePort):
     async def _lock_related(
         self, survivor_id: UsuarioId, absorbed_id: UsuarioId, params: dict[str, UUID | str]
     ) -> None:
-        """Mesma ordem do APAGAR: pessoa, depois desafio e guilda."""
-        for prefix in ("desafios", "guildas"):
-            for user_id in sorted((survivor_id, absorbed_id)):
-                await self._session.execute(_ADVISORY_LOCK, {"key": f"{prefix}:{user_id}"})
+        """Trava consultiva de guilda (o WhatsApp não trava a conta) e depois as linhas.
+
+        A trava ``desafios:{id}`` não é precisa: quem a pega segura antes a linha da conta,
+        que ``lock_accounts`` já tem.
+        """
+        for user_id in sorted((survivor_id, absorbed_id)):
+            await self._session.execute(_ADVISORY_LOCK, {"key": f"guildas:{user_id}"})
         for statement in _ROW_LOCKS:
             await self._session.execute(statement, params)
 

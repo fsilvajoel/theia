@@ -206,6 +206,15 @@ class Database:
             now=NOW,
         )
 
+    async def nickname_if_missing(self, user: UUID) -> None:
+        await self.run(
+            "INSERT INTO apelidos (usuario_id, apelido, criado_em) VALUES (:u, :name, :now) "
+            "ON CONFLICT (usuario_id) DO NOTHING",
+            u=user,
+            name=uuid4().hex[:12],
+            now=NOW,
+        )
+
     async def job(self, user: UUID, *, status: str = "todo", phone: str | None = None) -> int:
         found = await self.value(
             "INSERT INTO procrastinate_jobs (queue_name, task_name, args, status, lock) "
