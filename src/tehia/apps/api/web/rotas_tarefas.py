@@ -8,6 +8,12 @@ from zoneinfo import ZoneInfo
 from fastapi import APIRouter, Response
 
 from tehia.apps.api.conclusao import CompletionStatus
+from tehia.modulos.captura.tarefa.dominio.criacao import (
+    MAX_PENDING_TASKS,
+    TaskRejection,
+    check_due,
+    clean_text,
+)
 from tehia.modulos.contas.dominio.access import WebSession
 from tehia.shared.dias_ativos import celebration, load_streak, milestones
 from tehia.shared.peso_tarefa import PesoTarefa
@@ -32,11 +38,8 @@ from .seguranca import ApiError, Context, Registered, WebContext
 
 router: Final = APIRouter(prefix="/api")
 
-MAX_TASK_TEXT: Final = 120
-MAX_PENDING_TASKS: Final = 200
 _RECENT_DAYS: Final = 30
 _HISTORY_DAYS: Final = 84
-_MAX_AHEAD: Final = timedelta(days=366)
 
 
 def _today(context: WebContext, session: WebSession) -> date:
@@ -48,15 +51,6 @@ def _task_id(raw: str) -> UUID:
         return UUID(raw)
     except ValueError:
         raise ApiError(404, "tarefa_nao_encontrada") from None
-
-
-def _check_due(context: WebContext, due: datetime) -> None:
-    if not context.deps.task_times:
-        raise ApiError(422, "horario_indisponivel")
-    now = context.deps.clock.agora()
-    # Folga de um minuto: o campo só tem minutos.
-    if not now - timedelta(minutes=1) <= due <= now + _MAX_AHEAD:
-        raise ApiError(422, "horario_invalido")
 
 
 async def _active_days(context: WebContext, session: WebSession, today: date) -> frozenset[date]:
@@ -89,17 +83,20 @@ async def list_tasks(session: Registered, context: Context) -> TaskList:
 
 @router.post("/tarefas", status_code=201, response_model_exclude_none=True)
 async def create_task(body: TaskInput, session: Registered, context: Context) -> TaskItem:
-    text = body.text.strip()
-    # O NUL o Postgres não guarda.
-    if not 1 <= len(text) <= MAX_TASK_TEXT or "\x00" in text:
-        raise ApiError(422, "texto_invalido")
+    text = clean_text(body.text)
+    if text is None:
+        raise ApiError(422, TaskRejection.INVALID_TEXT)
     if body.due is not None:
-        _check_due(context, body.due)
+        rejected = check_due(
+            body.due, context.deps.clock.agora(), task_times=context.deps.task_times
+        )
+        if rejected is not None:
+            raise ApiError(422, rejected)
     async with context.deps.scope() as work:
         if not await work.lock_account(session.user_id):
             raise ApiError(401, "nao_autenticado")
         if await work.tasks.pending_count(session.user_id) >= MAX_PENDING_TASKS:
-            raise ApiError(409, "limite_de_tarefas")
+            raise ApiError(409, TaskRejection.TOO_MANY)
         return await work.tasks.create(
             session.user_id, text, context.deps.clock.agora(), body.due, body.weight
         )

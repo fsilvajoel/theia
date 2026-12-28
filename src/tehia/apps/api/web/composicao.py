@@ -3,6 +3,7 @@
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from datetime import datetime
+from functools import partial
 from uuid import UUID
 
 import structlog
@@ -17,6 +18,7 @@ from tehia.adaptadores.configuracao.web import WebConfig, fixed_login
 from tehia.adaptadores.email.smtp import SmtpEmail
 from tehia.adaptadores.relogio.sistema import RelogioSistema
 from tehia.apps.api.conclusao import CompletionResult, complete_task
+from tehia.apps.api.trava_conta import lock_account
 from tehia.apps.worker.charges import build_charging
 from tehia.apps.worker.exclusao import montar_apagar_dados
 from tehia.apps.worker.whatsapp_link import build_whatsapp_linking
@@ -70,31 +72,11 @@ class SqlWebTasks(WebTasks):
         return [self._item(task.id, task.texto, task.quando, task.peso) for task in tasks]
 
     async def done_since(self, user_id: UsuarioId, since: datetime) -> list[TaskItem]:
-        found = await self._session.execute(
-            select(TarefaModelo.id, TarefaModelo.texto, TarefaModelo.quando, TarefaModelo.peso)
-            .where(
-                TarefaModelo.usuario_id == user_id,
-                TarefaModelo.status == StatusTarefa.FEITA.value,
-                TarefaModelo.concluida_em >= since,
-            )
-            .order_by(TarefaModelo.concluida_em, TarefaModelo.id)
-        )
-        return [self._item(row.id, row.texto, row.quando, row.peso) for row in found]
+        tasks = await self._repository.done_since(user_id, since)
+        return [self._item(task.id, task.texto, task.quando, task.peso) for task in tasks]
 
     async def pending_count(self, user_id: UsuarioId) -> int:
-        # Trava própria até o commit: criações simultâneas não passam juntas pelo teto.
-        await self._session.execute(
-            select(func.pg_advisory_xact_lock(func.hashtextextended(f"web-tasks:{user_id}", 0)))
-        )
-        count = await self._session.scalar(
-            select(func.count())
-            .select_from(TarefaModelo)
-            .where(
-                TarefaModelo.usuario_id == user_id,
-                TarefaModelo.status == StatusTarefa.PENDENTE.value,
-            )
-        )
-        return count or 0
+        return await self._repository.pending_count(user_id)
 
     async def create(
         self,
@@ -168,15 +150,6 @@ def web_dependencies(settings: Settings, config: WebConfig, engine: AsyncEngine)
     async def scope() -> AsyncIterator[WebWork]:
         async with sessions() as session, session.begin():
 
-            async def lock_account(user_id: UsuarioId) -> bool:
-                # FOR SHARE: o APAGAR (FOR UPDATE) espera o commit.
-                found = await session.execute(
-                    select(UsuarioModelo.id)
-                    .where(UsuarioModelo.id == user_id)
-                    .with_for_update(read=True)
-                )
-                return found.scalar_one_or_none() is not None
-
             async def lock_account_for_write(user_id: UsuarioId) -> bool:
                 # FOR NO KEY UPDATE: quem vai gravar na linha entra na fila já aqui;
                 # dois FOR SHARE seguidos de UPDATE se travariam um ao outro.
@@ -196,7 +169,7 @@ def web_dependencies(settings: Settings, config: WebConfig, engine: AsyncEngine)
                 rooms=SqlRoomRepository(session),
                 notices=SqlNoticeRepository(session),
                 events=EventosSQL(session),
-                lock_account=lock_account,
+                lock_account=partial(lock_account, session),
                 lock_account_for_write=lock_account_for_write,
                 whatsapp=build_whatsapp_linking(session, config.secret),
                 summary=SqlSummaryPreference(session),

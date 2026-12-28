@@ -21,15 +21,20 @@ from tehia.apps.api.muse.contracts import (
     ChallengePort,
     ChallengesOutput,
     CompletionOutput,
+    CreateTaskOutput,
+    CreateTaskStatus,
     DayChoice,
     GamificationPort,
     GuildsOutput,
     GuildsStatus,
+    ListTasksOutput,
     MarkChallengeOutput,
     MarkChallengeStatus,
     MuseUser,
     NextActionOutput,
     ProgressOutput,
+    TaskPort,
+    WeightName,
 )
 from tehia.apps.api.muse.guard import RateLimiter
 from tehia.apps.api.muse.server import (
@@ -37,6 +42,7 @@ from tehia.apps.api.muse.server import (
     FORBIDDEN_MESSAGE,
     INVALID_ARGUMENTS_MESSAGE,
     OLD_CONSENT_MESSAGE,
+    OLD_TASK_CONSENT_MESSAGE,
     RATE_LIMITED_MESSAGE,
     UNKNOWN_TOOL_MESSAGE,
     MuseTools,
@@ -53,7 +59,12 @@ FULL_ACCESS = "full-token"
 READ_ACCESS = "read-token"
 OLD_CONSENT_ACCESS = "old-consent-token"
 UNKNOWN_ACCESS = "nope"
-USER = MuseUser(user_id=UsuarioId(uuid4()), timezone="America/Sao_Paulo", challenges_consented=True)
+USER = MuseUser(
+    user_id=UsuarioId(uuid4()),
+    timezone="America/Sao_Paulo",
+    challenges_consented=True,
+    tasks_consented=True,
+)
 OLD_USER = MuseUser(user_id=UsuarioId(uuid4()), timezone="America/Sao_Paulo")
 
 
@@ -151,12 +162,36 @@ class FakeChallenges(ChallengePort):
         return MarkChallengeOutput(message="Marcado.", status=MarkChallengeStatus.MARKED)
 
 
+@dataclass
+class FakeTasks(TaskPort):
+    created: list[tuple[UsuarioId, str, WeightName, datetime | None]] = field(default_factory=list)
+
+    async def list_tasks(self, user: MuseUser) -> ListTasksOutput:
+        return ListTasksOutput(message="Tarefas.")
+
+    async def create_task(
+        self, user: MuseUser, text: str, weight: WeightName, due: datetime | None
+    ) -> CreateTaskOutput:
+        self.created.append((user.user_id, text, weight, due))
+        return CreateTaskOutput(message="Anotei.", status=CreateTaskStatus.CREATED)
+
+
 @asynccontextmanager
-async def running(challenges: ChallengePort | None = None) -> AsyncIterator[Harness]:
+async def running(
+    challenges: ChallengePort | None = None, tasks: TaskPort | None = None
+) -> AsyncIterator[Harness]:
     gamification = FakeGamification()
     events = FakeEventos()
     authority = FakeAuthority()
-    tools = MuseTools(gamification, authority, events, FakeRelogio(NOW), RateLimiter(), challenges)
+    tools = MuseTools(
+        gamification,
+        authority,
+        events,
+        FakeRelogio(NOW),
+        RateLimiter(),
+        challenges,
+        tasks=tasks,
+    )
     server, app = build_mcp_app(CONFIG, tools, authority)
     async with (
         server.session_manager.run(),
@@ -209,6 +244,55 @@ async def test_lists_the_four_tools_with_annotations_and_closed_schemas() -> Non
         assert tool["annotations"]["destructiveHint"] is False
         assert tool["annotations"]["idempotentHint"] is True
         assert list(tool["inputSchema"].get("properties", {})) == (["task_id"] if writes else [])
+
+
+async def test_task_tools_take_only_structured_fields() -> None:
+    tasks = FakeTasks()
+    async with running(tasks=tasks) as harness:
+        tools = {
+            tool["name"]: tool
+            for tool in (await harness.rpc("tools/list")).json()["result"]["tools"]
+        }
+        await harness.call("criar_tarefa", {"text": "regar"})
+        await harness.call(
+            "criar_tarefa",
+            {"text": "ler", "weight": "leve", "due": "2026-12-27T18:00:00-03:00"},
+        )
+        bad: tuple[dict[str, object], ...] = (
+            {},
+            {"text": "x", "weight": 3},
+            {"text": "x", "due": "2026-12-27T18:00:00"},
+            {"text": "x", "usuario_id": str(uuid4())},
+        )
+        refused = [await harness.call("criar_tarefa", arguments) for arguments in bad]
+        read_only = await harness.call("criar_tarefa", {"text": "x"}, token=READ_ACCESS)
+        listed = await harness.call("listar_tarefas", token=READ_ACCESS)
+
+    assert set(tools["criar_tarefa"]["inputSchema"]["properties"]) == {"text", "weight", "due"}
+    assert tools["criar_tarefa"]["annotations"]["readOnlyHint"] is False
+    assert tools["criar_tarefa"]["annotations"]["idempotentHint"] is False
+    assert tools["listar_tarefas"]["annotations"]["readOnlyHint"] is True
+    assert [(user, text, weight) for user, text, weight, _ in tasks.created] == [
+        (USER.user_id, "regar", "media"),
+        (USER.user_id, "ler", "leve"),
+    ]
+    assert tasks.created[1][3] == datetime(2026, 12, 27, 21, tzinfo=UTC)
+    assert all(_texts(result) == [INVALID_ARGUMENTS_MESSAGE] for result in refused)
+    assert _texts(read_only) == [FORBIDDEN_MESSAGE]
+    assert "isError" not in listed or listed["isError"] is False
+
+
+async def test_old_consent_lists_but_does_not_create_tasks() -> None:
+    tasks = FakeTasks()
+    async with running(tasks=tasks) as harness:
+        listed = await harness.rpc("tools/list", token=OLD_CONSENT_ACCESS)
+        refused = await harness.call("criar_tarefa", {"text": "x"}, token=OLD_CONSENT_ACCESS)
+
+    names = [tool["name"] for tool in listed.json()["result"]["tools"]]
+    assert "listar_tarefas" in names
+    assert "criar_tarefa" not in names
+    assert _texts(refused) == [OLD_TASK_CONSENT_MESSAGE]
+    assert tasks.created == []
 
 
 async def test_without_the_challenge_port_the_tools_do_not_exist() -> None:

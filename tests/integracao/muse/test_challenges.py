@@ -356,7 +356,7 @@ async def test_flag_off_changes_nothing(world: World) -> None:
     async with serving(challenges=False) as client:
         tokens = await link(world, client, ana)
 
-        assert len(await tool_names(client, tokens)) == 4
+        assert len(await tool_names(client, tokens)) == 6
         assert "Essa ferramenta não existe." in await call(client, tokens, "ver_desafios")
     await forget_connector(world, ana, tokens)
 
@@ -367,7 +367,7 @@ async def test_old_consent_is_kept_but_reconnecting_unlocks_the_challenges(world
     async with serving(challenges=False) as client:
         old = await link(world, client, ana)
     async with serving(challenges=True) as client:
-        assert len(await tool_names(client, old)) == 4
+        assert len(await tool_names(client, old)) == 6
         for name in ("ver_desafios", "marcar_desafio"):
             refused = await call(client, old, name)
             assert "conecte a Tehia de novo" in refused
@@ -378,7 +378,7 @@ async def test_old_consent_is_kept_but_reconnecting_unlocks_the_challenges(world
 
         new = await link(world, client, ana)
 
-        assert len(await tool_names(client, new)) == 6
+        assert len(await tool_names(client, new)) == 8
         assert "Leitura · Ana · 7 dias" in await call(client, new, "ver_desafios")
     await forget_connector(world, ana, old, new)
 
@@ -388,7 +388,7 @@ async def test_consent_is_checked_on_every_call(world: World) -> None:
     await world.challenge(ana)
     async with serving(challenges=True) as client:
         tokens = await link(world, client, ana)
-        assert len(await tool_names(client, tokens)) == 6
+        assert len(await tool_names(client, tokens)) == 8
         async with world.engine.begin() as connection:
             await connection.execute(
                 text("UPDATE muse_links SET consent_version = :v WHERE user_id = :u"),

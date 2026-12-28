@@ -78,10 +78,33 @@ async def issue_link_code(engine: AsyncEngine, secret: str, user_id: UsuarioId) 
     return code
 
 
+async def discover(client: httpx.AsyncClient, base_url: str) -> dict[str, str]:
+    """O que um cliente faz sabendo só o endereço do MCP: do 401 até os endpoints do OAuth."""
+    refused = await client.post("/muse/mcp", json={"jsonrpc": "2.0", "id": 1, "method": "ping"})
+    assert refused.status_code == 401
+    found = re.search(r'resource_metadata="([^"]+)"', refused.headers["www-authenticate"])
+    assert found is not None
+    resource = await client.get(found.group(1))
+    assert resource.status_code == 200, resource.text
+    assert resource.json()["resource"] == f"{base_url}/muse/mcp"
+    (issuer,) = resource.json()["authorization_servers"]
+    parts = urlsplit(issuer)
+    # RFC 8414: o caminho do emissor vai depois do ``.well-known``.
+    metadata = await client.get(
+        f"{parts.scheme}://{parts.netloc}/.well-known/oauth-authorization-server{parts.path}"
+    )
+    assert metadata.status_code == 200, metadata.text
+    document = metadata.json()
+    assert document["issuer"] == issuer
+    assert "S256" in document["code_challenge_methods_supported"]
+    return {key: document[f"{key}_endpoint"] for key in ("registration", "authorization", "token")}
+
+
 async def connect(client: httpx.AsyncClient, base_url: str, redirect_uri: str, code: str) -> Tokens:
-    """Registro dinâmico, PKCE, página com o código e o aceite, e troca pelo token."""
+    """Descoberta, registro dinâmico, PKCE, página com o código e o aceite, e troca pelo token."""
+    endpoints = await discover(client, base_url)
     registered = await client.post(
-        "/muse/register",
+        endpoints["registration"],
         json={
             "redirect_uris": [redirect_uri],
             "token_endpoint_auth_method": "none",
@@ -97,7 +120,7 @@ async def connect(client: httpx.AsyncClient, base_url: str, redirect_uri: str, c
     challenge = urlsafe_b64encode(sha256(verifier.encode()).digest()).rstrip(b"=").decode()
     state = token_urlsafe(8)
     authorize = await client.get(
-        "/muse/authorize",
+        endpoints["authorization"],
         params={
             "response_type": "code",
             "client_id": client_id,
@@ -133,7 +156,7 @@ async def connect(client: httpx.AsyncClient, base_url: str, redirect_uri: str, c
     assert returned["state"] == [state]
 
     exchanged = await client.post(
-        "/muse/token",
+        endpoints["token"],
         data={
             "grant_type": "authorization_code",
             "code": returned["code"][0],
@@ -223,7 +246,12 @@ async def test_from_link_code_to_unlink(engine: AsyncEngine) -> None:
             assert len(queue.enfileiradas) == 1
 
             listed = await rpc(tokens.access, "tools/list", {})
-            assert len(listed.json()["result"]["tools"]) == 4
+            assert len(listed.json()["result"]["tools"]) == 6
+            created = await call(tokens.access, "criar_tarefa", {"text": "ler um capítulo"})
+            assert created["status"] == "created"
+            entries = (await call(tokens.access, "listar_tarefas", {}))["pending"]
+            assert isinstance(entries, list)
+            assert [entry["text"] for entry in entries] == ["regar as plantas", "ler um capítulo"]
             next_action = await call(tokens.access, "proxima_acao", {})
             assert isinstance(next_action["task"], dict)
             assert next_action["task"]["task_id"] == str(task_id)
@@ -248,6 +276,18 @@ async def test_from_link_code_to_unlink(engine: AsyncEngine) -> None:
             assert (await rpc(tokens.access, "tools/list", {})).status_code == 401
             await call(access, "ver_progresso", {})
 
+            # Aceite anterior à criação de tarefas: segue listando, mas não cria.
+            async with engine.begin() as connection:
+                await connection.execute(
+                    text("UPDATE muse_links SET consent_version = '2026-12-27' WHERE user_id = :u"),
+                    {"u": user_id},
+                )
+            names = [
+                t["name"] for t in (await rpc(access, "tools/list", {})).json()["result"]["tools"]
+            ]
+            assert "listar_tarefas" in names
+            assert "criar_tarefa" not in names
+
             async with sql_repository_scope(engine)() as repository:
                 assert await repository.unlink(user_id)
             assert (await rpc(access, "tools/list", {})).status_code == 401
@@ -259,7 +299,7 @@ async def test_from_link_code_to_unlink(engine: AsyncEngine) -> None:
                     {"u": user_id, "t": "muse.ferramenta"},
                 )
             ).all()
-        assert len(events) == 6
+        assert len(events) == 8
         for _, data in events:
             assert set(data) == {"canal", "ferramenta", "resultado"}
     finally:

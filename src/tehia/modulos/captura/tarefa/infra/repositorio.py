@@ -80,6 +80,34 @@ class RepositorioTarefasSQL(
         )
         return [self._para_dominio(m) for m in resultado.scalars()]
 
+    async def done_since(self, usuario_id: UsuarioId, since: datetime) -> list[Tarefa]:
+        resultado = await self._sessao.execute(
+            select(TarefaModelo)
+            .where(
+                TarefaModelo.usuario_id == usuario_id,
+                TarefaModelo.status == StatusTarefa.FEITA.value,
+                TarefaModelo.concluida_em >= since,
+            )
+            .order_by(TarefaModelo.concluida_em, TarefaModelo.id)
+        )
+        return [self._para_dominio(m) for m in resultado.scalars()]
+
+    async def pending_count(self, usuario_id: UsuarioId) -> int:
+        # Trava própria até o commit: criações simultâneas (web ou Muse) não passam juntas
+        # pelo teto.
+        await self._sessao.execute(
+            select(func.pg_advisory_xact_lock(func.hashtextextended(f"web-tasks:{usuario_id}", 0)))
+        )
+        count = await self._sessao.scalar(
+            select(func.count())
+            .select_from(TarefaModelo)
+            .where(
+                TarefaModelo.usuario_id == usuario_id,
+                TarefaModelo.status == StatusTarefa.PENDENTE.value,
+            )
+        )
+        return count or 0
+
     async def marcar_status(
         self, usuario_id: UsuarioId, tarefa_id: TarefaId, status: StatusTarefa
     ) -> bool:

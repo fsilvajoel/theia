@@ -1,8 +1,11 @@
+import pytest
+
 from tehia.modulos.muse.dominio.credentials import (
     CONSENT_VERSION,
     CONSENT_VERSION_CHALLENGES,
     LINK_CODE_ALPHABET,
     covers_challenges,
+    covers_task_creation,
     digest,
     generate_link_code,
     normalize_link_code,
@@ -27,7 +30,19 @@ def test_digest_depends_on_secret_and_hides_value() -> None:
     assert "token" not in digest("a", "token")
 
 
-def test_only_the_challenge_text_or_a_later_one_covers_challenges() -> None:
-    assert not covers_challenges(CONSENT_VERSION)
-    assert covers_challenges(CONSENT_VERSION_CHALLENGES)
-    assert covers_challenges("2027-01-01")
+@pytest.mark.parametrize(
+    ("version", "challenges", "creation"),
+    [
+        ("2026-12-27", False, False),
+        ("2026-12-28", True, False),
+        (CONSENT_VERSION, False, True),
+        (CONSENT_VERSION_CHALLENGES, True, True),
+        # Versão desconhecida não libera nada.
+        ("2027-01-01", False, False),
+    ],
+)
+def test_each_consent_version_covers_only_what_its_text_said(
+    version: str, challenges: bool, creation: bool
+) -> None:
+    assert covers_challenges(version) is challenges
+    assert covers_task_creation(version) is creation

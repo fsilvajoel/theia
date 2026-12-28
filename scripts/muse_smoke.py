@@ -23,6 +23,7 @@ from mcp_types import CallToolResult, TextContent
 
 # O pacote não publica ``py.typed``: rodando o mypy só em ``scripts`` o import fica sem tipos.
 from tehia.apps.api.muse.contracts import (  # type: ignore[import-untyped, unused-ignore]
+    LIST_TASKS,
     RECORD_COMPLETION,
     TOOLS,
 )
@@ -51,10 +52,12 @@ async def run(url: str, token: str, complete: UUID | None) -> bool:
     ):
         names = [tool.name for tool in (await client.list_tools()).tools]
         print(f"ferramentas: {', '.join(names)}")
-        ok = sorted(names) == sorted(spec.name for spec in TOOLS)
+        # ``criar_tarefa`` e as de desafio dependem do aceite e das flags.
+        expected = (*TOOLS, LIST_TASKS)
+        ok = {spec.name for spec in expected} <= set(names)
         if not ok:
-            print("ERRO: a lista de ferramentas não é a esperada")
-        for spec in TOOLS:
+            print("ERRO: faltam ferramentas na lista")
+        for spec in expected:
             if spec.read_only:
                 ok = _report(spec.name, await client.call_tool(spec.name, {})) and ok
         if complete is not None:
