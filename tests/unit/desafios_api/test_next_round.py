@@ -24,11 +24,11 @@ class Rounds:
 
     @property
     def manage(self) -> ManageChallenges:
-        return ManageChallenges(self.repository, SECRET)
+        return ManageChallenges(self.repository, SECRET, FakeActiveDays())
 
     @property
     def participation(self) -> Participation:
-        return Participation(self.repository, SECRET)
+        return Participation(self.repository, SECRET, FakeActiveDays())
 
     def person(self, nickname: str, timezone: str = "America/Sao_Paulo") -> UsuarioId:
         user_id = UsuarioId(uuid4())

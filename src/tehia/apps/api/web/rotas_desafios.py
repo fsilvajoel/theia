@@ -92,11 +92,11 @@ async def _record(
 
 
 def _manage(context: WebContext, work: WebWork) -> ManageChallenges:
-    return ManageChallenges(work.challenges, context.config.secret)
+    return ManageChallenges(work.challenges, context.config.secret, work.days)
 
 
 def _participation(context: WebContext, work: WebWork) -> Participation:
-    return Participation(work.challenges, context.config.secret)
+    return Participation(work.challenges, context.config.secret, work.days)
 
 
 @router.get("/desafios")
