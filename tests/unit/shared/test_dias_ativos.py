@@ -2,7 +2,7 @@
 
 from datetime import date, timedelta
 
-from tehia.shared.dias_ativos import (  # type: ignore[import-untyped]
+from tehia.shared.dias_ativos import (
     Celebration,
     celebration,
     current_streak,
