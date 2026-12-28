@@ -101,7 +101,7 @@ Em Conta, com confirmação. A conta continua com o e-mail e os dados: `canal = 
 |---|---|
 | `GET /api/whatsapp` | `linked`, `phone_suffix`, `pending {state, expires_at, phone_suffix, merges_accounts}` |
 | `POST /api/whatsapp/codigo` | `code`, `message`, `whatsapp_url`, `expires_at`; 409 `whatsapp_ja_ligado`; 429 |
-| `POST /api/whatsapp/confirmar` | 204; 409 `nada_para_confirmar` ou `whatsapp_ja_ligado` |
+| `POST /api/whatsapp/confirmar` (`{expires_at}`, igual ao de `pending`) | 204; 409 `nada_para_confirmar`, `codigo_mudou` ou `whatsapp_ja_ligado` |
 | `POST /api/whatsapp/cancelar` | 204 |
 | `POST /api/whatsapp/desligar` | 204 |
 
