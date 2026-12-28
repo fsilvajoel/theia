@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import {
   Suspense,
@@ -111,13 +112,18 @@ function SignupForm(): ReactNode {
         <Checkbox checked={adult} onCheckedChange={setAdult} />
         Tenho 18 anos ou mais
       </label>
-      <div className="flex flex-col gap-2">
-        <label className="flex min-h-11 items-center gap-3">
-          <Checkbox checked={terms} onCheckedChange={setTerms} />
-          Li e aceito o termo
-        </label>
-        <Terms />
-      </div>
+      <label className="flex min-h-11 items-center gap-3">
+        <Checkbox checked={terms} onCheckedChange={setTerms} />
+        <span>
+          Li e aceito o{" "}
+          <Link
+            href="/termo"
+            className="inline-block py-2 font-medium text-primary underline underline-offset-4 outline-none focus-visible:ring-3 focus-visible:ring-ring"
+          >
+            termo
+          </Link>
+        </span>
+      </label>
       {error && (
         <p role="alert" className="text-sm text-destructive">
           {error}
@@ -127,25 +133,5 @@ function SignupForm(): ReactNode {
         Começar
       </Button>
     </form>
-  );
-}
-
-function Terms(): ReactNode {
-  return (
-    <details className="rounded-lg bg-card p-3 text-sm ring-1 ring-foreground/10">
-      <summary className="flex min-h-11 cursor-pointer items-center font-medium text-primary">
-        Ver o resumo do termo
-      </summary>
-      <ul className="mt-2 flex list-disc flex-col gap-1 pl-5">
-        <li>Seu e-mail serve só para você entrar.</li>
-        <li>Grupos veem seu apelido e o que você marca no desafio.</li>
-        <li>
-          Grupos nunca veem suas tarefas: nem texto, nem assunto, horário ou
-          quantidade.
-        </li>
-        <li>É um teste grátis, só para maiores de 18 anos.</li>
-        <li>Em Conta, “Apagar tudo” apaga sua conta.</li>
-      </ul>
-    </details>
   );
 }

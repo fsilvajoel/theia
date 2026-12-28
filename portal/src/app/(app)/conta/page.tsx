@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import {
   useEffect,
   useLayoutEffect,
@@ -9,7 +10,7 @@ import {
 } from "react";
 
 import { useScreen } from "@/components/navegacao";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import {
   Dialog,
   DialogClose,
@@ -33,6 +34,12 @@ export default function Conta(): ReactNode {
       <Nickname />
       <SignOut />
       <DeleteAll />
+      <Link
+        href="/termo"
+        className={buttonVariants({ variant: "link", className: "self-center" })}
+      >
+        Termo de uso e privacidade
+      </Link>
     </main>
   );
 }
@@ -115,11 +122,11 @@ function Nickname(): ReactNode {
           Salvar
         </Button>
       </div>
-      {message && (
-        <p
-          role={message.ok ? "status" : "alert"}
-          className={`text-sm ${message.ok ? "text-primary" : "text-destructive"}`}
-        >
+      <p role="status" className={message?.ok ? "text-sm text-primary" : "sr-only"}>
+        {message?.ok ? message.text : ""}
+      </p>
+      {message && !message.ok && (
+        <p role="alert" className="text-sm text-destructive">
           {message.text}
         </p>
       )}
@@ -185,6 +192,10 @@ function DeleteAll(): ReactNode {
   const [error, setError] = useState(false);
 
   function toggle(next: boolean): void {
+    // Durante o envio não há o que cancelar: o pedido já saiu.
+    if (sending) {
+      return;
+    }
     setOpen(next);
     setConfirm("");
     setError(false);
@@ -261,7 +272,10 @@ function DeleteAll(): ReactNode {
             >
               Apagar tudo
             </Button>
-            <DialogClose render={<Button variant="ghost" />}>
+            <DialogClose
+              disabled={sending}
+              render={<Button variant="ghost" />}
+            >
               Cancelar
             </DialogClose>
           </form>
