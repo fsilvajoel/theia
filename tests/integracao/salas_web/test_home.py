@@ -1,7 +1,7 @@
 """``GET /desafios`` da tela "Juntos": só o que a tela do desafio já mostra a quem participa."""
 
 from datetime import UTC, datetime
-from typing import Any
+from typing import TypedDict, cast
 
 import pytest
 
@@ -16,11 +16,26 @@ SECRET = "MARCADOR-SECRETO-4412"  # noqa: S105
 TASK_TIME = datetime(2026, 12, 27, 17, 7, tzinfo=UTC)
 
 
-async def home(person: Person) -> list[dict[str, Any]]:
+class FocusingPerson(TypedDict):
+    nickname: str
+    mode: str
+    is_me: bool
+
+
+class HomeCard(TypedDict):
+    focusing: list[FocusingPerson]
+    group_goal: int | None
+    group_total: int | None
+    marked_today: bool
+    points: int
+    room: object
+    today: str
+
+
+async def home(person: Person) -> list["HomeCard"]:
     response = await person.get("/desafios")
     assert response.status_code == 200, response.text
-    cards: list[dict[str, Any]] = response.json()
-    return cards
+    return cast("list[HomeCard]", response.json())
 
 
 async def test_card_brings_group_points_and_who_is_focusing(rooms: World) -> None:
