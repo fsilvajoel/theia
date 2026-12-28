@@ -1,5 +1,8 @@
 import { ApiError } from "./erros";
 
+/** Sem resposta neste prazo, a chamada é abandonada e não trava o polling. */
+const TIMEOUT_MS = 15_000;
+
 interface RequestOptions {
   method?: "POST" | "PATCH" | "DELETE";
   body?: unknown;
@@ -20,6 +23,8 @@ export async function api<T>(path: string, init: RequestOptions = {}): Promise<T
       body: init.body === undefined ? undefined : JSON.stringify(init.body),
       credentials: "same-origin",
       cache: "no-store",
+      // Vale também para a leitura do corpo.
+      signal: AbortSignal.timeout(TIMEOUT_MS),
     });
     text = await response.text();
   } catch {
