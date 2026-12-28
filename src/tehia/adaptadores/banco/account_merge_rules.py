@@ -60,6 +60,8 @@ _RULES: Final[dict[Column, MergeRule]] = {
     ("agendamentos", "chave"): MergeRule.DISCARD,
     ("procrastinate_jobs", "args"): MergeRule.DISCARD,
     ("mensagens_pendentes", "remetente"): MergeRule.KEEP,
+    # Pedido de um APAGAR já feito: vale pelo número, não pela conta.
+    ("apagamentos_canal", "telefone"): MergeRule.KEEP,
     ("whatsapp_link_codes", "user_id"): MergeRule.DISCARD,
     ("whatsapp_link_codes", "phone_user_id"): MergeRule.DISCARD,
     ("whatsapp_link_attempts", "user_id"): MergeRule.DISCARD,
@@ -69,6 +71,7 @@ MERGE_RULES: Final[Mapping[Column, MergeRule]] = MappingProxyType(_RULES)
 # Colunas ``uuid`` que não apontam para uma pessoa.
 NOT_A_PERSON: Final[frozenset[Column]] = frozenset(
     {
+        ("apagamentos_canal", "id"),
         ("avisos_pagamento", "cobranca_id"),
         ("cobrancas", "desafio_id"),
         ("cobrancas", "id"),

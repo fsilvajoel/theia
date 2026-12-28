@@ -20,7 +20,11 @@ EARLIER: Final = NOW - timedelta(days=5)
 
 # Guardam o telefone, e não o id da conta: não dizem nada sobre quem foi absorvida.
 NOT_BY_ID: Final[frozenset[Column]] = frozenset(
-    {("usuarios", "telefone"), ("mensagens_pendentes", "remetente")}
+    {
+        ("usuarios", "telefone"),
+        ("mensagens_pendentes", "remetente"),
+        ("apagamentos_canal", "telefone"),
+    }
 )
 
 

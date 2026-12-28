@@ -1,14 +1,14 @@
 """Pendências de apagamento da cópia de mensagens do canal.
 
 Revision ID: 0032_apagamentos_canal
-Revises: 0030_cobrancas
+Revises: 0031_web_notices
 Create Date: 2026-12-28
 """
 
 from alembic import op
 
 revision = "0032_apagamentos_canal"
-down_revision = "0030_cobrancas"
+down_revision = "0031_web_notices"
 branch_labels = None
 depends_on = None
 

@@ -165,9 +165,9 @@ async def _use_as_application(url: str) -> None:
 
 def test_ordinary_owner_migrates_and_runs_app_and_queue(plain_owner_url: str) -> None:
     # Como em produção: banco já na revisão anterior, com os dois ramos aplicados.
-    _alembic(plain_owner_url, "upgrade", "0030_cobrancas")
+    _alembic(plain_owner_url, "upgrade", "0031_web_notices")
     _alembic(plain_owner_url, "upgrade", "procrastinate@head")
     _alembic(plain_owner_url, "upgrade", "heads")
     asyncio.run(_use_as_application(plain_owner_url))
-    _alembic(plain_owner_url, "downgrade", "0030_cobrancas")
+    _alembic(plain_owner_url, "downgrade", "0031_web_notices")
     _alembic(plain_owner_url, "upgrade", "heads")
