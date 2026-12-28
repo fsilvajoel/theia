@@ -3,8 +3,11 @@
 HTML autocontido, sem JavaScript, todo texto escapado.
 
 Origem das tentativas: ``request.client.host``. A aplicação não lê ``X-Forwarded-For``; quem o
-faz é o uvicorn, e só para os endereços de ``FORWARDED_ALLOW_IPS``. Sem essa variável todos
-chegam com o IP do proxy e o limite por origem vira, na prática, um segundo limite global.
+faz é o uvicorn, e só para os endereços de ``FORWARDED_ALLOW_IPS``. Se só se vê o IP do proxy,
+vale apenas o limite global (``public_origin``).
+
+A volta ao cliente é uma página 200 com atualização automática, não um 303: o ``form-action``
+da CSP vale para toda a cadeia de redirecionamentos do envio, e o destino final é da Meta.
 """
 
 import hmac
@@ -20,7 +23,7 @@ import structlog
 from mcp.server.auth.provider import construct_redirect_uri
 from mcp.server.transport_security import RequestBodyLimitMiddleware
 from starlette.requests import Request
-from starlette.responses import HTMLResponse, RedirectResponse, Response
+from starlette.responses import HTMLResponse, Response
 from starlette.routing import Route, request_response
 
 from tehia.adaptadores.configuracao.muse import MuseConfig
@@ -36,18 +39,23 @@ from tehia.shared.portas.fila import FilaPort
 from tehia.shared.portas.relogio import RelogioPort
 from tehia.shared.resultado import Err
 
-from .oauth import AUTHORIZATION_PAGE_PATH, MuseOAuthProvider, SlidingWindowLimiter
+from .oauth import (
+    AUTHORIZATION_PAGE_PATH,
+    MAX_CLIENT_NAME,
+    MuseOAuthProvider,
+    OriginLimiter,
+    public_origin,
+)
 
 # Nome da tarefa do worker (``apps/worker/muse.py``).
 CONFIRM_LINK_TASK: Final = "confirmar_vinculo_muse"
 ORIGIN_ERROR_LIMIT: Final = 20
-GLOBAL_ERROR_LIMIT: Final = 100
+# Alto para um abusador não travar os outros; com 31^8 códigos, adivinhar segue inviável.
+GLOBAL_ERROR_LIMIT: Final = 2000
 ERROR_WINDOW: Final = timedelta(minutes=15)
 
 _COOKIE: Final = "muse_form"
-_GLOBAL: Final = "global"
 _MAX_BODY_BYTES: Final = 8 * 1024
-_MAX_CLIENT_NAME: Final = 80
 
 _STYLE: Final = """
 *{box-sizing:border-box;margin:0;padding:0}
@@ -65,7 +73,7 @@ input[type=text]{width:100%;margin-top:6px;padding:14px;border-radius:12px;borde
 background:#fff;color:#14112b;font-size:1.4rem;letter-spacing:.2em;text-transform:uppercase}
 label.check{display:flex;gap:12px;align-items:flex-start}
 input[type=checkbox]{width:22px;height:22px;flex:none}
-button{display:block;width:100%;margin-top:14px;padding:14px;border-radius:12px;font-size:1.05rem;
+button,a.go{display:block;width:100%;text-align:center;text-decoration:none;margin-top:14px;padding:14px;border-radius:12px;font-size:1.05rem;
 font-weight:600;cursor:pointer;border:0;background:#5ee6b0;color:#14112b}
 button.deny{background:transparent;color:#f4f2ff;border:2px solid #8e87b8}
 :focus-visible{outline:3px solid #ffd166;outline-offset:2px}
@@ -99,16 +107,11 @@ class _AuthorizationPage:
         self._clock = clock
         self._queue = queue
         self._texts = texts
-        self._origin_errors = SlidingWindowLimiter(ORIGIN_ERROR_LIMIT, ERROR_WINDOW)
-        self._global_errors = SlidingWindowLimiter(GLOBAL_ERROR_LIMIT, ERROR_WINDOW)
-        # Todos os destinos permitidos: o retorno do cliente pode redirecionar entre eles.
-        sources = sorted({_source(uri) for uri in config.redirect_uris})
-        form_targets = ["'self'", *sources]
+        self._errors = OriginLimiter(ORIGIN_ERROR_LIMIT, GLOBAL_ERROR_LIMIT, ERROR_WINDOW)
         self._headers: Mapping[str, str] = {
             "Content-Security-Policy": (
                 f"default-src 'none'; style-src 'sha256-{_STYLE_HASH}'; "
-                f"form-action {' '.join(form_targets)}; "
-                "frame-ancestors 'none'; base-uri 'none'"
+                "form-action 'self'; frame-ancestors 'none'; base-uri 'none'"
             ),
             "Cache-Control": "no-store",
             "Referrer-Policy": "no-referrer",
@@ -124,12 +127,13 @@ class _AuthorizationPage:
             raise RuntimeError(result.erro.codigo)
         return escape(result.valor)
 
-    def _document(self, body: str, status: int) -> HTMLResponse:
+    def _document(self, body: str, status: int, head: str = "") -> HTMLResponse:
         title = self._text("titulo")
         return HTMLResponse(
             '<!doctype html><html lang="pt-BR"><head><meta charset="utf-8">'
             '<meta name="viewport" content="width=device-width,initial-scale=1">'
             '<meta name="robots" content="noindex,nofollow">'
+            f"{head}"
             f"<title>{title}</title><style>{_STYLE}</style></head>"
             f"<body><main><h1>{title}</h1>{body}</main></body></html>",
             status_code=status,
@@ -151,7 +155,7 @@ class _AuthorizationPage:
         if client is None:
             return self._message("pedido_invalido", 400)
         nonce = request.cookies.get(_COOKIE) or credentials.generate_secret_token()
-        name = (client.client_name or "").strip()[:_MAX_CLIENT_NAME]
+        name = (client.client_name or "").strip()[:MAX_CLIENT_NAME]
         client_line = self._text("cliente", {"cliente": name or self._text("cliente_sem_nome")})
         items = "".join(
             f"<li>{self._text(key)}</li>"
@@ -233,9 +237,16 @@ class _AuthorizationPage:
         if isinstance(result, Err):
             _log.error("muse.confirmacao_nao_enfileirada", codigo=result.erro.codigo)
 
-    def _redirect(self, pending: AuthorizationRequest, **params: str | None) -> Response:
-        url = construct_redirect_uri(pending.redirect_uri, state=pending.state, **params)
-        return RedirectResponse(url, status_code=303, headers=self._headers)
+    def _return_to_client(
+        self, message: str, pending: AuthorizationRequest, **params: str | None
+    ) -> Response:
+        uri = construct_redirect_uri(pending.redirect_uri, state=pending.state, **params)
+        url = escape(uri)
+        return self._document(
+            f'<p>{self._text(message)}</p><a class="go" href="{url}">{self._text("voltar")}</a>',
+            200,
+            f'<meta http-equiv="refresh" content="0;url={url}">',
+        )
 
     async def show(self, request: Request) -> Response:
         request_id = request.query_params.get("pedido", "")
@@ -257,7 +268,7 @@ class _AuthorizationPage:
             return self._message("pedido_invalido", 400)
         decision = fields.get("decisao")
         if decision == "recusar":
-            return self._redirect(pending, error="access_denied")
+            return self._return_to_client("recusado", pending, error="access_denied")
         if pending.failed_attempts >= credentials.MAX_LINK_CODE_ATTEMPTS:
             return self._message("muitas_tentativas", 429)
         # Sem aceite não se olha o código: nada é consumido nem contado.
@@ -265,14 +276,10 @@ class _AuthorizationPage:
             return await self._form(request, request_id, pending, "sem_aceite", 400)
 
         now = self._clock.agora()
-        origin = request.client.host if request.client else ""
-        if not (
-            self._global_errors.allows(_GLOBAL, now) and self._origin_errors.allows(origin, now)
-        ):
-            return self._message("muitas_tentativas", 429)
+        origin = public_origin(request)
         # Marca antes de consultar o banco, para envios simultâneos não furarem o limite.
-        self._global_errors.hit(_GLOBAL, now)
-        self._origin_errors.hit(origin, now)
+        if not self._errors.try_hit(origin, now):
+            return self._message("muitas_tentativas", 429)
 
         code = credentials.normalize_link_code(fields.get("codigo", ""))
         authorization_code = credentials.generate_secret_token()
@@ -307,10 +314,9 @@ class _AuthorizationPage:
                 return self._message("muitas_tentativas", 429)
             return await self._form(request, request_id, pending, "codigo_invalido", 400)
 
-        self._global_errors.refund(_GLOBAL)
-        self._origin_errors.refund(origin)
+        self._errors.refund(origin)
         await self._confirm_on_whatsapp(user_id)
-        return self._redirect(pending, code=authorization_code)
+        return self._return_to_client("autorizado", pending, code=authorization_code)
 
 
 def create_authorization_page_routes(

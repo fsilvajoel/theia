@@ -2,13 +2,15 @@
 
 from dataclasses import dataclass, field
 
+from pydantic import AnyHttpUrl
+
 from tehia.settings import Settings
 
 
 @dataclass(frozen=True, slots=True)
 class MuseConfig:
     base_url: str
-    """Origem pública, sem barra no fim."""
+    """Origem pública, normalizada (minúsculas, sem porta padrão) e sem barra no fim."""
     secret: str = field(repr=False)
     redirect_uris: frozenset[str] = frozenset()
     """Comparação exata; vazia recusa todos."""
@@ -31,7 +33,7 @@ def muse_config(settings: Settings) -> MuseConfig | None:
         return None
     client_secret = settings.MUSE_OAUTH_CLIENT_SECRET
     return MuseConfig(
-        base_url=settings.MUSE_URL_BASE.strip().rstrip("/"),
+        base_url=str(AnyHttpUrl(settings.MUSE_URL_BASE.strip())).rstrip("/"),
         secret=settings.MUSE_SEGREDO.get_secret_value(),
         redirect_uris=frozenset(
             uri.strip() for uri in settings.MUSE_OAUTH_REDIRECT_URIS.split(",") if uri.strip()

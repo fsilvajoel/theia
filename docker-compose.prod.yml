@@ -43,6 +43,8 @@ services:
       - FECHAMENTO_ATIVO
       - LEMBRETE_INTERVALO_REDUZIDO_MINUTOS
       - LEMBRETE_ESPACAMENTO_RECUPERACAO_MINUTOS
+      # Redes privadas dos proxies: sem isso a api vê todos com o IP do proxy. Nunca usar "*".
+      - FORWARDED_ALLOW_IPS=${FORWARDED_ALLOW_IPS:-127.0.0.1,10.0.0.0/8,172.16.0.0/12,192.168.0.0/16}
       - MUSE_ATIVO
       - MUSE_URL_BASE
       - MUSE_SEGREDO=${SERVICE_PASSWORD_64_MUSE}

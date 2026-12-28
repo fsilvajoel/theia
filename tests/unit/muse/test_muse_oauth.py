@@ -6,6 +6,7 @@ import re
 from collections.abc import AsyncIterator
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
+from html import unescape
 from urllib.parse import parse_qs, urlsplit
 from uuid import uuid4
 
@@ -13,13 +14,21 @@ import httpx
 import pytest
 import structlog
 from starlette.applications import Starlette
+from starlette.requests import Request
 from tests.fakes.fake_fila import FakeFila
 from tests.fakes.fake_relogio import FakeRelogio
 from tests.fakes.muse import FakeMuseRepository, fake_repository_scope
 
 from tehia.adaptadores.configuracao.muse import MuseConfig
 from tehia.apps.api.muse.authorization_page import create_authorization_page_routes
-from tehia.apps.api.muse.oauth import MuseOAuthProvider, create_oauth_routes
+from tehia.apps.api.muse.oauth import (
+    MAX_STATE_LENGTH,
+    REGISTRATION_LIMIT,
+    MuseOAuthProvider,
+    OriginLimiter,
+    create_oauth_routes,
+    public_origin,
+)
 from tehia.modulos.conversa.textos.carregador import Textos
 from tehia.modulos.muse.dominio import credentials
 from tehia.shared.ids import UsuarioId
@@ -86,8 +95,9 @@ class Env:
                 "decisao": "autorizar",
             },
         )
-        assert response.status_code == 303, response.text
-        query = parse_qs(urlsplit(response.headers["location"]).query)
+        assert response.status_code == 200, response.text
+        (target,) = re.findall(r'content="0;url=([^"]+)"', response.text)
+        query = parse_qs(urlsplit(unescape(target)).query)
         assert query["state"] == ["xyz"]
         return query["code"][0]
 
@@ -326,13 +336,71 @@ async def test_unknown_scope_cannot_be_registered(env: Env) -> None:
 
 
 async def test_registration_has_a_global_limit(env: Env) -> None:
-    for _ in range(120):
+    for _ in range(REGISTRATION_LIMIT):
         await env.register()
 
     response = await env.client.post("/muse/register", json={"redirect_uris": [REDIRECT]})
 
+    assert response.status_code == 429
+    assert len(env.repo.clients) == REGISTRATION_LIMIT
+
+
+async def test_registration_keeps_only_what_is_used(env: Env) -> None:
+    await env.register(
+        client_name="n" * 5000, software_id="s" * 5000, contacts=["pessoa@exemplo.com"] * 50
+    )
+
+    (payload,) = env.repo.clients.values()
+    assert len(payload) < 600
+    assert "exemplo.com" not in payload
+
+
+async def test_deeply_nested_registration_is_a_client_error(env: Env) -> None:
+    response = await env.client.post("/muse/register", content="[" * 15000)
+
     assert response.status_code == 400
-    assert len(env.repo.clients) == 120
+
+
+async def test_long_state_is_refused_without_storing(env: Env) -> None:
+    client_id = (await env.register())["client_id"]
+
+    accepted = await env.authorize(client_id, state="x" * MAX_STATE_LENGTH)
+    refused = await env.authorize(client_id, state="x" * (MAX_STATE_LENGTH + 1))
+
+    assert (accepted.status_code, refused.status_code) == (302, 400)
+    assert len(env.repo.requests) == 1
+
+
+def test_origin_limit_only_affects_that_origin() -> None:
+    now = datetime(2027, 1, 5, tzinfo=UTC)
+    limiter = OriginLimiter(2, 4, timedelta(minutes=1))
+
+    assert [limiter.try_hit("8.8.8.8", now) for _ in range(3)] == [True, True, False]
+    # Origem não identificada: só o global, que as recusas acima não gastaram.
+    assert [limiter.try_hit(None, now) for _ in range(3)] == [True, True, False]
+    assert limiter.try_hit("8.8.8.8", now + timedelta(minutes=2))
+
+
+@pytest.mark.parametrize(
+    ("host", "expected"),
+    [("8.8.8.8", "8.8.8.8"), ("172.18.0.3", None), ("127.0.0.1", None), ("testclient", None)],
+)
+def test_public_origin_ignores_the_proxy_address(host: str, expected: str | None) -> None:
+    assert public_origin(Request({"type": "http", "client": (host, 1)})) == expected
+
+
+async def test_reduced_refresh_does_not_shrink_the_link(env: Env) -> None:
+    client_id, tokens = await env.tokens()
+
+    reduced = await env.refresh(client_id, tokens["refresh_token"], scope=credentials.SCOPE_READ)
+    full = await env.refresh(
+        client_id, reduced.json()["refresh_token"], scope=" ".join(credentials.ALL_SCOPES)
+    )
+
+    assert reduced.json()["scope"] == credentials.SCOPE_READ
+    assert full.status_code == 200, full.text
+    access = await env.provider.load_access_token(reduced.json()["access_token"])
+    assert access is None  # o acesso anterior cai na renovação
 
 
 @pytest.mark.parametrize("method", ["client_secret_post", "client_secret_basic"])

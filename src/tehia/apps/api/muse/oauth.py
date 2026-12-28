@@ -14,6 +14,7 @@ import re
 from collections import deque
 from collections.abc import Awaitable, Callable
 from datetime import datetime, timedelta
+from ipaddress import ip_address
 from typing import Final
 from urllib.parse import urlsplit
 
@@ -59,11 +60,19 @@ from .contracts import MuseUser
 AUTHORIZATION_PAGE_PATH: Final = "/muse/autorizar"
 METADATA_PATH: Final = "/.well-known/oauth-authorization-server/muse"
 
-# Global e folgado: as chamadas vêm dos servidores da Meta, então não há limite por IP.
-REGISTRATION_LIMIT: Final = 120
+# Por origem, folgado: os registros legítimos vêm de poucos servidores da Meta.
+REGISTRATION_ORIGIN_LIMIT: Final = 60
+REGISTRATION_LIMIT: Final = 300
 REGISTRATION_WINDOW: Final = timedelta(hours=1)
+# A janela é a validade do pedido: o global é também o teto de pedidos guardados.
+AUTHORIZE_ORIGIN_LIMIT: Final = 60
+AUTHORIZE_LIMIT: Final = 5000
+MAX_STATE_LENGTH: Final = 2048
+MAX_CLIENT_NAME: Final = 80
 
 _MAX_BODY_BYTES: Final = 16 * 1024
+_MAX_TRACKED_KEYS: Final = 10_000
+_GLOBAL: Final = "global"
 _CODE_CHALLENGE: Final = re.compile(r"[A-Za-z0-9_-]{43}")
 _SCOPE_TEXT: Final = " ".join(credentials.ALL_SCOPES)
 
@@ -92,6 +101,9 @@ class SlidingWindowLimiter:
         return len(hits) < self._limit
 
     def hit(self, key: str, now: datetime) -> None:
+        if len(self._hits) >= _MAX_TRACKED_KEYS:
+            cutoff = now - self._window
+            self._hits = {k: v for k, v in self._hits.items() if v and v[-1] > cutoff}
         self._hits.setdefault(key, deque()).append(now)
 
     def refund(self, key: str) -> None:
@@ -99,6 +111,42 @@ class SlidingWindowLimiter:
         hits = self._hits.get(key)
         if hits:
             hits.pop()
+
+
+def public_origin(request: Request) -> str | None:
+    """IP público de quem chamou; ``None`` se só se vê o proxy.
+
+    Limitar pelo IP do proxy deixaria um abusador bloquear todo mundo: aí vale só o global.
+    """
+    host = request.client.host if request.client else ""
+    try:
+        return host if ip_address(host).is_global else None
+    except ValueError:
+        return None
+
+
+class OriginLimiter:
+    """Limite por IP público mais um teto global."""
+
+    def __init__(self, per_origin: int, total: int, window: timedelta) -> None:
+        self._origins = SlidingWindowLimiter(per_origin, window)
+        self._total = SlidingWindowLimiter(total, window)
+
+    def try_hit(self, origin: str | None, now: datetime) -> bool:
+        """Marca e aceita; recusada, não marca nada."""
+        if not self._total.allows(_GLOBAL, now):
+            return False
+        if origin is not None:
+            if not self._origins.allows(origin, now):
+                return False
+            self._origins.hit(origin, now)
+        self._total.hit(_GLOBAL, now)
+        return True
+
+    def refund(self, origin: str | None) -> None:
+        self._total.refund(_GLOBAL)
+        if origin is not None:
+            self._origins.refund(origin)
 
 
 def _normalized(uri: str) -> str | None:
@@ -119,7 +167,6 @@ class MuseOAuthProvider(
         self._config = config
         self._repository = repository
         self._clock = clock
-        self._registrations = SlidingWindowLimiter(REGISTRATION_LIMIT, REGISTRATION_WINDOW)
 
     def _digest(self, value: str) -> str:
         return credentials.digest(self._config.secret, value)
@@ -165,16 +212,23 @@ class MuseOAuthProvider(
         if not uris or any(str(uri) not in allowed for uri in uris):
             raise RegistrationError("invalid_redirect_uri", "redirect_uri not allowed")
         client_id = client_info.client_id
-        now = self._clock.agora()
-        if not self._registrations.allows("global", now):
-            raise RegistrationError("invalid_client_metadata", "registration limit reached")
-        self._registrations.hit("global", now)
         # O mesmo objeto é devolvido ao cliente: o segredo derivado substitui o do SDK.
         if client_info.client_secret is not None:
             client_info.client_secret = self._client_secret(client_id)
-        stored = client_info.model_copy(update={"client_secret": None})
+        # Só o que é usado depois: o resto do cadastro é texto livre de quem registrou.
+        requested = (client_info.scope or _SCOPE_TEXT).split()
+        stored = OAuthClientInformationFull(
+            client_id=client_id,
+            client_name=(client_info.client_name or "").strip()[:MAX_CLIENT_NAME] or None,
+            redirect_uris=[uri for uri in self._allowed_uris() if uri in uris],
+            token_endpoint_auth_method=client_info.token_endpoint_auth_method,
+            grant_types=["authorization_code", "refresh_token"],
+            scope=" ".join(scope for scope in credentials.ALL_SCOPES if scope in requested),
+        )
         async with self._repository() as repository:
-            await repository.save_client(client_id, stored.model_dump_json(exclude_none=True), now)
+            await repository.save_client(
+                client_id, stored.model_dump_json(exclude_none=True), self._clock.agora()
+            )
 
     # Autorização
 
@@ -231,7 +285,9 @@ class MuseOAuthProvider(
             subject=str(grant.user_id),
         )
 
-    def _new_tokens(self, scopes: list[str]) -> tuple[TokenPair, OAuthToken]:
+    def _new_tokens(
+        self, scopes: list[str], refresh_scopes: list[str]
+    ) -> tuple[TokenPair, OAuthToken]:
         access = credentials.generate_secret_token()
         refresh = credentials.generate_secret_token()
         now = self._clock.agora()
@@ -241,6 +297,7 @@ class MuseOAuthProvider(
             refresh_digest=self._digest(refresh),
             refresh_expires_at=now + credentials.REFRESH_TOKEN_TTL,
             scopes=tuple(scopes),
+            refresh_scopes=tuple(refresh_scopes),
         )
         response = OAuthToken(
             access_token=access,
@@ -253,7 +310,7 @@ class MuseOAuthProvider(
     async def exchange_authorization_code(
         self, client: OAuthClientInformationFull, authorization_code: AuthorizationCode
     ) -> OAuthToken:
-        pair, response = self._new_tokens(authorization_code.scopes)
+        pair, response = self._new_tokens(authorization_code.scopes, authorization_code.scopes)
         async with self._repository() as repository:
             status = await repository.exchange_code(
                 self._digest(authorization_code.code), pair, self._clock.agora()
@@ -287,7 +344,7 @@ class MuseOAuthProvider(
         refresh_token: RefreshToken,
         scopes: list[str],
     ) -> OAuthToken:
-        pair, response = self._new_tokens(scopes)
+        pair, response = self._new_tokens(scopes, refresh_token.scopes)
         async with self._repository() as repository:
             status = await repository.rotate(
                 self._digest(refresh_token.token), pair, self._clock.agora()
@@ -356,10 +413,10 @@ def _log_refused_uri(uri: str) -> None:
     )
 
 
-def _oauth_error(error: str, description: str) -> Response:
+def _oauth_error(error: str, description: str, status: int = 400) -> Response:
     return JSONResponse(
         {"error": error, "error_description": description},
-        status_code=400,
+        status_code=status,
         headers={"Cache-Control": "no-store"},
     )
 
@@ -387,6 +444,13 @@ def create_oauth_routes(provider: MuseOAuthProvider, config: MuseConfig) -> list
     revoke_post = RevocationHandler(provider, ClientAuthenticator(provider))
     revoke_basic = RevocationHandler(basic, ClientAuthenticator(basic))
 
+    authorizations = OriginLimiter(
+        AUTHORIZE_ORIGIN_LIMIT, AUTHORIZE_LIMIT, credentials.AUTHORIZATION_TTL
+    )
+    registrations = OriginLimiter(
+        REGISTRATION_ORIGIN_LIMIT, REGISTRATION_LIMIT, REGISTRATION_WINDOW
+    )
+
     def uses_basic(request: Request) -> bool:
         return request.headers.get("authorization", "").startswith("Basic ")
 
@@ -397,20 +461,27 @@ def create_oauth_routes(provider: MuseOAuthProvider, config: MuseConfig) -> list
         if uri is not None and (not isinstance(uri, str) or uri not in config.redirect_uris):
             _log_refused_uri(str(uri))
             return _oauth_error("invalid_request", "redirect_uri not allowed")
+        state = params.get("state")
+        if state is not None and (not isinstance(state, str) or len(state) > MAX_STATE_LENGTH):
+            return _oauth_error("invalid_request", "state too long")
+        if not authorizations.try_hit(public_origin(request), provider._clock.agora()):
+            return _oauth_error("temporarily_unavailable", "too many requests", 429)
         response: Response = await authorization.handle(request)
         return response
 
     async def register(request: Request) -> Response:
         try:
             body: object = json.loads(await request.body())
-        except ValueError:
-            body = None  # o SDK devolve o erro de formato
+        except (ValueError, RecursionError):
+            return _oauth_error("invalid_client_metadata", "invalid JSON")
         uris = body.get("redirect_uris") if isinstance(body, dict) else None
         if isinstance(uris, list):
             refused = [u for u in uris if not isinstance(u, str) or u not in config.redirect_uris]
             if refused:
                 _log_refused_uri(str(refused[0]))
                 return _oauth_error("invalid_redirect_uri", "redirect_uri not allowed")
+        if not registrations.try_hit(public_origin(request), provider._clock.agora()):
+            return _oauth_error("temporarily_unavailable", "too many requests", 429)
         return await registrar.handle(request)
 
     async def token(request: Request) -> Response:

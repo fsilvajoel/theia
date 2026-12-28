@@ -103,6 +103,7 @@ async def _linked_user(engine: AsyncEngine, tag: str) -> UsuarioId:
                 refresh_digest=f"refresh-{tag}",
                 refresh_expires_at=NOW + timedelta(days=30),
                 scopes=(SCOPE_READ,),
+                refresh_scopes=(SCOPE_READ,),
             ),
             NOW,
         )
