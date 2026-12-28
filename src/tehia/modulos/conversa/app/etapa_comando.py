@@ -1,4 +1,4 @@
-"""Etapa 2 do roteador: comandos de mensagem inteira (APAGAR, PAUSAR, VOLTAR, AJUDA, MUSE)."""
+"""Etapa 2 do roteador: comandos de mensagem inteira (APAGAR, VOLTAR, AJUDA, DESAFIO e outros)."""
 
 import re
 import unicodedata
@@ -44,6 +44,8 @@ COMANDOS_PADRAO: Final[Mapping[str, str]] = MappingProxyType(
         "parar bateria": "bateria_revogar",
         "muse": "muse",
         "muse sair": "muse_sair",
+        "desafio": "desafio",
+        "desafios": "desafio",
     }
 )
 
@@ -57,6 +59,7 @@ _CHAVE_DO_COMANDO: Final[Mapping[str, str]] = MappingProxyType(
         "card": "cards_ativos",
         _GUILDA: "guildas_ativas",
         "muse": "muse_ativo",
+        "desafio": "desafios_ativos",
     }
 )
 _ESPACOS: Final = re.compile(r"\s+")
