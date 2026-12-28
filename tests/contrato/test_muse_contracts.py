@@ -77,4 +77,5 @@ def test_challenge_outputs_carry_only_the_allowed_fields() -> None:
         "status",
         "options",
         "already_marked",
+        "session_url",
     }

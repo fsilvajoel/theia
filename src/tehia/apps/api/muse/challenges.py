@@ -25,6 +25,7 @@ from tehia.modulos.desafios.dominio.challenge import (
     Topic,
     can_mark,
     local_day,
+    room_url,
 )
 from tehia.modulos.desafios.infra.repository import SqlChallengeRepository
 from tehia.modulos.usuarios.usuario.infra.modelo import UsuarioModelo
@@ -61,12 +62,24 @@ _SITUATIONS: Final[Mapping[Phase, ChallengeSituation]] = {
 
 
 class SqlMuseChallenges(ChallengePort):
-    def __init__(self, engine: AsyncEngine, clock: RelogioPort, texts: Textos, secret: str) -> None:
-        """``secret`` é o da web: ``Participation`` o exige para os convites."""
+    def __init__(
+        self,
+        engine: AsyncEngine,
+        clock: RelogioPort,
+        texts: Textos,
+        secret: str,
+        *,
+        session_base: str | None = None,
+    ) -> None:
+        """``secret`` é o da web: ``Participation`` o exige para os convites.
+
+        ``session_base`` é o endereço da web; ``None`` com as salas desligadas.
+        """
         self._sessions = async_sessionmaker(engine, expire_on_commit=False)
         self._clock = clock
         self._texts = texts
         self._secret = secret
+        self._session_base = session_base
 
     def _text(self, key: str, variables: Mapping[str, str] = {}) -> str:
         result = self._texts.renderizar(_PREFIX + key, variables)
@@ -132,7 +145,13 @@ class SqlMuseChallenges(ChallengePort):
                 for item in view.feed
                 if item.day >= view.today - timedelta(days=1)
             ),
+            session_url=self._session_url(card.id, card.phase),
         )
+
+    def _session_url(self, challenge_id: ChallengeId, phase: Phase) -> str | None:
+        if self._session_base is None or _SITUATIONS[phase] is not ChallengeSituation.RUNNING:
+            return None
+        return room_url(self._session_base, challenge_id)
 
     def _phrase(self, topic: Topic, nickname: str, day: date, today: date) -> str:
         when = "hoje" if day >= today else "ontem"

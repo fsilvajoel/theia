@@ -421,6 +421,47 @@ async def test_ajuda_lista_o_desafio_so_com_a_flag() -> None:
     assert [line for line in on.splitlines() if line not in extra] == original.splitlines()
 
 
+async def test_com_salas_cada_resumo_termina_com_o_link_da_sessao() -> None:
+    off, on = Chat(), Chat()
+    on.config.valores["salas_ativas"] = "true"
+    ids = [await chat.challenge() for chat in (off, on)]
+    line = f"Bora junto por 25 minutos: {LINK}/desafios/{ids[1]}/sala"
+    # Oferta, "Marcado!" e "já está marcado".
+    for word in ("desafio", "1", "desafio"):
+        (plain,) = await off.send(word)
+        (linked,) = await on.send(word)
+        assert "Bora junto" not in plain
+        assert linked.count(line) == 1
+        assert linked.replace(f"\n{line}", "") == plain
+        if word == "desafio":
+            text = on.canal.perguntas_feitas[-1][2] if "Quer marcar" in linked else linked
+            assert text.endswith(line)
+        states = [await chat.portas.repositorio_estado.obter(chat.me, AGORA) for chat in (off, on)]
+        assert len({None if x is None else (x.fluxo, x.passo) for x in states}) == 1
+    assert len(on.canal.perguntas_feitas) == len(off.canal.perguntas_feitas)
+
+
+@pytest.mark.parametrize(
+    ("starts_on", "released"),
+    [
+        (TODAY + timedelta(days=1), True),
+        (TODAY - timedelta(days=7), True),
+        (TODAY, False),
+    ],
+)
+async def test_sem_desafio_em_andamento_nao_ha_link_de_sessao(
+    starts_on: date, released: bool
+) -> None:
+    chat = Chat()
+    chat.config.valores["salas_ativas"] = "true"
+    challenge_id = await chat.challenge(starts_on=starts_on)
+    stored = chat.repository.stored[challenge_id]
+    stored.challenge = replace(stored.challenge, released=released)
+    (reply,) = await chat.send("desafio")
+    assert "Bora junto" not in reply
+    assert "/sala" not in reply
+
+
 async def test_nenhuma_resposta_cita_tarefa_privada() -> None:
     chat = Chat()
     seen: list[str] = []

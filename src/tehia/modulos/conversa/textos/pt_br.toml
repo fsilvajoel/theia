@@ -342,13 +342,14 @@ voce = "Você: {pontos} pontos"
 voce_um = "Você: {pontos} ponto"
 voce_posicao = "Você: {pontos} pontos, {posicao}º lugar"
 voce_um_posicao = "Você: {pontos} ponto, {posicao}º lugar"
+sala = "Bora junto por 25 minutos: {link}"
 oferta = """{resumo}
-Quer marcar hoje?"""
+Quer marcar hoje?{sala}"""
 ja_marcado = """{resumo}
-Hoje já está marcado."""
-resumo_sem_marcar = "{resumo}"
+Hoje já está marcado.{sala}"""
+resumo_sem_marcar = "{resumo}{sala}"
 marcado = """Marcado!
-{resumo}"""
+{resumo}{sala}"""
 qual = """Em qual desafio?
 {lista}"""
 qual_mais = """Em qual desafio? Estes 3 terminam antes:
