@@ -152,6 +152,20 @@ class EvolutionCliente(CanalPort):
             return None
         return Ok(ReciboEnvio(id_externo=id_obj, destino=destino, enviado_em=_agora()))
 
+    async def is_connected(self) -> bool:
+        """``True`` só com a sessão do WhatsApp em ``open``; erro conta como desconectada."""
+        try:
+            response = await self._client.get(
+                f"/instance/connectionState/{self._instance}",
+                headers={"apikey": self._api_key},
+            )
+            response.raise_for_status()
+            body = response.json()
+        except (httpx.HTTPError, ValueError):
+            return False
+        instance = body.get("instance") if isinstance(body, dict) else None
+        return isinstance(instance, dict) and instance.get("state") == "open"
+
     def normalizar(self, payload: object) -> MensagemRecebida | RespostaOpcao | Ignorada:
         return normalizar(payload)
 

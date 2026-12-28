@@ -1,0 +1,1 @@
+"""Adaptador do vigia externo."""

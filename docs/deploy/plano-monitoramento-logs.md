@@ -1,6 +1,6 @@
 # Plano: monitoramento e logs da Tehia
 
-**Plano.** Parte dos logs já está no código (seção 1); o monitor externo ainda não existe. Repo público: sem IP, host, URL de painel ou token aqui.
+**Plano.** Parte dos logs já está no código (seção 1). O ping do worker, a conferência do WhatsApp e o vigia da API estão no código; para ligar, ver [monitor-externo.md](monitor-externo.md). Repo público: sem IP, host, URL de painel ou token aqui.
 
 ## Resumo
 
@@ -11,7 +11,7 @@
 
 ## 1. Situação hoje
 
-- **Queda do worker passa em silêncio.** `HEARTBEAT_URL` é lida, mas nada a chama.
+- O worker envia ping a `HEARTBEAT_URL` e o estado do WhatsApp a `MONITOR_WHATSAPP_URL`. Enquanto os checks não forem criados, a queda segue em silêncio.
 - O healthcheck do worker (`python -m tehia.apps.worker.healthcheck`) confere o heartbeat do Procrastinate no banco (60 s): prova que o laço do worker roda, mas só marca o contêiner; não avisa ninguém.
 - `restart: unless-stopped` reinicia quem **morre**, não quem fica "unhealthy".
 - `/health` da API responde "ok" sem testar o banco.

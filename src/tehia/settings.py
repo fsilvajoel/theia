@@ -40,7 +40,9 @@ class Settings(BaseSettings):
     WEBHOOK_APIKEY: SecretStr
     CHAVE_MESTRA: SecretStr
     ECO_DESTINO_TESTE: str = ""
-    HEARTBEAT_URL: str | None = None
+    # Vigia externo (opcional). As URLs carregam token: são segredo.
+    HEARTBEAT_URL: SecretStr | None = None
+    MONITOR_WHATSAPP_URL: SecretStr | None = None
     OPENROUTER_API_KEY: SecretStr | None = None
     GROQ_API_KEY: SecretStr | None = None
     # Token Bearer da API administrativa (/admin/*). Ausente: as rotas nem são montadas.
