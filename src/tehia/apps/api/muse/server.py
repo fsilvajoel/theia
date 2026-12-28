@@ -63,6 +63,9 @@ FORBIDDEN_MESSAGE: Final = (
     "Esta conexão é só de leitura. Para registrar, conecte a Tehia de novo autorizando a escrita."
 )
 INVALID_ARGUMENTS_MESSAGE: Final = "Não entendi o pedido. Confira os campos desta ferramenta."
+OLD_CONSENT_MESSAGE: Final = (
+    "Para usar os desafios, conecte a Tehia de novo e aceite o texto atualizado."
+)
 UNKNOWN_TOOL_MESSAGE: Final = "Essa ferramenta não existe."
 UNAUTHORIZED_MESSAGE: Final = "A conexão não vale mais. Conecte a Tehia de novo."
 FAILURE_MESSAGE: Final = "Não consegui fazer isso agora. Tente de novo daqui a pouco."
@@ -107,6 +110,7 @@ class _Binding:
     arguments: type[_NoArguments]
     output: type[_Output]
     run: Callable[[GamificationPort, MuseUser, _NoArguments], Awaitable[_Output]]
+    needs_challenge_consent: bool = False
 
 
 async def _progress(port: GamificationPort, user: MuseUser, _: _NoArguments) -> _Output:
@@ -137,8 +141,8 @@ def _challenge_bindings(challenges: ChallengePort) -> tuple[_Binding, ...]:
         return await challenges.mark_challenge(user, arguments.challenge_id, arguments.day)
 
     return (
-        _Binding(SHOW_CHALLENGES, _NoArguments, ChallengesOutput, show),
-        _Binding(MARK_CHALLENGE, _MarkArguments, MarkChallengeOutput, mark),
+        _Binding(SHOW_CHALLENGES, _NoArguments, ChallengesOutput, show, True),
+        _Binding(MARK_CHALLENGE, _MarkArguments, MarkChallengeOutput, mark, True),
     )
 
 
@@ -209,7 +213,22 @@ class MuseTools:
     async def list_tools(
         self, _ctx: ServerRequestContext[None, object], _params: PaginatedRequestParams | None
     ) -> ListToolsResult:
-        return ListToolsResult(tools=[_describe(binding) for binding in self._bindings.values()])
+        bindings = list(self._bindings.values())
+        if any(b.needs_challenge_consent for b in bindings) and not await self._consented():
+            bindings = [b for b in bindings if not b.needs_challenge_consent]
+        return ListToolsResult(tools=[_describe(binding) for binding in bindings])
+
+    async def _consented(self) -> bool:
+        """Na dúvida, não: sem pessoa ou com falha, as ferramentas de desafio não aparecem."""
+        access = get_access_token()
+        if access is None:
+            return False
+        try:
+            user = await self._authority.user_for_token(access.token)
+        except Exception as error:
+            _log.error("muse.auth_failed", tipo=type(error).__name__)
+            return False
+        return user is not None and user.challenges_consented
 
     async def call_tool(
         self, _ctx: ServerRequestContext[None, object], params: CallToolRequestParams
@@ -243,6 +262,9 @@ class MuseTools:
     ) -> tuple[ToolResult, CallToolResult]:
         if binding.spec.scope not in scopes:
             return ToolResult.FORBIDDEN, _error(FORBIDDEN_MESSAGE)
+        # Antes dos argumentos: a recusa não diz nada sobre desafio nenhum.
+        if binding.needs_challenge_consent and not user.challenges_consented:
+            return ToolResult.FORBIDDEN, _error(OLD_CONSENT_MESSAGE)
         try:
             arguments = binding.arguments.model_validate(params.arguments or {})
         except ValidationError:

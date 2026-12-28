@@ -2,6 +2,7 @@
 
 import json
 from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 from uuid import uuid4
@@ -24,6 +25,7 @@ from tehia.modulos.captura.tarefa.dominio.tarefa import NovaTarefa, Origem
 from tehia.modulos.captura.tarefa.infra.repositorio import RepositorioTarefasSQL
 from tehia.modulos.conversa.textos.carregador import Textos
 from tehia.modulos.desafios.dominio.challenge import ChallengeId
+from tehia.modulos.muse.dominio.credentials import CONSENT_VERSION
 from tehia.modulos.muse.infra.repository import sql_repository_scope
 from tehia.settings import Settings
 from tehia.shared.ids import UsuarioId
@@ -42,6 +44,7 @@ from tests.integracao.muse.test_end_to_end import (
     BASE,
     REDIRECT_URI,
     SECRET,
+    Tokens,
     connect,
     issue_link_code,
 )
@@ -211,11 +214,10 @@ async def test_shows_board_total_goal_and_ready_phrases_without_private_data(
     assert item.challenge_id == challenge
     assert (item.group_total, item.group_goal) == (1, 17)
     assert item.feed == ("Leo leu hoje",)
-    assert [(row.nickname, row.points) for row in item.board] == [
-        ("Leo", 1),
-        ("Ana", 0),
-        ("Bia", 0),
-    ]
+    # Quem está com 0 ponto só aparece para si.
+    assert [(row.nickname, row.points) for row in item.board] == [("Leo", 1), ("Ana", 0)]
+    assert "Rui" not in _dump(shown)
+    assert "Bia" not in _dump(shown)
     assert "Leo" not in shown.message
     assert "Leo" not in marked.message
     hidden = [MARKER, "13:47", "10:47", *(str(p.user_id) for p in (ana, leo, rui, bia))]
@@ -265,49 +267,107 @@ def _settings(*, challenges: bool) -> Settings:
     )
 
 
-@pytest.mark.parametrize("challenges", [False, True])
-async def test_real_app_exposes_the_tools_only_with_the_flag(
-    world: World, challenges: bool
-) -> None:
-    ana = await world.person("Ana")
-    await world.challenge(ana, joined=NOW)
-    client_ids: list[str] = []
+@asynccontextmanager
+async def serving(*, challenges: bool) -> AsyncIterator[httpx.AsyncClient]:
     app = criar_app(_settings(challenges=challenges), fila=FakeFila())
-    try:
-        async with (
-            app.router.lifespan_context(app),
-            httpx.AsyncClient(transport=httpx.ASGITransport(app), base_url=BASE) as client,
-        ):
-            code = await issue_link_code(world.engine, SECRET, ana.user_id)
-            tokens = await connect(client, BASE, REDIRECT_URI, code)
-            client_ids.append(tokens.client_id)
+    async with (
+        app.router.lifespan_context(app),
+        httpx.AsyncClient(transport=httpx.ASGITransport(app), base_url=BASE) as client,
+    ):
+        yield client
 
-            async def rpc(method: str, params: dict[str, object]) -> httpx.Response:
-                return await client.post(
-                    "/muse/mcp",
-                    json={"jsonrpc": "2.0", "id": 1, "method": method, "params": params},
-                    headers={
-                        "authorization": f"Bearer {tokens.access}",
-                        "accept": "application/json, text/event-stream",
-                    },
+
+async def rpc(
+    client: httpx.AsyncClient, tokens: Tokens, method: str, params: dict[str, object]
+) -> httpx.Response:
+    return await client.post(
+        "/muse/mcp",
+        json={"jsonrpc": "2.0", "id": 1, "method": method, "params": params},
+        headers={
+            "authorization": f"Bearer {tokens.access}",
+            "accept": "application/json, text/event-stream",
+        },
+    )
+
+
+async def tool_names(client: httpx.AsyncClient, tokens: Tokens) -> list[str]:
+    response = await rpc(client, tokens, "tools/list", {})
+    return [tool["name"] for tool in response.json()["result"]["tools"]]
+
+
+async def call(client: httpx.AsyncClient, tokens: Tokens, name: str) -> str:
+    """A resposta inteira da ferramenta, em texto."""
+    response = await rpc(client, tokens, "tools/call", {"name": name, "arguments": {}})
+    assert response.status_code == 200, response.text
+    return json.dumps(response.json()["result"], ensure_ascii=False)
+
+
+async def link(world: World, client: httpx.AsyncClient, person: MuseUser) -> Tokens:
+    code = await issue_link_code(world.engine, SECRET, person.user_id)
+    return await connect(client, BASE, REDIRECT_URI, code)
+
+
+async def forget_connector(world: World, person: MuseUser, *tokens: Tokens) -> None:
+    """A pessoa em si é apagada pela fixture; aqui só o que o conector criou."""
+    async with sql_repository_scope(world.engine)() as repository:
+        await repository.unlink(person.user_id)
+    async with world.engine.begin() as connection:
+        for item in tokens:
+            for table in ("muse_authorization_requests", "muse_clients"):
+                await connection.execute(
+                    text(f"DELETE FROM {table} WHERE client_id = :c"),  # noqa: S608
+                    {"c": item.client_id},
                 )
 
-            listed = (await rpc("tools/list", {})).json()["result"]["tools"]
-            called = (await rpc("tools/call", {"name": "ver_desafios"})).json()["result"]
 
-        assert len(listed) == (6 if challenges else 4)
-        assert bool(called.get("isError")) is not challenges
-    finally:
-        # A pessoa em si é apagada pela fixture; aqui só o que o conector criou.
-        async with sql_repository_scope(world.engine)() as repository:
-            await repository.unlink(ana.user_id)
+async def test_flag_off_changes_nothing(world: World) -> None:
+    ana = await world.person("Ana")
+    await world.challenge(ana)
+    async with serving(challenges=False) as client:
+        tokens = await link(world, client, ana)
+
+        assert len(await tool_names(client, tokens)) == 4
+        assert "Essa ferramenta não existe." in await call(client, tokens, "ver_desafios")
+    await forget_connector(world, ana, tokens)
+
+
+async def test_old_consent_is_kept_but_reconnecting_unlocks_the_challenges(world: World) -> None:
+    ana = await world.person("Ana")
+    challenge = await world.challenge(ana)
+    async with serving(challenges=False) as client:
+        old = await link(world, client, ana)
+    async with serving(challenges=True) as client:
+        assert len(await tool_names(client, old)) == 4
+        for name in ("ver_desafios", "marcar_desafio"):
+            refused = await call(client, old, name)
+            assert "conecte a Tehia de novo" in refused
+            assert "Ana" not in refused
+            assert str(challenge) not in refused
+        assert await world.marks(ana.user_id) == []
+        assert '"isError": false' in await call(client, old, "ver_progresso")
+
+        new = await link(world, client, ana)
+
+        assert len(await tool_names(client, new)) == 6
+        assert "Leitura · Ana · 7 dias" in await call(client, new, "ver_desafios")
+    await forget_connector(world, ana, old, new)
+
+
+async def test_consent_is_checked_on_every_call(world: World) -> None:
+    ana = await world.person("Ana")
+    await world.challenge(ana)
+    async with serving(challenges=True) as client:
+        tokens = await link(world, client, ana)
+        assert len(await tool_names(client, tokens)) == 6
         async with world.engine.begin() as connection:
-            for client_id in client_ids:
-                for table in ("muse_authorization_requests", "muse_clients"):
-                    await connection.execute(
-                        text(f"DELETE FROM {table} WHERE client_id = :c"),  # noqa: S608
-                        {"c": client_id},
-                    )
+            await connection.execute(
+                text("UPDATE muse_links SET consent_version = :v WHERE user_id = :u"),
+                {"v": CONSENT_VERSION, "u": ana.user_id},
+            )
+
+        assert "conecte a Tehia de novo" in await call(client, tokens, "marcar_desafio")
+        assert await world.marks(ana.user_id) == []
+    await forget_connector(world, ana, tokens)
 
 
 async def test_feed_keeps_two_days_and_old_results_leave_the_list(world: World) -> None:

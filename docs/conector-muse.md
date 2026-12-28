@@ -15,7 +15,7 @@ Desenho e motivos: `openspec/changes/conector-muse-gamificacao/`. Repositório p
 | `ver_desafios` | Placar por apelido, total e meta do grupo (quando visíveis) e frases de hoje e ontem | leitura |
 | `marcar_desafio` | Marca hoje ou ontem num desafio; com mais de um possível, devolve as opções | escrita |
 
-As duas últimas só existem com `DESAFIOS_ATIVOS=true`; aí a página de autorização também cita os desafios (versão de aceite `2026-12-28`). Quem autorizou antes não é desconectado. Concluir tarefa nunca marca desafio.
+As duas últimas só existem com `DESAFIOS_ATIVOS=true`; aí a página de autorização também cita os desafios (versão de aceite `2026-12-28`). Quem autorizou antes não é desconectado e segue com as outras quatro: as de desafio só valem para vínculo com aceite `2026-12-28` ou posterior, conferido no servidor a cada chamada. Para liberá-las, conecte a Tehia de novo no Muse, com um código novo (`MUSE` no WhatsApp), e aceite o texto atualizado. O que vai para a Meta passa a incluir apelidos e pontos de quem participa dos desafios. Concluir tarefa nunca marca desafio.
 
 ## Variáveis
 

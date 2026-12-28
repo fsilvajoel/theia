@@ -215,6 +215,8 @@ class MuseUser:
 
     user_id: UsuarioId
     timezone: str
+    challenges_consented: bool = False
+    """O aceite do vínculo cita os desafios."""
 
 
 class GamificationPort(Protocol):

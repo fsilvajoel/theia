@@ -1,5 +1,8 @@
 from tehia.modulos.muse.dominio.credentials import (
+    CONSENT_VERSION,
+    CONSENT_VERSION_CHALLENGES,
     LINK_CODE_ALPHABET,
+    covers_challenges,
     digest,
     generate_link_code,
     normalize_link_code,
@@ -22,3 +25,9 @@ def test_digest_depends_on_secret_and_hides_value() -> None:
     assert digest("a", "token") == digest("a", "token")
     assert digest("a", "token") != digest("b", "token")
     assert "token" not in digest("a", "token")
+
+
+def test_only_the_challenge_text_or_a_later_one_covers_challenges() -> None:
+    assert not covers_challenges(CONSENT_VERSION)
+    assert covers_challenges(CONSENT_VERSION_CHALLENGES)
+    assert covers_challenges("2027-01-01")
