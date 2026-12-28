@@ -32,6 +32,7 @@ def test_comando_no_formato_exato(text: str) -> None:
     "text",
     [
         "ligar dentista",
+        "ligar dentista.",
         "ligar para a Ana às 15h",
         "LIGAR 12345678",
         "LIGAR 23456789",
@@ -41,8 +42,8 @@ def test_comando_no_formato_exato(text: str) -> None:
         "LIGAR ABCD2340",
         "LIGAR ABCD234O",
         "LIGAR AB-CD2345",
-        "LIGAR ABCD2345.",
         "LIGAR ABCD2345 hoje",
+        "LIGAR ABCD2345 👍",
         "preciso LIGAR ABCD2345",
         "LIGARABCD2345",
         "LIGAR\nABCD2345",

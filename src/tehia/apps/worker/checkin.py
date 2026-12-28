@@ -26,7 +26,6 @@ from tehia.adaptadores.banco.unidade_trabalho import UnidadeTrabalho
 from tehia.modulos.conversa.app.infra.registro_execucao import RegistroExecucaoSQL
 from tehia.modulos.conversa.app.processar_entrada import UnidadeTrabalhoPort
 from tehia.modulos.conversa.app.providers.registro_execucao import RegistroExecucao
-from tehia.modulos.conversa.estado.infra.repositorio import RepositorioEstadoSQL
 from tehia.modulos.conversa.estado.providers.repositorio import RepositorioEstado
 from tehia.modulos.conversa.textos.carregador import Textos
 from tehia.modulos.pontuacao.dominio.meta import DIAS_DE_HISTORICO, META_PADRAO
@@ -49,6 +48,7 @@ from .bateria import PerguntaBateriaSQL
 from .espacamento import aguardar_espacamento
 from .fechamento import PendenciasPort, _curta, _texto
 from .fechamento_sql import PendenciasSQL
+from .link_turn import conversation_stores
 
 NOME_TAREFA_CHECKIN: Final = "enviar_checkins"
 CRON_CHECKIN: Final = "*/5 * * * *"
@@ -342,17 +342,21 @@ class EscoposCheckinSQL:
     @asynccontextmanager
     async def __call__(self) -> AsyncIterator[EscopoCheckin]:
         async with AsyncSession(self._engine, expire_on_commit=False) as sessao:
+            linking_on = self._config.get("ligar_whatsapp_ativo") == "true"
+            estados, perguntas = conversation_stores(sessao, linking_on)
             yield EscopoCheckin(
                 registro=RegistroExecucaoSQL(sessao),
                 pendencias=PendenciasSQL(sessao),
                 eventos=EventosSQL(sessao),
                 unidade_trabalho=UnidadeTrabalho(sessao),
-                bateria=PerguntaBateriaSQL(sessao, self._canal, self._textos, self._config),
+                bateria=PerguntaBateriaSQL(
+                    sessao, self._canal, self._textos, self._config, perguntas
+                ),
                 meta=PerguntaMetaSQL(
                     RepositorioDiasSqlAlchemy(sessao),
                     self._canal,
                     self._textos,
-                    RepositorioEstadoSQL(sessao),
+                    estados,
                 ),
             )
 

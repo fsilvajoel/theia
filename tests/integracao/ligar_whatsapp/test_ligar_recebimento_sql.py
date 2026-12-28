@@ -2,12 +2,13 @@
 
 from collections.abc import AsyncIterator
 from dataclasses import dataclass, field
-from uuid import uuid4
+from uuid import UUID, uuid4
 
 import pytest
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncEngine, async_sessionmaker
 
+from tehia.apps.worker.checkin import EscoposCheckinSQL
 from tehia.apps.worker.composicao import Compartilhadas, EventosEmBuffer, MotorPorSessao
 from tehia.apps.worker.exclusao import montar_apagar_dados
 from tehia.apps.worker.whatsapp_link import build_whatsapp_linking
@@ -41,6 +42,7 @@ class World:
 
     def __post_init__(self) -> None:
         config = FakeConfiguracao(valores={"ligar_whatsapp_ativo": "true"})
+        self.config = config
         clock = FakeRelogio(NOW)
         self.sessions = async_sessionmaker(self.engine, expire_on_commit=False)
         self.motor = MotorPorSessao(
@@ -160,3 +162,92 @@ async def test_codigo_e_um_chegam_a_web_sem_gravar_o_codigo(world: World) -> Non
     stored = await world.stored()
     assert "rota.decidida" in stored
     assert code not in stored.upper()
+
+
+async def _asked(world: World) -> None:
+    await world.send(f"LIGAR {await world.code()}")
+    assert await world.state() == "waiting_phone"
+
+
+async def _forget_state(world: World) -> None:
+    """Como se o assunto novo já tivesse sido resolvido: não sobra estado para segurar o "1"."""
+    async with world.sessions() as session, session.begin():
+        await session.execute(
+            text(
+                "DELETE FROM estado_conversa WHERE usuario_id IN "
+                "(SELECT id FROM usuarios WHERE telefone = :phone)"
+            ),
+            {"phone": world.phone},
+        )
+
+
+async def test_pergunta_nova_respondida_tira_a_vez_da_ligacao(world: World) -> None:
+    await _asked(world)
+    await world.send("APAGAR")
+    await world.send("2")
+    await world.send("1")
+    assert await world.state() == "waiting_phone"
+
+
+async def test_pergunta_em_texto_tira_a_vez_da_ligacao(world: World) -> None:
+    await _asked(world)
+    await world.send("meta")
+    assert (
+        await world.scalar(
+            "SELECT fluxo FROM estado_conversa e JOIN usuarios u ON u.id = e.usuario_id "
+            "WHERE u.telefone = :phone"
+        )
+        == "meta"
+    )
+    await _forget_state(world)
+    await world.send("1")
+    assert await world.state() == "waiting_phone"
+
+
+async def test_pergunta_do_check_in_tira_a_vez_da_ligacao(world: World) -> None:
+    await _asked(world)
+    user_id = await world.scalar("SELECT id FROM usuarios WHERE telefone = :phone")
+    scopes = EscoposCheckinSQL(world.engine, world.canal, Textos.carregar(), world.config)
+    async with scopes() as scope:
+        assert scope.meta is not None
+        await scope.meta.perguntar(
+            UsuarioId(UUID(str(user_id))), world.phone, "America/Sao_Paulo", NOW
+        )
+        await scope.unidade_trabalho.commit()
+    await _forget_state(world)
+    await world.send("1")
+    assert await world.state() == "waiting_phone"
+
+
+async def test_mandar_o_ligar_de_novo_nao_devolve_a_vez(world: World) -> None:
+    code = await world.code()
+    await world.send(f"LIGAR {code}")
+    await world.send("APAGAR")
+    await world.send("2")
+    await world.send(f"LIGAR {code}")
+    await world.send("1")
+    assert await world.state() == "waiting_phone"
+
+
+async def test_pergunta_sem_estado_respondida_tira_a_vez_da_ligacao(world: World) -> None:
+    """A da bateria no check-in: só registra a pergunta, sem salvar estado."""
+    await _asked(world)
+    user_id = await world.scalar("SELECT id FROM usuarios WHERE telefone = :phone")
+    config = FakeConfiguracao(
+        valores={
+            "ligar_whatsapp_ativo": "true",
+            "bateria_ativa": "true",
+            "bateria_encerramento": "2027-12-31",
+        }
+    )
+    scopes = EscoposCheckinSQL(world.engine, world.canal, Textos.carregar(), config)
+    async with scopes() as scope:
+        assert scope.bateria is not None
+        await scope.bateria.perguntar(
+            UsuarioId(UUID(str(user_id))), world.phone, "America/Sao_Paulo", NOW
+        )
+        await scope.unidade_trabalho.commit()
+    assert len(world.canal.perguntas_feitas) == 1
+    await world.send("2")
+    await world.send("1")
+    assert await world.state() == "waiting_phone"

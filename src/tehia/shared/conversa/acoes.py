@@ -54,6 +54,8 @@ class Perguntar:
     opcoes: tuple[ChaveTexto, ...]  # 2 a 4
     expira_em: datetime
     variaveis: Variaveis = field(default_factory=dict)
+    text_only: bool = False
+    """Vai como texto numerado, nunca como enquete."""
 
 
 @dataclass(frozen=True, slots=True)

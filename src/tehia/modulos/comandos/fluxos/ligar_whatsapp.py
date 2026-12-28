@@ -6,6 +6,7 @@ cadastro em andamento nem uma captura aguardando confirmação.
 """
 
 from collections.abc import Mapping
+from dataclasses import replace
 from datetime import timedelta
 from typing import ClassVar, Final
 
@@ -49,6 +50,9 @@ class FluxoLigarWhatsapp(FluxoPorPassos):
         code = parse_link_command(entrada.texto)
         if code is None:
             return Ok([])
+        # O golpe "mande este código à Tehia": recusa sem gastar o código.
+        if entrada.encaminhada:
+            return Ok([_say("encaminhado")])
         status = await self._linking.claim(contexto.usuario.id, code, contexto.agora)
         if status is not ClaimStatus.AWAITING_ANSWER:
             return Ok([_say(_REFUSALS[status])])
@@ -58,7 +62,7 @@ class FluxoLigarWhatsapp(FluxoPorPassos):
             contexto,
             _VALIDITY,
         )
-        return Ok([question])
+        return Ok([replace(question, text_only=True)])
 
     async def _answer(self, option: str, contexto: Contexto) -> list[Acao]:
         if option not in ("1", "2"):

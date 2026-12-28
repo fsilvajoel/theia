@@ -80,7 +80,6 @@ from tehia.modulos.guildas.providers.repository import GuildRepository
 from tehia.modulos.lembretes.fluxos.lembrete import FluxoLembrete
 from tehia.modulos.muse.infra.repository import SqlMuseRepository
 from tehia.modulos.muse.providers.repository import MuseRepository
-from tehia.modulos.perguntas.pergunta.infra.repositorio import PerguntasSQL
 from tehia.modulos.pontuacao.casos_de_uso.bateria import BateriaCasoDeUso
 from tehia.modulos.pontuacao.fluxos.bateria import FluxoBateria, FluxoConsentimentoBateria
 from tehia.modulos.pontuacao.fluxos.revogar_bateria import FluxoRevogarBateria
@@ -128,6 +127,7 @@ from .fechamento_sql import EscoposSQL, ParticipantesSQL
 from .guilds import GuildMessages, register_guild_messages
 from .guilds_sql import GuildMembersSQL, GuildScopesSQL
 from .invites import montar_invites
+from .link_turn import conversation_stores
 from .meta import montar_fluxo_meta
 from .muse import register_link_confirmation
 from .muse_commands import build_muse_flows
@@ -448,13 +448,14 @@ def portas_da_sessao(sessao: AsyncSession, compartilhadas: Compartilhadas) -> Po
     """Portas de um job: adaptadores SQL sobre a mesma sessão, commit da unidade de trabalho."""
     eventos = EventosSQL(sessao)
     tarefas = RepositorioTarefasSQL(sessao)
+    estados, perguntas = conversation_stores(sessao, compartilhadas.link_secret is not None)
     return Portas(
         identidade=IdentidadeSQL(sessao),
         transcricao=compartilhadas.transcricao,
-        repositorio_estado=RepositorioEstadoSQL(sessao),
+        repositorio_estado=estados,
         eventos=eventos,
         pausa=PausaSQL(sessao),
-        perguntas=PerguntasSQL(sessao),
+        perguntas=perguntas,
         canal=compartilhadas.canal,
         fila=compartilhadas.fila,
         registro=RegistroExecucaoSQL(sessao),

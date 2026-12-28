@@ -19,9 +19,10 @@ from tehia.apps.worker.composicao import montar_processador
 from tehia.modulos.captura.dominio.schema_extracao import TarefaExtraida
 from tehia.modulos.contas.casos_de_uso.whatsapp_link import WhatsappLinking
 from tehia.modulos.contas.dominio.whatsapp_link import AccountFacts, LinkState
+from tehia.modulos.conversa.app.processar_entrada import Origem
 from tehia.shared.conversa.contexto import StatusUsuario, UsuarioContexto
 from tehia.shared.ids import UsuarioId
-from tehia.shared.portas.canal import MensagemRecebida
+from tehia.shared.portas.canal import MensagemRecebida, RespostaOpcao
 from tehia.shared.portas.crise import SinalCrise
 from tehia.shared.resultado import Ok
 
@@ -84,7 +85,9 @@ class Chat:
         assert issued.code is not None
         return issued.code
 
-    async def send(self, text: str, message_id: str | None = None) -> str:
+    async def send(
+        self, text: str, message_id: str | None = None, *, forwarded: bool = False
+    ) -> str:
         """Manda a mensagem e devolve só o que saiu por causa dela."""
         before_texts = len(self.canal.mensagens_enviadas)
         before_questions = len(self.canal.perguntas_feitas)
@@ -96,7 +99,7 @@ class Chat:
                 remetente=PHONE,
                 tipo="texto",
                 texto=text,
-                encaminhada=False,
+                encaminhada=forwarded,
                 recebida_em=AGORA.isoformat(),
             )
         )
@@ -208,7 +211,9 @@ async def test_crise_vem_antes_e_nao_gasta_o_codigo() -> None:
     assert chat.state_of_link() is LinkState.WAITING_CODE
 
 
-@pytest.mark.parametrize("text", ["ligar dentista", "ligar para a Ana às 15h", "LIGAR 12345678"])
+@pytest.mark.parametrize(
+    "text", ["ligar dentista", "ligar dentista.", "ligar para a Ana às 15h", "LIGAR 12345678"]
+)
 async def test_tarefa_continua_tarefa_e_a_ia_nao_recebe_o_fluxo(text: str) -> None:
     chat = Chat()
     reply = await chat.send(text)
@@ -232,3 +237,74 @@ async def test_desligado_e_igual_a_hoje(status: StatusUsuario) -> None:
         assert await built.send(text) == expected
         assert QUESTION not in expected
     assert built.failures() == 0
+
+
+async def test_a_pergunta_vai_so_como_texto_numerado() -> None:
+    chat = Chat()
+    reply = await chat.send(f"LIGAR {await chat.code()}")
+    assert reply.endswith("\n1. Ligar\n2. Não")
+    assert chat.canal.perguntas_feitas == []
+
+
+@pytest.mark.parametrize("voted", ["1", "Ligar"])
+async def test_voto_de_enquete_antiga_nao_confirma(voted: str) -> None:
+    chat = Chat()
+    await chat.send(f"LIGAR {await chat.code()}")
+    question = await chat.questions.aberta_mais_recente(chat.me, AGORA)
+    assert question is not None
+    # É assim que o worker entrega um voto: preso à pergunta aberta mais recente.
+    result = await chat.processor.executar(
+        RespostaOpcao(opcao_id=str(question.pergunta_id), texto=voted),
+        origem=Origem(canal="evolution", remetente=PHONE),
+    )
+    assert isinstance(result, Ok)
+    assert chat.state_of_link() is LinkState.WAITING_PHONE
+
+
+async def test_um_encaminhado_nao_confirma() -> None:
+    chat = Chat()
+    await chat.send(f"LIGAR {await chat.code()}")
+    await chat.send("1", forwarded=True)
+    assert chat.state_of_link() is LinkState.WAITING_PHONE
+
+
+async def test_ligar_encaminhado_e_recusado_sem_gastar_o_codigo() -> None:
+    chat = Chat()
+    text = f"LIGAR {await chat.code()}"
+    reply = await chat.send(text, forwarded=True)
+    assert reply == "Digite você mesmo o código que aparece na sua tela."
+    assert chat.state_of_link() is LinkState.WAITING_CODE
+    assert chat.failures() == 0
+    assert chat.extractor.chamadas == []
+    assert QUESTION in await chat.send(text)
+
+
+@pytest.mark.parametrize("template", ["LIGAR {}.", "ligar {} ", "Ligar {}!?\n", "  ligar {} ."])
+async def test_pontuacao_e_espaco_no_fim_ainda_sao_o_comando(template: str) -> None:
+    chat = Chat()
+    code = await chat.code()
+    assert QUESTION in await chat.send(template.format(code.lower()))
+    assert chat.ai.chamadas == []
+    assert chat.extractor.chamadas == []
+
+
+async def _pending(chat: Chat, later: timedelta) -> object:
+    view = await chat.linking.status(chat.web, AGORA + later)
+    assert not view.linked
+    return view.pending
+
+
+async def test_dois_nao_liga_e_a_web_volta_ao_inicio() -> None:
+    chat = Chat()
+    await chat.send(f"LIGAR {await chat.code()}")
+    assert await _pending(chat, timedelta()) is not None
+    await chat.send("2")
+    assert await _pending(chat, timedelta()) is None
+
+
+async def test_deixar_vencer_nao_liga_e_a_web_volta_ao_inicio() -> None:
+    chat = Chat()
+    await chat.send(f"LIGAR {await chat.code()}")
+    chat.at(timedelta(minutes=10))
+    await chat.send("1")
+    assert await _pending(chat, timedelta(minutes=10)) is None
