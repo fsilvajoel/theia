@@ -48,7 +48,11 @@ class ExtratorFake:
         self.chamadas: list[tuple[UsuarioId, str, datetime | None]] = []
 
     async def executar(
-        self, usuario_id: UsuarioId, texto: str, agora: datetime | None = None
+        self,
+        usuario_id: UsuarioId,
+        texto: str,
+        agora: datetime | None = None,
+        pendentes: Sequence[TarefaExtraida] = (),
     ) -> Resultado[list[TarefaExtraida], Erro]:
         self.chamadas.append((usuario_id, texto, agora))
         return Ok(list(self._tarefas))

@@ -380,13 +380,17 @@ class ExtratorEmThread:
     eventos: EventosPort
 
     async def executar(
-        self, usuario_id: UsuarioId, texto: str, agora: datetime | None = None
+        self,
+        usuario_id: UsuarioId,
+        texto: str,
+        agora: datetime | None = None,
+        pendentes: Sequence[TarefaExtraida] = (),
     ) -> Resultado[list[TarefaExtraida], Erro]:
         buffer: list[EventoDominio] = []
         token = _EVENTOS_DA_EXTRACAO.set(buffer)
         try:
             resultado = await asyncio.to_thread(
-                _rodar, self.base.executar(usuario_id, texto, agora)
+                _rodar, self.base.executar(usuario_id, texto, agora, pendentes)
             )
         finally:
             _EVENTOS_DA_EXTRACAO.reset(token)
