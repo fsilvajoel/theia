@@ -1,3 +1,4 @@
+import { ApiError } from "./api/erros";
 import type { Me } from "./api/tipos";
 import { loginPath, safeNext } from "./navegacao";
 
@@ -20,4 +21,17 @@ export function destinationFor(
     return `/cadastro?next=${encodeURIComponent(safeNext(currentPath))}`;
   }
   return null;
+}
+
+/**
+ * Sessão vencida (401): leva a Entrar guardando a tela atual e devolve `true`.
+ * Use no `catch` de toda chamada autenticada. A carga completa da página descarta
+ * o que a navegação do Next guardava em memória.
+ */
+export function redirectIfExpired(error: unknown): boolean {
+  if (!(error instanceof ApiError) || error.status !== 401) {
+    return false;
+  }
+  window.location.replace(loginPath(window.location.pathname));
+  return true;
 }
