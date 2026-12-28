@@ -32,10 +32,20 @@ Opção escolhida: "link de uso único por e-mail", porque entra sem senha e sem
 Decisões que acompanham:
 
 * Link `<WEB_URL_BASE>/entrar/confirmar#token=...`: o token fica no fragmento, que não vai ao servidor. A página exige um toque para confirmar.
-* Validade de 15 minutos. Reenvio só após 60 segundos, e o anterior deixa de valer.
+* Validade de 15 minutos. Reenvio só após 60 segundos, e o anterior deixa de valer. Antes disso a resposta é 202 neutro, sem envio.
 * Sessão em cookie `__Host-tehia`, `HttpOnly`, `Secure` e `SameSite=Lax`, válida por 30 dias e revogável.
 * Mesma origem: o Next.js repassa `/api/*` ao FastAPI, com `API_INTERNA`. A API fica na rede interna, salvo rotas já públicas.
 * Escritas na API exigem `Origin` igual a `WEB_URL_BASE`.
+* `WEB_CABECALHO_IP` nomeia o cabeçalho com o IP real, que a borda sobrescreve. A API não confia em `X-Forwarded-For` nem no endereço da conexão.
+
+### Limites
+
+| Rota | Por IP (só com `WEB_CABECALHO_IP`) | Por e-mail | No total |
+|---|---|---|---|
+| `entrar` | 10 a cada 15 min (429) | 5 envios por hora (202 neutro, sem envio) | 200 envios a cada 15 min (429) |
+| `entrar/confirmar` | 10 a cada 15 min (429) | não há | não há: um script não pode trancar quem já tem o link |
+
+O 429 responde `muitas_tentativas`. Os contadores ficam em memória e valem para um processo só.
 
 ### Consequências
 
@@ -43,12 +53,12 @@ Decisões que acompanham:
 * Bom, porque o link de uso único e o resumo do segredo no banco limitam o estrago de vazamento
 * Bom, porque a mesma origem dispensa CORS e mantém a sessão com cookie seguro
 * Ruim, porque depende de e-mail chegando; sem outro canal de entrada no MVP
-* Ruim, porque o limite por IP só funciona se o IP real chegar à API pelo repasse do portal
+* Ruim, porque o limite por IP depende de `WEB_CABECALHO_IP`: sem ele, só valem os limites por e-mail e o total de `entrar`, e `confirmar` fica sem limite
 * Ruim, porque exige provedor de e-mail com SPF e DKIM, a contratar com ok do Joel
 
 ### Confirmação
 
-Na revisão, conferir: o link não é gasto ao abrir a página; o cookie tem os quatro atributos; `Origin` de outra origem é recusado; o limite de pedidos responde `muitas_tentativas`; e o IP real chega à API.
+Na revisão, conferir: o link não é gasto ao abrir a página; o cookie tem os quatro atributos; `Origin` de outra origem é recusado; o limite de pedidos responde `muitas_tentativas`; e o IP real chega à API pelo cabeçalho de `WEB_CABECALHO_IP`.
 
 ## Mais informações
 
