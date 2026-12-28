@@ -120,7 +120,7 @@ async def _focusing(
 async def list_challenges(session: Registered, context: Context) -> list[HomeCard]:
     now = context.deps.clock.agora()
     user_id = session.user_id
-    # O escopo segura as travas dos desafios até o fim da leitura.
+    # Tudo sai do mesmo retrato do banco, sem travar desafios; o portal repete este pedido.
     async with context.deps.scope() as work:
         view = ViewChallenges(work.challenges, work.days)
         rooms = RoomService(work.rooms) if context.deps.rooms_enabled else None

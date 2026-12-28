@@ -31,6 +31,21 @@ class MemberRow:
 
 
 class ChallengeRepository(Protocol):
+    async def read_snapshot(self) -> None:
+        """Até o fim da transação, só leitura e tudo como estava num único instante.
+
+        Só vale como primeiro pedido da transação.
+        """
+        ...
+
+    async def lock_with_previous(self, challenge_id: ChallengeId) -> None:
+        """Trava o desafio e a rodada anterior a ele, na ordem do id.
+
+        Apagar um desafio também grava na anterior: chame antes de qualquer outra trava de
+        desafio quando a transação puder apagá-lo.
+        """
+        ...
+
     async def lock_user(self, user_id: UsuarioId) -> None:
         """Faz fila entre pedidos da mesma pessoa até o fim da transação."""
         ...
@@ -65,8 +80,8 @@ class ChallengeRepository(Protocol):
         """Apaga com participações, marcações e reações."""
         ...
 
-    async def of_user(self, user_id: UsuarioId, *, lock: bool = False) -> list[Challenge]:
-        """Desafios em que a pessoa participa; ``lock`` trava todos, na ordem do id."""
+    async def of_user(self, user_id: UsuarioId) -> list[Challenge]:
+        """Desafios em que a pessoa participa."""
         ...
 
     async def members(self, challenge_id: ChallengeId) -> list[MemberRow]:

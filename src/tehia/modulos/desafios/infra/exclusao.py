@@ -12,11 +12,13 @@ from tehia.shared.portas.dias_ativos import ActiveDaysPort
 from tehia.shared.portas.exclusao import ApagadorDadosPort, TitularDados
 
 # Todos os desafios que esta exclusão grava, travados de uma vez e na ordem do id (sem impasse).
+# Inclui as rodadas anteriores: apagar um desafio grava o ``proximo_id`` delas.
 _LOCK_AFFECTED = text(
     """
     SELECT id FROM desafios
      WHERE criador_id = :user
         OR id IN (SELECT desafio_id FROM participacoes WHERE usuario_id = :user)
+        OR proximo_id IN (SELECT desafio_id FROM participacoes WHERE usuario_id = :user)
      ORDER BY id
        FOR UPDATE
     """

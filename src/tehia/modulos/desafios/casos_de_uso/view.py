@@ -93,9 +93,14 @@ class ViewChallenges:
         return cards
 
     async def home(self, user_id: UsuarioId, now: datetime) -> list[ChallengeSummary]:
-        """``mine`` com o total do grupo (a mesma regra do detalhe) e os meus pontos."""
-        # A trava faz fila com as saídas, como em ``details``.
-        challenges = await self._repository.of_user(user_id, lock=True)
+        """``mine`` com o total do grupo (a mesma regra do detalhe) e os meus pontos.
+
+        Só lê. Chame numa transação ainda sem consultas.
+        """
+        # Desafio, participantes e dias ativos do mesmo instante: uma saída no meio da leitura
+        # não aparece pela metade, o que entregaria os dias de quem saiu. Sem travar ninguém.
+        await self._repository.read_snapshot()
+        challenges = await self._repository.of_user(user_id)
         if not challenges:
             return []
         challenges.sort(key=lambda c: (c.starts_on, str(c.id)), reverse=True)

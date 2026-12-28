@@ -98,6 +98,8 @@ async def leave_challenge(
     Fixa a meta antes; o dono passa a quem entrou primeiro; sem ninguém, o desafio é apagado.
     ``False`` se a pessoa não participa.
     """
+    # A última saída apaga o desafio, e isso grava na rodada anterior.
+    await repository.lock_with_previous(challenge_id)
     challenge = await repository.get(challenge_id, lock=True)
     if challenge is None:
         return False
