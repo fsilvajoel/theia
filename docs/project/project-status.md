@@ -4,12 +4,66 @@ Fonte única do status. Os outros documentos apontam para cá. Atualizar a cada 
 
 ## Resumo
 
-- **Na `main` e em produção:** base do MVP (WhatsApp), o "Bora junto", as três ondas do "Juntos", o código do monitor externo e a entrada provisória por e-mail e senha.
-- **Portal publicado** em https://tehia.fsilvajoel.com.br, com web, desafios e salas ligados.
-- **Entrada:** só a conta do dono, por e-mail e senha definidos no Coolify. Os demais cadastros abrem quando houver serviço de e-mail.
-- **API no mesmo domínio:** `/health`, `/muse`, `/.well-known`, `/pagamentos` e `/g`. O webhook do WhatsApp não é público.
-- **Ligado em produção:** `JOGO_UNICO_ATIVO`.
-- **Desligado:** ligar WhatsApp, retrospectiva, cobrança, Muse e guildas.
+- **No ar:** WhatsApp (cadastro, captura, comandos, lembretes, conversa fases 0 e 1), jogo (dias ativos, peso, coringa e resgate, turma com ranking), portal com desafios e salas, conector do Muse ligado, deploy automático e logs sem dado pessoal. Banco na migração `0037_resumo_noturno`.
+- **Construído:** 74% do escopo listado abaixo. **Em uso:** 38%.
+- **Portal:** https://tehia.fsilvajoel.com.br
+- **Entrada:** conta do dono por e-mail e senha definidos no Coolify. O SMTP está preenchido; o envio real do link ainda não foi confirmado.
+- **Ligado em produção:** `JOGO_UNICO_ATIVO`, `WEB_ATIVA`, `DESAFIOS_ATIVOS`, `SALAS_ATIVAS`, `MUSE_ATIVO`.
+
+## Escopo e andamento
+
+Cada item pesa o mesmo. **No ar:** em produção e ligado. **Desligado:** código pronto, falta ligar ou configurar. **Parcial:** falta parte ou teste real. **Construído** = no ar + desligado + metade dos parciais. "No ar" não quer dizer testado com usuário real.
+
+| Área | Itens | No ar | Desligado | Parcial | A fazer | Construído |
+|---|---|---|---|---|---|---|
+| Canal WhatsApp | 7 | 6 | 0 | 0 | 1 | 86% |
+| Jogo e gamificação | 8 | 3 | 4 | 0 | 1 | 88% |
+| Portal web | 8 | 2 | 5 | 1 | 0 | 94% |
+| Canal Muse | 2 | 0 | 0 | 1 | 1 | 25% |
+| Operação e privacidade | 9 | 2 | 1 | 2 | 4 | 44% |
+| **Total** | **34** | **13** | **10** | **4** | **7** | **74%** |
+
+| Recurso | Situação | Falta |
+|---|---|---|
+| **WhatsApp** | | |
+| Cadastro com consentimento | No ar | — |
+| Captura por texto, áudio e encaminhada | No ar | Teste real de áudio e encaminhada |
+| Comandos e concluir sem lembrete | No ar | — |
+| Lembrete de 3 toques | No ar | — |
+| Conversa inteligente, fases 0 e 1 | No ar | — |
+| Turma com vagas e promoção da fila | No ar | Conferir o texto do aviso |
+| Conversa inteligente, fases 2 e 3 | A fazer | "desfaz" e IA que interpreta |
+| **Jogo** | | |
+| Dias ativos, sequência e marcos | No ar | — |
+| Peso, pontos do dia, coringa e resgate | No ar | Conferir as telas |
+| Turma que continua, com ranking | No ar | Conferir as telas |
+| Resumo do fim do dia | Desligado | `FECHAMENTO_ATIVO` |
+| Cards dos dias 7 e 21 | Desligado | `CARDS_ATIVOS` e `FECHAMENTO_ATIVO` |
+| Bateria do dia | Desligado | `BATERIA_ATIVA`; sugestão de atividades não feita |
+| Guildas e cutucada de convite | Desligado | `GUILDAS_ATIVAS`, `CUTUCADA_ATIVA` |
+| Meta diária | A fazer | Desenho revisado |
+| **Portal** | | |
+| Telas e aba Juntos | No ar | Celular real e leitor de tela |
+| Desafios, convites e salas | No ar | — |
+| Conta web por link de e-mail | Parcial | Confirmar envio; depois apagar `LOGIN_FIXO_*` |
+| Ligar WhatsApp à conta web | Desligado | `LIGAR_WHATSAPP_ATIVO` |
+| Horário na tarefa e aviso no WhatsApp | Desligado | `AVISOS_WEB_ATIVOS` |
+| Área administrativa com TOTP | Desligado | `ADMIN_WEB_EMAILS`, `ADMIN_TOTP_SECRET` |
+| Retrospectiva em cartão | Desligado | `RETROSPECTIVA_ATIVA` |
+| Cobrança por Pix | Desligado | Conta no Mercado Pago e um Pix real |
+| **Muse** | | |
+| Conector (OAuth e ferramentas) | Parcial | Teste real a partir do Muse |
+| Criar e listar tarefas pelo Muse | A fazer | — |
+| **Operação e privacidade** | | |
+| Deploy automático | No ar | — |
+| Logs sem dado pessoal | No ar | Inspecionar uma amostra |
+| RLS e limpeza das cópias na Evolution | Parcial | RLS no ar; ligar `EVOLUTION_LIMPEZA_ATIVA` |
+| Privacidade antes do beta | Parcial | Aceite versionado do termo e áudio só após o aceite |
+| Monitor externo e checagens | Desligado | URLs `MONITOR_*` vazias |
+| Termo e privacidade revisados | A fazer | Revisão jurídica |
+| Backup | A fazer | — |
+| Deploy sem queda | A fazer | Hoje há 503 por 1 a 2 minutos |
+| Conectores plugáveis | A fazer | [Plano](../superpowers/plans/2026-12-28-conectores-modulares.md) aceito; fora da prioridade atual |
 
 ## Conversa inteligente
 
@@ -31,8 +85,8 @@ Camadas sobre o jogo único ([desenho](../superpowers/specs/2026-12-28-recursos-
 
 | Etapa | O que entrega | Estado |
 |---|---|---|
-| 1 | Peso visível e editável, pontos do dia só para a própria pessoa, sequência com coringa e resgate, resumo do fim do dia (ligado por padrão; depende de `FECHAMENTO_ATIVO`) | Em PR |
-| 2 | Turma que continua entre desafios, com ranking em dias somados | Em PR |
+| 1 | Peso visível e editável, pontos do dia só para a própria pessoa, sequência com coringa e resgate, resumo do fim do dia (ligado por padrão; depende de `FECHAMENTO_ATIVO`) | No ar; resumo desligado |
+| 2 | Turma que continua entre desafios, com ranking em dias somados | No ar |
 
 Próximo passo registrado, ainda não feito: **meta diária**.
 
@@ -55,25 +109,26 @@ Guia de ativação: [bora-junto.md](../deploy/bora-junto.md).
 
 `/conheca`, `/entrar`, `/cadastro`, `/`, `/jogo`, `/espaco`, `/desafios/novo`, `/desafios/[id]`, `/desafios/[id]/sala`, `/convite/[token]`, `/conta`, `/avisos/desligar`, `/termo`.
 
-## Última verificação (Juntos, três ondas)
+## Última verificação (integração de 63, 57 e 64)
 
-- ruff, mypy e import-linter sem erros; 2.032 testes unitários e 418 de integração passando.
-- Portal: typecheck, lint, testes e build sem erros.
-- Navegador em 320, 360 e 1280 px, com API falsa na onda 3. Sem conferir: aparelho físico e leitor de tela.
-- **Não testado:** Mercado Pago real, celular físico, Safari (Compartilhar), e-mail real, domínio com HTTPS e novidades no WhatsApp real.
+- ruff format, mypy e import-linter (6 contratos) sem erros; 2.292 testes sem marca de integração e 463 de integração passando.
+- Portal: lint, testes e build sem erros.
+- Produção: contêineres saudáveis, sem erro nos logs logo após a subida; `/health`, `/`, `/entrar` e os metadados do Muse respondendo 200.
+- **Não testado:** Mercado Pago real, celular físico, Safari (Compartilhar), e-mail real, telas de turma e peso, e novidades no WhatsApp real.
 
 ## O que falta
 
-Depende de decisão ou cadastro:
+Depende do dono (decisão, cadastro ou teste):
 
-1. Confirmar o bot respondendo a um "FIZ" no WhatsApp.
-2. Serviço de e-mail (SMTP) para os demais entrarem; depois apagar `LOGIN_FIXO_EMAIL` e `LOGIN_FIXO_SENHA`.
-3. Ativar o [monitor externo](../deploy/monitor-externo.md): bot no Telegram, checks e variáveis. Sem isso ninguém é avisado.
-4. Preencher os campos `[A PREENCHER]` do termo, com revisão jurídica.
-5. Conta no Mercado Pago (pessoa física ou CNPJ), contador ou advogado, política de devolução, prazo de guarda e um Pix real de R$ 29,90.
-6. Decidir se o preço aparece em `/conheca`.
+1. Confirmar o bot respondendo a uma mensagem no WhatsApp e testar o Muse.
+2. Confirmar o e-mail do link de entrada; depois apagar `LOGIN_FIXO_EMAIL` e `LOGIN_FIXO_SENHA`.
+3. Ligar o resumo noturno (`FECHAMENTO_ATIVO`) e, se quiser, a área administrativa e os avisos da web.
+4. Ativar o [monitor externo](../deploy/monitor-externo.md). Sem isso ninguém é avisado de queda.
+5. Preencher os campos `[A PREENCHER]` do termo, com revisão jurídica.
+6. Conta no Mercado Pago, contador ou advogado, política de devolução e um Pix real.
+7. Decidir se o preço aparece em `/conheca`.
 
-Pendências menores de código, achadas em revisão:
+Pendências menores de código:
 
 - Devolução pendente não é acompanhada pelo worker.
 - Texto e imagem do cartão são buscados em pedidos separados.
@@ -85,39 +140,12 @@ Pendências menores de código, achadas em revisão:
 - **Conexões com o banco:** a fila abre um pool uma vez por processo; no worker ela usa o pool do próprio worker. O SQLAlchemy tem teto (`BANCO_POOL_TAMANHO` 2 e `BANCO_POOL_EXCEDENTE` 1). Teto somado: API 4 (5 com `ADMIN_API_TOKEN`) e worker 7. Falha do banco ao enfileirar vira 503.
 - **"Fiz 1" e "feito 1":** mostram a lista e pedem o número; com a lista já na tela, marcam o número.
 
-## O que existe no código
-
-Tudo na `main`. "Flag" indica que o padrão do código é desligado. O valor em produção das flags anteriores ao "Bora junto", e quais chaves estão configuradas lá, **não foram conferidos**.
-
-| Recurso | Flag | Falta ou ressalva |
-|---|---|---|
-| Webhook, fila, worker e healthcheck do worker | — | — |
-| Cadastro pelo WhatsApp com consentimento, turma com vagas, fila e limite diário | — | — |
-| Promoção da fila quando abre vaga | — | **Não ligada**: nada chama `PromoverNaTurmaCasoDeUso`; sem aviso |
-| Captura por texto, áudio e encaminhada | — | Precisa das chaves de IA e transcrição; teste real de áudio e encaminhada sem registro |
-| Comandos (AJUDA, PAUSAR, VOLTAR, APAGAR, peso) e concluir sem lembrete | — | — |
-| Lembrete de 3 toques, teto e recuperação de atrasados | — | Teto e recuperação dependem de duas variáveis |
-| Check-in da manhã, pontos e meta | — | Meta no fim do onboarding não feita |
-| Fechamento do dia e resumo | `FECHAMENTO_ATIVO` | — |
-| Bateria do dia | `BATERIA_ATIVA` + `BATERIA_ENCERRAMENTO` | Sugestão de atividades não feita |
-| Cards dos dias 7 e 21 | `CARDS_ATIVOS` + `FECHAMENTO_ATIVO` | — |
-| Cutucada de convite | `CUTUCADA_ATIVA` | — |
-| Guildas, ranking e página `/g/{token}` | `GUILDAS_ATIVAS` | Página não testada no celular |
-| Enquete do WhatsApp | `ENQUETE_ATIVA` | Voto real não confirmado |
-| Roteamento por IA | `ROTEAMENTO_IA_ATIVO` | — |
-| API administrativa da cadeia de IA | `ADMIN_API_TOKEN` | O token não é repassado explicitamente no Compose de produção |
-| Conector do Muse ([guia](../conector-muse.md)) | `MUSE_ATIVO` | Change com tarefas abertas |
-| Bora junto (web) | ver tabela acima | — |
-| Demonstração ([roteiro](roteiro-demo.md)) | `DEMO_ATIVA` | Sem ensaio cronometrado |
-| Guarda de crise por palavras | — | Existe e fica como está; crise fora do MVP |
-
 ## Pendências técnicas e riscos
 
 - **Monitor externo e heartbeat:** código na `main` ([guia](../deploy/monitor-externo.md)), ainda não ativado: sem as variáveis e os checks, a queda do bot passa sem aviso.
 - **Checagens de fila e saldo de IA:** código pronto, também só ativa com `MONITOR_LEMBRETES_URL`, `MONITOR_IA_URL` e os checks.
 - **Backup:** não há nada no repositório (adiado pelo dono).
-- **Limpeza de 30 dias das mensagens guardadas na Evolution** (decisão 6): código pronto, desligado até o dono ativar (`EVOLUTION_LIMPEZA_ATIVA`, [checklist](../deploy/checklist-coolify.md), seção 4.2). RLS em todas as tabelas entra pela migração `0036_rls`.
-- **Tarefa criada na web não gera lembrete:** decisão de produto em aberto.
+- **Limpeza de 30 dias das mensagens guardadas na Evolution** (decisão 6): código pronto, desligado até o dono ativar (`EVOLUTION_LIMPEZA_ATIVA`, [checklist](../deploy/checklist-coolify.md), seção 4.2). RLS em todas as tabelas está no ar (migração `0036_rls`).
 - **Contas web e WhatsApp são separadas** enquanto `LIGAR_WHATSAPP_ATIVO` estiver desligada.
 - **Mensagem sem job:** se o enfileiramento falha, ela fica em `mensagens_pendentes` e só volta à fila se a Evolution reenviar o webhook; depois de 24 h é apagada.
 - **Contêiner da aplicação** roda como root (`Dockerfile` sem `USER`).

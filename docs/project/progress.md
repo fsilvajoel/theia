@@ -10,3 +10,5 @@ Uma entrada curta por entrega, em ordem cronológica. Detalhes ficam no git e no
 - **Entregas seguintes (ver `git log`)** — Deploy em produção com publicação a cada push na `main`; conector do Muse (desligado); portal web.
 - **PRs #43 a #45** — "Bora junto" em três partes: desafios e conta web; sessões e ligação do WhatsApp; retrospectiva em cartão e cobrança por Pix. Tudo atrás de flags desligadas.
 - **2026-12-28** — Documentação de status e produto reescrita; documentos superados removidos (catálogo, guia do PM, cards do Desafio e roteiro de fumaça).
+- **PRs #46 a #62** — Juntos em três ondas, entrada provisória, conversa inteligente fases 0 e 1, horário com aviso no WhatsApp, área administrativa com TOTP, logs sem dado pessoal e correções.
+- **PRs #63, #57 e #64** — RLS e limpeza das cópias na Evolution; peso, coringa, resgate e resumo do dia; turma que continua, com ranking. No ar na migração `0037_resumo_noturno`.
