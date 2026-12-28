@@ -73,10 +73,11 @@ def upgrade() -> None:
     )
 
     # Pessoais, sem ligação com desafio: sair de um não tira o dia nem devolve o grátis.
+    # Sem FK para ``usuarios``: quem remove alguém esperaria a conta, que o APAGAR já segura.
     op.execute(
         """
         CREATE TABLE dias_guardados (
-            usuario_id UUID NOT NULL REFERENCES usuarios (id) ON DELETE CASCADE,
+            usuario_id UUID NOT NULL,
             dia DATE NOT NULL,
             PRIMARY KEY (usuario_id, dia)
         );
