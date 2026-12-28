@@ -194,7 +194,7 @@ A Tehia **não pergunta** diagnóstico, remédio ou humor. Mas uma tarefa como "
 | Serviço de envio de e-mail [A PREENCHER: nome e país] | Seu e-mail, o link de entrada e, se você ligar o aviso de sessão, o texto do aviso. Nenhum texto de tarefa | Enviar o link de entrada e o aviso |
 | Evolution API (roda no nosso servidor) | Mensagens recebidas e enviadas | Conectar ao WhatsApp |
 | Groq | O **áudio inteiro**, do jeito que você falou | Transcrever em texto |
-| OpenRouter e o modelo de IA usado (hoje: OpenAI, com Google Gemma de reserva) | O texto da sua tarefa. Telefones e e-mails são trocados por marcadores quando identificados. **Nomes e informações de saúde não são removidos** | Separar tarefas e datas |
+| OpenRouter, que repassa o pedido aos modelos da cadeia, nesta ordem: DeepSeek (deepseek-v4.1-flash), OpenAI (gpt-6-luna) e Z.ai (GLM 5.3, versão gratuita) | O texto da sua tarefa. Telefones e e-mails são trocados por marcadores quando identificados. **Nomes e informações de saúde não são removidos** | Separar tarefas e datas |
 | Muse (Meta), **só se você ligar** | Quando você pede algo ao Muse: seus pontos, meta e sequência, o **texto da próxima tarefa** e o resumo das suas guildas (nome, total de integrantes e a sua posição). Se o seu aceite incluir os desafios, vão também os apelidos, pontos, marcações em frase pronta, total e meta dos seus grupos. Não vai seu telefone, sua bateria nem tarefas de outras pessoas | Mostrar e registrar seu progresso dentro do Muse |
 | Provedor de pagamento: Mercado Pago [A PREENCHER: confirmar], **só se você pagar um desafio pelo Pix** | Seu e-mail e seu CPF/CNPJ, para gerar o Pix e confirmar o pagamento | Cobrar o desafio |
 | Supabase (banco de dados) [A PREENCHER: confirmar e informar a região] | Os dados do item "O que guardamos" | Armazenar |
@@ -203,7 +203,7 @@ A conversa também fica no seu próprio celular e no WhatsApp. A Tehia não apag
 
 ### ⚠️ Atenção sobre a inteligência artificial
 
-- Hoje o sistema **não envia, em cada pedido, a instrução que proíbe guardar ou usar seu texto**. Por isso **não garantimos** que OpenRouter ou o provedor do modelo não guardem o que você mandar, nem que não usem para treinar.
+- Em **todo** pedido de IA (separar tarefas e classificar a mensagem), o sistema **pede** à OpenRouter que não guarde o que você mandar (zero data retention), que não colete dados (data_collection negado) e que só use fornecedores que aceitem esses pedidos. Isso é um pedido: **não garantimos** que a empresa do modelo cumpra, nem que não use para treinar.
 - Na transcrição (Groq), a opção de não guardar dados depende da configuração da conta: [A PREENCHER: confirmar se está ativada].
 - Cada empresa segue a própria política de privacidade.
 
