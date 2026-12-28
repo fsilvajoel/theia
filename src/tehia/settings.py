@@ -1,5 +1,25 @@
-from pydantic import Field, SecretStr
+from typing import Self
+from urllib.parse import urlsplit
+
+from pydantic import Field, SecretStr, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+_MUSE_SECRET_MIN_LENGTH = 32
+_LOCAL_HOSTS = frozenset({"localhost", "127.0.0.1"})
+
+
+def _is_safe_base_url(url: str) -> bool:
+    try:
+        parts = urlsplit(url.strip())
+        host = parts.hostname
+        _ = parts.port  # porta inválida levanta ValueError
+    except ValueError:
+        return False
+    if not host or parts.username or parts.password:
+        return False
+    if parts.path not in ("", "/") or parts.query or parts.fragment:
+        return False
+    return parts.scheme == "https" or (parts.scheme == "http" and host in _LOCAL_HOSTS)
 
 
 class Settings(BaseSettings):
@@ -8,6 +28,7 @@ class Settings(BaseSettings):
         env_file_encoding="utf-8",
         env_ignore_empty=True,  # o Coolify cria variáveis vazias
         extra="ignore",
+        hide_input_in_errors=True,  # erro de configuração nunca mostra valores
     )
 
     DATABASE_URL: str
@@ -43,3 +64,22 @@ class Settings(BaseSettings):
     # Expõe /docs, /redoc e /openapi.json. Desligado por padrão: ligar só em desenvolvimento.
     DOCS_ATIVOS: bool = False
     ESPACAMENTO_ENVIOS_SEGUNDOS: float = Field(default=2.0)
+    # Conector do Muse. Desligado: as demais variáveis MUSE_* são ignoradas.
+    MUSE_ATIVO: bool = False
+    MUSE_URL_BASE: str = ""
+    MUSE_SEGREDO: SecretStr | None = None
+    MUSE_OAUTH_CLIENT_ID: str = ""
+    MUSE_OAUTH_CLIENT_SECRET: SecretStr | None = None
+    MUSE_OAUTH_REDIRECT_URIS: str = ""
+
+    @model_validator(mode="after")
+    def _check_muse(self) -> Self:
+        """Com a flag ligada, recusa subir sem URL segura ou segredo. Só nomeia a variável."""
+        if not self.MUSE_ATIVO:
+            return self
+        if not _is_safe_base_url(self.MUSE_URL_BASE):
+            raise ValueError("MUSE_URL_BASE: use https://dominio, sem caminho (http só local)")
+        secret = self.MUSE_SEGREDO.get_secret_value() if self.MUSE_SEGREDO is not None else ""
+        if len(secret) < _MUSE_SECRET_MIN_LENGTH:
+            raise ValueError("MUSE_SEGREDO: obrigatório, com 32 caracteres ou mais")
+        return self
