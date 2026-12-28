@@ -34,6 +34,8 @@ _CPF: Final = re.compile(r"[0-9]{11}")
 _CNPJ: Final = re.compile(r"[0-9A-Z]{14}")  # o formato novo tem letras
 _TIMESTAMP: Final = re.compile(r"[0-9]{1,20}")
 _DIGEST: Final = re.compile(r"[0-9a-f]{64}")
+# Códigos de ``cause`` sobre o documento do pagador (324: parâmetro; 2067: número inválido).
+_DOCUMENT_CAUSES: Final = frozenset({324, 2067})
 _STATUSES: Final = {
     "pending": PaymentStatus.PENDING,
     "in_process": PaymentStatus.PENDING,
@@ -79,7 +81,7 @@ class MercadoPagoPayments(PaymentPort):
         elif _CNPJ.fullmatch(document):
             document_type = "CNPJ"
         else:
-            raise PaymentRejected("documento em formato inválido")
+            raise PaymentRejected("documento em formato inválido", invalid_document=True)
         body: dict[str, object] = {
             "transaction_amount": _to_json_amount(amount_cents),
             "description": description,
@@ -225,8 +227,27 @@ class MercadoPagoPayments(PaymentPort):
             return response
         # 401 e 403 são credencial nossa, e 409 é chave em uso: nada a ver com os dados.
         if status in (400, 404, 422):
-            raise PaymentRejected(f"provedor recusou o pedido (HTTP {status})", status=status)
+            causes = _causes(response)
+            raise PaymentRejected(
+                f"provedor recusou o pedido (HTTP {status})",
+                status=status,
+                invalid_document=not _DOCUMENT_CAUSES.isdisjoint(causes),
+                causes=causes,
+            )
         raise PaymentUnavailable(f"provedor indisponível (HTTP {status})")
+
+
+def _causes(response: httpx.Response) -> tuple[int, ...]:
+    """Códigos numéricos de ``cause``; corpo ilegível não traz nenhum."""
+    try:
+        data: object = json.loads(response.content)
+    except (ValueError, RecursionError):
+        return ()
+    items = data.get("cause") if isinstance(data, dict) else None
+    if not isinstance(items, list):
+        return ()
+    codes = [str(item.get("code")) for item in items if isinstance(item, dict)]
+    return tuple(int(code) for code in codes if re.fullmatch(r"[0-9]{1,9}", code))
 
 
 def _check_id(external_id: str) -> None:

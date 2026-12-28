@@ -335,3 +335,23 @@ async def test_rejection_carries_only_the_http_status() -> None:
         await _create(_adapter(_reply(422, {"message": "segredo"})))
     assert caught.value.status == 422
     assert "segredo" not in str(caught.value)
+
+
+@pytest.mark.parametrize(
+    ("body", "causes", "about_document"),
+    [
+        ({"cause": [{"code": 2067, "description": "x"}]}, (2067,), True),
+        ({"cause": [{"code": "324"}]}, (324,), True),
+        ({"cause": [{"code": 4050}]}, (4050,), False),
+        ({"cause": "x"}, (), False),
+        ([], (), False),
+    ],
+)
+async def test_rejection_tells_whether_the_document_is_the_reason(
+    body: object, causes: tuple[int, ...], about_document: bool
+) -> None:
+    with pytest.raises(PaymentRejected) as caught:
+        await _adapter(_reply(400, body)).fetch("1")
+
+    assert caught.value.causes == causes
+    assert caught.value.invalid_document is about_document
