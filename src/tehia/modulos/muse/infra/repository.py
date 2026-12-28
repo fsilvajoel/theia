@@ -30,7 +30,7 @@ from tehia.shared.ids import UsuarioId
 _TOKEN_QUERY = text(
     """
     SELECT t.link_id, l.user_id, u.fuso, l.client_id, t.scopes, l.resource,
-           t.expires_at, t.exchanged_at
+           t.expires_at, t.exchanged_at, l.consent_version
       FROM muse_tokens t
       JOIN muse_links l ON l.id = t.link_id
       JOIN usuarios u ON u.id = l.user_id
@@ -70,6 +70,7 @@ def _token_grant(row: RowMapping) -> TokenGrant:
         scopes=tuple(row["scopes"]),
         resource=row["resource"],
         expires_at=row["expires_at"],
+        consent_version=row["consent_version"],
     )
 
 

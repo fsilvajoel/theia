@@ -82,6 +82,8 @@ class TokenGrant:
     scopes: tuple[str, ...]
     resource: str
     expires_at: datetime
+    consent_version: str
+    """Versão do texto aceito no vínculo."""
 
 
 class ExchangeStatus(Enum):
