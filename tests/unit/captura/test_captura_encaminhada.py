@@ -115,6 +115,9 @@ class RepositorioFake:
     ) -> bool:
         return False
 
+    async def discard_pending(self, usuario_id: UsuarioId, tarefa_id: TarefaId) -> bool:
+        return False
+
 
 def _tarefas() -> list[TarefaExtraida]:
     return [TarefaExtraida(descricao="Ligar para o dentista", quando=AMANHA, peso=3)]

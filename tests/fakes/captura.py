@@ -87,6 +87,17 @@ class FakeRepositorioTarefas(LembretesTarefasPort):
     ) -> bool:
         return False
 
+    async def discard_pending(self, usuario_id: UsuarioId, tarefa_id: TarefaId) -> bool:
+        for indice, tarefa in enumerate(self.tarefas):
+            if (
+                tarefa.id == tarefa_id
+                and tarefa.usuario_id == usuario_id
+                and tarefa.status is StatusTarefa.PENDENTE
+            ):
+                self.tarefas[indice] = replace(tarefa, status=StatusTarefa.DESCARTADA)
+                return True
+        return False
+
     async def registrar_toque(
         self, usuario_id: UsuarioId, tarefa_id: UUID, toque: int, agora: datetime
     ) -> str | None:

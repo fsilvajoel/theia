@@ -93,6 +93,19 @@ class RepositorioTarefasSQL(
         )
         return resultado.scalar_one_or_none() is not None
 
+    async def discard_pending(self, usuario_id: UsuarioId, tarefa_id: TarefaId) -> bool:
+        resultado = await self._sessao.execute(
+            update(TarefaModelo)
+            .where(
+                TarefaModelo.id == tarefa_id,
+                TarefaModelo.usuario_id == usuario_id,
+                TarefaModelo.status == StatusTarefa.PENDENTE.value,
+            )
+            .values(status=StatusTarefa.DESCARTADA.value)
+            .returning(TarefaModelo.id)
+        )
+        return resultado.scalar_one_or_none() is not None
+
     async def alterar_peso(
         self, usuario_id: UsuarioId, tarefa_id: TarefaId, peso: PesoTarefa
     ) -> bool:

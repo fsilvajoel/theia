@@ -30,6 +30,10 @@ class RepositorioTarefas(Protocol):
         """Não aceita ``FEITA``: conclusão passa por ``ConcluirTarefaCasoDeUso``."""
         ...
 
+    async def discard_pending(self, usuario_id: UsuarioId, tarefa_id: TarefaId) -> bool:
+        """Descarta, de forma atômica, só se a tarefa é da pessoa e está pendente."""
+        ...
+
 
 class AlteracaoPeso(Protocol):
     async def alterar_peso(
