@@ -10,16 +10,8 @@ from typing import Final, NewType
 from uuid import UUID
 from zoneinfo import ZoneInfo
 
+from tehia.shared.assuntos import Topic as Topic
 from tehia.shared.ids import UsuarioId
-
-
-class Topic(StrEnum):
-    STUDY = "estudos"
-    READING = "leitura"
-    LANGUAGES = "idiomas"
-    PROJECT = "projeto"
-    CREATION = "criacao"
-
 
 DURATIONS: Final = (7, 21)
 FREE_CAPACITY: Final = 4

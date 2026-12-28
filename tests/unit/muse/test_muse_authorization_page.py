@@ -2,6 +2,7 @@
 
 import re
 from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 from dataclasses import dataclass, replace
 from datetime import UTC, datetime, timedelta
 from html import unescape
@@ -108,6 +109,18 @@ class Env:
 
 @pytest.fixture
 async def env(monkeypatch: pytest.MonkeyPatch) -> AsyncIterator[Env]:
+    async with environment(monkeypatch, challenges=False) as built:
+        yield built
+
+
+@pytest.fixture
+async def challenge_env(monkeypatch: pytest.MonkeyPatch) -> AsyncIterator[Env]:
+    async with environment(monkeypatch, challenges=True) as built:
+        yield built
+
+
+@asynccontextmanager
+async def environment(monkeypatch: pytest.MonkeyPatch, *, challenges: bool) -> AsyncIterator[Env]:
     monkeypatch.setattr("tehia.apps.api.muse.authorization_page.GLOBAL_ERROR_LIMIT", GLOBAL_LIMIT)
     config = MuseConfig(BASE, SECRET, frozenset({REDIRECT}), client_id="fixo")
     repo = FakeMuseRepository()
@@ -119,7 +132,7 @@ async def env(monkeypatch: pytest.MonkeyPatch) -> AsyncIterator[Env]:
     provider = MuseOAuthProvider(config, scope, clock)
     app = Starlette(
         routes=create_authorization_page_routes(
-            config, provider, scope, clock, queue, Textos.carregar()
+            config, provider, scope, clock, queue, Textos.carregar(), challenges=challenges
         )
     )
     transport = httpx.ASGITransport(app=app)
@@ -151,6 +164,28 @@ async def test_page_shows_destination_warnings_and_security_headers(env: Env) ->
     assert "httponly" in cookie
     assert "secure" in cookie
     assert "samesite=lax" in cookie
+
+
+async def test_consent_without_challenges_does_not_mention_them(env: Env) -> None:
+    response = await env.show(await env.open_request())
+
+    assert "desafio" not in response.text.lower()
+    assert "<li>o resumo das suas guildas.</li></ul>" in response.text
+    assert "O Muse também poderá marcar tarefas como feitas.</p>" in response.text
+
+
+async def test_consent_cites_challenges_and_records_its_version(challenge_env: Env) -> None:
+    env = challenge_env
+    request_id = await env.open_request()
+    await env.issue_code()
+
+    page = await env.show(request_id)
+    assert "desafios em grupo: apelidos e pontos" in page.text
+    assert "marcar o seu dia nos desafios, o que o grupo vê" in page.text
+
+    assert (await env.send(request_id)).status_code == 200
+    (link,) = env.repo.links.values()
+    assert link.consent_version == credentials.CONSENT_VERSION_CHALLENGES
 
 
 async def test_client_name_is_escaped(env: Env) -> None:

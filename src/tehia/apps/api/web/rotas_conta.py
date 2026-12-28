@@ -52,7 +52,9 @@ async def register(body: RegistrationInput, session: Session, context: Context) 
         # O aceite grava em ``usuarios``: a trava já nasce de escrita.
         await _require(work.lock_account_for_write, session.user_id)
         await _save_nickname(work, context, session.user_id, body.nickname)
-        await work.access.complete_registration(session.user_id, context.deps.clock.agora())
+        await work.access.complete_registration(
+            session.user_id, context.deps.clock.agora(), body.timezone
+        )
     return Response(status_code=204)
 
 

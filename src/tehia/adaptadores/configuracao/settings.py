@@ -72,6 +72,7 @@ class ConfiguracaoSettings(LeituraConfiguracaoPort):
             "guildas_ativas": lambda: _booleano(settings.GUILDAS_ATIVAS),
             "guildas_bloqueio_dia8": lambda: _booleano(settings.GUILDAS_BLOQUEIO_DIA8),
             "muse_ativo": lambda: _booleano(settings.MUSE_ATIVO),
+            "ligar_whatsapp_ativo": lambda: _booleano(settings.LIGAR_WHATSAPP_ATIVO),
             "url_publica": lambda: _base_url(settings.URL_PUBLICA),
             "desafios_ativos": lambda: _booleano(settings.DESAFIOS_ATIVOS),
             "web_url_base": lambda: _base_url(settings.WEB_URL_BASE),

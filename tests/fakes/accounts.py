@@ -89,10 +89,13 @@ class FakeAccessRepository(AccessRepository):
     async def find_email(self, user_id: UsuarioId) -> str | None:
         return next((email for email, owner in self.emails.items() if owner == user_id), None)
 
-    async def complete_registration(self, user_id: UsuarioId, now: datetime) -> None:
+    async def complete_registration(
+        self, user_id: UsuarioId, now: datetime, timezone: str | None = None
+    ) -> None:
         account = self.accounts.get(user_id)
         if account is not None and account.consented_at is None:
             account.consented_at = now
+            account.timezone = timezone or account.timezone
 
     async def delete_user_data(self, user_id: UsuarioId) -> None:
         for email in [email for email, owner in self.emails.items() if owner == user_id]:
