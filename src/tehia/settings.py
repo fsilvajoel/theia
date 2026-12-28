@@ -87,6 +87,8 @@ class Settings(BaseSettings):
     EMAIL_REMETENTE: str = ""
     # Desafios em grupo; exige WEB_ATIVA.
     DESAFIOS_ATIVOS: bool = False
+    # Sessões de 25 minutos e aviso de sessão; exige DESAFIOS_ATIVOS.
+    SALAS_ATIVAS: bool = False
 
     @model_validator(mode="after")
     def _check_muse(self) -> Self:
@@ -105,6 +107,8 @@ class Settings(BaseSettings):
         """Com a web ligada, exige URL, segredo e e-mail. Só nomeia a variável."""
         if self.DESAFIOS_ATIVOS and not self.WEB_ATIVA:
             raise ValueError("DESAFIOS_ATIVOS: exige WEB_ATIVA=true")
+        if self.SALAS_ATIVAS and not self.DESAFIOS_ATIVOS:
+            raise ValueError("SALAS_ATIVAS: exige DESAFIOS_ATIVOS=true")
         if not self.WEB_ATIVA:
             return self
         if not _is_safe_base_url(self.WEB_URL_BASE):
