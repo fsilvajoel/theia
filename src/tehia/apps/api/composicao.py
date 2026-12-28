@@ -16,6 +16,7 @@ from tehia.adaptadores.configuracao.web import web_config
 from tehia.adaptadores.openrouter.estado import ArmazenamentoEstadoSql
 from tehia.adaptadores.procrastinate.fila import FilaProcrastinate
 from tehia.adaptadores.relogio.sistema import RelogioSistema
+from tehia.apps.worker.charges import Charging, build_charging
 from tehia.modulos.conversa.textos.carregador import Textos
 from tehia.modulos.guildas.casos_de_uso.guilds import GuildRanking, GuildService
 from tehia.modulos.guildas.infra.repository import SqlGuildRepository
@@ -40,11 +41,13 @@ from .pagina_ranking import RankingPage
 from .rotas.admin_ia import AdminIA
 from .rotas.admin_ia import router as admin_ia_router
 from .rotas.health import router as health_router
+from .rotas.pagamento import router as payment_router
 from .rotas.ranking import RankingReader
 from .rotas.ranking import router as ranking_router
 from .rotas.webhook_evolution import router as webhook_router
 from .web.composicao import mount_web, web_dependencies
 from .web.contratos import WebDependencies
+from .web.rotas_cobranca import router as charge_router
 
 
 def _ranking_reader(engine: AsyncEngine) -> RankingReader:
@@ -161,10 +164,14 @@ def criar_app(
     # Com o conector ligado, o ciclo de vida do SDK envolve o da aplicação.
     muse_lifespan: Callable[[], AbstractAsyncContextManager[None]] = nullcontext
 
+    charging: Charging | None = None
+
     @asynccontextmanager
     async def lifespan(_: FastAPI) -> AsyncIterator[None]:
         async with muse_lifespan():
             yield
+        if charging is not None:
+            await charging.client.aclose()
         if engine is not None:
             await engine.dispose()
 
@@ -208,5 +215,17 @@ def criar_app(
             engine = engine or criar_engine(configuracoes)
             web = web_dependencies(configuracoes, web_settings, engine)
         mount_web(app, configuracoes, web_settings, web)
+
+    # Com credencial, os avisos valem mesmo com a flag desligada.
+    charging = web.charging if web is not None else None
+    if charging is None and configuracoes.MERCADO_PAGO_TOKEN is not None:
+        engine = engine or criar_engine(configuracoes)
+        sessions = async_sessionmaker(engine, expire_on_commit=False)
+        charging = build_charging(configuracoes, sessions, RelogioSistema())
+    if charging is not None:
+        app.state.charging = charging
+        app.include_router(payment_router)
+        if configuracoes.COBRANCA_ATIVA and configuracoes.WEB_ATIVA:
+            app.include_router(charge_router)
 
     return app

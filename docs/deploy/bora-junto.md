@@ -7,13 +7,14 @@ Repo público: nada de IP, host, URL de painel ou segredo aqui. Base: [checklist
 - [ ] **Revisão jurídica do termo** (página `/termo` do portal).
 - [ ] **Ok do Joel** para publicar.
 - [ ] **`WEB_CABECALHO_IP` definido e testado** (seção 4). Sem ele não há limite por IP.
+- [ ] **Cobrança e retrospectiva:** só ligar depois dos testes das seções 10 e 11.
 
 ## 1. Como fica
 
 | Serviço | Exposição |
 |---|---|
 | `portal` (porta 3000) | domínio próprio; é a única entrada da web |
-| `api` (porta 8000) | rede interna; no domínio dela, só as rotas que já eram públicas (`/health`, `/g/`, `/muse/`) |
+| `api` (porta 8000) | rede interna; no domínio dela, só as rotas que já eram públicas (`/health`, `/g/`, `/muse/`) e o aviso do pagamento (`/pagamentos/aviso/`, seção 11). Nada de `/api` nesse domínio |
 | `worker`, banco, Evolution, Redis | rede interna |
 
 O navegador chama `/api/*` no próprio portal, que repassa para `http://api:8000`. Esse destino é **fixado no build** da imagem (`API_INTERNA`): definir a variável no Coolify não muda nada.
@@ -109,20 +110,26 @@ Tudo desligado por padrão. Cadastrar uma vez no Coolify; o Compose repassa a `a
 | `DESAFIOS_ATIVOS` | `true` para ligar os desafios; exige `WEB_ATIVA`. Liga também o comando DESAFIO no WhatsApp e as ferramentas de desafio do Muse (só para quem aceitar o texto novo) |
 | `SALAS_ATIVAS` | `true` para ligar as sessões de 25 minutos e o aviso por e-mail; exige `DESAFIOS_ATIVOS` |
 | `LIGAR_WHATSAPP_ATIVO` | `true` para ligar o número à conta da web e juntar contas; exige `WEB_ATIVA` |
+| `RETROSPECTIVA_ATIVA` | `true` para ligar o cartão de retrospectiva (seção 10); exige `DESAFIOS_ATIVOS` |
+| `RETROSPECTIVA_SITE` | opcional; texto do rodapé do cartão, sem caminho (ex.: `<dominio-portal>`) |
+| `COBRANCA_ATIVA` | `true` para cobrar por Pix (seção 11); exige `DESAFIOS_ATIVOS` e as três `MERCADO_PAGO_*` |
+| `MERCADO_PAGO_TOKEN` | token do provedor (seção 11). Primeiro o de teste |
+| `MERCADO_PAGO_SEGREDO_AVISO` | segredo que o provedor usa para assinar o aviso (seção 11) |
+| `MERCADO_PAGO_URL_AVISO` | endereço público do aviso: `https://<dominio-api>/pagamentos/aviso/mercadopago` |
 | `WEB_URL_BASE` | `https://<dominio-portal>` |
 | `WEB_CABECALHO_IP` | seção 4 |
 | `WEB_SEGREDO` | gerado pelo Coolify (`SERVICE_PASSWORD_64_WEB`); não cadastrar. Trocar invalida os links de convite e de entrada já enviados e as sessões |
 | `SMTP_*`, `EMAIL_REMETENTE` | seção 3 |
 
-Com `WEB_ATIVA=true` e faltando URL, segredo, `SMTP_HOST` ou `EMAIL_REMETENTE`, `api` e `worker` não sobem. O mesmo vale para uma flag ligada sem a que ela exige: **o bot do WhatsApp cai junto**. Por isso, ligue uma por vez nesta ordem e desligue sempre na ordem contrária. `GUILDAS_ATIVAS` continua `false`.
+Com `WEB_ATIVA=true` e faltando URL, segredo, `SMTP_HOST` ou `EMAIL_REMETENTE`, `api` e `worker` não sobem. O mesmo vale para uma flag ligada sem a que ela exige, e para `COBRANCA_ATIVA` sem as três `MERCADO_PAGO_*`: **o bot do WhatsApp cai junto**. Por isso, ligue uma por vez nesta ordem e desligue sempre na ordem contrária. `GUILDAS_ATIVAS` continua `false`.
 
-Ordem: deploy com tudo desligado → `COMPOSE_PROFILES=portal` → `WEB_ATIVA=true` → testar a entrada por e-mail e a seção 4 → `DESAFIOS_ATIVOS=true` → `SALAS_ATIVAS=true` → `LIGAR_WHATSAPP_ATIVO=true`.
+Ordem: deploy com tudo desligado → `COMPOSE_PROFILES=portal` → `WEB_ATIVA=true` → testar a entrada por e-mail e a seção 4 → `DESAFIOS_ATIVOS=true` → `SALAS_ATIVAS=true` → `LIGAR_WHATSAPP_ATIVO=true` → `RETROSPECTIVA_ATIVA=true` (seção 10) → `COBRANCA_ATIVA=true` (seção 11, só depois dos testes).
 
 Antes de `LIGAR_WHATSAPP_ATIVO`: juntar duas contas **não tem volta**. Testar primeiro com dois cadastros seus. `NUMERO_TEHIA` preenche o botão que abre o WhatsApp; sem ele, a tela mostra só o código.
 
 ## 7. Liberar por Pix
 
-O primeiro desafio de cada pessoa é grátis (4 vagas). Do segundo em diante, ele aguarda liberação e a tela mostra o valor e um código.
+O primeiro desafio de cada pessoa é grátis (4 vagas). Do segundo em diante, ele aguarda liberação e a tela mostra o valor e um código. Com `COBRANCA_ATIVA=true`, o Pix sai na tela e a liberação é automática (seção 11); o comando abaixo segue como reserva.
 
 1. Conferir o Pix recebido e o código informado.
 2. No *Terminal* do contêiner `api`:
@@ -157,6 +164,9 @@ Só contagens, sem apelido, e-mail ou id:
    - Só as sessões: `SALAS_ATIVAS=false`.
    - Só a ligação: `LIGAR_WHATSAPP_ATIVO=false`. Quem já ligou continua ligado, mas não consegue desligar o número pela tela enquanto a flag estiver desligada.
    - Só os desafios: `DESAFIOS_ATIVOS=false` **e** `SALAS_ATIVAS=false`.
+   - Só o cartão: `RETROSPECTIVA_ATIVA=false`. As rotas do cartão respondem 404 e a tela esconde a função.
+   - Só a cobrança: `COBRANCA_ATIVA=false`. Para de criar Pix; o aviso e a conferência das cobranças abertas seguem enquanto a credencial estiver cadastrada. Desligar a flag não cancela cobrança aberta.
+   - Ordem: `COBRANCA_ATIVA`, `RETROSPECTIVA_ATIVA`, depois as demais, sempre na ordem contrária da seção 6.
 2. Para tirar as telas, apagar `COMPOSE_PROFILES` e refazer o deploy; conferir que o contêiner `portal` parou.
 3. Para voltar a um `IMAGE_TAG` anterior à imagem `theia-portal`, desligar antes o perfil: essa versão do portal não existe.
 4. Migrações não são desfeitas pela volta de imagem, e uma imagem anterior não conhece as novas: o serviço `migrar` falha e a API não sobe. Para voltar a imagem, rode antes, com a imagem atual:
@@ -164,3 +174,93 @@ Só contagens, sem apelido, e-mail ou id:
    - para a versão anterior ao Bora junto: `alembic downgrade 0024_muse` (apaga também os desafios; é recusado se já houver conta criada na web).
 
    Contas já juntadas não se separam em nenhum dos casos. Com contas na web, prefira desligar as flags.
+
+## 10. Retrospectiva (cartão)
+
+Ligar: `RETROSPECTIVA_ATIVA=true` (exige `DESAFIOS_ATIVOS`). Sem nenhuma outra variável.
+
+Teste antes de ligar, no ambiente de teste:
+
+- [ ] Um desafio de teste já encerrado, com duas contas. Antes do prazo (2 dias depois do último dia), a rota responde 409 `ainda_nao`.
+- [ ] Depois do prazo: o cartão sai nos dois formatos, e a tela mostra a prévia, o botão de compartilhar e "Baixar imagem".
+- [ ] Apelido de outra pessoa só aparece com autorização dela. O próprio apelido e os próprios dias vêm desligados.
+- [ ] Desligar a autorização e conferir que o cartão novo não mostra mais o apelido.
+- [ ] Conta de fora do desafio recebe 404.
+- [ ] Limite de 20 cartões a cada 15 minutos por conta, com 429 no excedente.
+
+Operação: não há comando. Falhas:
+
+| Sintoma | O que olhar |
+|---|---|
+| 404 em todas as rotas do cartão | flag desligada, ou `DESAFIOS_ATIVOS` desligada |
+| 500 "Tentar de novo" | erro ao desenhar. Ver a contagem de cartões no log. O evento não tem apelido nem id; o log de acesso tem o id do desafio no endereço, como em toda rota |
+| 409 `ainda_nao` | normal antes do prazo |
+| 429 | normal: limite por conta |
+
+## 11. Cobrança por Pix
+
+Passos do dono no painel do provedor (Mercado Pago). Conferir tudo antes de ligar:
+
+1. Confirmar no painel se a conta de **pessoa física** aceita cobrança Pix por API e qual é a tarifa atual. Consulta de 28/12/2026: 0,99% para Pix. [CONFERIR NO PAINEL]
+2. Pegar o **token de teste** e cadastrar em `MERCADO_PAGO_TOKEN`. Não usar o de produção antes do teste.
+3. Criar a notificação (aviso) com o endereço `MERCADO_PAGO_URL_AVISO` e o evento de pagamento. [CONFERIR NO PAINEL: nome exato do evento]
+4. Copiar o segredo de assinatura do aviso para `MERCADO_PAGO_SEGREDO_AVISO`. [CONFERIR NO PAINEL: onde o segredo aparece]
+5. No proxy, publicar **só** o caminho `/pagamentos/aviso/mercadopago` do domínio da api. Nada de `/api` nesse domínio.
+
+Teste de borda, sem pagamento (trocar `<dominio-api>`):
+
+```sh
+curl -s -o /dev/null -w '%{http_code}\n' -X POST https://<dominio-api>/pagamentos/aviso/mercadopago -d '{}'
+```
+
+Esperado: `401` (sem assinatura, sem efeito). Outro código: conferir o proxy e o segredo.
+
+Teste de ponta a ponta, com o token de teste, antes de ligar:
+
+- [ ] Criar uma cobrança com um documento de teste do provedor.
+- [ ] Pagar o Pix pelo ambiente de teste do provedor, conforme o que ele permite. [CONFERIR NO PAINEL]
+- [ ] O aviso chega com 200 e o desafio é liberado uma vez. Repetir o aviso não muda nada.
+- [ ] "Já paguei" responde sem liberar duas vezes.
+- [ ] Pix pago depois de a liberação ter sido feita à mão: vira `a_devolver`.
+
+Depois do teste, trocar para o token de produção só com o ok do Joel, e fazer um Pix real de R$ 29,90 com a devolução dele, também com o ok do Joel.
+
+Ligar: `COBRANCA_ATIVA=true`, por último (seção 6).
+
+Operação:
+
+No *Terminal* do contêiner `api`:
+
+```sh
+python -m tehia.apps.worker.desafios_admin pendencias
+python -m tehia.apps.worker.desafios_admin estornar <código>
+```
+
+- `pendencias`: mostra as cobranças `divergente` e `a_devolver`, com código, valor e id no provedor, ou `Nenhuma cobrança pendente.`
+- `estornar`: pede a devolução ao provedor. Aceita o código da cobrança (o de `pendencias`) ou o código de liberação do desafio. Só fica `estornada` quando o provedor confirma; se responder `o provedor ainda não confirmou`, repetir depois é seguro (não devolve duas vezes).
+- Devolvido antes de alguém entrar: o desafio volta a aguardar liberação. Com convidados dentro, continua.
+- Pagamento contestado ou devolvido em parte vira `divergente` e aparece em `pendencias`. O desafio continua como está, mesmo depois de `estornar`: decidir caso a caso.
+- Log `cobranca.pagamento_extra`: chegou um segundo pagamento da mesma cobrança. Conferir e devolver pelo painel do provedor. Log `cobranca.recusada`: o provedor recusou criar o Pix; se repetir com documentos certos, conferir a conta e a chave Pix.
+- `liberar <código>` (seção 7), com cobrança aberta, cancela a cobrança. Se ela já foi paga, vira `a_devolver`.
+
+Situações de uma cobrança: `criada`, `paga`, `vencida`, `divergente` (valor ou moeda errados), `a_devolver`, `estornada`. Não há devolução automática.
+
+Falhas:
+
+| Sintoma | O que olhar |
+|---|---|
+| `api` ou `worker` não sobem | flag ligada sem a que ela exige, ou `MERCADO_PAGO_*` faltando (seção 6) |
+| Bot do WhatsApp caiu | mesma causa. Desligar `COBRANCA_ATIVA` e depois a flag que faltou |
+| 503 `pagamento_indisponivel` | token, rede ou provedor fora do ar. Não é erro de código |
+| Aviso responde 401 | segredo diferente do painel, ou aviso de fora do caminho publicado |
+| Aviso responde 500 de novo | consulta ao provedor falhando (token ou rede). O provedor reenvia |
+| Pagou e o desafio não foi liberado | `pendencias`. A conferência roda a cada 15 minutos. "Já paguei" também consulta |
+| Situação `divergente` ou `a_devolver` | conferir valor e pagador. Devolver com `estornar <código>` |
+| Aparece CPF, e-mail ou corpo do aviso em log ou erro | desligar `COBRANCA_ATIVA` e avisar o Joel. É bug: não deveria ser gravado |
+| 429 | normal: limite por conta |
+
+## 12. Operação e volta: resumo
+
+- Ligar: flags em ordem, com teste antes de cada uma (seções 6, 10 e 11).
+- Desligar: flag de cobrança primeiro. Cobranças abertas não são canceladas sozinhas; o worker cuida delas enquanto a credencial existir.
+- Migrações `0029` (cartão) e `0030` (cobrança) não são desfeitas pela volta de imagem. O código anterior funciona com elas no lugar, então o normal é deixar. Desfazer (`alembic downgrade 0028_whatsapp_link`) **apaga o registro de todos os pagamentos** e as autorizações de apelido: só com cópia do banco e o ok do Joel.

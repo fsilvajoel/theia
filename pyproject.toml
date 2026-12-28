@@ -109,6 +109,7 @@ source_modules = [
     "tehia.modulos.contas",
     "tehia.modulos.desafios",
     "tehia.modulos.salas",
+    "tehia.modulos.cobranca",
 ]
 ignored_modules = [
     "tehia.modulos._referencia",
@@ -116,8 +117,11 @@ ignored_modules = [
 ignore_imports = [
     # Logs estruturados (só códigos, nunca dados do usuário) permitidos nestes dois pontos.
     "tehia.modulos.conversa.app.processar_entrada -> structlog",
+    "tehia.modulos.cobranca.casos_de_uso.charges -> structlog",
     "tehia.modulos.captura.fluxos.captura -> structlog",
     "tehia.modulos.cards.infra.exclusao -> sqlalchemy",
+    "tehia.modulos.cobranca.infra.exclusao -> sqlalchemy",
+    "tehia.modulos.cobranca.infra.repository -> sqlalchemy",
     "tehia.modulos.cards.infra.modelo -> sqlalchemy",
     "tehia.modulos.cards.infra.repositorio -> sqlalchemy",
     "tehia.modulos.captura.tarefa.infra.exclusao -> sqlalchemy",
@@ -206,6 +210,7 @@ modules = [
     "tehia.modulos.contas",
     "tehia.modulos.desafios",
     "tehia.modulos.salas",
+    "tehia.modulos.cobranca",
 ]
 
 [[tool.importlinter.contracts]]
@@ -230,6 +235,7 @@ source_modules = [
     "tehia.modulos.contas",
     "tehia.modulos.desafios",
     "tehia.modulos.salas",
+    "tehia.modulos.cobranca",
     "tehia.modulos.conversa.estado",
     "tehia.modulos.conversa.textos",
 ]
@@ -238,11 +244,12 @@ forbidden_modules = [
 ]
 
 [[tool.importlinter.contracts]]
-name = "Desafios e salas nunca leem tarefa"
+name = "Desafios, salas e cobranca nunca leem tarefa"
 type = "forbidden"
 source_modules = [
     "tehia.modulos.desafios",
     "tehia.modulos.salas",
+    "tehia.modulos.cobranca",
 ]
 forbidden_modules = [
     "tehia.modulos.captura",

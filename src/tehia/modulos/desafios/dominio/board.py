@@ -35,6 +35,13 @@ def group_goal(members: int, duration: int) -> int:
     return (members * duration * 3 + 4) // 5
 
 
+def current_goal(challenge: Challenge, members: int) -> int:
+    """Meta já fixada ou, antes disso, a dos participantes de agora."""
+    if challenge.goal is not None:
+        return challenge.goal
+    return group_goal(members, challenge.duration)
+
+
 def member_days(challenge: Challenge, member: Member) -> int:
     """Quanto a pessoa soma ao grupo: ``active`` unido a ``marked`` no período, desde a entrada.
 

@@ -201,3 +201,37 @@ export interface LinkCode {
   whatsapp_url: string | null;
   expires_at: string;
 }
+
+/** Tamanho da imagem: stories (`alto`) ou conversa (`quadrado`). */
+export type CardFormat = "alto" | "quadrado";
+
+/** `GET /api/desafios/{id}/cartao`. */
+export interface ShareCardInfo {
+  available: boolean;
+  /** `AAAA-MM-DD`. */
+  available_from: string;
+  /** Mesma informação da imagem; nulo antes do prazo. */
+  text: string | null;
+  /** Meu apelido pode aparecer no cartão. */
+  authorized: boolean;
+}
+
+/** `review`: pagamento em conferência manual. */
+export type ChargeState = "none" | "open" | "paid" | "review";
+
+/**
+ * `GET` e `POST /api/desafios/{id}/cobranca` (corpo `{document}`) e
+ * `POST .../cobranca/conferir`. 404 (inclusive com a cobrança desligada): vale
+ * só o código de liberação.
+ * Recusas: 409 `ja_liberado`, 422 `documento_invalido`,
+ * 503 `pagamento_indisponivel`, 429.
+ */
+export interface Charge {
+  state: ChargeState;
+  amount_cents: number;
+  copy_paste: string | null;
+  /** PNG em base64. */
+  qr_png_base64: string | null;
+  /** Instante ISO 8601. */
+  expires_at: string | null;
+}

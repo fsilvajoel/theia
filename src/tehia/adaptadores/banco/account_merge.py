@@ -80,10 +80,18 @@ _CHALLENGES: Final = _statements(
     """,
     # A participação da sobrevivente existe antes de as marcações e presenças mudarem de dono.
     """
-    INSERT INTO participacoes (desafio_id, usuario_id, entrou_em)
-    SELECT desafio_id, :s, entrou_em FROM participacoes WHERE usuario_id = :a
+    INSERT INTO participacoes (desafio_id, usuario_id, entrou_em, aparece_no_cartao)
+    SELECT desafio_id, :s, entrou_em,
+        -- A autorização é do apelido: não vale para outro que a conta que fica já tenha.
+        aparece_no_cartao AND NOT EXISTS (SELECT 1 FROM apelidos WHERE usuario_id = :s)
+      FROM participacoes WHERE usuario_id = :a
     ON CONFLICT (desafio_id, usuario_id)
-    DO UPDATE SET entrou_em = LEAST(participacoes.entrou_em, EXCLUDED.entrou_em)
+    DO UPDATE SET entrou_em = LEAST(participacoes.entrou_em, EXCLUDED.entrou_em),
+        -- No mesmo desafio, a autorização só vale se as duas participações autorizavam.
+        aparece_no_cartao = participacoes.aparece_no_cartao AND EXISTS (
+            SELECT 1 FROM participacoes AS other
+            WHERE other.usuario_id = :a AND other.desafio_id = EXCLUDED.desafio_id
+            AND other.aparece_no_cartao)
     """,
     # Mesmo dia: a marcação que fica herda as reações da outra.
     """
@@ -238,7 +246,10 @@ _DISCARD: Final = _statements(
     "DELETE FROM whatsapp_link_attempts WHERE user_id = :a",
 )
 
-_STEPS: Final = (_MOVE, _CHALLENGES, _SCORE, _GROUPS, _MUSE, _DISCARD)
+# Por último: quem trava cobrança já travou os desafios.
+_CHARGES: Final = _statements("UPDATE cobrancas SET usuario_id = :s WHERE usuario_id = :a")
+
+_STEPS: Final = (_MOVE, _CHALLENGES, _SCORE, _GROUPS, _MUSE, _DISCARD, _CHARGES)
 
 _DELETE_ACCOUNT: Final = text("DELETE FROM usuarios WHERE id = :a")
 

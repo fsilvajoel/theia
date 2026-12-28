@@ -10,6 +10,7 @@ import {
   type FormEvent,
 } from "react";
 
+import { Cobranca } from "@/components/cobranca/cobranca";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -21,6 +22,7 @@ import {
 } from "@/components/ui/layout";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Thread } from "@/components/ui/thread";
+import { CartaoDesafio } from "@/components/cartao/cartao-desafio";
 import { useScreen } from "@/components/navegacao";
 import { RoomEntry } from "@/components/sala/room-entry";
 import { api } from "@/lib/api/cliente";
@@ -353,15 +355,12 @@ function Desafio({ id }: { id: string }) {
             <Fim view={data} reload={reload} />
           ) : null}
 
-          {data.release_code !== null ? (
-            <p className={PANEL}>
-              Esse desafio vai até 10 pessoas e custa R$ 29,90. Combine o Pix
-              com quem convidou você para o teste e informe o código{" "}
-              <strong className="font-mono break-all">
-                {data.release_code}
-              </strong>
-              .
-            </p>
+          {data.is_owner ? (
+            <Cobranca
+              challengeId={card.id}
+              code={data.release_code}
+              onRelease={reload}
+            />
           ) : null}
 
           {card.phase !== "encerrado" && data.group_total !== null ? (
@@ -384,6 +383,11 @@ function Desafio({ id }: { id: string }) {
               <Aviso error={invite.error} onRetry={() => void invite.load()} />
             ) : null
           ) : null}
+
+          <CartaoDesafio
+            challengeId={card.id}
+            finished={card.phase === "encerrado"}
+          />
         </div>
         <div className={COLUMN}>
           <Placar rows={data.board} />

@@ -16,6 +16,7 @@ from tehia.adaptadores.configuracao.web import WebConfig
 from tehia.adaptadores.email.smtp import SmtpEmail
 from tehia.adaptadores.relogio.sistema import RelogioSistema
 from tehia.apps.api.conclusao import CompletionResult, complete_task
+from tehia.apps.worker.charges import build_charging
 from tehia.apps.worker.exclusao import montar_apagar_dados
 from tehia.apps.worker.whatsapp_link import build_whatsapp_linking
 from tehia.modulos.captura.tarefa.dominio.tarefa import (
@@ -26,6 +27,7 @@ from tehia.modulos.captura.tarefa.dominio.tarefa import (
 )
 from tehia.modulos.captura.tarefa.infra.modelo import TarefaModelo
 from tehia.modulos.captura.tarefa.infra.repositorio import RepositorioTarefasSQL
+from tehia.modulos.cards.infra.challenge_renderer import ChallengeCardRenderer
 from tehia.modulos.contas.casos_de_uso.access import AccessService
 from tehia.modulos.contas.infra.repository import SqlAccessRepository
 from tehia.modulos.conversa.textos.carregador import Textos
@@ -42,6 +44,7 @@ from tehia.shared.resultado import Ok
 
 from . import (
     rotas_acesso,
+    rotas_cartao,
     rotas_conta,
     rotas_desafios,
     rotas_salas,
@@ -166,6 +169,10 @@ def web_dependencies(settings: Settings, config: WebConfig, engine: AsyncEngine)
         room_router=rotas_salas.router,
         whatsapp_router=rotas_whatsapp.router,
         whatsapp_number="".join(c for c in settings.NUMERO_TEHIA if c.isdigit()) or None,
+        card_router=rotas_cartao.router,
+        card_renderer=ChallengeCardRenderer(),
+        card_site=settings.RETROSPECTIVA_SITE.strip() or None,
+        charging=build_charging(settings, sessions, clock),
     )
 
 
@@ -182,5 +189,7 @@ def mount_web(app: FastAPI, settings: Settings, config: WebConfig, deps: WebDepe
         app.include_router(deps.challenge_router)
     if settings.SALAS_ATIVAS and deps.room_router is not None:
         app.include_router(deps.room_router)
+    if settings.RETROSPECTIVA_ATIVA and deps.card_router is not None:
+        app.include_router(deps.card_router)
     if settings.LIGAR_WHATSAPP_ATIVO and deps.whatsapp_router is not None:
         app.include_router(deps.whatsapp_router)

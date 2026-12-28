@@ -31,6 +31,12 @@ EMAIL_LIMIT: Final = 5
 EMAIL_WINDOW: Final = timedelta(hours=1)
 LINK_CODE_LIMIT: Final = 5
 LINK_CODE_WINDOW: Final = timedelta(hours=1)
+CARD_LIMIT: Final = 20
+CARD_WINDOW: Final = timedelta(minutes=15)
+CHARGE_LIMIT: Final = 5
+CHARGE_CHECK_LIMIT: Final = 30
+CHARGE_VIEW_LIMIT: Final = 120
+"""A tela consulta a cada 15 s."""
 
 _SAFE_METHODS: Final = frozenset({"GET", "HEAD", "OPTIONS"})
 
@@ -49,6 +55,22 @@ def _email_limiter() -> SlidingWindowLimiter:
 
 def _link_code_limiter() -> SlidingWindowLimiter:
     return SlidingWindowLimiter(LINK_CODE_LIMIT, LINK_CODE_WINDOW)
+
+
+def _card_limiter() -> SlidingWindowLimiter:
+    return SlidingWindowLimiter(CARD_LIMIT, CARD_WINDOW)
+
+
+def _charge_limiter() -> SlidingWindowLimiter:
+    return SlidingWindowLimiter(CHARGE_LIMIT, LIMIT_WINDOW)
+
+
+def _charge_check_limiter() -> SlidingWindowLimiter:
+    return SlidingWindowLimiter(CHARGE_CHECK_LIMIT, LIMIT_WINDOW)
+
+
+def _charge_view_limiter() -> SlidingWindowLimiter:
+    return SlidingWindowLimiter(CHARGE_VIEW_LIMIT, LIMIT_WINDOW)
 
 
 def _invite_limiter() -> OriginLimiter:
@@ -75,6 +97,14 @@ class WebContext:
     """Prévia e entrada pelo convite, juntas."""
     link_code_limit: SlidingWindowLimiter = field(default_factory=_link_code_limiter)
     """Códigos de ligação do WhatsApp, por conta."""
+    card_limit: SlidingWindowLimiter = field(default_factory=_card_limiter)
+    """Imagens do cartão da retrospectiva, por conta."""
+    charge_limit: SlidingWindowLimiter = field(default_factory=_charge_limiter)
+    """Pedidos de Pix, por conta."""
+    charge_check_limit: SlidingWindowLimiter = field(default_factory=_charge_check_limiter)
+    """Toques em "Já paguei", por conta."""
+    charge_view_limit: SlidingWindowLimiter = field(default_factory=_charge_view_limiter)
+    """Consultas do Pix, por conta."""
 
     @property
     def base_url(self) -> str:

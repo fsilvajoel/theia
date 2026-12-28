@@ -326,12 +326,24 @@ class Database:
         )
         await self.muse_link(user)
         await self.job(user)
+        await self.charge(challenge, user)
         await self.run(
             "INSERT INTO whatsapp_link_codes (user_id, code_digest, state, phone_user_id, "
             "expires_at) VALUES (:u, :digest, 'waiting_web', :phone, :now)",
             u=user,
             digest=uuid4().hex,
             phone=other,
+            now=NOW,
+        )
+
+    async def charge(self, challenge: UUID, user: UUID) -> None:
+        await self.run(
+            "INSERT INTO cobrancas (id, desafio_id, usuario_id, provedor, valor_centavos, "
+            "situacao, expira_em, criada_em) "
+            "VALUES (:id, :c, :u, 'mercado_pago', 2990, 'criada', :now, :now)",
+            id=uuid4(),
+            c=challenge,
+            u=user,
             now=NOW,
         )
 

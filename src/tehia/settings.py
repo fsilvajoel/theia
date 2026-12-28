@@ -89,8 +89,32 @@ class Settings(BaseSettings):
     DESAFIOS_ATIVOS: bool = False
     # Sessões de 25 minutos e aviso de sessão; exige DESAFIOS_ATIVOS.
     SALAS_ATIVAS: bool = False
+    # Cartão da retrospectiva do desafio; exige DESAFIOS_ATIVOS. O site é o texto do rodapé.
+    RETROSPECTIVA_ATIVA: bool = False
+    RETROSPECTIVA_SITE: str = ""
     # Ligar o WhatsApp à conta da web e juntar contas; exige WEB_ATIVA.
     LIGAR_WHATSAPP_ATIVO: bool = False
+    # Pix do desafio pago; exige DESAFIOS_ATIVOS e as três variáveis do Mercado Pago.
+    # Desligada com credenciais: os avisos e a conferência das cobranças abertas continuam.
+    COBRANCA_ATIVA: bool = False
+    MERCADO_PAGO_TOKEN: SecretStr | None = None
+    MERCADO_PAGO_SEGREDO_AVISO: SecretStr | None = None
+    MERCADO_PAGO_URL_AVISO: str = ""
+
+    @model_validator(mode="after")
+    def _check_charging(self) -> Self:
+        """Com a cobrança ligada, exige os desafios e o provedor. Só nomeia a variável."""
+        if not self.COBRANCA_ATIVA:
+            return self
+        if not self.DESAFIOS_ATIVOS:
+            raise ValueError("COBRANCA_ATIVA: exige DESAFIOS_ATIVOS=true")
+        if self.MERCADO_PAGO_TOKEN is None:
+            raise ValueError("MERCADO_PAGO_TOKEN: obrigatório com COBRANCA_ATIVA=true")
+        if self.MERCADO_PAGO_SEGREDO_AVISO is None:
+            raise ValueError("MERCADO_PAGO_SEGREDO_AVISO: obrigatório com COBRANCA_ATIVA=true")
+        if not self.MERCADO_PAGO_URL_AVISO.strip():
+            raise ValueError("MERCADO_PAGO_URL_AVISO: obrigatório com COBRANCA_ATIVA=true")
+        return self
 
     @model_validator(mode="after")
     def _check_muse(self) -> Self:
@@ -111,6 +135,8 @@ class Settings(BaseSettings):
             raise ValueError("DESAFIOS_ATIVOS: exige WEB_ATIVA=true")
         if self.SALAS_ATIVAS and not self.DESAFIOS_ATIVOS:
             raise ValueError("SALAS_ATIVAS: exige DESAFIOS_ATIVOS=true")
+        if self.RETROSPECTIVA_ATIVA and not self.DESAFIOS_ATIVOS:
+            raise ValueError("RETROSPECTIVA_ATIVA: exige DESAFIOS_ATIVOS=true")
         if self.LIGAR_WHATSAPP_ATIVO and not self.WEB_ATIVA:
             raise ValueError("LIGAR_WHATSAPP_ATIVO: exige WEB_ATIVA=true")
         if not self.WEB_ATIVA:

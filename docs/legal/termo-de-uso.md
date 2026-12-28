@@ -10,8 +10,9 @@
 - Só para maiores de 18 anos.
 - É um teste (beta). Pode errar, atrasar ou parar.
 - Participar é grátis. Quem cria desafios paga a partir do segundo (item 5).
+- No fim do desafio, seu apelido só aparece no cartão em imagem dos outros se você autorizar (item 7).
 - Suas mensagens passam por outras empresas, algumas fora do Brasil.
-- Não mande dados de saúde, senhas, documentos ou dados bancários.
+- Não mande dados de saúde, senhas, documentos ou dados bancários nas mensagens. O CPF ou CNPJ só é pedido na tela de pagamento.
 - Mande **APAGAR** para apagar seus dados na Tehia (veja o que não sai, no item 9).
 
 ## 1. Quem é responsável
@@ -32,6 +33,7 @@ Algumas funções podem estar desligadas:
 - **Bateria do dia:** baixa, média ou cheia. É opcional, com aceite à parte. Serve para sugerir a meta. Mande **SEM BATERIA** para parar.
 - **Cards:** imagens com seu progresso.
 - **Desafios em grupo:** criados e acompanhados pela web. Veja os preços no item 5 e o que o grupo vê no item 7.
+- **Cartão da retrospectiva:** imagem para compartilhar ao fim do desafio. Veja o item 7.
 - **Convites:** a Tehia prepara o texto. Quem envia é você.
 - **Guildas:** grupos com ranking. Os outros veem seu apelido, dias na meta e percentual. Há uma página de ranking: **quem tiver o link consegue ver**.
 - **Muse:** você pode ligar sua conta do Muse (assistente da Meta) à Tehia, com aceite à parte. Mande **MUSE** para ligar e **MUSE SAIR** para desligar.
@@ -52,7 +54,10 @@ Só quem tem **18 anos ou mais**. Ao aceitar, você declara que tem essa idade. 
 
 - **Participar é grátis.**
 - O primeiro desafio que você cria é grátis, com até 4 pessoas (contando você). Vale uma vez por conta.
-- Cada um dos seguintes, com até 10 pessoas, custa **R$ 29,90**, pagos por quem cria. Nesta fase o pagamento é combinado à mão, por Pix, e o desafio só aceita entradas depois de liberado.
+- Cada um dos seguintes, com até 10 pessoas, custa **R$ 29,90**, pago por quem cria.
+- **A cobrança automática só existe quando estiver ligada.** Enquanto estiver desligada, o pagamento é combinado à mão, por Pix, e o desafio só aceita entradas depois de liberado.
+- Com a cobrança ligada, o Pix é gerado pela tela do desafio por um provedor de pagamento. As regras e os dados enviados estão no item 7 e no item 8.
+- Devolução: ver item 7.
 - É um protótipo. Pode entender errado uma tarefa, data ou áudio. Confira antes de salvar.
 - Lembretes podem atrasar ou não chegar (internet, energia, servidor, WhatsApp).
 - **Hoje não há cópia de segurança garantida.** Seus dados podem se perder.
@@ -81,6 +86,8 @@ A Tehia não tem parceria com o WhatsApp ou a Meta.
 - Eventos de uso (exemplo: "tarefa anotada"), ligados ao seu cadastro.
 - Se você usar: bateria, cards, convites, turma, guildas e apelido.
 - Se você criar um desafio: o registro de que já usou o desafio grátis.
+- Se você pagar um desafio pelo Pix (com a cobrança ligada): valor, datas, situação do pagamento e o número da cobrança no provedor. **Não guardamos seu CPF/CNPJ, seu nome nem o código do Pix.**
+- Se você autorizar seu apelido no cartão da retrospectiva: a autorização de cada desafio.
 - Se você ligar o Muse: a data e a versão do aceite, o que foi autorizado e um resumo embaralhado das credenciais (nunca a credencial em si).
 
 **Atenção:** seu número é registrado **assim que você manda a primeira mensagem**, antes do aceite. Se você não aceitar, pode pedir para apagar com **APAGAR**.
@@ -125,6 +132,27 @@ Se você sair sem apagar a conta, as datas que marcou continuam guardadas só pa
 - Guardamos os horários da sessão, sua presença, como você escolheu aparecer e sua resposta, até você sair do desafio ou apagar a conta. O dia ativo do Fiz continua guardado se você sair do desafio.
 - Quem sai no meio da sessão tem a presença apagada.
 
+### Cartão da retrospectiva
+
+- Ao fim do desafio, quem ainda participa pode gerar um cartão em imagem para compartilhar. Ele fica disponível 2 dias depois do último dia do desafio.
+- O cartão mostra: o assunto, a duração, o período (dia e mês), o total de dias ativos do grupo (só com 4 ou mais pessoas), "Meta batida" se o grupo chegou lá, e a lista de apelidos de quem autorizou.
+- Seus pontos entram no cartão só se você ligar essa opção. Vem desligada.
+- **Seu apelido entra no cartão dos outros só se você autorizar.** No seu próprio cartão, há uma opção à parte, que também vem desligada. A autorização vale só para aquele desafio, vem desligada, não passa para o desafio seguinte e pode ser desfeita a qualquer momento. O apelido de outra pessoa só aparece se ela também autorizou.
+- Quem desfaz a autorização, sai do desafio ou apaga a conta deixa de aparecer nos cartões gerados depois.
+- **Imagem já baixada ou enviada não é recolhida pela Tehia.** Quem compartilha o cartão decide o que faz com ele.
+- O cartão nunca mostra tarefas, horários ou quantidades; pontos, posição ou dias ativos de outra pessoa; quem não apareceu ou quem saiu; nem links ou códigos de convite.
+- A imagem é gerada na hora e não fica salva.
+
+### Cobrança por Pix (só com a cobrança ligada)
+
+- Preço: R$ 29,90 por desafio, a partir do segundo que você criar. Vale o que está no item 5.
+- O Pix é gerado pelo provedor de pagamento **Mercado Pago** [A PREENCHER: confirmar o provedor antes de ligar a cobrança].
+- Para gerar o Pix, enviamos ao provedor seu **e-mail** e seu **CPF ou CNPJ**. A Tehia não guarda esses dados. O provedor guarda o que a política dele diz.
+- O desafio é liberado só depois que o provedor confirma o pagamento. Se o valor ou a moeda não baterem, o desafio não é liberado e o caso vai para conferência manual.
+- Se o pagamento chegar quando o desafio já foi liberado de outra forma, ou quando a conta não existe mais, a devolução é feita à mão, depois de conferida.
+- **Devolução:** [A PREENCHER: regra e prazo, após revisão jurídica e contábil]. Peça pelo contato do item 1. A devolução passa pelo provedor. A tarifa cobrada pelo provedor pode não voltar [A PREENCHER: confirmar].
+- Ao apagar a conta, a cobrança aberta é cancelada na conferência seguinte. Os registros de pagamento ficam sem ligação com sua conta na Tehia, pelo prazo do item 9. Eles guardam o número do pagamento no provedor.
+
 ### Aviso quando alguém começa uma sessão
 
 - Vem desligado. Você liga em **Conta**.
@@ -168,6 +196,7 @@ A Tehia **não pergunta** diagnóstico, remédio ou humor. Mas uma tarefa como "
 | Groq | O **áudio inteiro**, do jeito que você falou | Transcrever em texto |
 | OpenRouter e o modelo de IA usado (hoje: OpenAI, com Google Gemma de reserva) | O texto da sua tarefa. Telefones e e-mails são trocados por marcadores quando identificados. **Nomes e informações de saúde não são removidos** | Separar tarefas e datas |
 | Muse (Meta), **só se você ligar** | Quando você pede algo ao Muse: seus pontos, meta e sequência, o **texto da próxima tarefa** e o resumo das suas guildas (nome, total de integrantes e a sua posição). Se o seu aceite incluir os desafios, vão também os apelidos, pontos, marcações em frase pronta, total e meta dos seus grupos. Não vai seu telefone, sua bateria nem tarefas de outras pessoas | Mostrar e registrar seu progresso dentro do Muse |
+| Provedor de pagamento: Mercado Pago [A PREENCHER: confirmar], **só se você pagar um desafio pelo Pix** | Seu e-mail e seu CPF/CNPJ, para gerar o Pix e confirmar o pagamento | Cobrar o desafio |
 | Supabase (banco de dados) [A PREENCHER: confirmar e informar a região] | Os dados do item "O que guardamos" | Armazenar |
 
 A conversa também fica no seu próprio celular e no WhatsApp. A Tehia não apaga essas cópias.
@@ -202,6 +231,8 @@ Essas empresas podem processar seus dados em **outros países** (transferência 
 | Áudio | A Tehia não guarda |
 | Link de entrada (web) | Vale 15 minutos |
 | Sessão da web | Vale 30 dias, ou até você sair |
+| Registro de pagamento de desafio (valor, datas, situação, número no provedor) | [A PREENCHER: prazo, após orientação contábil e jurídica]. Sem ligação com você depois de apagar a conta |
+| Autorização do apelido no cartão | Até você desfazer, sair do desafio ou apagar a conta |
 
 ### APAGAR
 
@@ -213,7 +244,9 @@ Mande **APAGAR** e confirme. Apagamos cadastro, tarefas, pontos, bateria, cards,
 
 - a cópia das mensagens na Evolution;
 - o identificador técnico da mensagem (cerca de 7 dias);
-- o que já foi para as empresas do item 8;
+- o que já foi para as empresas do item 8, inclusive o que o provedor de pagamento guarda pelo próprio cadastro;
+- os registros de pagamento de desafios, sem ligação com sua conta na Tehia, pelo prazo da tabela acima;
+- imagens do cartão que alguém já baixou ou enviou;
 - as conversas no seu celular e no WhatsApp.
 
 Para pedir a exclusão do que não saiu, escreva para o contato do item 1.

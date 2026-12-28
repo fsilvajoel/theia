@@ -240,6 +240,40 @@ async def test_participation_only_of_the_absorbed_keeps_marks_and_presence(db: D
     ) == [(survivor, survivor, 9)]
 
 
+@pytest.mark.parametrize(
+    ("survivor_on", "absorbed_on", "kept_on"),
+    [(True, True, True), (True, False, False), (False, True, False), (False, False, False)],
+)
+@pytest.mark.parametrize("has_nickname", [False, True])
+async def test_card_consent_needs_both_participations_and_the_same_nickname(
+    db: Database, has_nickname: bool, survivor_on: bool, absorbed_on: bool, kept_on: bool
+) -> None:
+    survivor, absorbed = await _pair(db)
+    if has_nickname:
+        await db.run(
+            "INSERT INTO apelidos (usuario_id, apelido, criado_em) VALUES (:u, :name, now())",
+            u=survivor,
+            name=f"n{uuid4().hex[:12]}",
+        )
+    shared = await db.challenge(absorbed)
+    only_absorbed = await db.challenge(absorbed)
+    await db.join(shared, survivor)
+    await db.join(shared, absorbed)
+    await db.join(only_absorbed, absorbed)
+    consent = (
+        "UPDATE participacoes SET aparece_no_cartao = :on WHERE desafio_id = :c AND usuario_id = :u"
+    )
+    await db.run(consent, on=survivor_on, c=shared, u=survivor)
+    await db.run(consent, on=absorbed_on, c=shared, u=absorbed)
+    await db.run(consent, on=absorbed_on, c=only_absorbed, u=absorbed)
+
+    await db.merge(survivor, absorbed)
+
+    query = "SELECT aparece_no_cartao FROM participacoes WHERE desafio_id = :c"
+    assert await db.rows(query, c=shared) == [(kept_on,)]
+    assert await db.rows(query, c=only_absorbed) == [(absorbed_on and not has_nickname,)]
+
+
 @pytest.mark.parametrize("survivor_joined_first", [True, False])
 async def test_same_challenge_and_day_is_one_participation_and_one_point(
     db: Database, survivor_joined_first: bool
@@ -694,3 +728,14 @@ async def test_refuses_the_same_or_a_missing_account(db: Database) -> None:
 
     assert not await merger.lock_accounts(UsuarioId(survivor), UsuarioId(uuid4()))
     assert await db.totals(survivor) == (1, 0, 0)
+
+
+async def test_charges_follow_the_survivor(db: Database) -> None:
+    survivor, absorbed = await db.account(phone=uuid4().hex), await db.account()
+    challenge = await db.challenge(absorbed)
+    await db.charge(challenge, absorbed)
+
+    await db.merge(survivor, absorbed)
+
+    owners = await db.rows("SELECT usuario_id FROM cobrancas WHERE desafio_id = :c", c=challenge)
+    assert owners == [(survivor,)]

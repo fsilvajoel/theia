@@ -26,6 +26,8 @@ class MemberRow:
     timezone: str
     joined_at: datetime
     marked: frozenset[date]
+    on_card: bool = False
+    """Autorizou o próprio apelido no cartão deste desafio."""
 
 
 class ChallengeRepository(Protocol):
@@ -82,6 +84,12 @@ class ChallengeRepository(Protocol):
 
         Antes, os dias marcados vão para a guarda pessoal: continuam dias ativos dela.
         """
+        ...
+
+    async def set_card_consent(
+        self, challenge_id: ChallengeId, user_id: UsuarioId, on: bool
+    ) -> None:
+        """Liga ou desliga o apelido da pessoa no cartão; some junto com a participação."""
         ...
 
     async def forget_creator(self, user_id: UsuarioId) -> None:
