@@ -79,7 +79,9 @@ class Summary:
 async def release(session: AsyncSession, code: str, now: datetime) -> Challenge | None:
     """Libera pelo código, sem commit; ``None`` se o código não existe."""
     # Liberar não usa o segredo do convite.
-    manage = ManageChallenges(SqlChallengeRepository(session), "", SqlActiveDays(session))
+    manage = ManageChallenges(
+        SqlChallengeRepository(session), secret="", active_days=SqlActiveDays(session)
+    )
     return await manage.release(code, now)
 
 
