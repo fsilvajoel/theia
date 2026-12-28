@@ -19,8 +19,9 @@ e resposta inválida (JSON quebrado).
 ## Ligar a API
 
 Defina `ADMIN_API_TOKEN` (segredo longo e aleatório, no Coolify; rotacione trocando a variável).
-**Sem a variável, as rotas `/admin/*` nem existem (404).** Mantenha a API na rede interna ou atrás
-do Cloudflare Access. Nunca registre o token em log, issue ou chat.
+**Sem a variável, as rotas `/admin/*` nem existem (404).** Os arquivos Compose não listam essa
+variável: em produção ela só chega à `api` porque o Coolify injeta as variáveis do recurso em todos
+os serviços (conferir depois de cadastrar). O nginx não publica `/admin/`: chame pela rede interna. Nunca registre o token em log, issue ou chat.
 
 Autenticação: `Authorization: Bearer <token>`. Sem cabeçalho → 401; token errado → 403.
 
@@ -33,12 +34,12 @@ Autenticação: `Authorization: Bearer <token>`. Sem cabeçalho → 401; token e
 Exemplo (o token vem de variável de ambiente, nunca digitado em histórico compartilhado):
 
 ```bash
-curl -s -H "Authorization: Bearer $ADMIN_API_TOKEN" https://HOST/admin/ia/cadeia
+curl -s -H "Authorization: Bearer $ADMIN_API_TOKEN" http://api:8000/admin/ia/cadeia
 curl -s -X PUT -H "Authorization: Bearer $ADMIN_API_TOKEN" -H "Content-Type: application/json" \
-  -d '{"modelos":["deepseek/deepseek-v4.1-flash","openai/gpt-6-luna"]}' https://HOST/admin/ia/cadeia
+  -d '{"modelos":["deepseek/deepseek-v4.1-flash","openai/gpt-6-luna"]}' http://api:8000/admin/ia/cadeia
 ```
 
 ## Migração
 
-`0023_roteamento_ia` cria `configuracao_operacional` e `ia_estado_modelo`. Aplicar com
-`alembic upgrade heads` antes do deploy do código.
+`0023_roteamento_ia` cria `configuracao_operacional` e `ia_estado_modelo`. O serviço `migrar` a
+aplica sozinho a cada deploy.

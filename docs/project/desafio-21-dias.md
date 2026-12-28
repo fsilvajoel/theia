@@ -1,6 +1,6 @@
 # Desafio 21 dias: mapa dia a dia
 
-Estado conferido no código, na `main` após a onda 7. "Pronto na main" quer dizer: o código existe e tem teste. Quase tudo está atrás de uma chave desligada e nada roda em deploy ainda (ver `docs/project/catalogo.md`).
+Regras e decisões do Desafio no canal WhatsApp. "Pronto na main" quer dizer: o código existe e tem teste; quase tudo está atrás de flag. O que está ligado em produção não foi conferido. Status: [project-status.md](project-status.md).
 
 ## 1. Resumo
 
@@ -22,7 +22,7 @@ Todos os dias valem a rotina: check-in da manhã, captura de tarefas, lembretes 
 | 2 (domingo) | Rotina diária. O ranking de domingo ainda não vale, porque as guildas só abrem no dia 8. **D9:** sem ranking neste domingo (decidido). | Rotina diária | Sem evento definido | `specs/desafio-21-dias` |
 | 3 a 6 | Rotina diária. | Rotina diária | Sem evento definido (4 dias) | `specs/pontuacao-tarefas` |
 | 7 | Recebe o card da primeira semana, em imagem, com a opção de chamar um amigo. Pode pedir de novo mandando CARD. | Envio no fim do dia 7, atrás da chave `CARDS_ATIVOS` (desligada). Usa só números somados, nunca o texto das tarefas. | Pronto na main (chave desligada) | `specs/cards-compartilhaveis`; `src/tehia/apps/worker/cards.py` |
-| 7 | Pode responder como está a bateria do dia (baixa, média, cheia), com consentimento de um toque. A resposta só ajusta a meta sugerida. | Pergunta no check-in, atrás de `BATERIA_ATIVA` e de uma data de encerramento válida. O consentimento pode ser revogado por comando (onda 5). | Pronto na main (chave desligada) | `specs/pontuacao-tarefas`; `catalogo.md` (tarefa 4.5) |
+| 7 | Pode responder como está a bateria do dia (baixa, média, cheia), com consentimento de um toque. A resposta só ajusta a meta sugerida. | Pergunta no check-in, atrás de `BATERIA_ATIVA` e de uma data de encerramento válida. O consentimento pode ser revogado por comando (onda 5). | Pronto na main (chave desligada) | `specs/pontuacao-tarefas`; tarefa 4.5 da change do Desafio |
 | 8 | Recebe o aviso "guildas liberadas". Pode criar uma guilda, entrar por código e ver o ranking. | Aviso enviado só no dia 8 da turma, entre 9h e 21h, atrás de `GUILDAS_ATIVAS` (desligada). Antes do dia 8, a Tehia diz que as guildas abrem no dia 8. | Pronto na main (chave desligada) | `specs/desafio-21-dias`; `specs/guildas`; `src/tehia/apps/worker/guilds.py` |
 | 9 (domingo) | Recebe o ranking da guilda no domingo à noite (19h às 22h). | Envio semanal por pessoa e guilda; também sob pedido (RANKING) e em página web só de leitura. | Pronto na main (chave desligada) | `specs/guildas`; `src/tehia/apps/api/rotas/ranking.py` |
 | 10 a 13 | Rotina diária. | Rotina diária | Sem evento definido (4 dias) | `specs/pontuacao-tarefas` |
@@ -57,11 +57,11 @@ Dias sem evento definido na spec: **14** (dias 2, 3, 4, 5, 6, 10, 11, 12, 13, 15
 
 ## 4. Fora desta entrega
 
-- **Planos grátis e premium** (spec `planos-acesso`): a função que decide o acesso, o limite de 3 lembretes grátis e a ativação manual não existem. Decisão: a política só vale depois do Desafio, porque no desafio todos usam o completo (etapa 8). Tarefa 9 fora desta entrega, segundo o `catalogo.md`.
+- **Planos grátis e premium** (spec `planos-acesso`): a função que decide o acesso, o limite de 3 lembretes grátis e a ativação manual não existem. Decisão: a política só vale depois do Desafio, porque no desafio todos usam o completo (etapa 8). Tarefa 9 fora desta entrega.
 - **Oferta do dia 14 e card do dia 21 com preço de fundador:** mesma decisão (onda P3). Pendência aberta: preço A/B de R$19,90 e R$29,90 da etapa 8 contra o "preço de fundador" da proposta.
 - **Métrica de ciclo viral** (entradas por convite / ativos): tarefa 10.2, fora desta entrega.
-- **Protocolo de crise antes da IA nas encaminhadas** (tarefa 3.5): fora desta entrega. Decisão do Joel: crise não entra no MVP (memória do projeto: "Theia: crise fora do MVP").
-- **Guildas, fase 2:** só o essencial entra na onda 4 (criar, entrar, apelido, ranking, página web, APAGAR). O `catalogo.md` marca a "fase 2 da 8" como fora.
+- **Protocolo de crise antes da IA nas encaminhadas** (tarefa 3.5): fora desta entrega. Decisão do Joel: crise não entra no MVP.
+- **Guildas, fase 2:** só o essencial entra na onda 4 (criar, entrar, apelido, ranking, página web, APAGAR). A "fase 2 da 8" ficou fora.
 - **Enquete do WhatsApp:** desligada. O formato do voto real não foi confirmado, e a resposta numerada segue como padrão.
 - **Pagamento automático, comunidade com conversa, Google Agenda, remédio, relatório ao psicólogo:** fora do escopo desde a proposta.
 

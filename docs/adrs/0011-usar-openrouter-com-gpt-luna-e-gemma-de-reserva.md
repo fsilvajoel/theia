@@ -1,5 +1,5 @@
 ---
-status: accepted
+status: accepted (escolha de modelos substituída pela cadeia configurável)
 date: 2026-12-11
 decision-makers: Joel
 ---
@@ -47,3 +47,5 @@ Antes do piloto, testar os dois modelos com um conjunto de frases em português 
 ## Mais informações
 
 * Preços consultados à época da decisão, sem a taxa do OpenRouter.
+
+* Atualização: os modelos citados acima não são mais os usados. O código usa uma cadeia configurável (padrão: DeepSeek, GPT Luna, GLM), mantendo OpenRouter, `zdr` e negação de coleta. Ver [admin-ia.md](../deploy/admin-ia.md).

@@ -4,14 +4,15 @@ Caminhos de código relativos a `src/tehia/`. Cada tarefa leva até ~2 h. Verifi
 
 ## 1. Provedor de IA
 
-- [ ] 1.1 Enviar `provider` com `zdr`, `data_collection: "deny"` e `require_parameters` em toda chamada, e acionar a reserva em 404. Arquivos: `adaptadores/openrouter/ia.py`, `tests/unit/openrouter/test_ia.py`. Verificação: teste inspeciona o corpo do principal e da reserva com transporte falso.
-  - Parcial (21/12): `provider` enviado e testado. Falta acionar a reserva em 404.
+- [x] 1.1 Enviar `provider` com `zdr`, `data_collection: "deny"` e `require_parameters` em toda chamada, e acionar a reserva em 404. Arquivos: `adaptadores/openrouter/ia.py`, `tests/unit/openrouter/test_ia.py`. Verificação: teste inspeciona o corpo do principal e da reserva com transporte falso.
+  - A cadeia de modelos avança em 404; `tests/unit/openrouter/test_ia.py` inspeciona `provider`.
 - [ ] 1.2 Pseudonimizar o texto da classificação de intenção. Arquivos: `modulos/conversa/app/etapa_ia.py` (ou composição em `apps/worker/composicao.py`, respeitando o import-linter), `tests/unit/conversa/test_etapa_ia.py`. Verificação: a IA falsa recebe marcadores.
 - [ ] 1.3 Testar principal e reserva com as restrições, usando frases inventadas; registrar só se houve provedor compatível. Precisa de chave e do ok do dono para chamar o serviço. Verificação: resposta 2xx de cada modelo, ou pendência avisada (P9).
 
 ## 2. API e banco
 
-- [ ] 2.1 Criar `API_DOCS_ATIVOS` (padrão falso) e desligar `docs_url`, `redoc_url` e `openapi_url`. Arquivos: `settings.py`, `apps/api/composicao.py`, `.env.example`, `tests/unit/api/test_docs_api.py`. Verificação: 404 por padrão, 200 quando ligado.
+- [x] 2.1 Criar `API_DOCS_ATIVOS` (padrão falso) e desligar `docs_url`, `redoc_url` e `openapi_url`. Arquivos: `settings.py`, `apps/api/composicao.py`, `.env.example`, `tests/unit/api/test_docs_api.py`. Verificação: 404 por padrão, 200 quando ligado.
+  - Implementado com o nome `DOCS_ATIVOS`; teste em `tests/unit/api/test_docs_exposure.py`.
 - [ ] 2.2 Migração que liga RLS em todas as tabelas do schema `public`, incluindo fila e controle do Alembic. Arquivos: `migrations/versions/<nova>_rls.py`. Verificação: `alembic upgrade heads` em banco vazio e em banco na revisão atual; aplicação e worker funcionam.
 - [ ] 2.3 Teste que falha se houver tabela sem RLS e que um papel sem privilégio não lê linhas. Arquivos: `tests/integracao/test_rls.py`. Verificação: passa após 2.2 e falha com uma tabela sem RLS.
 

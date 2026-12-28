@@ -1,21 +1,22 @@
 # Plano: monitoramento e logs da Tehia
 
-**Só plano. Nada foi executado.** Repo público: sem IP, host, URL de painel ou token aqui.
+**Plano.** Parte dos logs já está no código (seção 1); o monitor externo ainda não existe. Repo público: sem IP, host, URL de painel ou token aqui.
 
 ## Resumo
 
 1. **No go-live:** vigia externo (Healthchecks.io, grátis) + worker que confere lembretes, fila e WhatsApp. Quase zero de RAM.
-2. **Logo depois:** logs seguros em JSON.
+2. **Logo depois:** completar os logs seguros em JSON (card `logs-json-seguros`).
 3. **Depois:** Grafana (ADR 0013), reaproveitando o coletor Alloy → Loki do projeto de referência, se o servidor de logs dele estiver no ar.
 4. **Sem Prometheus no MVP:** os números saem do próprio Postgres.
 
 ## 1. Situação hoje
 
 - **Queda do worker passa em silêncio.** `HEARTBEAT_URL` é lida, mas nada a chama.
-- O healthcheck do worker (`procrastinate healthchecks`) só testa **conexão e tabela no banco**. Não prova que o worker processa.
-- `restart: unless-stopped` reinicia quem **morre**, não quem fica travado ou "unhealthy".
+- O healthcheck do worker (`python -m tehia.apps.worker.healthcheck`) confere o heartbeat do Procrastinate no banco (60 s): prova que o laço do worker roda, mas só marca o contêiner; não avisa ninguém.
+- `restart: unless-stopped` reinicia quem **morre**, não quem fica "unhealthy".
 - `/health` da API responde "ok" sem testar o banco.
-- `configurar_logs()` existe, mas nunca é chamado. Só há alguns `error` no worker.
+- **Já feito:** `configurar_logs()` chamado na API e no worker (JSON, só campos permitidos), `hide_parameters=True` nos engines, `httpx`/`httpcore` em `WARNING`, access log sem `/health`.
+- **Falta:** rotação de logs no Compose, nível de log da Evolution, filtro sobre o `logging` do Procrastinate e do uvicorn, eventos de transcrição e de erro de envio.
 - Já existe no banco: tabela `eventos` (ex.: `captura.ia_chamada`, `checkin.enviado`) e tabelas do Procrastinate (jobs e heartbeat dos workers).
 
 ### Riscos de vazamento (tratar antes de centralizar log)
@@ -25,8 +26,8 @@ O filtro de campos (ADR 0021) só vale para o `structlog`. Passam por fora:
 | Origem | O que pode sair |
 |---|---|
 | Procrastinate (nível INFO por padrão) | argumentos do job: IDs, ID da mensagem, horários |
-| Exceção do SQLAlchemy | parâmetros da consulta: texto, telefone. Falta `hide_parameters=True` |
-| `httpx` em INFO | URL completa, **inclusive o token do heartbeat** |
+| Exceção do SQLAlchemy | parâmetros da consulta: texto, telefone. `hide_parameters=True` já nos engines; conferir `migrations/env.py` |
+| `httpx` em INFO | URL completa, **inclusive o token do heartbeat** (já em `WARNING`) |
 | Access log do uvicorn | IP e `/g/{token}` |
 | Evolution | telefone e conteúdo; o compose não define nível de log |
 
@@ -174,9 +175,9 @@ Tabelas do banco (`eventos`, jobs) não são log: a retenção delas é decisão
 
 | Tarefa | Pronto quando |
 |---|---|
-| 1.1 Chamar `configurar_logs()` na API e no worker | stdout em JSON |
+| 1.1 Chamar `configurar_logs()` na API e no worker (**feito**) | stdout em JSON |
 | 1.2 Cobrir uvicorn, Procrastinate e `httpx` | teste captura stdout: sem telefone, texto ou token |
-| 1.3 `hide_parameters=True` no engine | erro forçado não mostra valores |
+| 1.3 `hide_parameters=True` no engine (**feito**; falta o teste com erro forçado) | erro forçado não mostra valores |
 | 1.4 Rotação de logs no compose de produção | configuração renderizada mostra o limite |
 | 1.5 Reduzir o log da Evolution (`LOG_LEVEL`, `LOG_BAILEYS`) | amostra em dev sem telefone nem conteúdo |
 | 1.6 Eventos de transcrição e de erro de envio | aparecem na tabela `eventos` |
@@ -198,19 +199,16 @@ Métricas de CPU/RAM, Prometheus, vigia em segunda máquina.
 
 ## 8. Cards e documentos: reaproveitar e conflitos
 
-Nada foi editado.
-
 | Item | Observação |
 |---|---|
 | `deploy-heartbeat-worker` | Reaproveitar (0.2). Falta: não vazar a URL no log do `httpx`; o aviso de falha de rede só aparece bem com a fase 1. Fases 0.3 e 0.4 pedem card novo |
 | `deploy-monitor-externo` | Reaproveitar. Tolerância de 3 min pode dar alarme falso (sugiro 5). Tarefa 4 cita "ambiente de teste": só há dev e produção. Prevê 1 check; sugiro 3 |
 | `deploy-runbook-operacao` | Incluir "alerta X → fazer Y" |
 | `deploy-smoke-teste-ambiente` | O healthcheck do worker não prova que ele processa: o passo da mensagem é o que vale |
-| `deploy-coolify-go-live` | **Conflito:** exige heartbeat/monitor no go-live; `project-status.md` diz "adiado" |
+| `deploy-coolify-go-live` | Exige heartbeat/monitor no go-live; a produção está no ar sem eles |
 | `deploy-compose-validacao-ci` | Cobre validar as mudanças de compose |
 | ADR 0013 | Grafana aceito; falta decidir nuvem ou próprio |
 | ADR 0021 | Ainda `proposed`; vale só para `structlog` e a lista de campos precisa crescer |
-| `deploy_homeserver_coolify.md` | Diz que os logs "seguem para o Grafana": hoje não seguem |
 
 ## 9. Decisões e perguntas em aberto
 
@@ -228,7 +226,7 @@ Nada foi editado.
 ## Não verificado
 
 - Servidor real: RAM e disco livres, se o Grafana/Loki de referência está rodando, notificações do Coolify.
-- Nada foi executado: os riscos de vazamento vêm da leitura do código e das bibliotecas.
+- Os riscos de vazamento vêm da leitura do código e das bibliotecas, sem amostra de log de produção.
 - Nível de log padrão e saída real da Evolution v2.3.8 (as variáveis foram vistas no exemplo da 2.3.7).
 - Plano grátis do UptimeRobot; custo do Groq; tolerância mínima do Healthchecks.
 - Acesso do Grafana Cloud ao Postgres do Supabase (rede e TLS).

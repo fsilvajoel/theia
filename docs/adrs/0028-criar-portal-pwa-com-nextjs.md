@@ -100,3 +100,5 @@ Ver `portal/src/lib/lembretes/tipos.ts` para os tipos de domínio (`Lembrete`, `
 * Next.js PWA guide: https://nextjs.org/docs/app/guides/progressive-web-apps
 * shadcn/ui: https://ui.shadcn.com/
 * MADR: https://adr.github.io/madr/
+
+* Atualização: login e API, fora do escopo acima, entraram depois pela ADR 0029.

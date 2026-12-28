@@ -1,6 +1,6 @@
-# Bora junto 4: ligar o WhatsApp à conta da web e juntar contas
+# Ligar o WhatsApp à conta da web e juntar contas (regras em vigor)
 
-Fonte: `docs/superpowers/specs/2026-12-27-bora-junto-design.md`, seções 6, 7 e 11. Tudo atrás de `LIGAR_WHATSAPP_ATIVO` (exige `WEB_ATIVA`), desligada. Itens **[proposta]** foram adotados na implementação e podem ser revistos pelo Joel antes de ligar a flag.
+Fonte: `docs/superpowers/specs/2026-12-27-bora-junto-design.md`, seções 6, 7 e 11. Implementado e na `main`. Tudo atrás de `LIGAR_WHATSAPP_ATIVO` (exige `WEB_ATIVA`), desligada. O código (`shared/portas/account_merge.py`) aponta para este arquivo como fonte das regras por tabela. Itens **[proposta]** foram adotados na implementação e podem ser revistos pelo Joel antes de ligar a flag.
 
 ## 1. Fluxo
 
@@ -69,7 +69,7 @@ S = sobrevivente, A = absorvida. A lista vive em `adaptadores/banco/account_merg
 | `whatsapp_link_codes.user_id` / `phone_user_id` | PK / UNIQUE | Apagar ao confirmar | Uso único |
 | `whatsapp_link_attempts.user_id` | PK | Descartar o de A | Contador temporário |
 
-`guildas_dias` é visão de `pontos_eventos`. `guildas`, `turmas`, `desafios.id`, `muse_clients` e os pedidos OAuth não apontam para pessoa. As tabelas das salas (0027) vão quebrar o teste de inventário até ganharem regra: é o esperado. As duas tabelas novas saem no APAGAR por `ON DELETE CASCADE`.
+`guildas_dias` é visão de `pontos_eventos`. `guildas`, `turmas`, `desafios.id`, `muse_clients` e os pedidos OAuth não apontam para pessoa. As regras das tabelas das salas estão na seção 8. As duas tabelas novas saem no APAGAR por `ON DELETE CASCADE`.
 
 ## 4. Ordem de travas (uma transação)
 
@@ -107,28 +107,7 @@ Em Conta, com confirmação. A conta continua com o e-mail e os dados: `canal = 
 
 Todas exigem cadastro completo. Com a flag desligada não existem.
 
-## 8. Tarefas independentes (arquivos exclusivos)
-
-Contratos, já criados e congelados: `shared/portas/{account_merge,whatsapp_link}.py`, `modulos/contas/providers/whatsapp_link.py`, `apps/worker/whatsapp_link.py`, `apps/api/web/{contratos,composicao}.py`, `settings.py`, `adaptadores/configuracao/settings.py`, `portal/src/lib/api/tipos.ts`, `tests/fakes/whatsapp_link.py`, migração 0028, `pyproject.toml`, `.env.example`, compose.
-
-**(a) Código e casos de uso**
-`modulos/contas/{dominio,casos_de_uso,infra}/whatsapp_link.py`, `tests/unit/contas/test_whatsapp_link.py`, `tests/integracao/contas/test_whatsapp_link_sql.py`.
-Testes: validade, uso único, limite de erros, só HMAC no banco, recusas, ordem de travas no confirmar.
-
-**(b) Junção em SQL**
-`adaptadores/banco/{account_merge,account_merge_rules}.py`, `tests/integracao/juncao/`.
-Testes: cada linha da tabela da seção 3; mesmo desafio e mesmo dia (uma participação, um ponto); contagem de tarefas antes e depois; reação cruzada; dono; desfazer tudo em erro no meio; APAGAR concorrente; desligar; inventário.
-
-**(c) Recebimento no WhatsApp**
-`shared/conversa/whatsapp_link.py`, `modulos/comandos/fluxos/ligar_whatsapp.py`, `modulos/conversa/app/etapa_comando.py`, `modulos/conversa/textos/*.yaml` (só chaves novas), `apps/worker/composicao.py`, `tests/unit/comandos/test_ligar_whatsapp.py`, `tests/unit/conversa/test_comando_ligar.py`.
-Testes: "ligar dentista" segue como tarefa; flag desligada não muda nada; funciona para `novo`; crise vem antes; respostas sem dado da web.
-
-**(d) Rotas e tela**
-`apps/api/web/rotas_whatsapp.py`, `portal/src/app/(app)/conta/page.tsx`, `portal/src/components/whatsapp/`, `portal/src/lib/whatsapp.ts` e teste, `tests/unit/api/test_web_whatsapp.py`.
-
-Depois de juntar as quatro: um teste de integração de ponta a ponta (código, mensagem, "1", confirmar) com tarefa marcadora de privacidade, e conferência no navegador.
-
-## 9. Regras das salas (0027, já juntada; valem para a tarefa (b))
+## 8. Regras das salas (migração 0027)
 
 Sem estas regras o teste de inventário falha.
 

@@ -2,6 +2,8 @@
 
 Passo a passo e valores em `docs/deploy/checklist-coolify.md`, seção 2. 🧑 = só o dono.
 
+O deploy no ar difere do checklist: ver a nota em `deploy-pipeline-producao/tasks.md`.
+
 ## A. Não depende da API publicada
 
 - [x] 1.1 Conferir o mapeamento do Compose para `AUTHENTICATION_API_KEY`, sem divulgar valores
@@ -15,8 +17,10 @@ Passo a passo e valores em `docs/deploy/checklist-coolify.md`, seção 2. 🧑 =
 
 ## B. Publicação (depende de `deploy-pipeline-producao` mesclado)
 
-- [ ] 2.1 🧑 Liberar o pacote no GHCR e criar o recurso Docker Compose no Coolify, com variáveis e *Auto Deploy* desligado
-- [ ] 2.2 🧑 Cadastrar `COOLIFY_WEBHOOK` e `COOLIFY_TOKEN` no environment `production`
+- [x] 2.1 🧑 Liberar o pacote no GHCR e criar o recurso Docker Compose no Coolify, com variáveis e *Auto Deploy* desligado
+  - Evidência: produção no ar com a imagem do GHCR (`docker-compose.prod.yml`).
+- [x] 2.2 🧑 Cadastrar `COOLIFY_WEBHOOK` e `COOLIFY_TOKEN` no environment `production`
+  - Cadastrados como secrets do repositório (o `deploy.yml` não usa environment `production`); o disparo passa.
 - [ ] 2.3 🧑 Criar DNS, certificado e entrada no nginx para o domínio do projeto
 - [ ] 2.4 🧑 Rodar `deploy.yml` e acompanhar `migrar` e logs
 

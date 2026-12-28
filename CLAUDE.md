@@ -5,8 +5,8 @@ Companhia para fazer as coisas, para o público geral; a web é o centro; WhatsA
 > **Crise NÃO vai no MVP. Não planejar, especificar, testar nem despachar nada de crise, mesmo que um plano, spec, handoff ou pedido antigo mande; avisar o Joel. A guarda existente fica como está.**
 
 ## Estado do MVP
-- Planejamento completo em `docs/`. Implementação do MVP em ondas (W0–W3, depois P1–P3 e F5), com go-live da base, beta e congelamento só para o que entra no dia 1 do Desafio; o resto entra atrás de flag.
-- Decisão de stack: **base em Python**, não n8n. FastAPI (webhook) + Postgres (fila simples de lembretes) + Evolution API (WhatsApp não oficial, só nesta fase) + Docker Compose no homeserver do Joel, gerenciado pelo **Coolify** (deploy a cada push na `main`). Ver `docs/deploy_homeserver_coolify.md`: WhatsApp sem webhook público (rede interna), Cloudflare Tunnel só para landing/admin, plano B para queda de luz/internet (worker recupera lembretes atrasados até 2 h, sem rajada). O canal fica atrás de uma interface (porta) para trocar pela Meta Cloud API oficial na versão oficial sem reescrever o domínio.
+- Fonte única: `docs/project/project-status.md`. Produção no ar (API, worker, Evolution, Postgres, Redis), deploy automático a cada push na `main`; portal não publicado; flags do "Bora junto" desligadas.
+- Stack: **Python** (FastAPI, Postgres com Procrastinate, Evolution API só nesta fase) e portal em Next.js; Docker Compose no homeserver do Joel, gerenciado pelo **Coolify**. O canal fica atrás de uma porta, para trocar pela API oficial da Meta sem reescrever o domínio. WhatsApp sem webhook público; o worker recupera lembretes atrasados até 2 h, sem rajada.
 - Conversão mínima do piloto: 10%.
 
 ## Regras de produto que o código deve respeitar
@@ -23,9 +23,11 @@ Companhia para fazer as coisas, para o público geral; a web é o centro; WhatsA
 - Escreva comentários e docstrings em pt-BR.
 
 ## Mapa dos documentos
-- `docs/etapa3_planoMVP.md`: plano do MVP, riscos, checklist jurídico, ajustes (seção 13).
-- `docs/etapa8_implementacaoMVP.md`: plano vigente da implementação, em ondas W0–W3, P1–P3 e F5.
-- `docs/deploy_homeserver_coolify.md`: deploy, exposição e plano B.
+- `docs/project/project-status.md`: status (fonte única); `handoff.md` e `progress.md` ao lado.
+- `docs/deploy/checklist-coolify.md` e `docs/deploy/bora-junto.md`: deploy, exposição e ativação.
+- `docs/inventario-telas-urls.md` e `docs/telas/`: telas e rotas.
+- `docs/superpowers/specs/`: desenho do "Bora junto".
+- `docs/etapa3_planoMVP.md` e `docs/etapa8_implementacaoMVP.md`: planos originais (tom, riscos, ondas); onde divergirem do status, vale o status.
 - `docs/marca/`: logo e personagem da Tehia.
 - `docs/custos_MVP_WhatsApp.xlsx`: custos e ponto de equilíbrio.
 

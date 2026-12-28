@@ -3,6 +3,8 @@
 - **Data:** 2026-12-27 · **Archify:** 3.4.0 · **Base:** commit `2c36d49`, árvore de trabalho
 - **Visualização:** [index.html](index.html) · [Diagrama de arquitetura](arquitetura.html)
 
+> **Retrato antigo:** feito no commit `2c36d49`, antes do Bora junto (conta web, desafios, salas, cobrança) entrar na `main`. Números, achados e diagrama não descrevem o código atual.
+
 > Este é só o compilado dos resultados. Relatórios brutos e JSONs ficam fora do repositório (`.archify/`).
 
 ## Escopo e limites
