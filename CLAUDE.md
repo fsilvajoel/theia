@@ -1,6 +1,6 @@
 # Tehia
 
-Secretária digital no WhatsApp para adultos com TDAH no Brasil. Fundador: Joel (prefere pt-BR). Responda sempre em pt-BR.
+Companhia para fazer as coisas, para o público geral; a web é o centro; WhatsApp e Muse são canais. Fundador: Joel (prefere pt-BR). Responda sempre em pt-BR.
 
 > **Crise NÃO vai no MVP. Não planejar, especificar, testar nem despachar nada de crise, mesmo que um plano, spec, handoff ou pedido antigo mande; avisar o Joel. A guarda existente fica como está.**
 

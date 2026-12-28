@@ -2,6 +2,7 @@ from datetime import date, datetime
 from uuid import UUID
 
 from sqlalchemy import RowMapping, text
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from tehia.modulos.guildas.dominio.guild import Guild, RankingEntry
@@ -78,6 +79,24 @@ class SqlGuildRepository(GuildRepository):
             {"user": user_id, "nickname": nickname, "now": now},
         )
         return result.scalar_one_or_none() is not None
+
+    async def replace_nickname(self, user_id: UsuarioId, nickname: str, now: datetime) -> bool:
+        """Sem diferenciar maiúsculas; não derruba a transação em caso de conflito."""
+        # O ON CONFLICT só cobre a própria linha; o índice de apelido estoura dentro do
+        # savepoint, que é desfeito sem abortar a transação de quem chamou.
+        try:
+            async with self._session.begin_nested():
+                await self._session.execute(
+                    text(
+                        "INSERT INTO apelidos (usuario_id, apelido, criado_em) "
+                        "VALUES (:user, :nickname, :now) ON CONFLICT (usuario_id) "
+                        "DO UPDATE SET apelido = EXCLUDED.apelido"
+                    ),
+                    {"user": user_id, "nickname": nickname, "now": now},
+                )
+        except IntegrityError:
+            return False
+        return True
 
     async def guilds_of(self, user_id: UsuarioId) -> list[Guild]:
         result = await self._session.execute(

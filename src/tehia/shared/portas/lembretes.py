@@ -4,15 +4,20 @@ from collections.abc import Iterable
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 from typing import Final, Protocol
-from uuid import UUID
+from uuid import UUID, uuid5
 
-from tehia.shared.ids import UsuarioId
+from tehia.shared.ids import PerguntaId, UsuarioId
 
 TOQUES_MAXIMOS: Final = 3
 TETO_SEM_RESPOSTA: Final = 2  # ocorrências consecutivas sem resposta para reduzir ritmo
 # Tempo para responder antes de a ocorrência contar como ausência.
 _ESPERA_APOS_ULTIMO_TOQUE: Final = timedelta(minutes=30)
 _ESPERA_SEM_ULTIMO_TOQUE: Final = timedelta(hours=2)
+
+
+def reminder_question_id(tarefa_id: UUID, toque: int) -> PerguntaId:
+    """Id da pergunta de um toque, derivado da tarefa: permite fechá-la sem coluna própria."""
+    return PerguntaId(uuid5(tarefa_id, f"lembrete.{toque}"))
 
 
 @dataclass(frozen=True, slots=True)

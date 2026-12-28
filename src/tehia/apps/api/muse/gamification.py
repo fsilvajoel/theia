@@ -11,6 +11,7 @@ from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession
 
+from tehia.apps.api.conclusao import CompletionStatus, complete_task
 from tehia.modulos.captura.tarefa.casos_de_uso.next_action import NextActionUseCase
 from tehia.modulos.captura.tarefa.infra.repositorio import RepositorioTarefasSQL
 from tehia.modulos.conversa.textos.carregador import Textos
@@ -28,7 +29,6 @@ from tehia.shared.portas.relogio import RelogioPort
 from tehia.shared.resultado import Err
 from tehia.shared.tempo import dia_local
 
-from .completion import CompletionStatus, complete_task
 from .contracts import (
     CompletionOutput,
     GamificationPort,
@@ -140,7 +140,9 @@ class SqlGamification(GamificationPort):
         )
 
     async def record_completion(self, user: MuseUser, task_id: UUID) -> CompletionOutput:
-        result = await complete_task(self._engine, self._clock, user, task_id)
+        result = await complete_task(
+            self._engine, self._clock, user.user_id, user.timezone, task_id, source="muse"
+        )
         progress = result.progress
         if progress is None:
             return CompletionOutput(

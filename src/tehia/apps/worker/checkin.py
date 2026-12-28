@@ -29,13 +29,14 @@ from tehia.modulos.conversa.app.providers.registro_execucao import RegistroExecu
 from tehia.modulos.conversa.estado.infra.repositorio import RepositorioEstadoSQL
 from tehia.modulos.conversa.estado.providers.repositorio import RepositorioEstado
 from tehia.modulos.conversa.textos.carregador import Textos
-from tehia.modulos.pontuacao.dominio.meta import META_PADRAO
+from tehia.modulos.pontuacao.dominio.meta import DIAS_DE_HISTORICO, META_PADRAO
+from tehia.modulos.pontuacao.fluxos.meta import suggestion_data
 from tehia.modulos.pontuacao.infra.repositorio import RepositorioDiasSqlAlchemy
 from tehia.modulos.pontuacao.providers.fechamento import RepositorioDias
 from tehia.modulos.usuarios.usuario.infra.modelo import UsuarioModelo
 from tehia.settings import Settings
 from tehia.shared.conversa.acoes import ChaveTexto, TipoEvento
-from tehia.shared.conversa.estado import ESPERA_NUMERO, DadosEstado
+from tehia.shared.conversa.estado import DadosEstado
 from tehia.shared.ids import UsuarioId
 from tehia.shared.portas.canal import CanalPort
 from tehia.shared.portas.eventos import EventoDominio, EventosPort
@@ -54,7 +55,7 @@ CRON_CHECKIN: Final = "*/5 * * * *"
 JANELA_CHECKIN: Final = timedelta(hours=2)
 
 _FLUXO_META: Final = "meta"
-_PASSO_META_PERGUNTA: Final = "pergunta"
+_META_SUGGESTION_STEP: Final = "minimo"
 VALIDADE_META: Final = timedelta(hours=2)
 
 _MAX_TAREFAS: Final = 3
@@ -296,11 +297,12 @@ class ConvidadosSQL(ConvidadosPort):
                     UsuarioModelo.status == "ativo",
                     UsuarioModelo.horario_checkin.is_not(None),
                     UsuarioModelo.consentiu_em.is_not(None),
+                    UsuarioModelo.telefone.is_not(None),
                 )
             )
             convidados: list[Convidado] = []
             for m in resultado.scalars():
-                if m.horario_checkin is None or m.consentiu_em is None:
+                if m.horario_checkin is None or m.consentiu_em is None or m.telefone is None:
                     continue
                 convidados.append(
                     Convidado(
@@ -384,18 +386,19 @@ class PerguntaMetaSQL(PerguntaMetaPort):
         hoje = date.fromisoformat(dia_local(agora, fuso))
         dia = await self._dias.por_dia(usuario_id, hoje)
         meta = dia.meta if dia is not None else META_PADRAO
+        history = await self._dias.pontos_fechados(
+            usuario_id, hoje - timedelta(days=DIAS_DE_HISTORICO), hoje - timedelta(days=1)
+        )
+        key = "sugestao_historico" if history else "sugestao_inicial"
         renderizado = self._textos.renderizar(
-            ChaveTexto("checkin.meta.sugestao_historico"), {"meta": str(meta)}
+            ChaveTexto(f"checkin.meta.{key}"), {"meta": str(meta)}
         )
         if isinstance(renderizado, Err):
             raise RuntimeError(renderizado.erro.codigo)
         envio = await self._canal.enviar_texto(destino, renderizado.valor)
         if isinstance(envio, Err):
             raise RuntimeError(envio.erro.codigo)
-        dados: DadosEstado = {
-            ESPERA_NUMERO: True,
-            "expira_em": (agora + VALIDADE_META).isoformat(),
-        }
+        dados: DadosEstado = suggestion_data(meta, agora + VALIDADE_META)
         await self._repositorio_estado.salvar(
-            usuario_id, _FLUXO_META, _PASSO_META_PERGUNTA, dados, agora
+            usuario_id, _FLUXO_META, _META_SUGGESTION_STEP, dados, agora
         )

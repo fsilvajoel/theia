@@ -35,6 +35,13 @@ class FakeGuildRepository(GuildRepository):
         self.nicknames[user_id] = nickname
         return True
 
+    async def replace_nickname(self, user_id: UsuarioId, nickname: str, now: datetime) -> bool:
+        used = {name.lower() for user, name in self.nicknames.items() if user != user_id}
+        if nickname.lower() in used:
+            return False
+        self.nicknames[user_id] = nickname
+        return True
+
     async def guilds_of(self, user_id: UsuarioId) -> list[Guild]:
         return [self.guilds[key] for key, users in self.members.items() if user_id in users]
 

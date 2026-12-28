@@ -13,6 +13,8 @@ TTL_ESTADO: Final = timedelta(hours=24)
 # Chave em ``dados``: o passo atual espera um número digitado (ex.: item de uma lista),
 # que por isso não pode responder a uma pergunta com opções ainda aberta.
 ESPERA_NUMERO: Final = "espera_numero"
+# Chave em ``dados``: o passo atual espera um "sim" ou "não", que a etapa de ack não deve engolir.
+AWAITS_CONFIRMATION: Final = "espera_confirmacao"
 
 
 @dataclass(frozen=True, slots=True)

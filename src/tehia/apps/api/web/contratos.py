@@ -1,0 +1,202 @@
+"""Portas, dependências e corpos JSON da API web."""
+
+from collections.abc import Awaitable, Callable
+from contextlib import AbstractAsyncContextManager
+from dataclasses import dataclass
+from datetime import datetime
+from typing import Annotated, Literal, Protocol
+from uuid import UUID
+
+from fastapi import APIRouter
+from pydantic import AfterValidator, BaseModel, ConfigDict
+
+from tehia.apps.api.conclusao import CompletionResult
+from tehia.modulos.contas.dominio.access import WebSession
+from tehia.modulos.desafios.providers.repository import ChallengeRepository
+from tehia.modulos.guildas.casos_de_uso.guilds import GuildService
+from tehia.shared.ids import UsuarioId
+from tehia.shared.portas.dias_ativos import ActiveDaysPort
+from tehia.shared.portas.email import EmailPort
+from tehia.shared.portas.eventos import EventosPort
+from tehia.shared.portas.relogio import RelogioPort
+
+
+class AccessPort(Protocol):
+    """O que as rotas usam do ``AccessService``."""
+
+    async def request_link(self, email: str, now: datetime) -> str | None: ...
+
+    async def confirm(self, token: str, now: datetime) -> str | None: ...
+
+    async def session(self, token: str, now: datetime) -> WebSession | None: ...
+
+    async def sign_out(self, token: str) -> None: ...
+
+    async def sign_out_everywhere(self, user_id: UsuarioId) -> None: ...
+
+    async def complete_registration(
+        self, user_id: UsuarioId, now: datetime, timezone: str | None = None
+    ) -> None: ...
+
+    async def email_of(self, user_id: UsuarioId) -> str | None: ...
+
+
+class TaskItem(BaseModel):
+    id: UUID
+    text: str
+
+
+class WebTasks(Protocol):
+    """Tarefas da própria pessoa, como a web as vê."""
+
+    async def pending(self, user_id: UsuarioId) -> list[TaskItem]: ...
+
+    async def done_since(self, user_id: UsuarioId, since: datetime) -> list[TaskItem]: ...
+
+    async def pending_count(self, user_id: UsuarioId) -> int:
+        """Quantas estão pendentes; segura outras criações da pessoa até o commit."""
+        ...
+
+    async def create(self, user_id: UsuarioId, text: str, now: datetime) -> TaskItem: ...
+
+    async def discard_pending(self, user_id: UsuarioId, task_id: UUID) -> bool:
+        """``False`` se a tarefa não é da pessoa ou não está pendente."""
+        ...
+
+
+@dataclass(frozen=True, slots=True)
+class WebWork:
+    """Uma transação: tudo aqui é confirmado junto ao sair do escopo."""
+
+    access: AccessPort
+    guilds: GuildService
+    tasks: WebTasks
+    days: ActiveDaysPort
+    challenges: ChallengeRepository
+    events: EventosPort
+    lock_account: Callable[[UsuarioId], Awaitable[bool]]
+    """Segura o ``APAGAR`` até o commit; ``False`` se a conta já não existe."""
+    lock_account_for_write: Callable[[UsuarioId], Awaitable[bool]]
+    """Como ``lock_account``, para quem vai alterar a própria conta na transação."""
+
+
+WebScope = Callable[[], AbstractAsyncContextManager[WebWork]]
+
+
+@dataclass(frozen=True, slots=True)
+class WebDependencies:
+    """O que a API web usa de fora; os testes trocam por fakes."""
+
+    scope: WebScope
+    email: EmailPort
+    clock: RelogioPort
+    complete_task: Callable[[UsuarioId, str, UUID], Awaitable[CompletionResult]]
+    """Pessoa, fuso e tarefa; abre a própria transação."""
+    delete_user: Callable[[UsuarioId], Awaitable[None]]
+    challenge_router: APIRouter | None = None
+    """Rotas de desafios; só são montadas com ``DESAFIOS_ATIVOS``."""
+
+
+def _encodable(value: str) -> str:
+    """Recusa surrogate solto (U+D800 a U+DFFF): o JSON aceita, o UTF-8 não."""
+    try:
+        value.encode()
+    except UnicodeEncodeError:
+        raise ValueError("texto_invalido") from None
+    return value
+
+
+InputText = Annotated[str, AfterValidator(_encodable)]
+"""Todo texto que chega de fora."""
+
+
+class _Input(BaseModel):
+    model_config = ConfigDict(extra="forbid", hide_input_in_errors=True)
+
+
+class LoginInput(_Input):
+    email: InputText
+    next: InputText | None = None
+
+
+class ConfirmInput(_Input):
+    token: InputText
+
+
+class RegistrationInput(_Input):
+    adult: Literal[True]
+    terms: Literal[True]
+    nickname: InputText
+    timezone: str | None = None
+    """Nome IANA do navegador; desconhecido não é erro, só mantém o padrão."""
+
+
+class NicknameInput(_Input):
+    nickname: InputText
+
+
+class DeleteInput(_Input):
+    confirm: Literal["APAGAR"]
+
+
+class TaskInput(_Input):
+    text: InputText
+
+
+class Me(BaseModel):
+    nickname: str | None
+    email: str
+    registered: bool
+
+
+class TaskList(BaseModel):
+    pending: list[TaskItem]
+    done_today: list[TaskItem]
+
+
+class CompletionOutput(BaseModel):
+    celebration: str
+    active_days: int
+    streak: int
+
+
+class ProgressOutput(BaseModel):
+    active_days: int
+    active_last_30: int
+    streak: int
+    active_today: bool
+
+
+class ChallengeInput(_Input):
+    topic: InputText
+    duration: int
+    starts_on: InputText
+
+
+class RepeatInput(_Input):
+    starts_on: InputText
+
+
+class InviteInput(_Input):
+    token: InputText
+
+
+class DayInput(_Input):
+    day: InputText
+
+
+class ReactionInput(_Input):
+    mark_id: UUID
+    on: bool
+
+
+class RemoveInput(_Input):
+    nickname: InputText
+
+
+class IdOutput(BaseModel):
+    id: UUID
+
+
+class InviteLink(BaseModel):
+    url: str

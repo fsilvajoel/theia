@@ -4,10 +4,12 @@
 
 ## Resumo de 30 segundos
 
-- A Tehia é uma secretária digital no WhatsApp: anota tarefas e te lembra.
+- A Tehia é uma secretária digital no WhatsApp: anota tarefas e te lembra. Também pode ser usada pela web, só com e-mail.
+- Nos grupos, os outros veem seu apelido e o que você marca no desafio. **Nunca veem suas tarefas.**
 - **Não é serviço de saúde. Não é canal de emergência.**
 - Só para maiores de 18 anos.
-- É um teste (beta) grátis. Pode errar, atrasar ou parar.
+- É um teste (beta). Pode errar, atrasar ou parar.
+- Participar é grátis. Quem cria desafios paga a partir do segundo (item 5).
 - Suas mensagens passam por outras empresas, algumas fora do Brasil.
 - Não mande dados de saúde, senhas, documentos ou dados bancários.
 - Mande **APAGAR** para apagar seus dados na Tehia (veja o que não sai, no item 9).
@@ -29,6 +31,7 @@ Algumas funções podem estar desligadas:
 
 - **Bateria do dia:** baixa, média ou cheia. É opcional, com aceite à parte. Serve para sugerir a meta. Mande **SEM BATERIA** para parar.
 - **Cards:** imagens com seu progresso.
+- **Desafios em grupo:** criados e acompanhados pela web. Veja os preços no item 5 e o que o grupo vê no item 7.
 - **Convites:** a Tehia prepara o texto. Quem envia é você.
 - **Guildas:** grupos com ranking. Os outros veem seu apelido, dias na meta e percentual. Há uma página de ranking: **quem tiver o link consegue ver**.
 - **Muse:** você pode ligar sua conta do Muse (assistente da Meta) à Tehia, com aceite à parte. Mande **MUSE** para ligar e **MUSE SAIR** para desligar.
@@ -45,9 +48,11 @@ Algumas funções podem estar desligadas:
 
 Só quem tem **18 anos ou mais**. Ao aceitar, você declara que tem essa idade. Se soubermos que a pessoa é menor, o acesso será encerrado e os dados apagados.
 
-## 5. Beta grátis, sem garantia
+## 5. Preço e beta sem garantia
 
-- Não há cobrança nesta fase.
+- **Participar é grátis.**
+- O primeiro desafio que você cria é grátis, com até 4 pessoas (contando você). Vale uma vez por conta.
+- Cada um dos seguintes, com até 10 pessoas, custa **R$ 29,90**, pagos por quem cria. Nesta fase o pagamento é combinado à mão, por Pix, e o desafio só aceita entradas depois de liberado.
 - É um protótipo. Pode entender errado uma tarefa, data ou áudio. Confira antes de salvar.
 - Lembretes podem atrasar ou não chegar (internet, energia, servidor, WhatsApp).
 - **Hoje não há cópia de segurança garantida.** Seus dados podem se perder.
@@ -75,9 +80,40 @@ A Tehia não tem parceria com o WhatsApp ou a Meta.
 - Respostas, andamento da conversa, pontos, metas e sequência.
 - Eventos de uso (exemplo: "tarefa anotada"), ligados ao seu cadastro.
 - Se você usar: bateria, cards, convites, turma, guildas e apelido.
+- Se você criar um desafio: o registro de que já usou o desafio grátis.
 - Se você ligar o Muse: a data e a versão do aceite, o que foi autorizado e um resumo embaralhado das credenciais (nunca a credencial em si).
 
 **Atenção:** seu número é registrado **assim que você manda a primeira mensagem**, antes do aceite. Se você não aceitar, pode pedir para apagar com **APAGAR**.
+
+### Se você usar a Tehia pela web
+
+- **E-mail:** serve para enviar o link de entrada e reconhecer sua conta. Também guardamos seu apelido, a data do aceite e a declaração de que você tem 18 anos ou mais. Quem usa só a web não precisa informar telefone.
+- **Link de entrada:** vale por 15 minutos e funciona uma vez só. Pedir outro cancela o anterior.
+- **Sessão:** depois de entrar, um cookie mantém seu acesso por 30 dias neste aparelho. Ele serve só para isso. Guardamos um resumo embaralhado, nunca o segredo em si. Você encerra em **Conta**, com **Sair** ou **Sair de todos os aparelhos**.
+- **Meu espaço:** suas tarefas ficam visíveis só para você.
+
+### Grupos de desafio
+
+Antes de entrar, quem abre um link de convite vê o assunto, a duração e o apelido de quem criou.
+
+**Quem está no grupo vê:**
+
+- seu apelido e seus pontos no desafio;
+- os dias em que você marca o desafio, em uma frase pronta (exemplo: "Ana leu hoje"), e as reações 👏;
+- o total de dias ativos do grupo, um número só, apenas em grupos com 4 ou mais pessoas. Um dia que vem só de tarefa pessoal entra nesse total no dia seguinte.
+
+**Quem está no grupo nunca vê:**
+
+- suas tarefas pessoais: texto, assunto, horário ou quantidade;
+- seu e-mail ou telefone;
+- os dias ativos de cada pessoa;
+- quem não apareceu.
+
+Em grupo pequeno, alguém pode comparar o total com as marcações e deduzir que houve um dia ativo por tarefa pessoal, mas não o que foi feito.
+
+Ao sair de um desafio (ou ser removido dele) ou apagar a conta, seus pontos, marcações e reações somem do grupo. Os dias já somados ficam no total do grupo como um número sem ligação com você.
+
+Se você sair sem apagar a conta, as datas que marcou continuam guardadas só para você, para não perder seus dias ativos.
 
 ### Áudios e mensagens encaminhadas
 
@@ -94,7 +130,7 @@ Não vendemos seus dados. A base é o **seu consentimento**, que você pode reti
 
 ### Dados de saúde são sensíveis
 
-A Tehia **não pergunta** diagnóstico, remédio ou humor. Mas uma tarefa como "tomar remédio" ou "consulta no psiquiatra" pode revelar algo sobre sua saúde. Só por usar um serviço pensado para adultos com TDAH, isso também pode ser deduzido.
+A Tehia **não pergunta** diagnóstico, remédio ou humor. Mas uma tarefa como "tomar remédio" ou "consulta no psiquiatra" pode revelar algo sobre sua saúde.
 
 - O melhor é **não escrever nem falar** nada de saúde.
 - Se escrever, esse dado será guardado e processado como o resto da mensagem.
@@ -105,6 +141,7 @@ A Tehia **não pergunta** diagnóstico, remédio ou humor. Mas uma tarefa como "
 | Quem | O que recebe | Para quê |
 |---|---|---|
 | WhatsApp (Meta) | Mensagens, áudios e seu número | Levar e trazer mensagens |
+| Serviço de envio de e-mail [A PREENCHER: nome e país] | Seu e-mail e o link de entrada. Nenhum texto de tarefa | Enviar o link para você entrar pela web |
 | Evolution API (roda no nosso servidor) | Mensagens recebidas e enviadas | Conectar ao WhatsApp |
 | Groq | O **áudio inteiro**, do jeito que você falou | Transcrever em texto |
 | OpenRouter e o modelo de IA usado (hoje: OpenAI, com Google Gemma de reserva) | O texto da sua tarefa. Telefones e e-mails são trocados por marcadores quando identificados. **Nomes e informações de saúde não são removidos** | Separar tarefas e datas |
@@ -141,8 +178,12 @@ Essas empresas podem processar seus dados em **outros países** (transferência 
 | Registros técnicos da fila de tarefas | **Sem prazo automático** |
 | Ligação com o Muse | Até você mandar MUSE SAIR ou APAGAR. Sem uso por 30 dias, o acesso vence |
 | Áudio | A Tehia não guarda |
+| Link de entrada (web) | Vale 15 minutos |
+| Sessão da web | Vale 30 dias, ou até você sair |
 
 ### APAGAR
+
+Pela web, use **Conta → Apagar tudo** e digite APAGAR. Apaga a conta, o e-mail, as sessões, as tarefas, os dias ativos e a participação em desafios.
 
 Mande **APAGAR** e confirme. Apagamos cadastro, tarefas, pontos, bateria, cards, convites, apelido, participação em guildas e turma e a ligação com o Muse. Não dá para desfazer.
 
@@ -197,19 +238,3 @@ Se mudar algo importante, avisamos pelo WhatsApp. Se a mudança exigir novo cons
 Vale a lei brasileira. Foro: [A PREENCHER], sem prejuízo do seu direito, como consumidor, de usar o foro de onde você mora.
 
 Versão: [A PREENCHER]
-
----
-
-## Mensagem pronta para o WhatsApp
-
-Enviar junto com o termo completo (link ou arquivo).
-
-```text
-Oi! A Tehia é um teste grátis que anota e lembra tarefas. Não é serviço de saúde nem de emergência.
-Usa WhatsApp não oficial: pode falhar ou ser bloqueado.
-Áudios e textos vão para empresas de IA e banco, inclusive fora do Brasil, que podem guardá-los.
-Evite dados de saúde. Se mandar, autorizo o uso só para anotar e lembrar minhas tarefas.
-PAUSAR para os avisos; APAGAR apaga seus dados (há exceções no termo).
-Termo completo: [A PREENCHER: link]
-Se você tem 18+, leu e concorda com tudo isso, inclusive o envio para fora do Brasil, responda: ACEITO, TENHO 18+
-```

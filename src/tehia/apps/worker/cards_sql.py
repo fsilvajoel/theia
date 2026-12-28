@@ -45,11 +45,13 @@ class EnrolledSQL(ParticipantesPort):
                 .where(
                     UsuarioModelo.status == "ativo",
                     InscricaoModelo.turma_id == self._class_id,
+                    UsuarioModelo.telefone.is_not(None),
                 )
             )
             return [
                 Participante(UsuarioId(m.id), m.fuso, m.telefone, m.criado_em)
                 for m in result.scalars()
+                if m.telefone is not None
             ]
 
 

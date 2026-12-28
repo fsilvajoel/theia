@@ -31,11 +31,14 @@ class ParticipantesSQL(ParticipantesPort):
     async def listar_ativos(self) -> list[Participante]:
         async with AsyncSession(self._engine) as sessao:
             resultado = await sessao.execute(
-                select(UsuarioModelo).where(UsuarioModelo.status == "ativo")
+                select(UsuarioModelo).where(
+                    UsuarioModelo.status == "ativo", UsuarioModelo.telefone.is_not(None)
+                )
             )
             return [
                 Participante(UsuarioId(m.id), m.fuso, m.telefone, m.criado_em)
                 for m in resultado.scalars()
+                if m.telefone is not None
             ]
 
 

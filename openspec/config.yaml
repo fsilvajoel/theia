@@ -8,7 +8,7 @@ context: |
   Code identifiers (variables, parameters, functions, methods, and classes) must be written in English,
   following the language's conventional casing. Code comments and docstrings must be written in pt-BR.
 
-  Projeto: Tehia, secretária digital no WhatsApp para adultos com TDAH no Brasil.
+  Projeto: Tehia, companhia para fazer as coisas, para o público geral; a web é o centro; WhatsApp e Muse são canais.
   Fonte da verdade do produto: CLAUDE.md e docs/ (plano vigente em docs/etapa8_implementacaoMVP.md;
   arquitetura em docs/arquitetura/motor_arquitetura.md, escrita em TS mas a stack agora é Python).
   Stack: Python, FastAPI (webhook), Postgres (fila simples de lembretes), Evolution API (WhatsApp

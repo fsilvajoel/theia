@@ -8,7 +8,7 @@ from tehia.modulos.conversa.app.etapas import Decisao
 from tehia.shared.conversa.acoes import ChaveTexto, EnviarTexto, RegistrarEvento, TipoEvento
 from tehia.shared.conversa.contexto import Contexto
 from tehia.shared.conversa.entrada import Entrada
-from tehia.shared.conversa.estado import ESPERA_NUMERO, EstadoConversa
+from tehia.shared.conversa.estado import AWAITS_CONFIRMATION, ESPERA_NUMERO, EstadoConversa
 from tehia.shared.portas.canal import MensagemRecebida
 from tehia.shared.portas.perguntas import PerguntasPort
 
@@ -34,8 +34,13 @@ def _afirmativa(texto: str) -> bool:
     simbolos = [c for c in texto if not c.isspace() and c not in _MODIFICADORES]
     if simbolos and all(c in _EMOJIS_AFIRMATIVOS for c in simbolos):
         return True
+    return _normalize(texto) in _PALAVRAS_AFIRMATIVAS
+
+
+def _normalize(texto: str) -> str:
+    """Sem acento, caixa nem pontuação."""
     limpo = "".join(c if c.isalnum() or c.isspace() else " " for c in _sem_acento(texto))
-    return " ".join(limpo.split()) in _PALAVRAS_AFIRMATIVAS
+    return " ".join(limpo.split())
 
 
 _AFIRMATIVO: Final = ChaveTexto("conversa.ack_afirmativo")
@@ -70,9 +75,17 @@ class EtapaAck:
         texto = entrada.texto
         if not (_sem_letra_nem_digito(texto) or _afirmativa(texto)):
             return None
+        pergunta = await self.perguntas.aberta_mais_recente(contexto.usuario.id, contexto.agora)
+        # "Sim" vai para o fluxo que pediu confirmação, salvo se houver pergunta mais nova.
+        if (
+            estado is not None
+            and estado.dados.get(AWAITS_CONFIRMATION) is True
+            and _normalize(texto) == "sim"
+            and (pergunta is None or pergunta.criada_em <= estado.atualizado_em)
+        ):
+            return None
         if estado is not None and estado.dados.get(ESPERA_NUMERO) is True:
             return _decisao("a", _PENDENTE_NUMERO)
-        pergunta = await self.perguntas.aberta_mais_recente(contexto.usuario.id, contexto.agora)
         if pergunta is not None:
             opcoes = "\n".join(f"{i}. {o}" for i, o in enumerate(pergunta.opcoes, start=1))
             return _decisao("a", _PENDENTE, {"opcoes": opcoes})

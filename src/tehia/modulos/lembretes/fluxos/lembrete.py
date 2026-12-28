@@ -19,6 +19,7 @@ from tehia.shared.conversa.contexto import Contexto
 from tehia.shared.conversa.entrada import Entrada, EventoProativo
 from tehia.shared.conversa.estado import DadosEstado
 from tehia.shared.conversa.maquina import FluxoPorPassos
+from tehia.shared.conversa.progresso import progress_messages
 from tehia.shared.erros import Erro
 from tehia.shared.portas.canal import RespostaOpcao
 from tehia.shared.portas.leitura_configuracao import LeituraConfiguracaoPort
@@ -29,6 +30,7 @@ from tehia.shared.portas.lembretes import (
     ConclusaoPorLembretePort,
     LembretesTarefasPort,
     PedidoConclusao,
+    reminder_question_id,
 )
 from tehia.shared.resultado import Ok, Resultado
 
@@ -110,8 +112,6 @@ _OPCAO_HOJE_NAO = "lembrete.opcao_hoje_nao"
 _TEXTO_ATRASADO = "lembrete.toque_atrasado"
 _TEXTO_NADA_PENDENTE = "lembrete.nada_pendente"
 _TEXTO_FIZ = "lembrete.fiz"
-_PROGRESS_TEXT = "pontuacao.progresso"
-_STREAK_RESTORED_TEXT = "pontuacao.resgate_concluido"
 _TEXTO_ADIADO = "lembrete.adiado"
 _TEXTO_SEM_MAIS_TOQUES = "lembrete.sem_mais_toques"
 _TEXTO_HOJE_NAO = "lembrete.hoje_nao"
@@ -153,15 +153,7 @@ class ConclusaoSemPontos:
 def _done_messages(progress: CompletionProgress | None) -> list[Acao]:
     if progress is None:
         return [EnviarTexto(ChaveTexto(_TEXTO_FIZ))]
-    messages: list[Acao] = [
-        EnviarTexto(
-            ChaveTexto(_PROGRESS_TEXT),
-            variaveis={"pontos": str(progress.day_points), "meta": str(progress.day_goal)},
-        )
-    ]
-    if progress.streak_restored:
-        messages.append(EnviarTexto(ChaveTexto(_STREAK_RESTORED_TEXT)))
-    return messages
+    return progress_messages(progress)
 
 
 @dataclass(frozen=True, slots=True)
@@ -278,7 +270,11 @@ class FluxoLembrete(FluxoPorPassos):
             contexto,
             _VALIDADE_PERGUNTA,
         )
-        com_variaveis = replace(pergunta, variaveis={"tarefa": texto})
+        com_variaveis = replace(
+            pergunta,
+            pergunta_id=reminder_question_id(tarefa_id, toque),
+            variaveis={"tarefa": texto},
+        )
         acoes: list[Acao] = [
             com_variaveis,
             RegistrarEvento(TipoEvento(_TIPO_ENVIADO), {"toque": toque, "recuperado": recuperado}),

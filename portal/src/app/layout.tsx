@@ -18,11 +18,12 @@ const nunitoTitulos = Nunito({
 
 export const metadata: Metadata = {
   title: "Tehia",
-  description: "Sua secretária no WhatsApp. Lembra junto, sem culpa.",
+  description: "Faça junto. Sem culpa.",
 };
 
 export const viewport: Viewport = {
   themeColor: "#1E6F6A",
+  viewportFit: "cover",
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {

@@ -79,6 +79,7 @@ class CenarioLembrete:
         self.tarefas = FakeRepositorioTarefas()
         self.points = FakePontuacao()
         self.days = FakeDias()
+        self.perguntas = FakePerguntas()
         self.identidade = FakeIdentidade()
         if config is None:
             config = {"lembrete.espacamento_recuperacao_minutos": "10"}
@@ -90,7 +91,7 @@ class CenarioLembrete:
                 repositorio_estado=FakeRepositorioEstado(),
                 eventos=self.eventos,
                 pausa=FakePausa(),
-                perguntas=FakePerguntas(),
+                perguntas=self.perguntas,
                 canal=self.canal,
                 fila=self.fila,
                 registro=FakeRegistroExecucao(),

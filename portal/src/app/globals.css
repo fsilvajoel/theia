@@ -122,7 +122,8 @@
     @apply border-border outline-ring/50;
   }
   body {
-    @apply bg-background text-foreground;
+    /* Apelido comprido sem espaço quebra em vez de sair da tela. */
+    @apply bg-background text-foreground wrap-break-word;
   }
   html {
     @apply font-sans;

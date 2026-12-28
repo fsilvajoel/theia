@@ -21,6 +21,7 @@ from tehia.modulos.guildas.dominio.guild import (
     generate_token,
 )
 from tehia.modulos.guildas.infra.repository import SqlGuildRepository
+from tehia.modulos.perguntas.pergunta.infra.modelo import PerguntaModelo
 from tehia.modulos.pontuacao.infra.modelo import DiaModelo, PontoEventoModelo, SequenciaModelo
 from tehia.modulos.pontuacao.infra.repositorio import RepositorioDiasSqlAlchemy
 from tehia.modulos.usuarios.usuario.infra.modelo import UsuarioModelo
@@ -28,6 +29,7 @@ from tehia.settings import Settings
 from tehia.shared.conversa.acoes import ChaveTexto
 from tehia.shared.ids import UsuarioId
 from tehia.shared.portas.leitura_configuracao import LeituraConfiguracaoPort
+from tehia.shared.portas.lembretes import TOQUES_MAXIMOS, reminder_question_id
 from tehia.shared.portas.relogio import RelogioPort
 from tehia.shared.resultado import Err
 
@@ -60,10 +62,13 @@ class SqlDemoStore(DemoStore):
 
     async def list_accounts(self) -> list[Account]:
         async with self._sessions() as session:
-            result = await session.execute(select(UsuarioModelo))
+            result = await session.execute(
+                select(UsuarioModelo).where(UsuarioModelo.telefone.is_not(None))
+            )
             return [
                 Account(UsuarioId(u.id), u.telefone, u.status, u.fuso, u.horario_checkin)
                 for u in result.scalars()
+                if u.telefone is not None
             ]
 
     async def has_real_points(self, user_id: UsuarioId) -> bool:
@@ -292,6 +297,9 @@ class SqlDemoStore(DemoStore):
             if not present:
                 return None
             task_id = next((i for i in present if status[i] == "pendente"), present[0])
+            # O id da pergunta vem da tarefa: sem apagar, o toque refeito nasceria respondido.
+            question_ids = [reminder_question_id(task_id, t) for t in range(1, TOQUES_MAXIMOS + 1)]
+            await session.execute(delete(PerguntaModelo).where(PerguntaModelo.id.in_(question_ids)))
             # Todas já respondidas com "Fiz": reabre a primeira.
             await session.execute(
                 delete(PontoEventoModelo).where(

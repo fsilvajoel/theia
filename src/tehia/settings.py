@@ -5,6 +5,7 @@ from pydantic import Field, SecretStr, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 _MUSE_SECRET_MIN_LENGTH = 32
+_WEB_SECRET_MIN_LENGTH = 32
 _LOCAL_HOSTS = frozenset({"localhost", "127.0.0.1"})
 
 
@@ -71,6 +72,21 @@ class Settings(BaseSettings):
     MUSE_OAUTH_CLIENT_ID: str = ""
     MUSE_OAUTH_CLIENT_SECRET: SecretStr | None = None
     MUSE_OAUTH_REDIRECT_URIS: str = ""
+    # API web e conta por e-mail. Desligada: as demais WEB_*, SMTP_* e o remetente são ignorados.
+    WEB_ATIVA: bool = False
+    WEB_URL_BASE: str = ""
+    WEB_SEGREDO: SecretStr | None = None
+    # Cabeçalho com o IP real, que a borda sobrescreve (ex.: CF-Connecting-IP).
+    # Vazio: sem limite por IP.
+    WEB_CABECALHO_IP: str = ""
+    SMTP_HOST: str = ""
+    SMTP_PORTA: int = 587
+    SMTP_USUARIO: str = ""
+    SMTP_SENHA: SecretStr | None = None
+    SMTP_TLS: bool = True
+    EMAIL_REMETENTE: str = ""
+    # Desafios em grupo; exige WEB_ATIVA.
+    DESAFIOS_ATIVOS: bool = False
 
     @model_validator(mode="after")
     def _check_muse(self) -> Self:
@@ -82,4 +98,22 @@ class Settings(BaseSettings):
         secret = self.MUSE_SEGREDO.get_secret_value() if self.MUSE_SEGREDO is not None else ""
         if len(secret) < _MUSE_SECRET_MIN_LENGTH:
             raise ValueError("MUSE_SEGREDO: obrigatório, com 32 caracteres ou mais")
+        return self
+
+    @model_validator(mode="after")
+    def _check_web(self) -> Self:
+        """Com a web ligada, exige URL, segredo e e-mail. Só nomeia a variável."""
+        if self.DESAFIOS_ATIVOS and not self.WEB_ATIVA:
+            raise ValueError("DESAFIOS_ATIVOS: exige WEB_ATIVA=true")
+        if not self.WEB_ATIVA:
+            return self
+        if not _is_safe_base_url(self.WEB_URL_BASE):
+            raise ValueError("WEB_URL_BASE: use https://dominio, sem caminho (http só local)")
+        secret = self.WEB_SEGREDO.get_secret_value() if self.WEB_SEGREDO is not None else ""
+        if len(secret) < _WEB_SECRET_MIN_LENGTH:
+            raise ValueError("WEB_SEGREDO: obrigatório, com 32 caracteres ou mais")
+        if not self.SMTP_HOST.strip():
+            raise ValueError("SMTP_HOST: obrigatório com WEB_ATIVA=true")
+        if not self.EMAIL_REMETENTE.strip():
+            raise ValueError("EMAIL_REMETENTE: obrigatório com WEB_ATIVA=true")
         return self

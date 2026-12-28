@@ -4,6 +4,7 @@ Se há histórico de pontos fechados, oferece a sugestão e espera sim/não.
 Sem histórico, pergunta direto o número.
 Número >= 3 grava via DefinirMetaCasoDeUso e responde confirmacao.
 Número < 3 responde minimo e espera sim (grava 3) ou não (encerra sem alterar, responde pulou).
+Na sugestão, sim grava a meta sugerida, dígitos são sempre pontos e o resto pergunta o número.
 Texto com um único número (ex.: "quero 10 pontos") usa esse número.
 Texto sem número, ou com números distintos, responde invalida e mantém o estado.
 Palavra "pular" responde pulou sem gravar.
@@ -26,7 +27,12 @@ from tehia.modulos.pontuacao.providers.fechamento import RepositorioDias
 from tehia.shared.conversa.acoes import Acao, ChaveTexto, EnviarTexto, LimparEstado
 from tehia.shared.conversa.contexto import Contexto
 from tehia.shared.conversa.entrada import Entrada
-from tehia.shared.conversa.estado import ESPERA_NUMERO, DadosEstado, EstadoConversa
+from tehia.shared.conversa.estado import (
+    AWAITS_CONFIRMATION,
+    ESPERA_NUMERO,
+    DadosEstado,
+    EstadoConversa,
+)
 from tehia.shared.conversa.maquina import FluxoPorPassos
 from tehia.shared.erros import Erro
 from tehia.shared.portas.canal import MensagemRecebida
@@ -37,6 +43,7 @@ _FLUXO: Final = "meta"
 _PASSO_PERGUNTA: Final = "pergunta"
 _PASSO_MINIMO: Final = "minimo"
 _CANCELAR: Final = "pular"
+_YES_WORDS: Final = frozenset({"sim", "s", "yes", "y"})
 _VALIDADE: Final = timedelta(hours=2)
 
 
@@ -51,6 +58,16 @@ def _texto(entrada: Entrada) -> str:
 
 
 _PADRAO_INTEIRO: Final = re.compile(r"-?\d+")
+
+
+def suggestion_data(goal: int, expires_at: datetime) -> DadosEstado:
+    """Estado do passo que oferece uma meta: aceita "sim" ou um número."""
+    return {
+        ESPERA_NUMERO: True,
+        AWAITS_CONFIRMATION: True,
+        "expira_em": expires_at.isoformat(),
+        "sugestao": goal,
+    }
 
 
 def _eh_numero(texto: str) -> int | None:
@@ -107,11 +124,7 @@ class FluxoMeta(FluxoPorPassos):
         sugestao = await self._sugerir.executar(SugerirMetaIn(contexto.usuario.id, hoje))
         if tem_historico:
             # Há pelo menos um dia fechado: oferece a sugestão, mesmo se igual a META_PADRAO.
-            dados: DadosEstado = {
-                ESPERA_NUMERO: False,
-                "expira_em": (contexto.agora + _VALIDADE).isoformat(),
-                "sugestao": sugestao,
-            }
+            dados = suggestion_data(sugestao, contexto.agora + _VALIDADE)
             return Ok(
                 [
                     EnviarTexto(
@@ -142,11 +155,12 @@ class FluxoMeta(FluxoPorPassos):
             return Ok(_resposta("invalida"))
 
         if numero < META_MINIMA:
-            # Menor que 3: pergunta se aceita o mínimo
+            # Menor que 3: pergunta se aceita o mínimo (sem a sugestão, o "sim" grava 3)
             dados: DadosEstado = {
-                **estado.dados,
+                **{chave: valor for chave, valor in estado.dados.items() if chave != "sugestao"},
                 "tentativa": numero,
-                ESPERA_NUMERO: False,
+                ESPERA_NUMERO: True,
+                AWAITS_CONFIRMATION: True,
             }
             return Ok(
                 [EnviarTexto(ChaveTexto("checkin.meta.minimo")), self.salvar(_PASSO_MINIMO, dados)]
@@ -176,7 +190,7 @@ class FluxoMeta(FluxoPorPassos):
         sugestao = estado.dados.get("sugestao")
         if isinstance(sugestao, int):
             # Resposta à sugestão do histórico: sim grava, não cai na pergunta
-            if texto in ("sim", "s", "yes", "y", "1"):
+            if texto.rstrip(".! ") in _YES_WORDS:
                 hoje = _hoje(contexto)
                 gravou = await self._definir.executar(
                     DefinirMetaIn(contexto.usuario.id, hoje, sugestao)
@@ -189,6 +203,8 @@ class FluxoMeta(FluxoPorPassos):
                         LimparEstado(),
                     ]
                 )
+            if _eh_numero(texto) is not None:
+                return await self._passo_pergunta(entrada, estado, contexto)
             # Não aceitou a sugestão: cai na pergunta normal
             dados: DadosEstado = {
                 ESPERA_NUMERO: True,

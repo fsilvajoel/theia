@@ -73,7 +73,16 @@ APAGAR: apaga os seus dados.
 PAUSAR: pausa os lembretes.
 VOLTAR: volta com os lembretes.
 PESO: muda o peso de uma tarefa.
+FIZ: marca uma tarefa como feita.
 AJUDA: mostra esta lista."""
+
+[comandos.concluir]
+sem_tarefa = "Nada pendente por aqui agora. Quando surgir algo, é só mandar."
+pergunta = """Qual você fez?
+{resumo}
+Responda com o número, ou mande cancelar."""
+cancelado = "Tudo bem, não marquei nada."
+indisponivel = "Não consegui marcar essa tarefa. Mande FIZ para ver a lista de novo."
 
 [comandos.peso]
 sem_tarefa = "Você não tem tarefa pendente agora."
@@ -155,6 +164,7 @@ invalida = "Não entendi esse número. Manda só o número, por exemplo 5."
 minimo = "A meta mínima é 3 pontos. Quer manter 3?"
 sugestao_historico = "Pelos seus últimos dias, {meta} pontos parece um bom ponto de partida. Quer esse número?"
 pulou = "Tudo bem, seguimos com a meta de ontem."
+sugestao_inicial = "Para hoje, {meta} pontos parece um bom ponto de partida. Quer esse número?"
 
 [lembrete]
 toque_1 = "Hora de: {tarefa}"
@@ -263,3 +273,9 @@ muitas_tentativas = "Foram muitas tentativas. Espere alguns minutos e comece de 
 pedido_invalido = "Este pedido venceu ou não existe. Volte ao Muse e comece de novo."
 envio_recusado = "Não consegui confirmar o envio. Recarregue a página e tente de novo, com os cookies ligados."
 confirmacao = "Sua Tehia foi ligada ao Muse. Se não foi você, mande MUSE SAIR agora."
+
+[web.email]
+assunto = "Seu link para entrar na Tehia"
+corpo = """Oi! Toque para entrar: {link}
+
+Vale por 15 minutos e só uma vez. Se não foi você, é só ignorar."""
