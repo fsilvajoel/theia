@@ -1,10 +1,11 @@
 """Sessão de 25 minutos, presença e resposta. Sem I/O."""
 
 from dataclasses import dataclass
-from datetime import date, datetime, timedelta
+from datetime import UTC, date, datetime, time, timedelta
 from enum import StrEnum
 from typing import Final, NewType
 from uuid import UUID
+from zoneinfo import ZoneInfo
 
 from tehia.shared.assuntos import Topic
 from tehia.shared.ids import UsuarioId
@@ -61,19 +62,23 @@ class Presence:
 
 def is_running(challenge: RoomChallenge, now: datetime) -> bool:
     """Liberado e, no fuso do desafio, entre o primeiro e o último dia (inclusive)."""
-    raise NotImplementedError
+    today = now.astimezone(ZoneInfo(challenge.timezone)).date()
+    elapsed = (today - challenge.starts_on).days
+    return challenge.released and 0 <= elapsed < challenge.duration
 
 
 def is_open(room: Room, now: datetime) -> bool:
     """``starts_at <= now < ends_at``."""
-    raise NotImplementedError
+    return room.starts_at <= now < room.ends_at
 
 
 def session_day(room: Room, timezone: str) -> date:
     """Data de ``starts_at`` no fuso da pessoa: é o dia que o "Fiz" guarda."""
-    raise NotImplementedError
+    return room.starts_at.astimezone(ZoneInfo(timezone)).date()
 
 
 def answer_deadline(room: Room, timezone: str) -> datetime:
     """Instante (exclusivo) em que acaba o dia seguinte ao de ``ends_at``, no fuso da pessoa."""
-    raise NotImplementedError
+    zone = ZoneInfo(timezone)
+    after_next = room.ends_at.astimezone(zone).date() + timedelta(days=2)
+    return datetime.combine(after_next, time(), zone).astimezone(UTC)
