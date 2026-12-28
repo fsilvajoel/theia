@@ -60,7 +60,9 @@ export function Cartao({
             href={`/desafios/${card.id}`}
             className="flex min-h-11 items-center rounded-lg underline-offset-4 outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50"
           >
-            {challengeName(card.topic, card.owner_nickname, card.duration)}
+            <span className="min-w-0">
+              {challengeName(card.topic, card.owner_nickname, card.duration)}
+            </span>
           </Link>
         </h3>
         <p className="text-sm text-muted-foreground">{phaseText(card)}</p>
