@@ -145,7 +145,7 @@ class Database:
 async def database() -> AsyncIterator[Database]:
     """As gravações são commitadas; no fim, as pessoas do teste são apagadas."""
     url = os.environ.get(
-        "TEHIA_TEST_DATABASE_URL", "postgresql+psycopg://tehia:tehia@localhost:5460/tehia"
+        "TEHIA_TEST_DATABASE_URL", "postgresql+psycopg://tehia:tehia@localhost:5433/tehia"
     )
     engine = criar_engine(
         Settings(DATABASE_URL=url, EVOLUTION_API_KEY="x", WEBHOOK_APIKEY="x", CHAVE_MESTRA="x")
