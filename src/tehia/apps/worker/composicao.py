@@ -21,6 +21,8 @@ from tehia.adaptadores.banco.sessao import criar_engine
 from tehia.adaptadores.banco.unidade_trabalho import UnidadeTrabalho
 from tehia.adaptadores.configuracao.muse import muse_config
 from tehia.adaptadores.configuracao.settings import ConfiguracaoSettings
+from tehia.adaptadores.configuracao.web import web_config
+from tehia.adaptadores.email.smtp import SmtpEmail
 from tehia.adaptadores.evolution.audio import BaixadorAudioEvolution
 from tehia.adaptadores.evolution.cliente import EvolutionCliente
 from tehia.adaptadores.groq.cliente import GroqCliente
@@ -128,6 +130,7 @@ from .muse_commands import build_muse_flows
 from .peso import montar_fluxo_peso
 from .pontos import montar_reminder_completion
 from .processador import ConsumidorMensagens, EntregaMotor, ProcessadorEco, ProcessadorMensagem
+from .salas_avisos import register_room_notices
 from .tarefas import (
     BaixadorAudio,
     EfeitosLembrados,
@@ -568,7 +571,8 @@ def criar_worker(
     da manhã (``enviar_checkins``) o fechamento do dia (``fechar_dias``, inerte
     com a flag ``fechamento_ativo`` desligada), o card do dia 7 (``enviar_cards``,
     inerte com ``cards_ativos`` desligada) e os avisos e rankings de guilda
-    (``enviar_guildas``, inerte com ``guildas_ativas`` desligada). Com ``ECO_ATIVO``, o eco de teste
+    (``enviar_guildas``, inerte com ``guildas_ativas`` desligada). Com ``SALAS_ATIVAS``, o aviso
+    de sessão a cada minuto. Com ``ECO_ATIVO``, o eco de teste
     controlado continua, depois da crise.
     """
     if sessoes is None:
@@ -662,7 +666,24 @@ def criar_worker(
             config=partes.config,
         ),
     )
+    web = web_config(settings)
+    if settings.SALAS_ATIVAS and web is not None:
+        register_room_notices(
+            app, engine, _smtp_email(settings), web.secret, web.base_url, partes.relogio
+        )
     return app
+
+
+def _smtp_email(settings: Settings) -> SmtpEmail:
+    password = settings.SMTP_SENHA
+    return SmtpEmail(
+        settings.SMTP_HOST,
+        settings.SMTP_PORTA,
+        settings.EMAIL_REMETENTE,
+        username=settings.SMTP_USUARIO,
+        password=password.get_secret_value() if password is not None else "",
+        use_tls=settings.SMTP_TLS,
+    )
 
 
 __all__ = [
