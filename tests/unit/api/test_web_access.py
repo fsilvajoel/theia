@@ -88,6 +88,9 @@ class FakeWebTasks(WebTasks):
     async def done_since(self, user_id: UsuarioId, since: datetime) -> list[TaskItem]:
         return []
 
+    async def pending_count(self, user_id: UsuarioId) -> int:
+        return len(await self.pending(user_id))
+
     async def create(self, user_id: UsuarioId, text: str, now: datetime) -> TaskItem:
         task_id = uuid4()
         self.open[task_id] = (user_id, text)
@@ -141,12 +144,17 @@ class World:
             async def lock_account(user_id: UsuarioId) -> bool:
                 return user_id in self.access.accounts
 
+            async def lock_account_for_write(user_id: UsuarioId) -> bool:
+                self.events.append("lock_write")
+                return user_id in self.access.accounts
+
             yield WebWork(
                 access=FakeAccess(self.access),
                 guilds=GuildService(self.guilds),
                 tasks=self.tasks,
                 days=self.days,
                 lock_account=lock_account,
+                lock_account_for_write=lock_account_for_write,
             )
             self.events.append("commit")
 
@@ -340,14 +348,118 @@ def test_ip_limit_uses_only_the_configured_header(
         assert confirm(limited, "x").status_code == 400
 
 
+@pytest.mark.parametrize(
+    ("first", "same", "other"),
+    [
+        ("2001:db8:1:2::1", "2001:db8:1:2:ffff::9", "2001:db8:1:3::1"),
+        ("::ffff:203.0.113.1", "203.0.113.1", "::ffff:203.0.113.2"),
+    ],
+)
+def test_ip_limit_groups_ipv6_by_64(
+    monkeypatch: pytest.MonkeyPatch, world: World, first: str, same: str, other: str
+) -> None:
+    with _client(monkeypatch, world, ip_header="CF-Connecting-IP") as limited:
+        for _ in range(10):
+            login(limited, KNOWN, **{"CF-Connecting-IP": first})
+        assert login(limited, KNOWN, **{"CF-Connecting-IP": same}).status_code == 429
+        assert login(limited, KNOWN, **{"CF-Connecting-IP": other}).status_code == 202
+
+
 @pytest.mark.parametrize("ip_header", ["", "CF-Connecting-IP"])
 def test_without_edge_header_only_the_global_limit_applies(
     monkeypatch: pytest.MonkeyPatch, world: World, ip_header: str
 ) -> None:
     with _client(monkeypatch, world, ip_header=ip_header) as open_client:
         forged = {"X-Forwarded-For": "203.0.113.1"}
-        codes = [login(open_client, KNOWN, **forged).status_code for _ in range(201)]
-    assert codes == [202] * 200 + [429]
+        codes = [login(open_client, f"p{n}@exemplo.com", **forged).status_code for n in range(201)]
+        assert codes == [202] * 200 + [429]
+        # Recusado pelo teto: nenhum link foi gravado por cima do que já saiu.
+        assert len(world.access.links) == len(world.mail.sent) == 200
+
+
+def test_global_limit_counts_only_what_is_sent(client: TestClient, world: World) -> None:
+    for _ in range(250):
+        assert login(client, "sem-arroba").status_code == 422
+        assert login(client, KNOWN).status_code == 202
+    assert len(world.mail.sent) == 1
+    assert login(client, UNKNOWN).status_code == 202
+    assert len(world.mail.sent) == 2
+
+
+def test_confirm_has_no_global_limit(client: TestClient, world: World) -> None:
+    assert {confirm(client, "x").status_code for _ in range(250)} == {400}
+    enter(client, world)
+
+
+def test_email_limit_keeps_the_neutral_answer(client: TestClient, world: World) -> None:
+    answers = set()
+    for minute in range(7):
+        world.clock.definir(NOW + timedelta(minutes=2 * minute))
+        response = login(client, KNOWN)
+        answers.add((response.status_code, response.content))
+    assert answers == {(202, b"")}
+    assert len(world.mail.sent) == 5
+    # O último link enviado continua valendo.
+    assert confirm(client, world.mail.last_token).status_code == 204
+    world.clock.definir(NOW + timedelta(minutes=61))
+    login(client, KNOWN)
+    assert len(world.mail.sent) == 6
+
+
+@pytest.mark.parametrize(("base", "warned"), [(BASE, True), ("http://localhost:3000", False)])
+def test_warns_when_published_without_ip_header(
+    monkeypatch: pytest.MonkeyPatch, world: World, base: str, warned: bool
+) -> None:
+    with capture_logs() as entries, _client(monkeypatch, world, base=base):
+        pass
+    assert ("web.ip_limit_disabled" in [e["event"] for e in entries]) is warned
+
+
+@pytest.mark.parametrize(
+    ("path", "body"),
+    [
+        ("/api/entrar", r'{"email": "a\ud800@exemplo.com"}'),
+        ("/api/entrar", r'{"email": "a@exemplo.com", "next": "/\ud800"}'),
+        ("/api/entrar/confirmar", r'{"token": "\ud800"}'),
+        ("/api/cadastro", r'{"adult": true, "terms": true, "nickname": "a\ud800"}'),
+        ("/api/tarefas", r'{"text": "a\ud800"}'),
+    ],
+)
+def test_lone_surrogate_is_refused(client: TestClient, world: World, path: str, body: str) -> None:
+    enter(client, world)
+    register(client)
+    response = client.post(path, content=body.encode(), headers=JSON)
+    assert (response.status_code, response.json()) == (422, {"code": "requisicao_invalida"})
+
+
+def test_body_size_is_capped(client: TestClient) -> None:
+    huge = b'{"email": "' + b"a" * (64 * 1024) + b'"}'
+
+    def chunks() -> Iterator[bytes]:  # sem Content-Length
+        yield huge[:1000]
+        yield huge[1000:]
+
+    for content in (huge, chunks()):
+        response = client.post("/api/entrar", content=content, headers=JSON)
+        assert (response.status_code, response.json()) == (413, {"code": "corpo_grande_demais"})
+        assert response.headers["cache-control"] == "no-store"
+
+
+def test_pending_tasks_are_capped(client: TestClient, world: World) -> None:
+    enter(client, world)
+    register(client)
+    for number in range(200):
+        assert client.post("/api/tarefas", json={"text": f"t{number}"}).status_code == 201
+    full = client.post("/api/tarefas", json={"text": "mais uma"})
+    assert (full.status_code, full.json()) == (409, {"code": "limite_de_tarefas"})
+
+
+def test_registration_takes_the_write_lock(client: TestClient, world: World) -> None:
+    enter(client, world)
+    register(client)
+    assert world.events.count("lock_write") == 1
+    client.patch("/api/eu", json={"nickname": "outro_1"})
+    assert world.events.count("lock_write") == 1
 
 
 def test_requires_session_and_registration(client: TestClient, world: World) -> None:

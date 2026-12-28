@@ -18,6 +18,7 @@ from .seguranca import ApiError, Context, Registered, WebContext
 router: Final = APIRouter(prefix="/api")
 
 MAX_TASK_TEXT: Final = 120
+MAX_PENDING_TASKS: Final = 200
 _RECENT_DAYS: Final = 30
 
 
@@ -57,6 +58,8 @@ async def create_task(body: TaskInput, session: Registered, context: Context) ->
     async with context.deps.scope() as work:
         if not await work.lock_account(session.user_id):
             raise ApiError(401, "nao_autenticado")
+        if await work.tasks.pending_count(session.user_id) >= MAX_PENDING_TASKS:
+            raise ApiError(409, "limite_de_tarefas")
         return await work.tasks.create(session.user_id, text, context.deps.clock.agora())
 
 
