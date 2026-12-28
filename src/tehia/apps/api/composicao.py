@@ -76,7 +76,14 @@ def _muse_challenges(
     if not settings.DESAFIOS_ATIVOS or settings.WEB_SEGREDO is None:
         return None
     secret = settings.WEB_SEGREDO.get_secret_value()
-    return SqlMuseChallenges(engine, clock, Textos.carregar(), secret)
+    web = web_config(settings) if settings.SALAS_ATIVAS else None
+    return SqlMuseChallenges(
+        engine,
+        clock,
+        Textos.carregar(),
+        secret,
+        session_base=None if web is None else web.base_url,
+    )
 
 
 def _muse_dependencies(settings: Settings, engine: AsyncEngine) -> MuseDependencies:

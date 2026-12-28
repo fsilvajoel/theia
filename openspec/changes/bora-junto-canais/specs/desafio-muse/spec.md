@@ -42,3 +42,14 @@ Ver e marcar desafios pelo Muse, só com o que a pessoa aceitou compartilhar.
 #### Scenario: Desafio alheio
 - **WHEN** o desafio informado não é da pessoa
 - **THEN** a resposta é "não encontrado" e nada é marcado
+
+### Requirement: Link da sessão
+`ver_desafios` SHALL trazer em cada desafio o campo opcional `session_url`, com `{WEB_URL_BASE}/desafios/{id}/sala`, só com `SALAS_ATIVAS` e o desafio em andamento; senão, nulo. O link MUST NOT dizer se há alguém na sessão, nem quem.
+
+#### Scenario: Salas ligadas
+- **WHEN** o desafio está em andamento
+- **THEN** `session_url` traz o link
+
+#### Scenario: Salas desligadas ou desafio fora do período
+- **WHEN** `SALAS_ATIVAS` está desligada, ou o desafio não começou, encerrou ou aguarda liberação
+- **THEN** `session_url` é nulo

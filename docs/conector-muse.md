@@ -17,6 +17,8 @@ Desenho e motivos: `openspec/changes/conector-muse-gamificacao/`. Repositório p
 
 As duas últimas só existem com `DESAFIOS_ATIVOS=true`; aí a página de autorização também cita os desafios (versão de aceite `2026-12-28`). Quem autorizou antes não é desconectado e segue com as outras quatro: as de desafio só valem para vínculo com aceite `2026-12-28` ou posterior, conferido no servidor a cada chamada. Para liberá-las, conecte a Tehia de novo no Muse, com um código novo (`MUSE` no WhatsApp), e aceite o texto atualizado. O que vai para a Meta passa a incluir apelidos e pontos de quem participa dos desafios. Concluir tarefa nunca marca desafio.
 
+Com `SALAS_ATIVAS=true`, `ver_desafios` traz `session_url` em cada desafio em andamento: o link para entrar numa sessão de 25 minutos pela web (`{WEB_URL_BASE}/desafios/{id}/sala`). Nos demais casos é nulo. O link não diz se há alguém na sessão, nem quem.
+
 ## Variáveis
 
 Desligado por padrão. Com `MUSE_ATIVO=true`, a API e o worker recusam subir se faltar URL ou segredo.

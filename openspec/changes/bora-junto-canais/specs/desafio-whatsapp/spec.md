@@ -42,3 +42,14 @@ Só a resposta à pergunta aberta SHALL marcar, e apenas o dia de hoje. "Fiz" e 
 #### Scenario: Pergunta velha
 - **WHEN** a resposta chega após vencer, ou depois de outro fluxo
 - **THEN** nada é marcado
+
+### Requirement: Link da sessão
+Com `SALAS_ATIVAS` e o desafio em andamento, o resumo do `DESAFIO` SHALL terminar com uma linha "Bora junto por 25 minutos" e o link `{WEB_URL_BASE}/desafios/{id}/sala`. MUST NOT criar pergunta, mexer no estado nem dizer se há alguém na sessão.
+
+#### Scenario: Salas ligadas
+- **WHEN** a pessoa vê o resumo de um desafio em andamento
+- **THEN** a resposta termina com a linha do link
+
+#### Scenario: Salas desligadas ou desafio fora do período
+- **WHEN** `SALAS_ATIVAS` está desligada, ou o desafio não começou, encerrou ou aguarda liberação
+- **THEN** não há linha nem link

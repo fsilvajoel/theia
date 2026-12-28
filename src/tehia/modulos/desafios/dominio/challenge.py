@@ -32,6 +32,11 @@ class Phase(StrEnum):
     FINISHED = "encerrado"
 
 
+def room_url(web_base: str, challenge_id: ChallengeId) -> str:
+    """Tela da sessão de 25 minutos; não diz se há alguém nela, nem quem."""
+    return f"{web_base}/desafios/{challenge_id}/sala"
+
+
 def local_day(moment: datetime, timezone: str) -> date:
     """Data de ``moment`` no fuso ``timezone``."""
     return moment.astimezone(ZoneInfo(timezone)).date()

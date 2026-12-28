@@ -14,7 +14,12 @@ from zoneinfo import ZoneInfo
 
 from tehia.modulos.desafios.casos_de_uso.participate import MarkStatus, Participation
 from tehia.modulos.desafios.casos_de_uso.view import ChallengeCard, ChallengeView, ViewChallenges
-from tehia.modulos.desafios.dominio.challenge import ChallengeId, Phase, local_day
+from tehia.modulos.desafios.dominio.challenge import (
+    ChallengeId,
+    Phase,
+    local_day,
+    room_url,
+)
 from tehia.modulos.desafios.providers.repository import ChallengeRepository
 from tehia.shared.conversa.acoes import (
     Acao,
@@ -178,7 +183,7 @@ class FluxoDesafio(FluxoPorPassos):
         view = await self._view.details(contexto.usuario.id, challenge_id, contexto.agora)
         if view is None:
             return [self._say("mudou")]
-        summary = {"resumo": self._summary(view, label)}
+        summary = {"resumo": self._summary(view, label), "sala": self._room_line(view)}
         if view.card.marked_today:
             return [self._say("ja_marcado", summary)]
         if not view.card.starts_on <= view.today <= _last_day(view.card):
@@ -208,7 +213,7 @@ class FluxoDesafio(FluxoPorPassos):
         view = await self._view.details(user.id, challenge_id, contexto.agora)
         if view is None:
             return [self._say("mudou")]
-        summary = {"resumo": self._summary(view, label)}
+        summary = {"resumo": self._summary(view, label), "sala": self._room_line(view)}
         if status is MarkStatus.UNCHANGED:
             return [self._say("ja_marcado", summary)]
         topic = {"assunto": view.card.topic.value}
@@ -216,6 +221,13 @@ class FluxoDesafio(FluxoPorPassos):
             self._say("marcado", summary),
             RegistrarEvento(TipoEvento("desafio.marcado"), topic),
         ]
+
+    def _room_line(self, view: ChallengeView) -> str:
+        """Última linha com o link da sessão; vazia sem salas ou fora do período."""
+        if self._config.get("salas_ativas") != "true" or view.card.phase not in _ACTIVE:
+            return ""
+        link = room_url(self._link(), view.card.id)
+        return "\n" + self._text("sala", {"link": link})
 
     def _summary(self, view: ChallengeView, label: str) -> str:
         """Nome, dia, total do grupo se visível e só a linha da própria pessoa."""

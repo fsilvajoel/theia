@@ -191,6 +191,36 @@ async def test_stranger_unknown_and_impossible_day_do_not_mark(world: World) -> 
     assert await world.marks(eva.user_id) == []
 
 
+@pytest.mark.parametrize("rooms", [True, False])
+async def test_session_url_only_with_rooms_and_running_challenge(world: World, rooms: bool) -> None:
+    ana = await world.person("Ana")
+    running = await world.challenge(ana)
+    upcoming = await world.challenge(ana)
+    finished = await world.challenge(ana)
+    waiting = await world.challenge(ana)
+    async with world.engine.begin() as connection:
+        for challenge, change in (
+            (upcoming, "inicio = inicio + 1"),
+            (finished, "inicio = inicio - 7"),
+            (waiting, "liberado_em = NULL"),
+        ):
+            await connection.execute(
+                text(f"UPDATE desafios SET {change} WHERE id = :id"),  # noqa: S608
+                {"id": challenge},
+            )
+    base = "https://tehia.example" if rooms else None
+    tools = SqlMuseChallenges(
+        world.engine, world.clock, Textos.carregar(), "s" * 32, session_base=base
+    )
+
+    shown = (await tools.show_challenges(ana)).challenges
+
+    urls = {item.challenge_id: item.session_url for item in shown}
+    assert set(urls) == {running, upcoming, finished, waiting}
+    expected = f"{base}/desafios/{running}/sala" if rooms else None
+    assert urls == {running: expected, upcoming: None, finished: None, waiting: None}
+
+
 async def test_small_group_hides_total_and_goal(world: World) -> None:
     people = [await world.person(name) for name in ("Ana", "Leo", "Rui")]
     await world.challenge(*people)
