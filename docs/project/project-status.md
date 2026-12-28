@@ -44,7 +44,7 @@ Cada item pesa o mesmo. **No ar:** em produção e ligado. **Desligado:** códig
 | Guildas e cutucada de convite | Desligado | `GUILDAS_ATIVAS`, `CUTUCADA_ATIVA` |
 | Meta diária | Desligado | `META_DIARIA_ATIVA` (exige `JOGO_UNICO_ATIVO`); testar no WhatsApp real |
 | **Portal** | | |
-| Telas e aba Juntos | No ar | Celular real e leitor de tela |
+| Telas e aba Juntos | No ar | Celular real e leitor de tela (passe automático em 360 e 320 px com axe feito) |
 | Desafios, convites e salas | No ar | — |
 | Conta web por link de e-mail | Parcial | Confirmar envio; depois apagar `LOGIN_FIXO_*` |
 | Ligar WhatsApp à conta web | Desligado | `LIGAR_WHATSAPP_ATIVO` |
@@ -130,13 +130,6 @@ Depende do dono (decisão, cadastro ou teste):
 5. Preencher os campos `[A PREENCHER]` do termo, com revisão jurídica.
 6. Conta no Mercado Pago, contador ou advogado, política de devolução e um Pix real.
 7. Decidir se o preço aparece em `/conheca`.
-
-Pendências menores de código:
-
-- Devolução pendente não é acompanhada pelo worker.
-- Texto e imagem do cartão são buscados em pedidos separados.
-- Toda recusa do provedor de pagamento aparece como documento inválido (há log).
-- Estornar uma cobrança divergente não reabre o desafio.
 
 ## Correções recentes
 

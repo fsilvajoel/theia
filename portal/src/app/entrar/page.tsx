@@ -16,24 +16,16 @@ import { TelaEntrada } from "@/components/tela-entrada";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { api } from "@/lib/api/cliente";
-import { ApiError } from "@/lib/api/erros";
 import type { LoginModes } from "@/lib/api/tipos";
-import { loadLoginModes, passwordErrorMessage } from "@/lib/login";
+import {
+  linkErrorMessage,
+  loadLoginModes,
+  passwordErrorMessage,
+} from "@/lib/login";
 import { safeNext } from "@/lib/navegacao";
 import { currentSession, destinationFor } from "@/lib/sessao";
 
 const RESEND_SECONDS = 60;
-
-function errorMessage(error: unknown): string {
-  const code = error instanceof ApiError ? error.code : "";
-  if (code === "email_invalido") {
-    return "Confira o e-mail.";
-  }
-  if (code === "muitas_tentativas") {
-    return "Muitos pedidos seguidos. Espere um pouco e tente de novo.";
-  }
-  return "Não deu para enviar. Tente de novo.";
-}
 
 export default function Entrar(): ReactNode {
   return (
@@ -225,7 +217,7 @@ function EmailLinkForm({ next }: { next: string }): ReactNode {
       }
     } catch (failure) {
       if (here()) {
-        setError(errorMessage(failure));
+        setError(linkErrorMessage(failure));
         setSending(false);
       }
     }

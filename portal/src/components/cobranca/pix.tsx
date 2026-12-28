@@ -39,7 +39,13 @@ export function Pix({ charge }: { charge: Charge }): ReactNode {
       ) : null}
       {code !== null ? (
         <>
-          <p className="max-h-24 overflow-y-auto rounded-xl bg-muted p-3 font-mono text-xs break-all select-all">
+          <p
+            // Rola por dentro: precisa de foco para o teclado alcançar o resto.
+            tabIndex={0}
+            role="group"
+            aria-label="Código Pix copia e cola"
+            className="max-h-24 overflow-y-auto rounded-xl bg-muted p-3 font-mono text-xs break-all select-all outline-none focus-visible:ring-3 focus-visible:ring-ring"
+          >
             {code}
           </p>
           <Button className={TOUCH} onClick={() => void copy(code)}>

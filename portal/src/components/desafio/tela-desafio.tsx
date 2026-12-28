@@ -281,7 +281,10 @@ function Desafio({ id }: { id: string }) {
         {error?.status === 404 ? (
           <NaoEncontrado />
         ) : error ? (
-          <Aviso error={error} onRetry={() => void reload()} />
+          <>
+            <PageHeader title="Desafio" back={{ href: "/", label: "Juntos" }} />
+            <Aviso error={error} onRetry={() => void reload()} />
+          </>
         ) : (
           <Skeleton rows={3} height="h-24" />
         )}

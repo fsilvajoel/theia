@@ -7,7 +7,7 @@ import { useScreen } from "@/components/navegacao";
 import { TelaEntrada } from "@/components/tela-entrada";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { api } from "@/lib/api/cliente";
-import { ApiError } from "@/lib/api/erros";
+import { confirmFailure } from "@/lib/login";
 import { loginPath, parseLoginFragment } from "@/lib/navegacao";
 import { currentSession, destinationFor } from "@/lib/sessao";
 
@@ -21,6 +21,7 @@ export default function Confirmar(): ReactNode {
   >("idle");
   const [signedAs, setSignedAs] = useState<string | null>(null);
   const [back, setBack] = useState("/");
+  const [retryMessage, setRetryMessage] = useState("");
 
   // Guarda o token só em memória e o tira da barra de endereço. Nunca confirma.
   useEffect(() => {
@@ -88,11 +89,9 @@ export default function Confirmar(): ReactNode {
       });
     } catch (error) {
       if (here()) {
-        setState(
-          error instanceof ApiError && error.code === "link_invalido"
-            ? "invalid"
-            : "retry",
-        );
+        const failure = confirmFailure(error);
+        if (failure.state === "retry") setRetryMessage(failure.message);
+        setState(failure.state);
       }
       return;
     }
@@ -137,7 +136,7 @@ export default function Confirmar(): ReactNode {
         <div className="flex flex-col gap-3 text-center">
           {state === "retry" && (
             <p role="alert" className="text-sm text-destructive">
-              Não deu para entrar agora. Tente de novo.
+              {retryMessage}
             </p>
           )}
           <Button

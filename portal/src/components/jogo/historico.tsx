@@ -18,7 +18,7 @@ function Day({ cell }: { cell: DayCell }) {
   return (
     <span
       title={dayLabel(cell)}
-      className={`flex h-10 flex-col items-center justify-center rounded-lg border text-xs leading-none tabular-nums ${
+      className={`flex h-10 flex-col items-center justify-center rounded-lg border text-[min(0.75rem,3.5vw)] leading-none tabular-nums ${
         cell.active
           ? "border-primary bg-primary font-bold text-primary-foreground"
           : "border-border text-muted-foreground"
@@ -56,7 +56,7 @@ export function Historico({
               <th
                 key={name}
                 scope="col"
-                className="text-xs font-medium text-muted-foreground"
+                className="text-[min(0.75rem,3.5vw)] font-medium text-muted-foreground"
               >
                 <span aria-hidden>{name[0]}</span>
                 <span className="sr-only">{name}</span>
