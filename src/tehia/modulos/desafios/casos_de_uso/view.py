@@ -4,10 +4,9 @@ from dataclasses import dataclass
 from datetime import date, datetime, timedelta
 from typing import Final
 
-from tehia.modulos.desafios.casos_de_uso.participate import freeze_goal
+from tehia.modulos.desafios.casos_de_uso.participate import freeze_goal, to_member
 from tehia.modulos.desafios.dominio.board import (
     BoardRow,
-    Member,
     group_goal,
     group_total,
     leaderboard,
@@ -86,7 +85,8 @@ class ViewChallenges:
         self, user_id: UsuarioId, challenge_id: ChallengeId, now: datetime
     ) -> ChallengeView | None:
         """``None`` para desafio inexistente ou alheio, sem distinção."""
-        challenge = await self._repository.get(challenge_id)
+        # A trava faz fila com as saídas: participantes e ``departed_days`` saem coerentes.
+        challenge = await self._repository.get(challenge_id, lock=True)
         if challenge is None:
             return None
         rows = await self._repository.members(challenge_id)
@@ -97,7 +97,7 @@ class ViewChallenges:
         active = await self._active_days.days_by_user(
             [row.user_id for row in rows], challenge.starts_on, challenge.last_day
         )
-        members = [_member(challenge, row, active[row.user_id], now) for row in rows]
+        members = [to_member(challenge, row, active[row.user_id], now) for row in rows]
         mine = next(member for member in members if member.user_id == user_id)
         yesterday = mine.today - timedelta(days=1)
         is_owner = challenge.owner_id == user_id
@@ -125,20 +125,6 @@ class ViewChallenges:
         )
 
 
-def _member(challenge: Challenge, row: MemberRow, active: frozenset[date], now: datetime) -> Member:
-    """``marked`` sai só com os dias do período desde a entrada, para o placar."""
-    joined_on = local_day(row.joined_at, row.timezone)
-    first = max(challenge.starts_on, joined_on)
-    return Member(
-        user_id=row.user_id,
-        nickname=row.nickname,
-        joined_on=joined_on,
-        today=local_day(now, row.timezone),
-        marked=frozenset(day for day in row.marked if first <= day <= challenge.last_day),
-        active=active,
-    )
-
-
 def _card(
     challenge: Challenge, rows: list[MemberRow], me: MemberRow, now: datetime
 ) -> ChallengeCard:
@@ -151,7 +137,10 @@ def _card(
         id=challenge.id,
         topic=challenge.topic,
         duration=challenge.duration,
-        owner_nickname=next(r.nickname for r in rows if r.user_id == challenge.owner_id),
+        # Se o dono saiu entre as leituras, vale quem herda: quem entrou primeiro.
+        owner_nickname=next(
+            (r.nickname for r in rows if r.user_id == challenge.owner_id), rows[0].nickname
+        ),
         day=day,
         phase=challenge.phase(today),
         marked_today=mine in me.marked,
