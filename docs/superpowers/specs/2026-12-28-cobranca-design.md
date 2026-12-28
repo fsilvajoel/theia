@@ -1,6 +1,6 @@
 # Cobrança do desafio pago por Pix
 
-Situação: **[proposta]**, aguarda aprovação do dono. Nada implementado, nenhuma conta criada.
+Situação: em implementação com as recomendações da última seção, atrás de flag desligada. Nenhuma conta criada; ligar depende das decisões do dono. Contrato: `docs/superpowers/plans/2026-12-28-bora-junto-parte3.md`.
 Autoridade: `2026-12-27-bora-junto-design.md`. Consulta a provedores: **28/12/2026**.
 
 ## 1. Intenção [proposta]

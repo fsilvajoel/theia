@@ -1,6 +1,6 @@
 # Retrospectiva do desafio: cartão para compartilhar
 
-Situação: **[proposta]**, aguarda aprovação do dono. Nada implementado.
+Situação: em implementação com as recomendações da última seção, atrás de flag desligada. Contrato: `docs/superpowers/plans/2026-12-28-bora-junto-parte3.md`.
 Autoridade: `2026-12-27-bora-junto-design.md`. Se houver conflito, vale aquele desenho.
 
 ## 1. Intenção [proposta]
