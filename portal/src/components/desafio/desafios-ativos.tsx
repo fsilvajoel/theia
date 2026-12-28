@@ -5,23 +5,14 @@ import Link from "next/link";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Skeleton } from "@/components/ui/skeleton";
 
-import type { ChallengeCard, CompletionResult } from "@/lib/api/tipos";
+import type { CompletionResult, HomeCard } from "@/lib/api/tipos";
+import { withCardMark } from "@/lib/desafio/juntos";
 import { canMarkToday } from "@/lib/desafio/periodo";
 import { challengeName } from "@/lib/desafio/textos";
 
 import { Cartao } from "./cartao";
 import { Aviso, PRIMARY_LINK, TEXT_LINK } from "./comum";
 import { useConsulta } from "./use-consulta";
-
-function setMarked(
-  id: string,
-  on: boolean,
-): (cards: ChallengeCard[]) => ChallengeCard[] {
-  return (cards) =>
-    cards.map((card) =>
-      card.id === id ? { ...card, marked_today: on } : card,
-    );
-}
 
 export function DesafiosAtivos({
   onProgress,
@@ -30,13 +21,13 @@ export function DesafiosAtivos({
   onProgress?: (result: CompletionResult) => void;
 }) {
   const { data, error, reload, change } =
-    useConsulta<ChallengeCard[]>("/desafios");
+    useConsulta<HomeCard[]>("/desafios");
 
   // Com os desafios desligados a API responde 404: a seção some.
   if (error?.status === 404) return null;
 
   // Encerrado para quem criou ainda pode ser o último dia de quem lê.
-  const isActive = (card: ChallengeCard): boolean =>
+  const isActive = (card: HomeCard): boolean =>
     card.phase !== "encerrado" || canMarkToday(card);
   const active = data?.filter(isActive) ?? [];
   const finished = data?.filter((card) => !isActive(card)) ?? [];
@@ -55,7 +46,14 @@ export function DesafiosAtivos({
         <>
           {active.length === 0 ? (
             <EmptyState>
-              <p>Escolha um assunto, chame sua turma e façam juntos.</p>
+              <p className="font-heading text-lg">Aqui a gente faz junto.</p>
+              <p>
+                Escolha um assunto, chame o grupo por link e marque os dias em
+                que aparecer. O total do grupo aparece a partir de 4 pessoas.
+              </p>
+              <p className="text-sm text-muted-foreground">
+                Suas tarefas continuam só suas, no Meu espaço.
+              </p>
             </EmptyState>
           ) : (
             <ul className="flex flex-col gap-3">
@@ -66,8 +64,8 @@ export function DesafiosAtivos({
                     onMark={async (on, send) => {
                       const result = await change(
                         {
-                          apply: setMarked(card.id, on),
-                          revert: setMarked(card.id, !on),
+                          apply: withCardMark(card.id, on),
+                          revert: withCardMark(card.id, !on),
                         },
                         send,
                       );

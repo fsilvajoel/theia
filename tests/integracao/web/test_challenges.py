@@ -48,6 +48,8 @@ async def test_create_list_and_show(world: World) -> None:
     challenge_id = await create_challenge(ana)
 
     (card,) = (await ana.get("/desafios")).json()
+    group = {"group_total": None, "group_goal": None, "points": 0, "focusing": None}
+    assert {key: card.pop(key) for key in group} == group
     assert card == {
         "id": challenge_id,
         "topic": "leitura",

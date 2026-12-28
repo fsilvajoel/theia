@@ -98,7 +98,7 @@ function Previa({ token }: { token: string }) {
           Peça um link novo a quem chamou você.
         </p>
         <Link href="/" className={TEXT_LINK}>
-          Ir para o Início
+          Ir para Juntos
         </Link>
       </>
     );

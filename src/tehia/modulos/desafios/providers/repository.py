@@ -65,8 +65,8 @@ class ChallengeRepository(Protocol):
         """Apaga com participações, marcações e reações."""
         ...
 
-    async def of_user(self, user_id: UsuarioId) -> list[Challenge]:
-        """Desafios em que a pessoa participa."""
+    async def of_user(self, user_id: UsuarioId, *, lock: bool = False) -> list[Challenge]:
+        """Desafios em que a pessoa participa; ``lock`` trava todos, na ordem do id."""
         ...
 
     async def members(self, challenge_id: ChallengeId) -> list[MemberRow]:

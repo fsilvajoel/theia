@@ -40,6 +40,7 @@ import {
   withClap,
   withMark,
 } from "@/lib/desafio/marcacao";
+import { endText, groupGain } from "@/lib/desafio/juntos";
 import { canMarkToday } from "@/lib/desafio/periodo";
 import { nextRound } from "@/lib/desafio/rodada";
 import { challengeName, markLabel } from "@/lib/desafio/textos";
@@ -53,6 +54,7 @@ import {
   PANEL,
   PRIMARY_LINK,
   TEXT_LINK,
+  TotalGrupo,
   TOUCH,
   useAction,
   useTapGuard,
@@ -68,27 +70,6 @@ type Change = ReturnType<typeof useConsulta<ChallengeView>>["change"];
 export function TelaDesafio() {
   const { id } = useParams<{ id: string }>();
   return <Desafio key={id} id={id} />;
-}
-
-function Total({ total, goal }: { total: number; goal: number | null }) {
-  return (
-    <div className="flex flex-col gap-2">
-      <p className="font-heading text-2xl font-extrabold">
-        <span aria-hidden>🔥 </span>
-        {goal === null
-          ? `Grupo: ${total} dias ativos`
-          : `Grupo: ${total} de ${goal} dias`}
-      </p>
-      {goal === null ? null : (
-        <progress
-          aria-label="Dias ativos do grupo em relação à meta"
-          value={Math.min(total, goal)}
-          max={goal}
-          className="h-3 w-full appearance-none overflow-hidden rounded-full [&::-moz-progress-bar]:bg-primary [&::-webkit-progress-bar]:bg-secondary [&::-webkit-progress-value]:bg-primary"
-        />
-      )}
-    </div>
-  );
 }
 
 function Marcar({ view, change }: { view: ChallengeView; change: Change }) {
@@ -111,6 +92,7 @@ function Marcar({ view, change }: { view: ChallengeView; change: Change }) {
             { method: "POST", body: { day } },
           ),
       ),
+      groupGain(day, today),
     );
   }
 
@@ -218,9 +200,7 @@ function Fim({
   return (
     <section className={`${PANEL} flex flex-col gap-3`}>
       <p className="font-heading text-2xl font-extrabold">
-        {view.group_total === null
-          ? "Desafio encerrado. Vocês fizeram isso juntos."
-          : `Juntos, vocês somaram ${view.group_total} dias ativos.`}
+        {endText(view.group_total, view.group_goal)}
       </p>
       {view.next_id !== null ? (
         <Proxima challengeId={view.card.id} nextId={view.next_id} />
@@ -339,7 +319,7 @@ function Desafio({ id }: { id: string }) {
     <main className={PAGE_WIDE}>
       <PageHeader
         title={challengeName(card.topic, card.owner_nickname, card.duration)}
-        back={{ href: "/", label: "Início" }}
+        back={{ href: "/", label: "Juntos" }}
       >
         <p className="text-muted-foreground">{phaseText(card)}</p>
         {isRunning(card) ? (
@@ -364,7 +344,7 @@ function Desafio({ id }: { id: string }) {
           ) : null}
 
           {card.phase !== "encerrado" && data.group_total !== null ? (
-            <Total total={data.group_total} goal={data.group_goal} />
+            <TotalGrupo total={data.group_total} goal={data.group_goal} />
           ) : null}
 
           <Marcar view={data} change={change} />

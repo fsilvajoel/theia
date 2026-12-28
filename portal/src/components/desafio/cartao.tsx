@@ -2,14 +2,21 @@
 
 import Link from "next/link";
 
+import { Presence } from "@/components/sala/presence";
+import { buttonVariants } from "@/components/ui/button";
 import { Thread } from "@/components/ui/thread";
 
 import { api } from "@/lib/api/cliente";
-import type { ChallengeCard, CompletionResult } from "@/lib/api/tipos";
+import type {
+  ChallengeCard,
+  CompletionResult,
+  HomeCard,
+} from "@/lib/api/tipos";
+import { groupGain, roomLabel } from "@/lib/desafio/juntos";
 import { canMarkToday } from "@/lib/desafio/periodo";
 import { challengeName, markLabel } from "@/lib/desafio/textos";
 
-import { BotaoMarcar, PANEL, TOUCH, useAction } from "./comum";
+import { BotaoMarcar, PANEL, TotalGrupo, TOUCH, useAction } from "./comum";
 
 export function phaseText(card: ChallengeCard): string {
   switch (card.phase) {
@@ -32,7 +39,7 @@ export function Cartao({
   card,
   onMark,
 }: {
-  card: ChallengeCard;
+  card: HomeCard;
   /** Atualiza a lista na hora e envia; `on` falso desfaz. */
   onMark: (
     on: boolean,
@@ -44,15 +51,19 @@ export function Cartao({
   function toggle(): void {
     const on = !card.marked_today;
     const day = card.today;
-    void run(() =>
-      onMark(on, () =>
-        api<CompletionResult>(
-          `/desafios/${card.id}/${on ? "marcar" : "desmarcar"}`,
-          { method: "POST", body: { day } },
+    void run(
+      () =>
+        onMark(on, () =>
+          api<CompletionResult>(
+            `/desafios/${card.id}/${on ? "marcar" : "desmarcar"}`,
+            { method: "POST", body: { day } },
+          ),
         ),
-      ),
+      groupGain(day, day),
     );
   }
+
+  const session = roomLabel(card);
 
   return (
     <article className={`${PANEL} flex flex-col gap-2`}>
@@ -72,6 +83,17 @@ export function Cartao({
       {isRunning(card) ? (
         <Thread day={card.day} duration={card.duration} />
       ) : null}
+      {card.group_total !== null ? (
+        <TotalGrupo total={card.group_total} goal={card.group_goal} compact />
+      ) : null}
+      {isRunning(card) || canMarkToday(card) ? (
+        <p className="text-sm">
+          Seus pontos: <strong className="tabular-nums">{card.points}</strong>
+        </p>
+      ) : null}
+      {card.focusing?.length ? (
+        <Presence people={card.focusing} topic={card.topic} />
+      ) : null}
       {canMarkToday(card) ? (
         <BotaoMarcar
           marked={card.marked_today}
@@ -80,6 +102,17 @@ export function Cartao({
           busy={busy}
           onToggle={toggle}
         />
+      ) : null}
+      {session !== null ? (
+        <Link
+          href={`/desafios/${card.id}/sala`}
+          className={buttonVariants({
+            variant: "outline",
+            className: `w-full ${TOUCH}`,
+          })}
+        >
+          {session}
+        </Link>
       ) : null}
       {feedback}
       {festa}

@@ -298,3 +298,17 @@ async def test_done_reaches_the_group_total_only_the_next_day(scenario: Scenario
     await scenario.answer(scenario.ana, session, Answer.DONE, at(10, 25))
     assert await total(scenario.leo, at(23, 59)) == 0
     assert await total(scenario.leo, at(0, day=NEXT)) == 1
+
+
+async def test_live_shows_the_session_only_to_participants(scenario: Scenario) -> None:
+    await scenario.enter(scenario.ana, at(10))
+
+    live = await scenario.service.live(scenario.leo, scenario.challenge_id, at(10, 1))
+    assert live is not None
+    assert ([p.nickname for p in live.people], live.am_in) == (["Ana"], False)
+    mine = await scenario.service.live(scenario.ana, scenario.challenge_id, at(10, 1))
+    assert mine is not None
+    assert mine.am_in
+    stranger = scenario.person("Eva")
+    assert await scenario.service.live(stranger, scenario.challenge_id, at(10, 1)) is None
+    assert await scenario.service.live(scenario.leo, scenario.challenge_id, at(10, 25)) is None

@@ -1,19 +1,21 @@
 "use client";
 
+import { ChevronRight, Lock } from "lucide-react";
+import Link from "next/link";
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 
 import { InstallCard } from "@/components/app-install/install-card";
+import { PANEL } from "@/components/desafio/comum";
 import { DesafiosAtivos } from "@/components/desafio/desafios-ativos";
-import { ListaTarefas } from "@/components/lista-tarefas";
 import { useScreen } from "@/components/navegacao";
 import { Progresso } from "@/components/progresso";
-import { COLUMN, COLUMNS, PAGE_WIDE } from "@/components/ui/layout";
+import { COLUMN, COLUMNS, PAGE_WIDE, PageHeader } from "@/components/ui/layout";
 import { api } from "@/lib/api/cliente";
 import type { CompletionResult, Progress } from "@/lib/api/tipos";
 import { withResult } from "@/lib/desafio/progresso";
 import { redirectIfExpired } from "@/lib/sessao";
 
-export default function Inicio(): ReactNode {
+export default function Juntos(): ReactNode {
   const screen = useScreen();
   const [progress, setProgress] = useState<Progress | null>(null);
 
@@ -46,27 +48,26 @@ export default function Inicio(): ReactNode {
 
   return (
     <main className={PAGE_WIDE}>
-      <h1 className="sr-only">Início</h1>
+      <PageHeader title="Juntos" />
       <div className={COLUMNS}>
         <div className={COLUMN}>
           <DesafiosAtivos onProgress={marked} />
         </div>
         <div className={COLUMN}>
           {progress && <Progresso progress={progress} />}
-          <ListaTarefas
-            limit={3}
-            onCompleted={(result) =>
-              setProgress(
-                (current) =>
-                  current && {
-                    ...current,
-                    active_days: result.active_days,
-                    streak: result.streak,
-                    active_today: true,
-                  },
-              )
-            }
-          />
+          <Link
+            href="/espaco"
+            className={`${PANEL} flex min-h-14 items-center gap-3 outline-none hover:bg-secondary focus-visible:ring-3 focus-visible:ring-ring`}
+          >
+            <Lock aria-hidden className="size-5 shrink-0" />
+            <span className="min-w-0 flex-1">
+              <span className="block font-medium">Meu espaço</span>
+              <span className="block text-sm text-muted-foreground">
+                Suas tarefas, só você vê.
+              </span>
+            </span>
+            <ChevronRight aria-hidden className="size-5 shrink-0" />
+          </Link>
         </div>
       </div>
       <InstallCard />

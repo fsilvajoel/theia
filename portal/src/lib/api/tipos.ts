@@ -91,6 +91,17 @@ export interface ChallengeCard {
   starts_on: string;
 }
 
+/** Item de `GET /desafios`: o cartão da tela "Juntos". */
+export interface HomeCard extends ChallengeCard {
+  /** Nulos com menos de 4 participantes. */
+  group_total: number | null;
+  group_goal: number | null;
+  /** Só os de quem lê. */
+  points: number;
+  /** Quem está na sessão agora; nulo com as salas desligadas. */
+  focusing: RoomPerson[] | null;
+}
+
 export interface ChallengeView {
   /** Hoje no fuso de quem lê, `AAAA-MM-DD`. */
   today: string;

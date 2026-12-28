@@ -167,6 +167,7 @@ def web_dependencies(settings: Settings, config: WebConfig, engine: AsyncEngine)
         delete_user=delete_user,
         challenge_router=rotas_desafios.router,
         room_router=rotas_salas.router,
+        rooms_enabled=settings.SALAS_ATIVAS,
         whatsapp_router=rotas_whatsapp.router,
         whatsapp_number="".join(c for c in settings.NUMERO_TEHIA if c.isdigit()) or None,
         card_router=rotas_cartao.router,

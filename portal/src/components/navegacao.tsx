@@ -1,6 +1,6 @@
 "use client";
 
-import { House, Lock, UserRound, type LucideIcon } from "lucide-react";
+import { Lock, UserRound, UsersRound, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Suspense, useCallback, useEffect, useRef, type ReactNode } from "react";
@@ -26,7 +26,7 @@ export function useScreen(): () => () => boolean {
 }
 
 const ITEMS: readonly { href: string; label: string; icon: LucideIcon }[] = [
-  { href: "/", label: "Início", icon: House },
+  { href: "/", label: "Juntos", icon: UsersRound },
   { href: "/espaco", label: "Meu espaço", icon: Lock },
   { href: "/conta", label: "Conta", icon: UserRound },
 ];
@@ -35,7 +35,7 @@ function isCurrent(href: string, pathname: string | null): boolean {
   if (pathname === null) {
     return false;
   }
-  // As telas de desafio nascem no Início.
+  // As telas de desafio nascem em Juntos.
   return href === "/"
     ? pathname === "/" || pathname.startsWith("/desafios")
     : pathname === href;

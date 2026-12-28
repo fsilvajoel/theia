@@ -26,6 +26,8 @@ CARD_KEYS = {
     "marked_today",
     "today",
 }
+# A lista da tela inicial acrescenta o grupo, os meus pontos e quem está focando.
+HOME_KEYS = CARD_KEYS | {"group_total", "group_goal", "points", "focusing"}
 VIEW_KEYS = {
     "card",
     "is_owner",
@@ -247,7 +249,7 @@ async def test_listing_and_preview_say_only_the_public_part(world: World) -> Non
     await _complete_secret(ana)
 
     (card,) = (await leo.get("/desafios")).json()
-    assert set(card) == CARD_KEYS
+    assert set(card) == HOME_KEYS
     visitor = world.client()
     preview = await visitor.post("/api/convite/previa", json={"token": made.token})
     assert preview.json() == {

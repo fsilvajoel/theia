@@ -1,12 +1,13 @@
 """Lista e detalhe dos desafios de quem participa. Sem commit."""
 
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
 from datetime import date, datetime, timedelta
 from typing import Final
 
 from tehia.modulos.desafios.casos_de_uso.participate import freeze_goal, to_member
 from tehia.modulos.desafios.dominio.board import (
     BoardRow,
+    Member,
     current_goal,
     group_total,
     leaderboard,
@@ -46,6 +47,15 @@ class ChallengeCard:
 
 
 @dataclass(frozen=True, slots=True)
+class ChallengeSummary(ChallengeCard):
+    """Cartão da tela inicial: o grupo e os meus pontos."""
+
+    group_total: int | None
+    group_goal: int | None
+    points: int
+
+
+@dataclass(frozen=True, slots=True)
 class ChallengeView:
     card: ChallengeCard
     is_owner: bool
@@ -82,6 +92,39 @@ class ViewChallenges:
                 cards.append(_card(challenge, members, me, now))
         return cards
 
+    async def home(self, user_id: UsuarioId, now: datetime) -> list[ChallengeSummary]:
+        """``mine`` com o total do grupo (a mesma regra do detalhe) e os meus pontos."""
+        # A trava faz fila com as saídas, como em ``details``.
+        challenges = await self._repository.of_user(user_id, lock=True)
+        if not challenges:
+            return []
+        challenges.sort(key=lambda c: (c.starts_on, str(c.id)), reverse=True)
+        rows = {c.id: await self._repository.members(c.id) for c in challenges}
+        # Uma leitura para todos os desafios; a regra do total filtra o período de cada um.
+        active = await self._active_days.days_by_user(
+            list({row.user_id for members in rows.values() for row in members}),
+            min(c.starts_on for c in challenges),
+            max(c.last_day for c in challenges),
+        )
+        summaries: list[ChallengeSummary] = []
+        for challenge in challenges:
+            me = next((row for row in rows[challenge.id] if row.user_id == user_id), None)
+            if me is None:
+                continue
+            members = [
+                to_member(challenge, row, active[row.user_id], now) for row in rows[challenge.id]
+            ]
+            total, goal = _group(challenge, members)
+            summaries.append(
+                ChallengeSummary(
+                    **asdict(_card(challenge, rows[challenge.id], me, now)),
+                    group_total=total,
+                    group_goal=goal,
+                    points=next(len(m.marked) for m in members if m.user_id == user_id),
+                )
+            )
+        return summaries
+
     async def details(
         self, user_id: UsuarioId, challenge_id: ChallengeId, now: datetime
     ) -> ChallengeView | None:
@@ -102,8 +145,7 @@ class ViewChallenges:
         mine = next(member for member in members if member.user_id == user_id)
         yesterday = mine.today - timedelta(days=1)
         is_owner = challenge.owner_id == user_id
-        goal = current_goal(challenge, len(members))
-        total = group_total(challenge, members)
+        total, goal = _group(challenge, members)
         release_code = None
         if is_owner and not challenge.released:
             release_code = await self._repository.release_code(challenge_id)
@@ -114,8 +156,7 @@ class ViewChallenges:
             can_mark_yesterday=yesterday not in me.marked
             and can_mark(challenge, yesterday, mine.today, mine.joined_on),
             group_total=total,
-            # A meta diz quantas pessoas há: sem total visível, também não sai.
-            group_goal=None if total is None else goal,
+            group_goal=goal,
             board=leaderboard(members, user_id),
             feed=await self._repository.feed(challenge_id, user_id, FEED_LIMIT),
             member_nicknames=[row.nickname for row in rows] if is_owner else [],
@@ -124,6 +165,13 @@ class ViewChallenges:
             next_id=challenge.next_id,
             today=mine.today,
         )
+
+
+def _group(challenge: Challenge, members: list[Member]) -> tuple[int | None, int | None]:
+    """Total e meta que o grupo pode ver."""
+    total = group_total(challenge, members)
+    # A meta diz quantas pessoas há: sem total visível, também não sai.
+    return total, None if total is None else current_goal(challenge, len(members))
 
 
 def _card(
