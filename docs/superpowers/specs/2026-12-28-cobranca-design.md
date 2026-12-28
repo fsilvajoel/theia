@@ -85,6 +85,9 @@ Repetido não muda nada: a cobrança já está paga, e `release` ignora desafio 
 | Valor diferente | Não libera; fica `divergente`; o dono devolve |
 | Pago, mas o desafio já foi liberado à mão ou por outra cobrança | Marca `a_devolver` |
 | Pago, mas o desafio ou a conta não existe mais | Marca `a_devolver` |
+| Contestado ou devolvido em parte (cobrança aberta, vencida ou paga) | Fica `divergente`; o desafio não muda e a data do pagamento fica |
+| Recusado pelo provedor (`rejected`) | Vale como cancelado: a cobrança aberta vira `vencida` |
+| Segundo pagamento, com outro id, para a mesma cobrança | Nada muda; log `cobranca.pagamento_extra` só com o id externo |
 
 ## 6. Devolução e arrependimento [proposta]
 
@@ -116,7 +119,8 @@ Situações: `criada`, `paga`, `vencida`, `divergente`, `a_devolver`, `estornada
 
 - Credenciais e segredo do aviso só em variáveis do ambiente, nunca no repositório. Teste e produção separados.
 - CPF fora de logs, rastros de erro e eventos; validação só de formato.
-- Limite por conta para criar cobrança e para "Já paguei"; limite de tamanho no aviso.
+- Limite por conta para criar cobrança, para "Já paguei" e para consultar a tela (120 a cada 15 min); limite de tamanho no aviso.
+- Recusa do provedor na criação: 422, e o log `cobranca.recusada` leva só o status HTTP.
 - Cobrança de outra pessoa responde 404.
 - Proxy publica só o caminho do aviso, além das rotas já públicas.
 - Termo: item de preço, provedor, dados enviados (e-mail e CPF) e devolução.

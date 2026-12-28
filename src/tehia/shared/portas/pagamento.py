@@ -12,6 +12,7 @@ class PaymentStatus(StrEnum):
     APPROVED = "approved"
     CANCELLED = "cancelled"
     REFUNDED = "refunded"
+    DISPUTED = "disputed"  # contestado ou devolvido em parte
     OTHER = "other"
 
 
@@ -21,6 +22,11 @@ class PaymentUnavailable(Exception):
 
 class PaymentRejected(Exception):
     """O provedor recusou os dados (ex.: documento)."""
+
+    def __init__(self, message: str, *, status: int | None = None) -> None:
+        super().__init__(message)
+        self.status = status
+        """Status HTTP do provedor; ``None``: recusado antes da chamada."""
 
 
 @dataclass(frozen=True, slots=True)

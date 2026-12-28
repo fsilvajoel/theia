@@ -108,6 +108,29 @@ Pagamento que não casa com a liberação SHALL ir para a situação de conferê
 - **WHEN** o pagamento chega para uma cobrança sem desafio ou conta
 - **THEN** a cobrança fica `a_devolver`
 
+#### Scenario: Contestação ou devolução parcial
+- **WHEN** o provedor informa contestação, mediação ou devolução parcial de uma cobrança aberta, vencida ou paga
+- **THEN** a cobrança fica `divergente`, o desafio não muda, a data do pagamento já gravada é mantida e `estornar` continua valendo
+
+#### Scenario: Pagamento recusado
+- **WHEN** o provedor recusa o pagamento de uma cobrança aberta
+- **THEN** a cobrança fica `vencida`
+
+#### Scenario: Segundo pagamento
+- **WHEN** chega um pagamento com id externo diferente do já gravado na cobrança
+- **THEN** a cobrança e o desafio não mudam, o aviso responde 200 e o log `cobranca.pagamento_extra` leva só o id externo do pagamento extra
+
+### Requirement: Limite de consulta e recusa na criação
+`GET` da cobrança SHALL aceitar 120 pedidos por conta a cada 15 minutos. A recusa do provedor na criação MUST responder 422 `documento_invalido` e registrar `cobranca.recusada` só com o status HTTP.
+
+#### Scenario: Consulta além do limite
+- **WHEN** a conta passa de 120 consultas em 15 minutos
+- **THEN** a resposta é 429 `muitas_tentativas`
+
+#### Scenario: Recusa registrada
+- **WHEN** o provedor recusa a criação
+- **THEN** o log não traz documento, e-mail nem corpo
+
 ### Requirement: Conferência periódica e "Já paguei"
 O worker SHALL consultar as cobranças abertas a cada 15 minutos. A tela MUST ter "Já paguei", que também só consulta o provedor e tem limite de uso. Ambos usam o mesmo caso de liberação.
 

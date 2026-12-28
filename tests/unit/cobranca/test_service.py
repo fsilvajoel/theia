@@ -7,6 +7,7 @@ from datetime import UTC, datetime, timedelta
 from uuid import UUID, uuid4
 
 import pytest
+from structlog.testing import capture_logs
 from tests.fakes.fake_relogio import FakeRelogio
 from tests.fakes.payments import FakePayments
 
@@ -160,9 +161,12 @@ async def test_repeat_with_time_left_keeps_the_same_reference() -> None:
 
 async def test_rejected_document_discards_the_charge() -> None:
     setup = Setup()
-    setup.payments.create_error = PaymentRejected("x")
+    setup.payments.create_error = PaymentRejected("x", status=400)
 
-    result = await setup.start()
+    with capture_logs() as logs:
+        result = await setup.start()
+
+    assert logs == [{"event": "cobranca.recusada", "status": 400, "log_level": "warning"}]
 
     assert isinstance(result, Err)
     assert result.erro.codigo == "documento_invalido"
@@ -234,3 +238,22 @@ async def test_missing_payment_does_not_override_a_simultaneous_approval() -> No
     await setup.service.reconcile(charge.id)
 
     assert setup.statuses() == [ChargeStatus.PAID]
+
+
+async def test_extra_payment_changes_nothing_and_logs_only_its_id() -> None:
+    setup = Setup()
+    await setup.start()
+    (charge,) = setup.memory.charges.values()
+    first = setup.payments.payments[f"pix-{charge.id}"]
+    extra = replace(first, external_id="extra", status=PaymentStatus.APPROVED)
+    setup.payments.payments["extra"] = extra
+
+    with capture_logs() as logs:
+        handled = await setup.service.receive(PaymentNotice("e", "extra"))
+
+    assert handled
+    assert logs == [
+        {"event": "cobranca.pagamento_extra", "id_externo": "extra", "log_level": "warning"}
+    ]
+    assert setup.memory.charges == {charge.id: charge}
+    assert not setup.memory.released

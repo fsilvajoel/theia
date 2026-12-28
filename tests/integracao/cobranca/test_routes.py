@@ -3,6 +3,7 @@
 import pytest
 
 from tehia.apps.worker.charges import check_open_charges
+from tehia.apps.worker.desafios_admin import refund
 from tehia.shared.portas.pagamento import PaymentStatus
 from tests.fakes.payments import SIGNED, FakePayments
 from tests.integracao.web.support import World, web_settings
@@ -271,3 +272,63 @@ async def test_deleting_the_account_unlinks_without_calling_the_provider(
     payments.set_status(f"pix-{ref}", PaymentStatus.APPROVED)
     assert (await notify(shop, f"pix-{ref}")).status_code == 200
     assert await shop.column(row, i=ref) == ["a_devolver"]
+
+
+@pytest.mark.parametrize(
+    ("answer", "final"),
+    [(PaymentStatus.CANCELLED, "vencida"), (PaymentStatus.DISPUTED, "divergente")],
+)
+async def test_expired_charge_never_stays_open(
+    shop: World, payments: FakePayments, answer: PaymentStatus, final: str
+) -> None:
+    """``rejected`` chega como cancelado; devolução parcial, como contestado."""
+    ana = await shop.person("ana")
+    challenge = await waiting_challenge(ana)
+    await create_charge(ana, challenge)
+    ref = await reference(shop, challenge)
+    shop.advance(hours=25)
+    payments.set_status(f"pix-{ref}", answer)
+
+    async with charging(shop) as built:
+        await check_open_charges(built.service)
+
+    assert await charge_rows(shop, challenge) == [final]
+    assert payments.cancelled == []
+    assert not await released(shop, challenge)
+
+
+async def test_dispute_keeps_the_challenge_and_the_payment_date(
+    shop: World, payments: FakePayments
+) -> None:
+    ana = await shop.person("ana")
+    challenge = await waiting_challenge(ana)
+    await create_charge(ana, challenge)
+    ref = await reference(shop, challenge)
+    assert (await notify(shop, payments.pay(ref))).status_code == 200
+    paid_at = "SELECT paga_em FROM cobrancas WHERE id = :i"
+    before = await shop.column(paid_at, i=ref)
+
+    shop.advance(hours=1)
+    payments.set_status(f"pix-{ref}", PaymentStatus.DISPUTED)
+    assert (await notify(shop, f"pix-{ref}")).status_code == 200
+
+    assert await charge_rows(shop, challenge) == ["divergente"]
+    assert await released(shop, challenge)
+    assert await shop.column(paid_at, i=ref) == before
+    assert await state(ana, challenge) == "review"
+    async with charging(shop) as built:
+        assert await refund(built, ref) == 0
+    assert await charge_rows(shop, challenge) == ["estornada"]
+    assert await released(shop, challenge)
+
+
+async def test_screen_polling_is_rate_limited(shop: World, payments: FakePayments) -> None:
+    ana = await shop.person("ana")
+    challenge = await waiting_challenge(ana)
+    path = f"/desafios/{challenge}/cobranca"
+
+    codes = [(await ana.get(path)).status_code for _ in range(120)]
+    last = await ana.get(path)
+
+    assert set(codes) == {200}
+    assert (last.status_code, last.json()) == (429, {"code": "muitas_tentativas"})

@@ -117,6 +117,7 @@ ignored_modules = [
 ignore_imports = [
     # Logs estruturados (só códigos, nunca dados do usuário) permitidos nestes dois pontos.
     "tehia.modulos.conversa.app.processar_entrada -> structlog",
+    "tehia.modulos.cobranca.casos_de_uso.charges -> structlog",
     "tehia.modulos.captura.fluxos.captura -> structlog",
     "tehia.modulos.cards.infra.exclusao -> sqlalchemy",
     "tehia.modulos.cobranca.infra.exclusao -> sqlalchemy",

@@ -11,6 +11,8 @@ from enum import StrEnum
 from typing import Final
 from uuid import UUID, uuid4
 
+import structlog
+
 from tehia.modulos.cobranca.dominio.charge import (
     CURRENCY,
     DESCRIPTION,
@@ -46,7 +48,14 @@ ALREADY_RELEASED: Final = "ja_liberado"
 INVALID_DOCUMENT: Final = "documento_invalido"
 UNAVAILABLE: Final = "pagamento_indisponivel"
 
-_FINAL: Final = frozenset({PaymentStatus.APPROVED, PaymentStatus.REFUNDED, PaymentStatus.CANCELLED})
+_FINAL: Final = frozenset(
+    {
+        PaymentStatus.APPROVED,
+        PaymentStatus.REFUNDED,
+        PaymentStatus.CANCELLED,
+        PaymentStatus.DISPUTED,
+    }
+)
 
 
 class ChargeState(StrEnum):
@@ -128,7 +137,9 @@ class ChargeService:
                     payer_document=payer_document,
                     expires_at=charge.expires_at,
                 )
-            except PaymentRejected:
+            except PaymentRejected as error:
+                # Só o status: a recusa nunca leva documento, e-mail ou corpo.
+                structlog.get_logger().warning("cobranca.recusada", status=error.status)
                 # Nada foi criado lá: a próxima tentativa usa outra referência.
                 await self._discard(charge.id)
                 return _error(INVALID_DOCUMENT)
@@ -246,6 +257,12 @@ class ChargeService:
             charge = await work.charges.get(charge_id, lock=True)
             if charge is None:
                 return None
+            if charge.external_id not in (None, payment.external_id):
+                # Outro pagamento com a nossa referência: fica para conferir no provedor.
+                structlog.get_logger().warning(
+                    "cobranca.pagamento_extra", id_externo=payment.external_id
+                )
+                return charge.status
             status = next_status(
                 charge,
                 payment,
@@ -265,7 +282,7 @@ class ChargeService:
                     charge,
                     status=status,
                     external_id=payment.external_id,
-                    paid_at=now if paid else charge.paid_at,
+                    paid_at=charge.paid_at or (now if paid else None),
                     refunded_at=now if status is ChargeStatus.REFUNDED else charge.refunded_at,
                 )
             )
