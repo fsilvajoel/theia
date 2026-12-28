@@ -1,13 +1,12 @@
 from dataclasses import dataclass
 
+from tehia.modulos.turmas.dominio.erros import TURMA_INEXISTENTE
 from tehia.modulos.turmas.dominio.turma import TurmaId
 from tehia.modulos.turmas.providers.repositorio import RepositorioTurmas
 from tehia.shared.erros import Erro
 from tehia.shared.ids import UsuarioId
 from tehia.shared.portas.relogio import RelogioPort
 from tehia.shared.resultado import Err, Ok, Resultado
-
-TURMA_INEXISTENTE = Erro(codigo="TURMA_INEXISTENTE", mensagem="Essa turma não existe.")
 
 
 @dataclass(frozen=True, slots=True)
