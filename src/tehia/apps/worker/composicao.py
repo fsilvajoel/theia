@@ -29,6 +29,7 @@ from tehia.adaptadores.evolution.audio import BaixadorAudioEvolution
 from tehia.adaptadores.evolution.cliente import EvolutionCliente
 from tehia.adaptadores.groq.cliente import GroqCliente
 from tehia.adaptadores.groq.transcricao import GroqTranscricao
+from tehia.adaptadores.monitor.healthchecks import HealthchecksWatchdog
 from tehia.adaptadores.openrouter.cliente import OpenRouterCliente
 from tehia.adaptadores.openrouter.ia import OpenRouterIA
 from tehia.adaptadores.openrouter.montagem import criar_ia_openrouter
@@ -135,6 +136,7 @@ from .guilds_sql import GuildMembersSQL, GuildScopesSQL
 from .invites import montar_invites
 from .link_turn import conversation_stores
 from .meta import montar_fluxo_meta
+from .monitor import OperationalSignals, register_monitor
 from .muse import register_link_confirmation
 from .muse_commands import build_muse_flows
 from .peso import montar_fluxo_peso
@@ -619,8 +621,8 @@ def criar_worker(
     inerte com ``cards_ativos`` desligada) e os avisos e rankings de guilda
     (``enviar_guildas``, inerte com ``guildas_ativas`` desligada). Com ``SALAS_ATIVAS``, o aviso
     de sessão a cada minuto. Com as credenciais do Mercado Pago, a conferência das cobranças a
-    cada 15 minutos. Com ``ECO_ATIVO``, o eco de teste
-    controlado continua, depois da crise.
+    cada 15 minutos. Com as URLs do vigia externo, os sinais por minuto.
+    Com ``ECO_ATIVO``, o eco de teste controlado continua, depois da crise.
     """
     if sessoes is None:
         sessoes = async_sessionmaker(
@@ -722,7 +724,23 @@ def criar_worker(
     charging = build_charging(settings, sessoes, partes.relogio)
     if charging is not None:
         register_charge_check(app, charging.service)
+    _register_watchdog(app, settings)
     return app
+
+
+def _register_watchdog(app: App, settings: Settings) -> None:
+    """Sem URL do vigia não há tarefa nem chamada."""
+    heartbeat, whatsapp = settings.HEARTBEAT_URL, settings.MONITOR_WHATSAPP_URL
+    if heartbeat is None and whatsapp is None:
+        return
+    register_monitor(
+        app,
+        OperationalSignals(
+            heartbeat=HealthchecksWatchdog(heartbeat) if heartbeat is not None else None,
+            whatsapp=HealthchecksWatchdog(whatsapp) if whatsapp is not None else None,
+            channel=EvolutionCliente(settings) if whatsapp is not None else None,
+        ),
+    )
 
 
 def _smtp_email(settings: Settings) -> SmtpEmail:

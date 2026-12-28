@@ -1,0 +1,13 @@
+[Unit]
+Description=Vigia externo da API da Tehia (uma conferência)
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+# Arquivo só do root (chmod 600), fora do repositório.
+EnvironmentFile=/etc/tehia-monitor.env
+ExecStart=/usr/bin/python3 /usr/local/lib/tehia-monitor/external_monitor.py
+DynamicUser=yes
+StateDirectory=tehia-monitor
+TimeoutStartSec=45
