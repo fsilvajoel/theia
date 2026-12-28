@@ -124,7 +124,7 @@ export default function Confirmar(): ReactNode {
             Você já está dentro{signedAs ? ` como ${signedAs}` : ""}. Este link
             pode ser de outra conta.
           </p>
-          <Link href="/" replace className={buttonVariants({ size: "lg" })}>
+          <Link href={back} replace className={buttonVariants({ size: "lg" })}>
             Continuar como estou
           </Link>
           <Button variant="secondary" size="lg" onClick={() => void confirm()}>

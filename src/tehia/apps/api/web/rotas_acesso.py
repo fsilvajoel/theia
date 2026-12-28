@@ -101,6 +101,25 @@ async def request_link(
     return Response(status_code=202, background=background)
 
 
+async def _record_entry(context: WebContext, token: str) -> None:
+    """Evento ``web.entrou``, em transação própria, depois que a entrada já valeu.
+
+    Junto do link não dá: aquela transação segura o link e o e-mail, o ``APAGAR``
+    segura a conta e pede o link, e pedir a conta ali fecharia o impasse.
+    """
+    try:
+        async with context.deps.scope() as work:
+            now = context.deps.clock.agora()
+            session = await work.access.session(token, now)
+            # Trava a conta: um APAGAR simultâneo não deixa evento órfão.
+            if session is not None and await work.lock_account(session.user_id):
+                await work.events.registrar(
+                    EventoDominio(TipoEvento("web.entrou"), session.user_id, now, {})
+                )
+    except Exception as error:
+        _log.warning("web.entry_event_lost", codigo=type(error).__name__)
+
+
 @router.post("/entrar/confirmar", status_code=204)
 async def confirm(body: ConfirmInput, request: Request, context: Context) -> Response:
     enforce_ip_limit(context.confirm_ip_limit, request, context)
@@ -109,16 +128,9 @@ async def confirm(body: ConfirmInput, request: Request, context: Context) -> Res
         token = await work.access.confirm(body.token, context.deps.clock.agora())
         if token is not None and previous:
             await work.access.sign_out(previous)
-        if token is not None:
-            now = context.deps.clock.agora()
-            session = await work.access.session(token, now)
-            # Trava a conta: um APAGAR simultâneo não deixa evento órfão.
-            if session is not None and await work.lock_account(session.user_id):
-                await work.events.registrar(
-                    EventoDominio(TipoEvento("web.entrou"), session.user_id, now, {})
-                )
     if token is None:
         raise ApiError(400, "link_invalido")
+    await _record_entry(context, token)
     response = Response(status_code=204)
     set_session_cookie(response, token, context)
     return response

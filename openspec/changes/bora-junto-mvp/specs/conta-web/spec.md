@@ -34,7 +34,7 @@ A Tehia SHALL aceitar um novo pedido de link só depois de 60 segundos do anteri
 
 #### Scenario: Reenvio antes de 60 segundos
 - **WHEN** a pessoa pede outro link antes de 60 segundos
-- **THEN** o pedido é recusado e o botão "Enviar de novo" só fica disponível após 60 segundos
+- **THEN** a API responde 202 neutro e não envia nada; na tela, o botão "Enviar de novo" só fica disponível após 60 segundos
 
 #### Scenario: Reenvio depois de 60 segundos
 - **WHEN** a pessoa pede outro link depois de 60 segundos
@@ -52,11 +52,15 @@ A Tehia SHALL normalizar o e-mail antes de comparar, ignorando espaços e difere
 - **THEN** a tela recusa o pedido sem enviar nada
 
 ### Requirement: Limite de pedidos
-A API SHALL limitar os pedidos de entrada por e-mail e por origem. O excesso MUST receber a resposta `muitas_tentativas`.
+A API SHALL limitar os pedidos de entrada por origem, por e-mail (5 envios por hora) e no total (200 envios a cada 15 minutos). O excesso por origem ou no total MUST receber `muitas_tentativas`; o excesso por e-mail MUST receber a mesma resposta 202 neutra, sem envio. O limite por origem (10 a cada 15 minutos) só vale com `WEB_CABECALHO_IP` configurado.
 
 #### Scenario: Excesso de pedidos
 - **WHEN** uma origem excede o limite de pedidos de entrada
 - **THEN** a API responde `muitas_tentativas` e nenhum e-mail é enviado
+
+#### Scenario: Excesso por e-mail
+- **WHEN** o mesmo e-mail passa de 5 envios em uma hora
+- **THEN** a API responde 202 neutro e nenhum e-mail é enviado
 
 ### Requirement: Primeiro acesso
 A Tehia SHALL exigir, no primeiro acesso, 18 anos ou mais, o aceite do termo de uso e um apelido. Sem cadastro concluído, a pessoa MUST NOT acessar Meu espaço, Início ou Conta.
@@ -123,7 +127,7 @@ A conta da web SHALL existir sem telefone. O worker de envios do WhatsApp MUST N
 - **THEN** ela devolve nulo, sem erro
 
 ### Requirement: Apagar conta
-A pessoa SHALL apagar a conta em Conta, digitando APAGAR para confirmar. O apagamento MUST remover tudo: tarefas, marcações, reações, sessões e links de entrada, e MUST remover a participação em desafios.
+A pessoa SHALL apagar a conta em Conta, digitando APAGAR para confirmar. O apagamento MUST remover tudo: tarefas, marcações, reações, sessões e links de entrada, e MUST remover a participação em desafios. Os dias já somados MUST continuar no total do grupo como um número sem ligação com a pessoa.
 
 #### Scenario: Confirmação
 - **WHEN** a pessoa toca em "Apagar tudo" em Conta
