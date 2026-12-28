@@ -1,29 +1,43 @@
 import type { ReactNode } from "react";
 
-import type { Progress } from "@/lib/api/tipos";
-
-/** Dias ativos em destaque; a sequência é bônus, menor, ao lado. */
-export function Progresso({ progress }: { progress: Progress }): ReactNode {
-  const { active_days: days, streak } = progress;
+/** Dias ativos em destaque; a sequência é bônus, menor, embaixo. */
+export function Progresso({
+  activeDays,
+  streak,
+  longestStreak,
+}: {
+  activeDays: number;
+  streak: number;
+  longestStreak: number;
+}): ReactNode {
   return (
     <section
       aria-label="Seu progresso"
-      className="flex items-center justify-between gap-3 rounded-3xl bg-primary p-4 min-[360px]:gap-4 min-[360px]:p-5 text-primary-foreground"
+      className="flex flex-col gap-4 rounded-3xl bg-primary p-5 text-primary-foreground"
     >
       <p className="flex items-center gap-3">
-        <span className="font-heading text-6xl leading-none whitespace-nowrap tabular-nums">
-          {days}
+        <span className="font-heading text-7xl leading-none whitespace-nowrap tabular-nums">
+          {activeDays}
         </span>
-        <span className="text-base leading-tight font-medium">
-          {days === 1 ? "dia ativo" : "dias ativos"}
+        <span className="text-lg leading-tight font-medium">
+          {activeDays === 1 ? "dia ativo" : "dias ativos"}
         </span>
       </p>
-      <p className="border-l border-primary-foreground/30 pl-4 text-center text-sm">
-        <span className="block font-heading text-2xl whitespace-nowrap tabular-nums">
-          {streak}
-        </span>
-        em sequência
-      </p>
+      <dl className="grid grid-cols-2 gap-3 border-t border-primary-foreground/30 pt-3 text-sm">
+        <Streak label="Sequência atual" days={streak} />
+        <Streak label="Maior sequência" days={longestStreak} />
+      </dl>
     </section>
+  );
+}
+
+function Streak({ label, days }: { label: string; days: number }): ReactNode {
+  return (
+    <div className="flex flex-col">
+      <dt>{label}</dt>
+      <dd className="font-heading text-2xl whitespace-nowrap tabular-nums">
+        {days} <span className="text-sm">{days === 1 ? "dia" : "dias"}</span>
+      </dd>
+    </div>
   );
 }

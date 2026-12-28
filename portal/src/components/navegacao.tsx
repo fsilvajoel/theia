@@ -1,6 +1,6 @@
 "use client";
 
-import { Lock, UserRound, UsersRound, type LucideIcon } from "lucide-react";
+import { Lock, Sprout, UserRound, UsersRound, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Suspense, useCallback, useEffect, useRef, type ReactNode } from "react";
@@ -27,6 +27,7 @@ export function useScreen(): () => () => boolean {
 
 const ITEMS: readonly { href: string; label: string; icon: LucideIcon }[] = [
   { href: "/", label: "Juntos", icon: UsersRound },
+  { href: "/jogo", label: "Meu jogo", icon: Sprout },
   { href: "/espaco", label: "Meu espaço", icon: Lock },
   { href: "/conta", label: "Conta", icon: UserRound },
 ];
@@ -49,7 +50,7 @@ function Bar({ pathname }: { pathname: string | null }): ReactNode {
     >
       <div className="mx-auto flex max-w-4xl items-center justify-between md:px-4">
         <Wordmark className="hidden h-8 md:block" />
-        <ul className="grid w-full grid-cols-3 md:flex md:w-auto md:gap-1">
+        <ul className="grid w-full grid-cols-4 md:flex md:w-auto md:gap-1">
         {ITEMS.map(({ href, label, icon: Icon }) => {
           const current = isCurrent(href, pathname);
           return (

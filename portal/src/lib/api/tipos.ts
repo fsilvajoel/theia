@@ -33,6 +33,27 @@ export interface Progress {
   active_today: boolean;
 }
 
+export interface Milestone {
+  days: number;
+  reached: boolean;
+  /** `AAAA-MM-DD`. */
+  reached_on: string | null;
+}
+
+/** `GET /api/jogo`: o progresso pessoal da aba "Meu jogo". */
+export interface Game {
+  /** Hoje no fuso de quem lê, `AAAA-MM-DD`. */
+  today: string;
+  active_days: number;
+  streak: number;
+  active_today: boolean;
+  longest_streak: number;
+  milestones: Milestone[];
+  next_milestone: number | null;
+  /** Dias ativos dos últimos 84, em ordem crescente. */
+  history: string[];
+}
+
 /** Resposta de concluir tarefa e de marcar ou desmarcar um dia do desafio. */
 export interface CompletionResult {
   celebration: Celebration;
