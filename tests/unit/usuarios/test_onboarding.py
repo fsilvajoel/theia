@@ -263,3 +263,11 @@ async def test_invite_code_is_kept_until_consent(text: str, code: str | None) ->
     assert isinstance(resultado, Ok)
     [salvar] = [acao for acao in resultado.valor if isinstance(acao, SalvarEstado)]
     assert salvar.dados == ({} if code is None else {"convite": code})
+
+
+def test_pergunta_de_consentimento_declara_18_anos_e_termo() -> None:
+    texto = Textos.carregar().textos["onboarding.pergunta_consentimento"]
+    assert "18 anos" in texto
+    assert "termo de uso" in texto
+    assert "não substitui médico" in texto
+    assert "serviço de IA externo" in texto
