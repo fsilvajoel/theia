@@ -4,10 +4,11 @@ Fonte única do status. Os outros documentos apontam para cá. Atualizar a cada 
 
 ## Resumo
 
-- **Na `main` e em produção:** base do MVP (WhatsApp) o "Bora junto" nas três partes (PRs #43, #44 e #45) e as três ondas do "Juntos".
-- **Publicado:** API, worker, Evolution, Postgres e Redis. O deploy roda sozinho a cada push na `main`.
-- **Não publicado:** o portal web. A imagem é compilada, mas o contêiner só sobe com `COMPOSE_PROFILES=portal`.
-- **Desligado:** as flags do "Bora junto" (web, desafios, salas, ligar WhatsApp, retrospectiva e cobrança) e `JOGO_UNICO_ATIVO`.
+- **Na `main` e em produção:** base do MVP (WhatsApp), o "Bora junto", as três ondas do "Juntos", o código do monitor externo e a entrada provisória por e-mail e senha.
+- **Portal publicado** em https://tehia.fsilvajoel.com.br, com web, desafios e salas ligados.
+- **Entrada:** só a conta do dono, por e-mail e senha definidos no Coolify. Os demais cadastros abrem quando houver serviço de e-mail.
+- **API no mesmo domínio:** `/health`, `/muse`, `/.well-known`, `/pagamentos` e `/g`. O webhook do WhatsApp não é público.
+- **Desligado:** `JOGO_UNICO_ATIVO`, ligar WhatsApp, retrospectiva, cobrança, Muse e guildas.
 
 ## Juntos
 
@@ -16,8 +17,8 @@ O app gira em torno de gamificação e grupo. [Desenho](../superpowers/specs/202
 | Onda | O que entrega | Estado |
 |---|---|---|
 | 1 | WhatsApp e Muse falam de dias ativos e sequência; pontos, meta, guildas e cards antigos saem de cena | Pronta, atrás de `JOGO_UNICO_ATIVO` (desligada) |
-| 2 | Tela inicial "Juntos": total e meta do grupo, pontos, quem está focando | Pronta no portal, que não está publicado |
-| 3 | Aba "Meu jogo": dias ativos, sequência, marcos e histórico | Pronta no portal, que não está publicado |
+| 2 | Tela inicial "Juntos": total e meta do grupo, pontos, quem está focando | Publicada no portal |
+| 3 | Aba "Meu jogo": dias ativos, sequência, marcos e histórico | Publicada no portal |
 
 ## Bora junto
 
@@ -30,7 +31,7 @@ Desafios em grupo. A web é o centro; WhatsApp e Muse são canais. Tarefa privad
 
 Guia de ativação: [bora-junto.md](../deploy/bora-junto.md).
 
-### Telas do portal (sem endereço público ainda)
+### Telas do portal
 
 `/conheca`, `/entrar`, `/cadastro`, `/`, `/jogo`, `/espaco`, `/desafios/novo`, `/desafios/[id]`, `/desafios/[id]/sala`, `/convite/[token]`, `/conta`, `/avisos/desligar`, `/termo`.
 
@@ -46,14 +47,14 @@ Guia de ativação: [bora-junto.md](../deploy/bora-junto.md).
 Depende de decisão ou cadastro:
 
 1. Confirmar o bot respondendo a um "FIZ" no WhatsApp.
-2. Domínio do portal, serviço de e-mail, `WEB_CABECALHO_IP` e `COMPOSE_PROFILES=portal`.
+2. Serviço de e-mail (SMTP) para os demais entrarem; depois apagar `LOGIN_FIXO_EMAIL` e `LOGIN_FIXO_SENHA`.
+6. Ativar o [monitor externo](../deploy/monitor-externo.md): bot no Telegram, checks e variáveis. Sem isso ninguém é avisado.
 3. Preencher os campos `[A PREENCHER]` do termo, com revisão jurídica.
 4. Conta no Mercado Pago (pessoa física ou CNPJ), contador ou advogado, política de devolução, prazo de guarda e um Pix real de R$ 29,90.
 5. Decidir se o preço aparece em `/conheca`.
 
 Pendências menores de código, achadas em revisão:
 
-- A tela "Juntos" trava também os desafios encerrados a cada atualização; pode ficar lenta com muito histórico.
 - Devolução pendente não é acompanhada pelo worker.
 - Texto e imagem do cartão são buscados em pedidos separados.
 - Toda recusa do provedor de pagamento aparece como documento inválido (há log).
@@ -87,7 +88,7 @@ Tudo na `main`. "Flag" indica que o padrão do código é desligado. O valor em 
 
 ## Pendências técnicas e riscos
 
-- **Monitor externo e heartbeat:** `HEARTBEAT_URL` é lida, mas nada a chama. Era requisito do go-live; produção subiu sem ele. Queda do worker pode passar sem aviso. Plano em [plano-monitoramento-logs.md](../deploy/plano-monitoramento-logs.md).
+- **Monitor externo e heartbeat:** código na `main` ([guia](../deploy/monitor-externo.md)), ainda não ativado: sem as variáveis e os checks, a queda do bot passa sem aviso.
 - **Backup:** não há nada no repositório (adiado pelo dono).
 - **Limpeza de 30 dias das mensagens guardadas na Evolution** (decisão 6): não encontrada no código nem no Compose.
 - **Contêiner da aplicação** roda como root (`Dockerfile` sem `USER`).

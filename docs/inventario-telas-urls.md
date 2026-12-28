@@ -32,7 +32,7 @@ Conferido no código (`src/tehia/apps/api`, `portal/src/app`). Variáveis aparec
 
 ## 2. Portal (`portal/`, porta 3000)
 
-Instalável (PWA, ADR 0028), com entrada por link de e-mail (ADR 0029). Repassa `/api/*` para a API. **Ainda não publicado.**
+Instalável (PWA, ADR 0028), com entrada por link de e-mail (ADR 0029). Repassa `/api/*` para a API. Publicado em https://tehia.fsilvajoel.com.br.
 
 | Rota | Tela |
 |---|---|
