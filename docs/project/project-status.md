@@ -4,10 +4,20 @@ Fonte única do status. Os outros documentos apontam para cá. Atualizar a cada 
 
 ## Resumo
 
-- **Na `main` e em produção:** base do MVP (WhatsApp) e o "Bora junto" nas três partes (PRs #43, #44 e #45).
+- **Na `main` e em produção:** base do MVP (WhatsApp) o "Bora junto" nas três partes (PRs #43, #44 e #45) e as ondas 1 e 2 do "Juntos".
 - **Publicado:** API, worker, Evolution, Postgres e Redis. O deploy roda sozinho a cada push na `main`.
 - **Não publicado:** o portal web. A imagem é compilada, mas o contêiner só sobe com `COMPOSE_PROFILES=portal`.
-- **Desligado:** as flags do "Bora junto" (web, desafios, salas, ligar WhatsApp, retrospectiva e cobrança).
+- **Desligado:** as flags do "Bora junto" (web, desafios, salas, ligar WhatsApp, retrospectiva e cobrança) e `JOGO_UNICO_ATIVO`.
+
+## Juntos
+
+O app gira em torno de gamificação e grupo. [Desenho](../superpowers/specs/2026-12-28-juntos-design.md), em três ondas.
+
+| Onda | O que entrega | Estado |
+|---|---|---|
+| 1 | WhatsApp e Muse falam de dias ativos e sequência; pontos, meta, guildas e cards antigos saem de cena | Pronta, atrás de `JOGO_UNICO_ATIVO` (desligada) |
+| 2 | Tela inicial "Juntos": total e meta do grupo, pontos, quem está focando | Pronta no portal, que não está publicado |
+| 3 | Aba "Meu jogo": dias ativos, sequência, marcos e histórico | A fazer |
 
 ## Bora junto
 
@@ -24,11 +34,11 @@ Guia de ativação: [bora-junto.md](../deploy/bora-junto.md).
 
 `/conheca`, `/entrar`, `/cadastro`, `/`, `/espaco`, `/desafios/novo`, `/desafios/[id]`, `/desafios/[id]/sala`, `/convite/[token]`, `/conta`, `/avisos/desligar`, `/termo`.
 
-## Última verificação (parte 3)
+## Última verificação (Juntos, ondas 1 e 2)
 
-- ruff, mypy e import-linter sem erros; 1.988 testes unitários e 407 de integração passando.
-- Portal: typecheck, lint, testes e build sem erros. CI do PR #45 aprovado.
-- Navegador em 320 e 360 px, com provedor de pagamento falso, antes das últimas correções da cobrança.
+- ruff, mypy e import-linter sem erros; 2.025 testes unitários e 411 de integração passando.
+- Portal: typecheck, lint, testes e build sem erros.
+- Navegador em 320 e 360 px. Sem conferir: toque em "Bora junto", comemoração depois da sessão e desktop.
 - **Não testado:** Mercado Pago real, celular físico, Safari (Compartilhar), e-mail real, domínio com HTTPS e novidades no WhatsApp real.
 
 ## O que falta
@@ -43,6 +53,7 @@ Depende de decisão ou cadastro:
 
 Pendências menores de código, achadas em revisão:
 
+- A tela "Juntos" trava também os desafios encerrados a cada atualização; pode ficar lenta com muito histórico.
 - Devolução pendente não é acompanhada pelo worker.
 - Texto e imagem do cartão são buscados em pedidos separados.
 - Toda recusa do provedor de pagamento aparece como documento inválido (há log).
