@@ -184,7 +184,13 @@ function Proxima({
   );
 }
 
-function Fim({ view }: { view: ChallengeView }) {
+function Fim({
+  view,
+  reload,
+}: {
+  view: ChallengeView;
+  reload: () => Promise<void>;
+}) {
   const router = useRouter();
   const screen = useScreen();
   const [startsOn, setStartsOn] = useState(view.today);
@@ -194,11 +200,17 @@ function Fim({ view }: { view: ChallengeView }) {
     event.preventDefault();
     void run(async () => {
       const here = screen();
-      const next = await api<{ id: string }>(
-        `/desafios/${view.card.id}/repetir`,
-        { method: "POST", body: { starts_on: startsOn } },
-      );
-      if (here()) router.push(`/desafios/${next.id}`);
+      try {
+        const next = await api<{ id: string }>(
+          `/desafios/${view.card.id}/repetir`,
+          { method: "POST", body: { starts_on: startsOn } },
+        );
+        if (here()) router.push(`/desafios/${next.id}`);
+      } catch (caught) {
+        // Já repetido em outro aparelho: a releitura traz a próxima rodada.
+        if (asApiError(caught).code === "ja_repetido") await reload();
+        throw caught;
+      }
     });
   }
 
@@ -339,7 +351,7 @@ function Desafio({ id }: { id: string }) {
 
       {error ? <Aviso error={error} onRetry={() => void reload()} /> : null}
 
-      {card.phase === "encerrado" ? <Fim view={data} /> : null}
+      {card.phase === "encerrado" ? <Fim view={data} reload={reload} /> : null}
 
       {data.release_code !== null ? (
         <p className={PANEL}>

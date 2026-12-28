@@ -21,6 +21,14 @@ describe("avisos", () => {
     expect(canRetry(new ApiError(0, "sem_conexao"))).toBe(true);
   });
 
+  it("explica as recusas de repetir, sem oferecer de novo", () => {
+    for (const code of ["nao_encerrado", "ja_repetido"]) {
+      const refused = new ApiError(409, code);
+      expect(errorText(refused)).not.toBe("Não deu certo agora.");
+      expect(canRetry(refused)).toBe(false);
+    }
+  });
+
   it("separa data recusada de criação sem resposta", () => {
     expect(createProblem(new ApiError(422, "dados_invalidos"))).toBe(
       "data_invalida",
