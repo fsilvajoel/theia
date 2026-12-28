@@ -172,3 +172,13 @@ def test_tied_for_third_but_listed_fourth_keeps_the_shared_position() -> None:
         ("caio", 3, 3, False),
         ("duda", 3, 3, True),
     ]
+
+
+def test_who_has_no_points_is_only_seen_by_themselves() -> None:
+    ana, bia = _with_points("ana", 1), _with_points("bia", 0)
+    members = [ana, bia, _with_points("caio", 0)]
+    assert _summary(leaderboard(members, ana.user_id)) == [("ana", 1, 1, True)]
+    assert _summary(leaderboard(members, bia.user_id)) == [
+        ("ana", 1, 1, False),
+        ("bia", 0, 2, True),
+    ]

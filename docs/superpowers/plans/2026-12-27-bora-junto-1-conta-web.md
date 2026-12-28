@@ -10,10 +10,17 @@
 
 **Spec:** `docs/superpowers/specs/2026-12-27-bora-junto-design.md` (entregas 0 e 1). Continua em `2026-12-27-bora-junto-2-desafio.md`.
 
+## O que mudou na execução
+
+O texto abaixo é o plano original. Onde divergir, vale isto:
+
+- **Limites:** o teto de 10 por IP só vale com `WEB_CABECALHO_IP` definido. `entrar` também limita 5 envios por hora por e-mail (202 neutro) e 200 envios a cada 15 minutos no total (429). `confirmar` não tem teto global.
+- **Reenvio:** antes de 60 segundos a API responde 202 neutro e não envia.
+
 ## Global Constraints
 
 - Só Claude escreve código; nenhum modelo externo. Subagente: `model` explícito (sonnet é o padrão) e linha `Router: claude-only`.
-- Trabalhar em worktree próprio, nunca no checkout principal `/home/debian/code/theia`.
+- Trabalhar em worktree próprio, nunca no checkout principal (`$REPO`, a raiz do repositório).
 - Nunca `--no-verify` nem desligar hooks. Push, PR e merge só com ok do Joel: merge na `main` dispara o workflow de deploy.
 - Identificadores em inglês; comentários e docstrings em pt-BR; tabelas e colunas seguem o português já usado. `mypy` estrito, sem `Any`; TypeScript sem `any`.
 - Textos em pt-BR, curtos, sem culpa. Proibidos: falhou, atrasad, esqueceu, deveria, preguiça, humor, saúde, TDAH.
@@ -66,8 +73,8 @@
 - [ ] **Step 1:** Criar o worktree a partir de `docs/desenho-bora-junto`, já atualizado com `origin/main`:
 
 ```bash
-git -C /home/debian/code/theia worktree add -b feat/bora-junto-conta-web /home/debian/code/theia-wt-conta-web docs/desenho-bora-junto
-cd /home/debian/code/theia-wt-conta-web && git merge --no-edit origin/main
+git -C "$REPO" worktree add -b feat/bora-junto-conta-web "$REPO-wt-conta-web" docs/desenho-bora-junto
+cd "$REPO-wt-conta-web" && git merge --no-edit origin/main
 ```
 
 - [ ] **Step 2:** `git merge --no-edit fix/meta-sim-e-digitos` e depois `git merge --no-edit fix/concluir-sem-horario`. No conflito de `test_registro_fluxos.py`, manter os imports e fluxos dos dois lados (Muse e `concluir`).

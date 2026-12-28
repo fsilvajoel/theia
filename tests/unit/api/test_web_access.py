@@ -1,5 +1,6 @@
 """API web de entrada, conta e tarefas, com fakes no lugar do banco e do SMTP."""
 
+import json
 from collections.abc import AsyncIterator, Iterator
 from contextlib import asynccontextmanager
 from dataclasses import dataclass, field
@@ -19,6 +20,7 @@ from tests.fakes.fake_fila import FakeFila
 from tests.fakes.fake_mensagens import FakeMensagensRecebidas
 from tests.fakes.fake_relogio import FakeRelogio
 from tests.fakes.guilds import FakeGuildRepository
+from tests.fakes.rooms import FakeNoticeRepository, FakeRoomRepository
 
 from tehia.apps.api import composicao
 from tehia.apps.api.conclusao import CompletionResult, CompletionStatus
@@ -28,6 +30,7 @@ from tehia.modulos.contas.dominio.access import (
     RESEND_INTERVAL,
     SESSION_TTL,
     WebSession,
+    known_timezone,
 )
 from tehia.modulos.guildas.casos_de_uso.guilds import GuildService
 from tehia.settings import Settings
@@ -73,8 +76,10 @@ class FakeAccess:
     async def sign_out_everywhere(self, user_id: UsuarioId) -> None:
         await self.repository.delete_sessions(user_id)
 
-    async def complete_registration(self, user_id: UsuarioId, now: datetime) -> None:
-        await self.repository.complete_registration(user_id, now)
+    async def complete_registration(
+        self, user_id: UsuarioId, now: datetime, timezone: str | None = None
+    ) -> None:
+        await self.repository.complete_registration(user_id, now, known_timezone(timezone))
 
     async def email_of(self, user_id: UsuarioId) -> str | None:
         return await self.repository.find_email(user_id)
@@ -135,6 +140,7 @@ class World:
     days: FakeDays = field(default_factory=FakeDays)
     clock: FakeRelogio = field(default_factory=lambda: FakeRelogio(NOW))
     events: list[str] = field(default_factory=list)
+    recorded: FakeEventos = field(default_factory=FakeEventos)
     deleted: list[UsuarioId] = field(default_factory=list)
 
     def __post_init__(self) -> None:
@@ -156,7 +162,9 @@ class World:
                 tasks=self.tasks,
                 days=self.days,
                 challenges=FakeChallengeRepository(),
-                events=FakeEventos(),
+                rooms=FakeRoomRepository(FakeChallengeRepository()),
+                notices=FakeNoticeRepository(),
+                events=self.recorded,
                 lock_account=lock_account,
                 lock_account_for_write=lock_account_for_write,
             )
@@ -557,3 +565,47 @@ def test_challenge_router_follows_flag(
 
     with _client(monkeypatch, world, challenges=enabled, router=router) as test_client:
         assert test_client.get("/api/desafios").status_code == status
+
+
+@pytest.mark.parametrize(
+    ("sent", "stored"),
+    [
+        ("Europe/Lisbon", "Europe/Lisbon"),
+        ("Marte/Olimpo", "America/Sao_Paulo"),
+        ("../../etc/passwd", "America/Sao_Paulo"),
+        ("localtime", "America/Sao_Paulo"),
+        ("A" * 65, "America/Sao_Paulo"),
+        ("\ud800", "America/Sao_Paulo"),
+        ("", "America/Sao_Paulo"),
+        (None, "America/Sao_Paulo"),
+    ],
+)
+def test_registration_timezone(
+    client: TestClient, world: World, sent: str | None, stored: str
+) -> None:
+    enter(client, world)
+    body = {"adult": True, "terms": True, "nickname": "ana_1", "timezone": sent}
+    response = client.post("/api/cadastro", content=json.dumps(body).encode(), headers=JSON)
+    assert response.status_code == 204
+    assert [account.timezone for account in world.access.accounts.values()] == [stored]
+    client.post("/api/cadastro", json={**body, "timezone": "Asia/Tokyo"})
+    assert [account.timezone for account in world.access.accounts.values()] == [stored]
+
+
+def test_entry_is_recorded_after_the_link_is_committed(client: TestClient, world: World) -> None:
+    enter(client, world)
+    assert [event.tipo for event in world.recorded.registrados] == ["web.entrou"]
+
+
+def test_lost_entry_event_keeps_the_entry(
+    client: TestClient, world: World, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    async def broken(_: object) -> None:
+        raise RuntimeError(f"banco fora: {KNOWN}")
+
+    monkeypatch.setattr(world.recorded, "registrar", broken)
+    with capture_logs() as entries:
+        enter(client, world)
+    assert client.get("/api/eu").status_code == 200
+    assert "web.entry_event_lost" in [e["event"] for e in entries]
+    assert KNOWN not in str(entries)

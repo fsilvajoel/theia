@@ -34,7 +34,7 @@ Uma revisão Alembic para a versão do termo (e a pendência de apagamento) e ou
 
 ## Perguntas abertas
 
-- **P1. Texto do consentimento.** Qual o texto final da pergunta no WhatsApp? Há um rascunho no fim de `docs/legal/termo-de-uso.md`. Ele precisa cobrir: tarefas, dado sensível, dados de terceiros, envio ao exterior, 18+ e link do termo.
+- **P1. Texto do consentimento.** Qual o texto final da pergunta no WhatsApp? Há um rascunho em `docs/legal/mensagem-whatsapp.md`. Ele precisa cobrir: tarefas, dado sensível, dados de terceiros, envio ao exterior, 18+ e link do termo.
 - **P2. Formato do aceite.** Uma pergunta só (aceite + 18+ + dado sensível) ou passos separados? O rascunho pede a frase "ACEITO, TENHO 18+"; o fluxo atual aceita "1" ou "2".
 - **P3. Termo.** Onde publicar (link), quem preenche os campos "[A PREENCHER]" e qual o identificador da primeira versão?
 - **P4. Quem já aceitou o texto antigo** precisa aceitar de novo?

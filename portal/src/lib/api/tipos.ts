@@ -8,6 +8,14 @@ export interface Me {
   registered: boolean;
 }
 
+export interface Registration {
+  adult: boolean;
+  terms: boolean;
+  nickname: string;
+  /** Nome IANA do navegador; o servidor ignora o que não conhece. */
+  timezone?: string;
+}
+
 export interface Task {
   id: string;
   text: string;
@@ -100,4 +108,70 @@ export interface ChallengeView {
   /** Só para o dono com liberação pendente. */
   release_code: string | null;
   next_id: string | null;
+}
+
+/** `neutro`: "está focando" (padrão). `assunto`: frase pronta do assunto. */
+export type RoomMode = "neutro" | "assunto";
+
+export type RoomAnswer = "fiz" | "avancei" | "travei";
+
+export interface RoomPerson {
+  nickname: string;
+  mode: RoomMode;
+  is_me: boolean;
+}
+
+export interface LiveRoom {
+  id: string;
+  /** Instante ISO 8601 em que a sessão termina para todos. */
+  ends_at: string;
+  /** Só quem entrou, em ordem de entrada. */
+  people: RoomPerson[];
+  am_in: boolean;
+}
+
+/** A pergunta final, particular. */
+export interface PendingQuestion {
+  session_id: string;
+  ended_at: string;
+  mode: RoomMode;
+  answer_until: string;
+}
+
+/**
+ * `GET /api/desafios/{id}/sala` e `POST .../sala/entrar` (corpo `{mode}`).
+ * 404 (inclusive com as salas desligadas): esconder o "Bora junto".
+ * Recusa de entrada: 409 `desafio_fora_de_andamento`.
+ */
+export interface RoomView {
+  topic: Topic;
+  /** Dá para abrir ou entrar. */
+  running: boolean;
+  /** Hora do servidor, ISO 8601: o relógio conta a partir dela. */
+  server_now: string;
+  room: LiveRoom | null;
+  pending: PendingQuestion | null;
+}
+
+/**
+ * `POST /api/salas/{session_id}/sair` (sem corpo): 204; 404 se não está nela ou já terminou.
+ * Quem sai some da lista e não recebe a pergunta final.
+ *
+ * `POST /api/salas/{session_id}/resposta` (corpo `{answer}`).
+ * Recusas 409: `sessao_em_andamento`, `prazo_encerrado`, `ja_respondida`.
+ */
+export interface RoomAnswerResult {
+  celebration: Celebration;
+  active_days: number;
+  streak: number;
+  /** `AAAA-MM-DD` quando cabe "Marcar o dia" (rota `/marcar` do desafio). */
+  mark_day: string | null;
+}
+
+/**
+ * `GET /api/avisos` e `POST /api/avisos` (corpo `{on}`, 204).
+ * `POST /api/avisos/desligar` (corpo `{token}`, sem login, 204 ou 404).
+ */
+export interface NoticeState {
+  on: boolean;
 }
