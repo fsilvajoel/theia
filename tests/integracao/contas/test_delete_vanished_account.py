@@ -20,7 +20,7 @@ from tests.fakes.fake_fila import FakeFila
 pytestmark = pytest.mark.integracao
 
 URL: Final = os.environ.get(
-    "TEHIA_TEST_DATABASE_URL", "postgresql+psycopg://tehia:tehia@localhost:5460/tehia"
+    "TEHIA_TEST_DATABASE_URL", "postgresql+psycopg://tehia:tehia@localhost:5433/tehia"
 )
 
 
