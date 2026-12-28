@@ -81,4 +81,10 @@ class ConfirmStatus(StrEnum):
 
 def phone_suffix(phone: str) -> str:
     """4 últimos dígitos do número, sem o sufixo ``@...`` do canal."""
-    raise NotImplementedError
+    number = phone.partition("@")[0]
+    return "".join(char for char in number if char.isdigit())[-4:]
+
+
+def has_letter_and_digit(code: str) -> bool:
+    """Sem os dois, um código poderia ser uma palavra ou um número digitado à toa."""
+    return any(char.isalpha() for char in code) and any(char.isdigit() for char in code)
