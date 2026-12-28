@@ -3,12 +3,12 @@
 from collections.abc import AsyncIterator
 
 import pytest
-from tests.fakes.fake_configuracao import FakeConfiguracao
 
 from tehia.adaptadores.banco.sessao import criar_engine
 from tehia.apps.api.muse.gamification import SqlGamification
 from tehia.modulos.conversa.textos.carregador import Textos
 from tehia.settings import Settings
+from tests.fakes.fake_configuracao import FakeConfiguracao
 
 from .test_completion import URL, Cenario
 
@@ -43,10 +43,12 @@ async def test_muse_tools_speak_active_days_and_keep_recording_points(scenario: 
     after = await tools.show_progress(person)
 
     assert (before.points_today, before.daily_goal, before.active_days) == (None, None, 0)
-    assert upcoming.task is not None and upcoming.task.points is None
+    assert upcoming.task is not None
+    assert upcoming.task.points is None
     assert (first.points_today, first.daily_goal) == (None, None)
     assert (first.active_days, first.current_streak) == (1, 1)
-    assert repeated.active_days == 1 and repeated.message != first.message
+    assert repeated.active_days == 1
+    assert repeated.message != first.message
     assert (after.active_days, after.current_streak, after.longest_streak) == (1, 1, None)
     assert after.completed_today == 1
     for output in (before, first, repeated, after):
