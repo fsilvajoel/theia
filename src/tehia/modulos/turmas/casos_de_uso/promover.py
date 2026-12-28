@@ -17,7 +17,7 @@ class PromoverIn:
 class PromoverNaTurmaCasoDeUso:
     """Promove o primeiro da fila de espera quando há vaga na turma.
 
-    Só a promoção: o aviso pelo canal fica para outra tarefa.
+    Só a promoção: o aviso pelo canal é do periódico do worker.
     Não faz commit: a trava da turma dura até o fim da transação de quem chama.
     """
 

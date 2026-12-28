@@ -405,6 +405,9 @@ agora_nao = "Tudo bem, não marquei nada."
 web = "Seus desafios estão aqui: {link}"
 mudou = "Essa opção não vale mais. Mande DESAFIO para ver de novo."
 
+[turmas]
+promovido = "Abriu uma vaga na turma e ela é sua. Quando quiser começar, é só me chamar por aqui."
+
 [web.email]
 assunto = "Seu link para entrar na Tehia"
 corpo = """Oi! Toque para entrar: {link}
