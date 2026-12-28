@@ -9,7 +9,7 @@
 - **Não é serviço de saúde. Não é canal de emergência.**
 - Só para maiores de 18 anos.
 - É um teste (beta). Pode errar, atrasar ou parar.
-- Participar é grátis. Quem cria desafios paga a partir do segundo (item 5), e só se a cobrança estiver ligada.
+- Participar é grátis. Quem cria desafios paga a partir do segundo (item 5).
 - No fim do desafio, seu apelido só aparece no cartão em imagem dos outros se você autorizar (item 7).
 - Suas mensagens passam por outras empresas, algumas fora do Brasil.
 - Não mande dados de saúde, senhas, documentos ou dados bancários nas mensagens. O CPF ou CNPJ só é pedido na tela de pagamento.
@@ -151,7 +151,7 @@ Se você sair sem apagar a conta, as datas que marcou continuam guardadas só pa
 - O desafio é liberado só depois que o provedor confirma o pagamento. Se o valor ou a moeda não baterem, o desafio não é liberado e o caso vai para conferência manual.
 - Se o pagamento chegar quando o desafio já foi liberado de outra forma, ou quando a conta não existe mais, a devolução é feita à mão, depois de conferida.
 - **Devolução:** [A PREENCHER: regra e prazo, após revisão jurídica e contábil]. Peça pelo contato do item 1. A devolução passa pelo provedor. A tarifa cobrada pelo provedor pode não voltar [A PREENCHER: confirmar].
-- Ao apagar a conta, a cobrança aberta é cancelada em seguida. Os registros de pagamento ficam sem ligação com você, pelo prazo do item 9.
+- Ao apagar a conta, a cobrança aberta é cancelada na conferência seguinte. Os registros de pagamento ficam sem ligação com sua conta na Tehia, pelo prazo do item 9. Eles guardam o número do pagamento no provedor.
 
 ### Aviso quando alguém começa uma sessão
 
@@ -245,7 +245,7 @@ Mande **APAGAR** e confirme. Apagamos cadastro, tarefas, pontos, bateria, cards,
 - a cópia das mensagens na Evolution;
 - o identificador técnico da mensagem (cerca de 7 dias);
 - o que já foi para as empresas do item 8, inclusive o que o provedor de pagamento guarda pelo próprio cadastro;
-- os registros de pagamento de desafios, sem ligação com você, pelo prazo da tabela acima;
+- os registros de pagamento de desafios, sem ligação com sua conta na Tehia, pelo prazo da tabela acima;
 - imagens do cartão que alguém já baixou ou enviou;
 - as conversas no seu celular e no WhatsApp.
 

@@ -1,21 +1,32 @@
+export const MAX_AGE_MS = 60_000;
+
 /**
  * Imagens já buscadas nesta visita, para não repetir pedido (há limite no
- * servidor). `clear` descarta tudo, inclusive o que ainda está chegando.
+ * servidor). `clear` descarta tudo, inclusive o que ainda está chegando. Vale
+ * pouco tempo: alguém do grupo pode ter retirado a autorização.
  */
 export class CardMemory<T> {
-  private readonly ready = new Map<string, T>();
+  private readonly ready = new Map<string, { value: T; at: number }>();
   private readonly pending = new Map<string, Promise<T | null>>();
   private generation = 0;
 
-  constructor(private readonly release: (value: T) => void) {}
+  constructor(
+    private readonly release: (value: T) => void,
+    private readonly now: () => number = Date.now,
+  ) {}
 
   get(key: string): T | undefined {
-    return this.ready.get(key);
+    const known = this.ready.get(key);
+    if (known === undefined) return undefined;
+    if (this.now() - known.at < MAX_AGE_MS) return known.value;
+    this.ready.delete(key);
+    this.release(known.value);
+    return undefined;
   }
 
   /** `null`: a memória foi descartada enquanto a resposta vinha. */
   load(key: string, fetcher: () => Promise<T>): Promise<T | null> {
-    const known = this.ready.get(key);
+    const known = this.get(key);
     if (known !== undefined) return Promise.resolve(known);
     const running = this.pending.get(key);
     if (running) return running;
@@ -28,7 +39,7 @@ export class CardMemory<T> {
           return null;
         }
         this.pending.delete(key);
-        this.ready.set(key, value);
+        this.ready.set(key, { value, at: this.now() });
         return value;
       },
       (error: unknown) => {
@@ -43,7 +54,7 @@ export class CardMemory<T> {
 
   clear(): void {
     this.generation += 1;
-    this.ready.forEach(this.release);
+    this.ready.forEach(({ value }) => this.release(value));
     this.ready.clear();
     this.pending.clear();
   }

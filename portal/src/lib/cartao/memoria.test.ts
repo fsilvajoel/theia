@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 
-import { CardMemory } from "./memoria";
+import { CardMemory, MAX_AGE_MS } from "./memoria";
 
 describe("CardMemory", () => {
   it("não repete o que já buscou ou está buscando", async () => {
@@ -52,5 +52,17 @@ describe("CardMemory", () => {
       }),
     ).rejects.toThrow("falhou");
     expect(await memory.load("k", async () => "a")).toBe("a");
+  });
+
+  it("busca de novo e libera a antiga depois do prazo", async () => {
+    let now = 0;
+    const release = vi.fn();
+    const memory = new CardMemory<string>(release, () => now);
+    await memory.load("k", async () => "a");
+    now = MAX_AGE_MS - 1;
+    expect(memory.get("k")).toBe("a");
+    now = MAX_AGE_MS;
+    expect(await memory.load("k", async () => "b")).toBe("b");
+    expect(release.mock.calls).toEqual([["a"]]);
   });
 });

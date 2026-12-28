@@ -244,10 +244,17 @@ async def test_participation_only_of_the_absorbed_keeps_marks_and_presence(db: D
     ("survivor_on", "absorbed_on", "kept_on"),
     [(True, True, True), (True, False, False), (False, True, False), (False, False, False)],
 )
-async def test_card_consent_needs_both_participations(
-    db: Database, survivor_on: bool, absorbed_on: bool, kept_on: bool
+@pytest.mark.parametrize("has_nickname", [False, True])
+async def test_card_consent_needs_both_participations_and_the_same_nickname(
+    db: Database, has_nickname: bool, survivor_on: bool, absorbed_on: bool, kept_on: bool
 ) -> None:
     survivor, absorbed = await _pair(db)
+    if has_nickname:
+        await db.run(
+            "INSERT INTO apelidos (usuario_id, apelido, criado_em) VALUES (:u, :name, now())",
+            u=survivor,
+            name=f"n{uuid4().hex[:12]}",
+        )
     shared = await db.challenge(absorbed)
     only_absorbed = await db.challenge(absorbed)
     await db.join(shared, survivor)
@@ -264,7 +271,7 @@ async def test_card_consent_needs_both_participations(
 
     query = "SELECT aparece_no_cartao FROM participacoes WHERE desafio_id = :c"
     assert await db.rows(query, c=shared) == [(kept_on,)]
-    assert await db.rows(query, c=only_absorbed) == [(absorbed_on,)]
+    assert await db.rows(query, c=only_absorbed) == [(absorbed_on and not has_nickname,)]
 
 
 @pytest.mark.parametrize("survivor_joined_first", [True, False])

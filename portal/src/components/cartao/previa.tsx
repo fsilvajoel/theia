@@ -220,7 +220,7 @@ function Envio({ picture }: { picture: Picture }) {
           <a
             href={picture.url}
             download={picture.file.name}
-            className="inline-flex min-h-11 flex-1 items-center justify-center rounded-lg bg-primary px-4 text-base font-medium text-primary-foreground outline-none hover:bg-primary/90 focus-visible:ring-3 focus-visible:ring-ring/50"
+            className="inline-flex min-h-11 flex-1 items-center justify-center rounded-lg bg-primary px-3 text-center text-base font-medium text-primary-foreground outline-none hover:bg-primary/90 focus-visible:ring-3 focus-visible:ring-ring/50"
           >
             Baixar imagem
           </a>

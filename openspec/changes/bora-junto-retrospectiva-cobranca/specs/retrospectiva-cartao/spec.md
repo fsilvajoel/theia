@@ -95,11 +95,11 @@ O cartão SHALL sair em PNG nos formatos 1080×1920 (`alto`) e 1080×1080 (`quad
 - **THEN** a resposta é 429
 
 ### Requirement: Nada guardado
-O cartão MUST ser gerado em memória e não MUST ser gravado em disco. A resposta MUST ter `Cache-Control: no-store`. O log MUST conter só a contagem de cartões gerados, sem apelido, id ou opções.
+O cartão MUST ser gerado em memória e não MUST ser gravado em disco. A resposta MUST ter `Cache-Control: no-store`. O evento de log do cartão MUST conter só a contagem de cartões gerados, sem apelido, id ou opções; o log de acesso registra só o endereço chamado, sem apelido.
 
 #### Scenario: Log
 - **WHEN** um cartão é gerado
-- **THEN** o registro de log tem a contagem e nenhum apelido, id ou opção
+- **THEN** o evento de log tem a contagem e nenhum apelido, id ou opção
 
 #### Scenario: Falha ao desenhar
 - **WHEN** o desenho falha

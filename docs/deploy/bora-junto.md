@@ -193,7 +193,7 @@ Operação: não há comando. Falhas:
 | Sintoma | O que olhar |
 |---|---|
 | 404 em todas as rotas do cartão | flag desligada, ou `DESAFIOS_ATIVOS` desligada |
-| 500 "Tentar de novo" | erro ao desenhar. Ver a contagem de cartões no log. O log não tem apelido nem id |
+| 500 "Tentar de novo" | erro ao desenhar. Ver a contagem de cartões no log. O evento não tem apelido nem id; o log de acesso tem o id do desafio no endereço, como em toda rota |
 | 409 `ainda_nao` | normal antes do prazo |
 | 429 | normal: limite por conta |
 
