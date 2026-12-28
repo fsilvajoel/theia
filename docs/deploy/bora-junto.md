@@ -152,4 +152,4 @@ Só contagens, sem apelido, e-mail ou id:
 1. `DESAFIOS_ATIVOS=false` e `WEB_ATIVA=false` → *Redeploy*. As rotas `/api` somem; os dados ficam.
 2. Para tirar as telas, apagar `COMPOSE_PROFILES` e refazer o deploy; conferir que o contêiner `portal` parou.
 3. Para voltar a um `IMAGE_TAG` anterior à imagem `theia-portal`, desligar antes o perfil: essa versão do portal não existe.
-4. Migrações não são desfeitas.
+4. Migrações não são desfeitas pela volta de imagem, e uma imagem anterior não conhece as novas: o serviço `migrar` falha e a API não sobe. Para voltar a imagem, rode antes, com a imagem atual, `alembic downgrade 0024_muse` (apaga os desafios; é recusado se já houver conta criada na web). Com contas na web, prefira desligar as flags.

@@ -59,7 +59,9 @@ jobs:
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
+      # O portal sobe só com o perfil ligado: se este build falhar, a API é publicada mesmo assim.
       - name: Compila e publica a imagem do portal
+        continue-on-error: true
         uses: docker/build-push-action@v6
         with:
           context: portal
