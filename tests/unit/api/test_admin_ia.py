@@ -27,7 +27,7 @@ class _Config:
         valor = self.dados.get(chave)
         return None if valor is None else ValorConfiguracao(valor, AGORA)
 
-    def gravar(self, chave: str, valor: str) -> ValorConfiguracao:
+    def gravar(self, chave: str, valor: str, *, autor: str = "") -> ValorConfiguracao:
         self.escritas += 1
         self.dados[chave] = valor
         return ValorConfiguracao(valor, AGORA)

@@ -23,10 +23,21 @@ class PaymentUnavailable(Exception):
 class PaymentRejected(Exception):
     """O provedor recusou os dados (ex.: documento)."""
 
-    def __init__(self, message: str, *, status: int | None = None) -> None:
+    def __init__(
+        self,
+        message: str,
+        *,
+        status: int | None = None,
+        invalid_document: bool = False,
+        causes: tuple[int, ...] = (),
+    ) -> None:
         super().__init__(message)
         self.status = status
         """Status HTTP do provedor; ``None``: recusado antes da chamada."""
+        self.invalid_document = invalid_document
+        """Só quando o motivo da recusa é o documento de quem paga."""
+        self.causes = causes
+        """Códigos de motivo do provedor; nunca texto."""
 
 
 @dataclass(frozen=True, slots=True)

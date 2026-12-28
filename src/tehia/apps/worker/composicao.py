@@ -9,7 +9,7 @@ configuração e textos) são criados uma vez por processo.
 import asyncio
 from collections.abc import Coroutine, Mapping, Sequence
 from contextvars import ContextVar
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import datetime
 from functools import partial
 
@@ -21,9 +21,12 @@ from tehia.adaptadores.banco.dias_ativos import SqlActiveDays
 from tehia.adaptadores.banco.eventos import EventosSQL
 from tehia.adaptadores.banco.mensagens_recebidas import MensagensRecebidasRepositorio
 from tehia.adaptadores.banco.queue_health import QueueHealthSQL
-from tehia.adaptadores.banco.sessao import criar_engine
+from tehia.adaptadores.banco.sessao import criar_engine, criar_engine_sincrono
 from tehia.adaptadores.banco.unidade_trabalho import UnidadeTrabalho
+from tehia.adaptadores.configuracao.adaptador import ConfiguracaoTabela
+from tehia.adaptadores.configuracao.armazenamento import ArmazenamentoSql
 from tehia.adaptadores.configuracao.muse import muse_config
+from tehia.adaptadores.configuracao.parametros import ConfiguracaoComBanco, ler_ritmo
 from tehia.adaptadores.configuracao.settings import ConfiguracaoSettings
 from tehia.adaptadores.configuracao.web import web_config
 from tehia.adaptadores.email.smtp import SmtpEmail
@@ -161,7 +164,14 @@ from .tarefas import (
     registrar_tarefa_proativa,
     registrar_tarefas,
 )
-from .turmas import TURMA_ATUAL, montar_reservar_vaga
+from .transcription_events import recording_transcription
+from .turmas import (
+    TURMA_ATUAL,
+    PromotionScopesSQL,
+    QueuePromotion,
+    montar_reservar_vaga,
+    register_queue_promotion,
+)
 from .web_notices import NoticeSweep, SqlWebNoticeStore, register_web_notices
 from .whatsapp_link import build_whatsapp_linking
 
@@ -561,8 +571,12 @@ class MotorPorSessao:
         audio: bytes | None = None,
         origem: Origem | None = None,
     ) -> Resultado[None, list[Erro]]:
-        async with self.sessoes() as sessao:
-            portas = portas_da_sessao(sessao, self.compartilhadas)
+        shared = self.compartilhadas
+        async with (
+            recording_transcription(self.sessoes, shared.transcricao, shared.relogio) as recorder,
+            self.sessoes() as sessao,
+        ):
+            portas = portas_da_sessao(sessao, replace(shared, transcricao=recorder))
             if isinstance(entrada, MensagemRecebida) and entrada.tipo == TIPO_VOTO:
                 voto = await resolver_voto(portas, entrada)
                 if voto is None:
@@ -587,7 +601,9 @@ class MotorPorSessao:
 def criar_compartilhadas(settings: Settings, relogio: RelogioPort | None = None) -> Compartilhadas:
     """Adaptadores reais; sem chave da OpenRouter ou da Groq, usa a reserva indisponível."""
     relogio_real = relogio if relogio is not None else RelogioSistema()
-    config = ConfiguracaoSettings(settings)
+    # Parâmetros que o administrador troca sem deploy (cache de 45 s).
+    tabela = ConfiguracaoTabela(settings, ArmazenamentoSql(criar_engine_sincrono(settings)))
+    config = ConfiguracaoComBanco(ConfiguracaoSettings(settings), tabela)
     ia: IAPort = (
         _IAPorLista(criar_ia_openrouter(settings, OpenRouterCliente(settings.OPENROUTER_API_KEY)))
         if settings.OPENROUTER_API_KEY is not None
@@ -604,7 +620,7 @@ def criar_compartilhadas(settings: Settings, relogio: RelogioPort | None = None)
         link_secret=web.secret if web is not None and settings.LIGAR_WHATSAPP_ATIVO else None,
         muse_secret=muse.secret if muse is not None else None,
         # "Digitando..." curto antes de cada envio, contra banimento no canal não oficial.
-        canal=EvolutionCliente(settings, atraso=settings.typing_delay),
+        canal=EvolutionCliente(settings, atraso=lambda: ler_ritmo(tabela, settings.typing_delay)),
         fila=FilaProcrastinate(settings),
         transcricao=transcricao,
         ia=ia,
@@ -632,7 +648,8 @@ def criar_worker(
     da manhã (``enviar_checkins``) o fechamento do dia (``fechar_dias``, inerte
     com a flag ``fechamento_ativo`` desligada), o card do dia 7 (``enviar_cards``,
     inerte com ``cards_ativos`` desligada) e os avisos e rankings de guilda
-    (``enviar_guildas``, inerte com ``guildas_ativas`` desligada). Com ``SALAS_ATIVAS``, o aviso
+    (``enviar_guildas``, inerte com ``guildas_ativas`` desligada) e a promoção da fila da turma
+    (``promover_fila_turma``). Com ``SALAS_ATIVAS``, o aviso
     de sessão a cada minuto. Com as credenciais do Mercado Pago, a conferência das cobranças a
     cada 15 minutos. Com as URLs do vigia externo, os sinais por minuto.
     Com ``ECO_ATIVO``, o eco de teste controlado continua, depois da crise.
@@ -728,6 +745,10 @@ def criar_worker(
             relogio=partes.relogio,
             config=partes.config,
         ),
+    )
+    register_queue_promotion(
+        app,
+        QueuePromotion(PromotionScopesSQL(engine), partes.canal, partes.textos, partes.relogio),
     )
     web = web_config(settings)
     # Sem SMTP o aviso nem é reservado: a tarefa não existe.

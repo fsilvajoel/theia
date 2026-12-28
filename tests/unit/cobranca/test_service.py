@@ -11,6 +11,7 @@ from structlog.testing import capture_logs
 from tests.fakes.fake_relogio import FakeRelogio
 from tests.fakes.payments import FakePayments
 
+from tehia.apps.worker.charges import check_open_charges
 from tehia.modulos.cobranca.casos_de_uso.charges import (
     ChargeService,
     ChargeState,
@@ -42,6 +43,7 @@ class Memory:
     released: bool = False
     charges: dict[ChargeId, Charge] = field(default_factory=dict)
     notices: set[str] = field(default_factory=set)
+    refunds_requested: set[ChargeId] = field(default_factory=set)
 
     async def add(self, charge: Charge) -> bool:
         if await self.open_for(charge.challenge_id) is not None:
@@ -64,6 +66,19 @@ class Memory:
 
     async def pending_review(self) -> list[Charge]:
         return []
+
+    async def pending_refunds(self) -> list[Charge]:
+        return [
+            c
+            for c in self.charges.values()
+            if c.id in self.refunds_requested and c.status is not ChargeStatus.REFUNDED
+        ]
+
+    async def set_refund_requested(self, charge_id: ChargeId, at: datetime | None) -> None:
+        if at is None:
+            self.refunds_requested.discard(charge_id)
+        else:
+            self.refunds_requested.add(charge_id)
 
     async def save(self, charge: Charge) -> None:
         self.charges[charge.id] = charge
@@ -161,16 +176,82 @@ async def test_repeat_with_time_left_keeps_the_same_reference() -> None:
 
 async def test_rejected_document_discards_the_charge() -> None:
     setup = Setup()
-    setup.payments.create_error = PaymentRejected("x", status=400)
+    setup.payments.create_error = PaymentRejected(
+        "x", status=400, invalid_document=True, causes=(2067,)
+    )
 
     with capture_logs() as logs:
         result = await setup.start()
 
-    assert logs == [{"event": "cobranca.recusada", "status": 400, "log_level": "warning"}]
+    assert logs == [
+        {"event": "cobranca.recusada", "status": 400, "causes": [2067], "log_level": "warning"}
+    ]
 
     assert isinstance(result, Err)
     assert result.erro.codigo == "documento_invalido"
     assert setup.statuses() == [ChargeStatus.EXPIRED]
+
+
+async def test_refusal_unrelated_to_the_document_is_not_blamed_on_it() -> None:
+    setup = Setup()
+    setup.payments.create_error = PaymentRejected("x", status=400, causes=(4050,))
+
+    result = await setup.start()
+
+    assert isinstance(result, Err)
+    assert result.erro.codigo == "pagamento_indisponivel"
+    assert setup.statuses() == [ChargeStatus.EXPIRED]
+
+
+async def paid(setup: Setup) -> Charge:
+    await setup.start()
+    (charge,) = setup.memory.charges.values()
+    setup.payments.pay(str(charge.id))
+    await setup.service.confirm(setup.memory.owner, setup.memory.challenge_id)
+    return setup.memory.charges[charge.id]
+
+
+async def test_pending_refund_is_followed_by_the_worker_until_confirmed() -> None:
+    setup = Setup()
+    charge = await paid(setup)
+    setup.payments.refund_status = PaymentStatus.PENDING
+    assert await setup.service.refund(charge) is RefundOutcome.PENDING
+
+    await check_open_charges(setup.service)
+    assert setup.statuses() == [ChargeStatus.PAID]
+
+    setup.payments.set_status(f"pix-{charge.id}", PaymentStatus.REFUNDED)
+    await check_open_charges(setup.service)
+
+    assert setup.statuses() == [ChargeStatus.REFUNDED]
+    assert not setup.memory.released
+    assert await setup.service.pending_refund_ids() == []
+
+
+async def test_refunding_a_disputed_payment_reopens_the_challenge() -> None:
+    setup = Setup()
+    charge = await paid(setup)
+    setup.payments.set_status(f"pix-{charge.id}", PaymentStatus.DISPUTED)
+    await setup.service.receive(PaymentNotice("e1", f"pix-{charge.id}"))
+    assert setup.statuses() == [ChargeStatus.MISMATCH]
+    assert setup.memory.released
+
+    assert await setup.service.refund(setup.memory.charges[charge.id]) is RefundOutcome.REFUNDED
+
+    assert not setup.memory.released
+
+
+async def test_refunding_a_wrong_amount_keeps_a_manual_release() -> None:
+    setup = Setup()
+    await setup.start()
+    (charge,) = setup.memory.charges.values()
+    setup.payments.pay(str(charge.id), amount_cents=1)
+    await setup.service.confirm(setup.memory.owner, setup.memory.challenge_id)
+    setup.memory.released = True  # liberado à mão
+
+    assert await setup.service.refund(setup.memory.charges[charge.id]) is RefundOutcome.REFUNDED
+
+    assert setup.memory.released
 
 
 @pytest.mark.parametrize(

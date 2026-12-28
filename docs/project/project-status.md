@@ -38,6 +38,8 @@ Guia de ativação: [bora-junto.md](../deploy/bora-junto.md).
 
 **Avisos da web** ([desenho](../superpowers/specs/2026-12-28-avisos-da-web-design.md)): horário opcional na tarefa do portal, resumo e lembrete no WhatsApp. Atrás de `AVISOS_WEB_ATIVOS` (desligada), que exige `LIGAR_WHATSAPP_ATIVO`; sem teste no WhatsApp real.
 
+**Logs** (change `logs-json-seguros`): API, worker e migração em JSON com lista de campos permitidos, access log desligado, rotação nos Composes e evento de cada transcrição. A Evolution imprime cada mensagem com `console.log`; um preload em `NODE_OPTIONS` descarta isso. Falta conferir uma amostra depois do deploy (tarefas 1.8, 2.1 e 2.2).
+
 ### Telas do portal
 
 `/conheca`, `/entrar`, `/cadastro`, `/`, `/jogo`, `/espaco`, `/desafios/novo`, `/desafios/[id]`, `/desafios/[id]/sala`, `/convite/[token]`, `/conta`, `/avisos/desligar`, `/termo`.

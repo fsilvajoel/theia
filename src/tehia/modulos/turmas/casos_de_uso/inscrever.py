@@ -3,6 +3,7 @@ from datetime import datetime, time, timedelta
 from typing import Final
 from zoneinfo import ZoneInfo
 
+from tehia.modulos.turmas.dominio.erros import TURMA_INEXISTENTE
 from tehia.modulos.turmas.dominio.turma import (
     AdiadoParaAmanha,
     Inscrito,
@@ -17,8 +18,6 @@ from tehia.shared.portas.relogio import RelogioPort
 from tehia.shared.resultado import Err, Ok, Resultado
 
 _FUSO: Final = ZoneInfo("America/Sao_Paulo")
-
-TURMA_INEXISTENTE = Erro(codigo="TURMA_INEXISTENTE", mensagem="Essa turma não existe.")
 
 
 @dataclass(frozen=True, slots=True)
