@@ -23,18 +23,19 @@ class IdentidadeSQL(IdentidadePort):
     async def identificar(self, canal: str, remetente: str, agora: datetime) -> UsuarioContexto:
         existente = await self._repositorio.buscar_por_chave(canal, remetente)
         if existente is not None:
-            return self._para_contexto(existente)
+            return self._para_contexto(existente, remetente)
         criado = await self._repositorio.criar(canal, remetente, agora)
-        return self._para_contexto(criado)
+        return self._para_contexto(criado, remetente)
 
     async def por_id(self, usuario_id: UsuarioId) -> UsuarioContexto | None:
         usuario = await self._repositorio.buscar_por_id(usuario_id)
-        if usuario is None:
+        # Conta só da web não tem para onde enviar: para o canal, é como se não existisse.
+        if usuario is None or usuario.telefone is None:
             return None
-        return self._para_contexto(usuario)
+        return self._para_contexto(usuario, usuario.telefone)
 
     @staticmethod
-    def _para_contexto(usuario: Usuario) -> UsuarioContexto:
+    def _para_contexto(usuario: Usuario, destino: str) -> UsuarioContexto:
         # ``pausado`` sem aceite (linha de antes da correção da crise pré-cadastro)
         # conta como ``novo``: segue para o cadastro, nunca para ``ativo``.
         status = usuario.status
@@ -44,5 +45,5 @@ class IdentidadeSQL(IdentidadePort):
             id=usuario.id,
             status=status,
             fuso=usuario.fuso,
-            destino=usuario.telefone,
+            destino=destino,
         )

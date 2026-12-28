@@ -106,6 +106,8 @@ source_modules = [
     "tehia.modulos.cards",
     "tehia.modulos.guildas",
     "tehia.modulos.muse",
+    "tehia.modulos.contas",
+    "tehia.modulos.desafios",
 ]
 ignored_modules = [
     "tehia.modulos._referencia",
@@ -125,6 +127,10 @@ ignore_imports = [
     "tehia.modulos.cutucada.infra.modelo -> sqlalchemy",
     "tehia.modulos.muse.infra.exclusao -> sqlalchemy",
     "tehia.modulos.muse.infra.repository -> sqlalchemy",
+    "tehia.modulos.contas.infra.exclusao -> sqlalchemy",
+    "tehia.modulos.contas.infra.repository -> sqlalchemy",
+    "tehia.modulos.desafios.infra.exclusao -> sqlalchemy",
+    "tehia.modulos.desafios.infra.repository -> sqlalchemy",
     "tehia.modulos.cutucada.infra.repositorio -> sqlalchemy",
     "tehia.modulos.conversa.app.infra.exclusao -> sqlalchemy",
     "tehia.modulos.conversa.estado.infra.exclusao -> sqlalchemy",
@@ -192,6 +198,8 @@ modules = [
     "tehia.modulos.cards",
     "tehia.modulos.guildas",
     "tehia.modulos.muse",
+    "tehia.modulos.contas",
+    "tehia.modulos.desafios",
 ]
 
 [[tool.importlinter.contracts]]
@@ -213,6 +221,8 @@ source_modules = [
     "tehia.modulos.cards",
     "tehia.modulos.guildas",
     "tehia.modulos.muse",
+    "tehia.modulos.contas",
+    "tehia.modulos.desafios",
     "tehia.modulos.conversa.estado",
     "tehia.modulos.conversa.textos",
 ]

@@ -87,6 +87,12 @@ class GuildService:
         taken = await self._repository.taken_nicknames(candidates)
         return NicknameResult(NicknameStatus.TAKEN, first_free(candidates, taken))
 
+    async def change_nickname(
+        self, user_id: UsuarioId, nickname: str, now: datetime
+    ) -> NicknameResult:
+        """Como ``choose_nickname``, mas substitui o apelido atual."""
+        raise NotImplementedError
+
     async def opens_on(self, user_id: UsuarioId) -> date:
         return opening_date(await self._repository.class_start(user_id))
 

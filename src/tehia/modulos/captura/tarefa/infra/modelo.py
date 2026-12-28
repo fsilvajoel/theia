@@ -16,7 +16,9 @@ class TarefaModelo(Base):
     __tablename__ = "tarefas"
     __table_args__ = (
         CheckConstraint("char_length(texto) BETWEEN 1 AND 120", name="ck_tarefas_texto"),
-        CheckConstraint("origem IN ('texto', 'audio', 'encaminhada')", name="ck_tarefas_origem"),
+        CheckConstraint(
+            "origem IN ('texto', 'audio', 'encaminhada', 'web')", name="ck_tarefas_origem"
+        ),
         CheckConstraint("status IN ('pendente', 'feita', 'descartada')", name="ck_tarefas_status"),
         CheckConstraint("peso IN (1, 3, 5)", name="ck_tarefas_peso"),
         CheckConstraint("lembrete_toque BETWEEN 1 AND 3", name="ck_tarefas_lembrete_toque"),

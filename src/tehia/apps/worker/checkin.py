@@ -297,11 +297,12 @@ class ConvidadosSQL(ConvidadosPort):
                     UsuarioModelo.status == "ativo",
                     UsuarioModelo.horario_checkin.is_not(None),
                     UsuarioModelo.consentiu_em.is_not(None),
+                    UsuarioModelo.telefone.is_not(None),
                 )
             )
             convidados: list[Convidado] = []
             for m in resultado.scalars():
-                if m.horario_checkin is None or m.consentiu_em is None:
+                if m.horario_checkin is None or m.consentiu_em is None or m.telefone is None:
                     continue
                 convidados.append(
                     Convidado(

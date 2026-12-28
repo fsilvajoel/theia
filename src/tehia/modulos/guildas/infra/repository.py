@@ -79,6 +79,10 @@ class SqlGuildRepository(GuildRepository):
         )
         return result.scalar_one_or_none() is not None
 
+    async def replace_nickname(self, user_id: UsuarioId, nickname: str, now: datetime) -> bool:
+        """Sem diferenciar maiúsculas; não derruba a transação em caso de conflito."""
+        raise NotImplementedError
+
     async def guilds_of(self, user_id: UsuarioId) -> list[Guild]:
         result = await self._session.execute(
             text(
