@@ -77,9 +77,12 @@ class Mundo:
         self.pessoas.append(pessoa)
         return pessoa
 
-    def job(self, agora: datetime, flag: str | None = "true") -> FechamentoNoturno:
+    def job(
+        self, agora: datetime, flag: str | None = "true", single_game: str = "false"
+    ) -> FechamentoNoturno:
         relogio = FakeRelogio(agora)
         valores = {} if flag is None else {"fechamento_ativo": flag}
+        valores["jogo_unico_ativo"] = single_game
         config = FakeConfiguracao(valores)
 
         @asynccontextmanager
@@ -255,3 +258,14 @@ async def test_calendario_do_desafio(dia: date, numero: int | None) -> None:
     calendario = CalendarioDesafioFixo(FakeConfiguracao({}))
 
     assert await calendario.dia_do_desafio(UsuarioId(uuid4()), dia) == numero
+
+
+async def test_single_game_closes_the_day_without_sending_the_points_summary() -> None:
+    mundo = Mundo()
+    pessoa = mundo.pessoa()
+
+    report = await mundo.job(CORTE, single_game="true").executar()
+
+    assert report == RelatorioFechamento()
+    assert mundo.canal.mensagens_enviadas == []
+    assert (pessoa.id, DIA) in mundo.dias.dias

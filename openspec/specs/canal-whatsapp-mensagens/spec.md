@@ -1,9 +1,13 @@
-# Spec Delta
+# canal-whatsapp-mensagens Specification
 
-## ADDED Requirements
+## Purpose
+
+Entrada, ordenação, processamento e resposta de mensagens no canal WhatsApp: webhook, fila, worker e envio pela Evolution.
+
+## Requirements
 
 ### Requirement: Entrada autenticada e suportada
-O webhook SHALL autenticar os eventos recebidos da Evolution e MUST aceitar apenas mensagens diretas que o normalizador reconheça como texto ou áudio.
+O webhook SHALL autenticar os eventos recebidos da Evolution e MUST aceitar apenas texto, áudio ou voto de enquete que o normalizador reconheça.
 
 #### Scenario: Mensagem de texto
 - **WHEN** um evento autenticado contém uma mensagem direta de texto válida
@@ -13,8 +17,12 @@ O webhook SHALL autenticar os eventos recebidos da Evolution e MUST aceitar apen
 - **WHEN** um evento autenticado contém uma mensagem direta de áudio válida
 - **THEN** o sistema persiste os metadados da mensagem e a enfileira para processamento de áudio
 
+#### Scenario: Voto de enquete
+- **WHEN** um evento autenticado contém um voto de enquete reconhecido
+- **THEN** o sistema o persiste e o enfileira como resposta à pergunta
+
 #### Scenario: Evento não suportado
-- **WHEN** o evento não é uma mensagem direta de texto ou áudio reconhecida
+- **WHEN** o evento não é texto, áudio nem voto de enquete reconhecido
 - **THEN** o webhook o ignora sem persistir conteúdo nem enfileirar trabalho
 
 ### Requirement: Deduplicação e serialização por conversa

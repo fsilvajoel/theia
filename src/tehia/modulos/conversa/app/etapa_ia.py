@@ -22,7 +22,7 @@ from tehia.shared.resultado import Ok
 
 FLAG = "roteamento_ia_ativo"
 # Só o comando exato entra nestes fluxos: a IA não os recebe e, se os devolver, são ignorados.
-_COMMAND_ONLY = frozenset({"desafio", LINK_FLOW})
+_COMMAND_ONLY = frozenset({"desafio", "progresso", LINK_FLOW})
 
 
 @dataclass(frozen=True, slots=True)

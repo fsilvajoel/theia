@@ -11,6 +11,7 @@ from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession
 
+from tehia.adaptadores.banco.dias_ativos import SqlActiveDays
 from tehia.apps.api.conclusao import CompletionStatus, complete_task
 from tehia.modulos.captura.tarefa.casos_de_uso.next_action import NextActionUseCase
 from tehia.modulos.captura.tarefa.infra.repositorio import RepositorioTarefasSQL
@@ -24,6 +25,7 @@ from tehia.modulos.pontuacao.infra.repositorio import (
     RepositorioDiasSqlAlchemy,
     RepositorioSequenciasSqlAlchemy,
 )
+from tehia.shared.dias_ativos import ActiveProgress, Celebration, current_streak, progress_variant
 from tehia.shared.portas.leitura_configuracao import LeituraConfiguracaoPort
 from tehia.shared.portas.relogio import RelogioPort
 from tehia.shared.resultado import Err
@@ -102,6 +104,9 @@ class SqlGamification(GamificationPort):
         self._config = config
         self._texts = texts
 
+    def _single_game(self) -> bool:
+        return self._config.get("jogo_unico_ativo") == "true"
+
     async def show_progress(self, user: MuseUser) -> ProgressOutput:
         # Sem commit: a consulta não grava nada.
         async with AsyncSession(self._engine) as session:
@@ -111,6 +116,10 @@ class SqlGamification(GamificationPort):
                 RepositorioSequenciasSqlAlchemy(session),
                 self._clock,
             ).execute(user.user_id, user.timezone)
+            if self._single_game():
+                today = date.fromisoformat(dia_local(self._clock.agora(), user.timezone))
+                found = await SqlActiveDays(session).days_by_user([user.user_id], date.min, today)
+                return self._active_progress(found[user.user_id], today, summary.completed_today)
         if summary.completed_today == 0:
             key = "progresso_sem_atividade"
         elif summary.points_today >= summary.daily_goal:
@@ -127,6 +136,25 @@ class SqlGamification(GamificationPort):
             longest_streak=summary.longest_streak,
         )
 
+    def _active_progress(
+        self, days: frozenset[date], today: date, completed_today: int
+    ) -> ProgressOutput:
+        total, streak = len(days), current_streak(days, today)
+        message = _render(
+            self._texts,
+            f"dias_{progress_variant(total, streak)}",
+            {"dias": str(total), "sequencia": str(streak)},
+        )
+        return ProgressOutput(
+            message=message,
+            points_today=None,
+            daily_goal=None,
+            completed_today=completed_today,
+            current_streak=streak,
+            longest_streak=None,
+            active_days=total,
+        )
+
     async def next_action(self, user: MuseUser) -> NextActionOutput:
         async with AsyncSession(self._engine) as session:
             task = await NextActionUseCase(RepositorioTarefasSQL(session), self._clock).execute(
@@ -136,18 +164,30 @@ class SqlGamification(GamificationPort):
             return NextActionOutput(message=_render(self._texts, "nada_pendente"), task=None)
         return NextActionOutput(
             message=_render(self._texts, "proxima_acao"),
-            task=TaskOutput(task_id=task.id, text=task.texto, points=task.peso),
+            task=TaskOutput(
+                task_id=task.id,
+                text=task.texto,
+                points=None if self._single_game() else task.peso,
+            ),
         )
 
     async def record_completion(self, user: MuseUser, task_id: UUID) -> CompletionOutput:
         result = await complete_task(
-            self._engine, self._clock, user.user_id, user.timezone, task_id, source="muse"
+            self._engine,
+            self._clock,
+            user.user_id,
+            user.timezone,
+            task_id,
+            source="muse",
+            single_game=self._single_game(),
         )
         progress = result.progress
         if progress is None:
             return CompletionOutput(
                 message=_render(self._texts, "conclusao_nao_encontrada"), completed=False
             )
+        if progress.active is not None:
+            return self._active_completion(result.status, progress.active)
         if result.status is CompletionStatus.ALREADY_DONE:
             key = "ja_concluida"
         elif progress.streak_restored:
@@ -160,6 +200,23 @@ class SqlGamification(GamificationPort):
             completed=True,
             points_today=progress.day_points,
             daily_goal=progress.day_goal,
+        )
+
+    def _active_completion(
+        self, status: CompletionStatus, active: ActiveProgress
+    ) -> CompletionOutput:
+        if status is CompletionStatus.ALREADY_DONE:
+            key = "dias_ja_concluida" if active.streak else "dias_ja_concluida_sem_sequencia"
+        elif active.celebration is Celebration.MILESTONE:
+            key = "dias_marco"
+        else:
+            key = "dias_concluida"
+        variables = {"dias": str(active.total), "sequencia": str(active.streak)}
+        return CompletionOutput(
+            message=_render(self._texts, key, variables),
+            completed=True,
+            active_days=active.total,
+            current_streak=active.streak,
         )
 
     async def show_guilds(self, user: MuseUser) -> GuildsOutput:

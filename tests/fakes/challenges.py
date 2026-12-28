@@ -117,7 +117,7 @@ class FakeChallengeRepository(ChallengeRepository):
             if item.challenge.next_id == challenge_id:
                 item.challenge = replace(item.challenge, next_id=None)
 
-    async def of_user(self, user_id: UsuarioId) -> list[Challenge]:
+    async def of_user(self, user_id: UsuarioId, *, lock: bool = False) -> list[Challenge]:
         return [
             item.challenge
             for challenge_id, item in self.stored.items()

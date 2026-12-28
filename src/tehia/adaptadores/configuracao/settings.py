@@ -68,8 +68,9 @@ class ConfiguracaoSettings(LeituraConfiguracaoPort):
             ),
             "fechamento_ativo": lambda: _booleano(settings.FECHAMENTO_ATIVO),
             "cutucada_ativa": lambda: _booleano(settings.CUTUCADA_ATIVA),
-            "cards_ativos": lambda: _booleano(settings.CARDS_ATIVOS),
-            "guildas_ativas": lambda: _booleano(settings.GUILDAS_ATIVAS),
+            "jogo_unico_ativo": lambda: _booleano(settings.JOGO_UNICO_ATIVO),
+            "cards_ativos": lambda: self._old_game(settings.CARDS_ATIVOS),
+            "guildas_ativas": lambda: self._old_game(settings.GUILDAS_ATIVAS),
             "guildas_bloqueio_dia8": lambda: _booleano(settings.GUILDAS_BLOQUEIO_DIA8),
             "muse_ativo": lambda: _booleano(settings.MUSE_ATIVO),
             "ligar_whatsapp_ativo": lambda: _booleano(settings.LIGAR_WHATSAPP_ATIVO),
@@ -93,12 +94,17 @@ class ConfiguracaoSettings(LeituraConfiguracaoPort):
 
     def _bateria_ativa(self) -> str:
         """Devolve 'true' apenas se a flag estiver ligada e a data de encerramento for válida."""
-        if not self._settings.BATERIA_ATIVA:
+        # Um jogo só: a bateria só servia para sugerir meta de pontos.
+        if not self._settings.BATERIA_ATIVA or self._settings.JOGO_UNICO_ATIVO:
             return "false"
         data_fim = parse_closing_date(self._settings.BATERIA_ENCERRAMENTO)
         if data_fim is None or data_fim <= _hoje_utc():
             return "false"
         return "true"
+
+    def _old_game(self, flag: bool) -> str:
+        """Flag do jogo antigo (pontos, guildas, cards): desligada com o jogo único."""
+        return _booleano(flag and not self._settings.JOGO_UNICO_ATIVO)
 
     def get(self, chave: str) -> str | None:
         leitor = self._leitores.get(chave)

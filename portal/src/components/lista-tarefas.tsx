@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import {
   useCallback,
   useEffect,
@@ -13,7 +12,7 @@ import {
 
 import { Festa } from "@/components/festa";
 import { useScreen } from "@/components/navegacao";
-import { Button, buttonVariants } from "@/components/ui/button";
+import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Input } from "@/components/ui/input";
 import { Bones } from "@/components/ui/skeleton";
@@ -40,14 +39,8 @@ import {
   type Party,
 } from "@/lib/tarefas";
 
-interface Props {
-  /** No Início: poucas tarefas, só "Fiz". Sem limite: o Meu espaço completo. */
-  limit?: number;
-  onCompleted?: (result: CompletionResult) => void;
-}
-
-export function ListaTarefas({ limit, onCompleted }: Props): ReactNode {
-  const full = limit === undefined;
+/** As tarefas privadas, no Meu espaço. */
+export function ListaTarefas(): ReactNode {
   const screen = useScreen();
   const [board, setBoard] = useState<Board | null>(null);
   const [loadError, setLoadError] = useState(false);
@@ -116,7 +109,6 @@ export function ListaTarefas({ limit, onCompleted }: Props): ReactNode {
           return;
         }
         setParty((current) => celebrate(current, result));
-        onCompleted?.(result);
       } else {
         await api<void>(`${path}/descartar`, { method: "POST" });
         if (!here()) {
@@ -145,7 +137,6 @@ export function ListaTarefas({ limit, onCompleted }: Props): ReactNode {
   }
 
   const pending = board ? visible(board) : [];
-  const shown = pending.slice(0, limit);
   const loading = board === null && !loadError;
 
   return (
@@ -155,13 +146,13 @@ export function ListaTarefas({ limit, onCompleted }: Props): ReactNode {
         tabIndex={-1}
         className="rounded-md text-xl outline-none focus-visible:ring-3 focus-visible:ring-ring"
       >
-        {full ? "Para fazer" : "Suas tarefas"}
+        Para fazer
       </h2>
 
       <p role="status" className="sr-only">
         {loading ? "Carregando…" : announcement}
       </p>
-      {loading && <Bones rows={full ? 3 : 2} />}
+      {loading && <Bones rows={3} />}
 
       <Festa
         kind={party?.celebration ?? "none"}
@@ -179,11 +170,9 @@ export function ListaTarefas({ limit, onCompleted }: Props): ReactNode {
         )
       ) : (
         <>
-          {full && (
-            <NewTask
-              onCreated={(task) => update((current) => add(current, task))}
-            />
-          )}
+          <NewTask
+            onCreated={(task) => update((current) => add(current, task))}
+          />
           {content(board)}
         </>
       )}
@@ -193,21 +182,13 @@ export function ListaTarefas({ limit, onCompleted }: Props): ReactNode {
   function content(current: Board): ReactNode {
     return (
       <>
-      {shown.length === 0 ? (
+      {pending.length === 0 ? (
         <EmptyState image>
           <p>Nada por aqui. Que tal uma coisa pequena?</p>
-          {!full && (
-            <Link
-              href="/espaco"
-              className={buttonVariants({ variant: "secondary" })}
-            >
-              Anotar no Meu espaço
-            </Link>
-          )}
         </EmptyState>
       ) : (
         <ul className="flex flex-col gap-2">
-          {shown.map((task, index) => {
+          {pending.map((task, index) => {
             const row = current.rows[task.id];
             return (
               <li
@@ -225,16 +206,14 @@ export function ListaTarefas({ limit, onCompleted }: Props): ReactNode {
                   >
                     Fiz
                   </Button>
-                  {full && (
-                    <Button
-                      variant="ghost"
-                      className="px-2 text-muted-foreground"
-                      onClick={() => tap(task, "discard", index)}
-                      aria-label={`Descartar: ${task.text}`}
-                    >
-                      Descartar
-                    </Button>
-                  )}
+                  <Button
+                    variant="ghost"
+                    className="px-2 text-muted-foreground"
+                    onClick={() => tap(task, "discard", index)}
+                    aria-label={`Descartar: ${task.text}`}
+                  >
+                    Descartar
+                  </Button>
                 </div>
                 {row?.status === "error" && (
                   <div
@@ -257,19 +236,7 @@ export function ListaTarefas({ limit, onCompleted }: Props): ReactNode {
         </ul>
       )}
 
-      {!full && pending.length > 0 && (
-        <Link
-          href="/espaco"
-          className={buttonVariants({
-            variant: "link",
-            className: "self-start px-0",
-          })}
-        >
-          Ver tudo no Meu espaço
-        </Link>
-      )}
-
-      {full && current.done.length > 0 && (
+      {current.done.length > 0 && (
         <section aria-labelledby="done-today" className="mt-2">
           <h2 id="done-today" className="text-lg">
             Feito hoje

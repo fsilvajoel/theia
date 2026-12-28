@@ -1,125 +1,111 @@
 # Estado do projeto
 
-Ondas 1 a 7 na `main` (PRs #8 a #31). A `integracao/mvp-features` foi consolidada na `main` (só documentação: crise cancelada, regra de pausa, mapeamento de prontidão, rascunho do [termo de uso](../legal/termo-de-uso.md), [checklist do Coolify](../deploy/checklist-coolify.md) e 8 cards de deploy). Não há lote de código em andamento. Próxima onda: **deploy no Coolify** (`openspec/changes/deploy-coolify-go-live`), em configuração pelo Joel.
+Fonte única do status. Os outros documentos apontam para cá. Atualizar a cada entrega que entra na `main`.
 
-## Em uma frase
+## Resumo
 
-O código do MVP gratuito está pronto e verde, mas **nada está no ar**: falta ambiente de produção (Coolify, banco e WhatsApp pareado no servidor). Dá para abrir hoje um **beta fechado com até 10 convidados** e operação manual (ver abaixo). A promoção da fila de espera **não está ligada**: o caso de uso existe, mas nada o chama.
+- **Na `main` e em produção:** base do MVP (WhatsApp) o "Bora junto" nas três partes (PRs #43, #44 e #45) e as ondas 1 e 2 do "Juntos".
+- **Publicado:** API, worker, Evolution, Postgres e Redis. O deploy roda sozinho a cada push na `main`.
+- **Não publicado:** o portal web. A imagem é compilada, mas o contêiner só sobe com `COMPOSE_PROFILES=portal`.
+- **Desligado:** as flags do "Bora junto" (web, desafios, salas, ligar WhatsApp, retrospectiva e cobrança) e `JOGO_UNICO_ATIVO`.
 
-## Verificação (feita na `integracao/mvp-features`, auditoria de prontidão)
+## Juntos
 
-- `make verificar`: ruff, mypy, import-linter e **1133 unitários verdes** (exit 0). ✅
-- Integração no Postgres da 5433: **126 passam, 1 pulado** (exit 0), com `tests/integracao/test_api.py` fora (usa a 5432, que é de outro projeto). ✅ As "3 falhas herdadas" dos status anteriores não se repetiram.
-- CI (`.github/workflows/verificar.yml`) roda unitários e integração com Postgres próprio; últimas execuções na `main` verdes.
-- Testado com WhatsApp real (só local, pelo Joel na onda 4): cadastro, anotação por texto, card do dia 7, lembrete com "Fiz" e resumo. O resto foi testado com fakes ou no banco, sem WhatsApp, IA ou transcrição reais.
+O app gira em torno de gamificação e grupo. [Desenho](../superpowers/specs/2026-12-28-juntos-design.md), em três ondas.
 
-## Recursos: prontos, parciais e faltando
+| Onda | O que entrega | Estado |
+|---|---|---|
+| 1 | WhatsApp e Muse falam de dias ativos e sequência; pontos, meta, guildas e cards antigos saem de cena | Pronta, atrás de `JOGO_UNICO_ATIVO` (desligada) |
+| 2 | Tela inicial "Juntos": total e meta do grupo, pontos, quem está focando | Pronta no portal, que não está publicado |
+| 3 | Aba "Meu jogo": dias ativos, sequência, marcos e histórico | A fazer |
 
-Legenda do teste: **real** = WhatsApp de verdade; **fake** = canal/IA simulados; **banco** = integração no Postgres. Tudo na `main` salvo indicação.
+## Bora junto
 
-| Recurso | Estado | Evidência | Teste | Falta |
-|---|---|---|---|---|
-| Webhook, fila e worker | Pronto | `apps/api`, `apps/worker/composicao.py` | real, banco | — |
-| Cadastro com consentimento e vaga na turma (150 vagas, limite diário) | Pronto | `modulos/usuarios/fluxos/onboarding.py`, `modulos/turmas` | real, banco | Termo de uso, privacidade e 18+: [rascunho](../legal/termo-de-uso.md) sem revisão jurídica e fora do fluxo do cadastro |
-| Captura por texto | Pronto | `modulos/captura`; extração por OpenRouter | real | Chave OpenRouter no servidor |
-| Captura por áudio | Pronto | `adaptadores/groq` | fake | Teste real; chave Groq |
-| Captura de encaminhada (sem guardar original) | Pronto | `adaptadores/evolution/normalizador.py` | fake | Teste real |
-| APAGAR, PAUSAR, VOLTAR, AJUDA, peso | Pronto | `modulos/comandos` | fake, banco | — |
-| Lembrete de 3 toques (resposta numerada) | Pronto | `modulos/lembretes`, change `lembrete-tres-toques` 8/8 | real ("Fiz"), banco | — |
-| Teto de ritmo e recuperação de atrasados | Pronto, depende de config | `LEMBRETE_INTERVALO_REDUZIDO_MINUTOS`, `LEMBRETE_ESPACAMENTO_RECUPERACAO_MINUTOS` | fake, banco | Definir as duas variáveis |
-| Enquete do WhatsApp | Parcial, desligada | `adaptadores/evolution/enquetes.py`, `ENQUETE_ATIVA=false` | fake | Voto real (desafio 2.1, Joel) |
-| Check-in da manhã com pergunta da meta | Pronto | `apps/worker/checkin.py` (a cada 5 min) | fake | Teste real |
-| Pontos no "Fiz", meta (META), fechamento 23h55, resumo de 3 linhas, coringa, resgate | Pronto, atrás de `FECHAMENTO_ATIVO` | `modulos/pontuacao`, `apps/worker/fechamento.py` | real (resumo), fake | — |
-| Meta diária no fim do onboarding (D3) | Faltando | change `onboarding-meta-diaria` 0/7 | — | Textos do Joel e código |
-| Bateria do dia (consentimento, revogar, apagar no fim) | Pronto, atrás de `BATERIA_ATIVA` | `modulos/pontuacao`, `apps/worker/bateria.py` | fake | `BATERIA_ENCERRAMENTO` |
-| Sugestão de atividades pela bateria | Faltando | change `bateria-sugestao-atividades` 0/6 | — | Decisão do Joel sobre o texto |
-| Fila de espera (entrar quando lota) | Pronto | `modulos/turmas/casos_de_uso/inscrever.py` | banco | — |
-| Promoção da fila ao abrir vaga | **Parcial: não ligada** | `PromoverNaTurmaCasoDeUso` existe; nenhum job ou fluxo o chama | fake | Gatilho e aviso: change `turmas-aviso-promocao-fila` 0/7 |
-| Convite e cutucada | Pronto, atrás de `CUTUCADA_ATIVA` | `modulos/cutucada` | fake | — |
-| Cards dos dias 7 e 21 | Pronto, atrás de `CARDS_ATIVOS` + `FECHAMENTO_ATIVO` | `modulos/cards`, `apps/worker/cards.py` | real (imagem) | — |
-| Guildas, ranking em texto e página `/g/{token}` | Pronto, atrás de `GUILDAS_ATIVAS`, abre no dia 8 | `modulos/guildas`, `apps/api/rotas/ranking.py` | fake | Página no celular não testada; `URL_PUBLICA` sem exposição decidida |
-| Espaçamento dos envios em massa | Pronto | `ESPACAMENTO_ENVIOS_SEGUNDOS` (padrão 2 s) | fake | Refatoração opcional: `espacamento-envios-centralizado` |
-| Demonstração para investidores | Pronto, atrás de `DEMO_ATIVA` | `python -m tehia.apps.worker.demo` | real (parcial) | Ensaio cronometrado |
-| Compose (API, worker, migração, Evolution, Redis) | Pronto, não implantado | `docker-compose.yml`; app usa Postgres externo (`DATABASE_URL`) | `docker compose config` | Subir no Coolify (deploy 1.2, 2.1–2.3) |
-| Heartbeat do worker e monitor externo | Faltando (requisito do go-live, decidido em 21/12/2026) | `HEARTBEAT_URL` lida, nenhuma tarefa a chama | — | Alerta por Telegram; plano em `docs/deploy/plano-monitoramento-logs.md`; cards `openspec/changes/deploy-heartbeat-worker` e `deploy-monitor-externo` |
-| Logs da aplicação | Faltando | `observabilidade/logs.py` nunca chamado; o app não registra logs próprios | — | Pós-go-live |
-| Backup | Fora (adiado pelo Joel) | — | — | — |
-| Planos, oferta, painel, config por tabela, clarificação, governança de prompts | Fora do MVP | changes sem tarefas feitas; `tehia config set` é esboço vazio | — | — |
-| Guarda de crise por palavras | Existe, fica como está | `EtapaCrise` é a 1ª etapa do roteador | fake | Fora do MVP (nada a fazer) |
-| Conector para o Muse (gamificação) | Só planejado, nada implementado | [pesquisa](etapa0-muse.md), [PRD](prd-conector-muse.md), change `conector-muse-gamificacao` | — | Parte A (sem a API publicada), depois parte B (publicar e testar no Muse) |
+Desafios em grupo. A web é o centro; WhatsApp e Muse são canais. Tarefa privada não vale ponto, mas vale como dia ativo, e nunca é exposta. Assuntos públicos: estudos, leitura, idiomas, projeto pessoal e criação.
 
-## O que dá para lançar hoje
+| Parte | O que entrega | Flags |
+|---|---|---|
+| 1 e 2 | Conta web por link de e-mail, desafios, convite, salas, ligação com o WhatsApp | `WEB_ATIVA`, `DESAFIOS_ATIVOS`, `SALAS_ATIVAS`, `LIGAR_WHATSAPP_ATIVO` |
+| 3 | Retrospectiva em cartão e cobrança por Pix | `RETROSPECTIVA_ATIVA`, `COBRANCA_ATIVA` |
 
-**Beta fechado, até 10 convidados conhecidos do Joel, gratuito, por convite direto (sem landing).**
+Guia de ativação: [bora-junto.md](../deploy/bora-junto.md).
 
-- **Onde:** como na demonstração, numa máquina do Joel com a Evolution já pareada localmente, ou no Coolify se ele subir. **Banco limpo e só do beta** (nunca o de desenvolvimento: os testes de integração deixam usuários ativos com números aleatórios, e o worker escreveria para eles).
-- **Ligado:** cadastro com consentimento, captura por texto (e áudio, se houver chave Groq), lembrete de 3 toques com resposta 1/2/3, comandos, check-in da manhã, pontos, meta, fechamento e resumo (`FECHAMENTO_ATIVO=true`), com as duas variáveis de lembrete definidas.
-- **Opcional:** `CARDS_ATIVOS` (o card só sai no dia 7) e `BATERIA_ATIVA` com `BATERIA_ENCERRAMENTO`.
-- **Desligado:** `ENQUETE_ATIVA`, `ECO_ATIVO`, `ROTEAMENTO_IA_ATIVO`, `DEMO_ATIVA`; guildas e cutucada podem esperar.
-- **Operação manual:** o Joel envia antes o termo de uso e o aviso de privacidade (com "não é serviço de saúde nem de emergência" e 18+) e confere a idade; acompanha pelo celular se lembretes e check-ins chegam (o monitor é requisito do go-live e ainda não está implementado; não há logs do app); reinicia API e worker à mão se algo cair; promove da fila à mão se algum dia lotar (com 10 pessoas, não lota).
-- **Limitações aceitas:** sem backup, WhatsApp não oficial, servidor em casa, sem enquete, sem meta no onboarding e sem sugestão pela bateria.
+### Telas do portal (sem endereço público ainda)
 
-## Impedimentos para esse lançamento
+`/conheca`, `/entrar`, `/cadastro`, `/`, `/espaco`, `/desafios/novo`, `/desafios/[id]`, `/desafios/[id]/sala`, `/convite/[token]`, `/conta`, `/avisos/desligar`, `/termo`.
 
-**Bloqueios reais** (em ordem de gravidade):
+## Última verificação (Juntos, ondas 1 e 2)
 
-| # | Bloqueio | Por quê | Quem | Menor passo |
-|---|---|---|---|---|
-| 1 | Sem ambiente de produção | Coolify não subiu; banco do app (Supabase) não confirmado | Joel (infra) | Subir o Compose no Coolify com as variáveis, ou rodar o beta na máquina da demo com banco novo |
-| 2 | WhatsApp não pareado no servidor do beta | Sem número pareado não há canal | Joel | Parear o número dedicado na Evolution do ambiente escolhido |
-| 3 | Chaves de IA e transcrição no ambiente | Sem OpenRouter a captura não extrai tarefas; sem Groq o áudio responde "não consegui ouvir" | Joel | Cadastrar as chaves no ambiente (nunca no git) |
-| 4 | Termo de uso, privacidade e 18+ só em [rascunho](../legal/termo-de-uso.md), com campos a preencher | O consentimento do cadastro não cobre termos; nada barra menores | Joel (texto) | Revisar e preencher o rascunho, enviar à mão aos 10 convidados; no código, depois |
-| 5 | Banco limpo para o beta | O de desenvolvimento tem usuários de teste ativos | Joel/infra | Criar banco novo e rodar `alembic upgrade heads` |
-| 6 | Monitor e heartbeat não implementados (requisito do go-live, decidido em 21/12/2026) | Queda do worker passaria sem aviso | Dev (código) e Joel (Telegram) | Implementar o plano de `docs/deploy/plano-monitoramento-logs.md` (vigia externo + alerta por Telegram) |
+- ruff, mypy e import-linter sem erros; 2.025 testes unitários e 411 de integração passando.
+- Portal: typecheck, lint, testes e build sem erros.
+- Navegador em 320 e 360 px. Sem conferir: toque em "Bora junto", comemoração depois da sessão e desktop.
+- **Não testado:** Mercado Pago real, celular físico, Safari (Compartilhar), e-mail real, domínio com HTTPS e novidades no WhatsApp real.
 
-**Melhorias (não bloqueiam o beta de 10):** promoção da fila ligada e com aviso; enquete após voto real; meta no fim do onboarding; sugestão pela bateria; logs da aplicação; validação do Compose no CI; runbook; smoke pós-deploy; trocar o telefone de teste dos testes (repo público); decisão da landing e do túnel.
+## O que falta
 
-**Riscos (registrados, sem tarefa):**
-- Sem backup: falha do servidor ou do Supabase perde os dados do piloto (aceito pelo Joel).
-- Sem monitor (ainda não implementado; requisito do go-live): queda do worker passa sem aviso e os lembretes somem em silêncio.
-- WhatsApp não oficial: banimento derruba o piloto.
-- Servidor em casa: queda de luz ou internet para os lembretes (recupera até 2 h).
-- Crise: só a guarda por palavras existente (CVV 188 e SAMU 192), sem revisão profissional; crise fora do MVP.
+Depende de decisão ou cadastro:
 
-## Worktrees e branches
+1. Confirmar o bot respondendo a um "FIZ" no WhatsApp.
+2. Domínio do portal, serviço de e-mail, `WEB_CABECALHO_IP` e `COMPOSE_PROFILES=portal`.
+3. Preencher os campos `[A PREENCHER]` do termo, com revisão jurídica.
+4. Conta no Mercado Pago (pessoa física ou CNPJ), contador ou advogado, política de devolução, prazo de guarda e um Pix real de R$ 29,90.
+5. Decidir se o preço aparece em `/conheca`.
 
-Consolidação feita: `integracao/mvp-features` e `docs/cards-deploy-coolify` (8 cards OpenSpec de deploy) entraram na `main`. Fora, de propósito: `router/a-crise-lembrete-integracao` e seu teste não commitado (crise fora do MVP). As demais branches remotas não têm conteúdo fora da `main`. Nenhuma worktree ou branch foi apagada.
+Pendências menores de código, achadas em revisão:
 
-Deploy: o [checklist](../deploy/checklist-coolify.md) propõe imagens no GHCR e nginx; parte dos cards assume o desenho antigo (Coolify compila, túnel). Decidir na seção 7 do checklist antes de executar os cards.
+- A tela "Juntos" trava também os desafios encerrados a cada atualização; pode ficar lenta com muito histórico.
+- Devolução pendente não é acompanhada pelo worker.
+- Texto e imagem do cartão são buscados em pedidos separados.
+- Toda recusa do provedor de pagamento aparece como documento inválido (há log).
+- Estornar uma cobrança divergente não reabre o desafio.
 
-## Configurar antes de ligar
+## O que existe no código
 
-- `LEMBRETE_ESPACAMENTO_RECUPERACAO_MINUTOS` (1 a 120): sem ela, lembrete com mais de 5 minutos de atraso não é enviado.
-- `LEMBRETE_INTERVALO_REDUZIDO_MINUTOS` (31 ou mais): liga a redução de ritmo.
-- `BATERIA_ENCERRAMENTO`: data de encerramento da fase; o apagamento da bateria roda a partir dela.
-- `ESPACAMENTO_ENVIOS_SEGUNDOS` (padrão 2; 0 desliga): intervalo entre envios em massa.
-- `CARDS_ATIVOS` (padrão `false`): liga os cards dos dias 7 e 21; exige também `FECHAMENTO_ATIVO`.
-- `ENQUETE_ATIVA` e `ECO_ATIVO`: `false` até a validação do voto real (2.1).
+Tudo na `main`. "Flag" indica que o padrão do código é desligado. O valor em produção das flags anteriores ao "Bora junto", e quais chaves estão configuradas lá, **não foram conferidos**.
 
-### Chaves ligadas no dia 1 do Desafio (D7)
+| Recurso | Flag | Falta ou ressalva |
+|---|---|---|
+| Webhook, fila, worker e healthcheck do worker | — | — |
+| Cadastro pelo WhatsApp com consentimento, turma com vagas, fila e limite diário | — | O aceite do WhatsApp não cobre termo nem 18+ |
+| Promoção da fila quando abre vaga | — | **Não ligada**: nada chama `PromoverNaTurmaCasoDeUso`; sem aviso |
+| Captura por texto, áudio e encaminhada | — | Precisa das chaves de IA e transcrição; teste real de áudio e encaminhada sem registro |
+| Comandos (AJUDA, PAUSAR, VOLTAR, APAGAR, peso) e concluir sem lembrete | — | — |
+| Lembrete de 3 toques, teto e recuperação de atrasados | — | Teto e recuperação dependem de duas variáveis |
+| Check-in da manhã, pontos e meta | — | Meta no fim do onboarding não feita |
+| Fechamento do dia e resumo | `FECHAMENTO_ATIVO` | — |
+| Bateria do dia | `BATERIA_ATIVA` + `BATERIA_ENCERRAMENTO` | Sugestão de atividades não feita |
+| Cards dos dias 7 e 21 | `CARDS_ATIVOS` + `FECHAMENTO_ATIVO` | — |
+| Cutucada de convite | `CUTUCADA_ATIVA` | — |
+| Guildas, ranking e página `/g/{token}` | `GUILDAS_ATIVAS` | Página não testada no celular |
+| Enquete do WhatsApp | `ENQUETE_ATIVA` | Voto real não confirmado |
+| Roteamento por IA | `ROTEAMENTO_IA_ATIVO` | — |
+| API administrativa da cadeia de IA | `ADMIN_API_TOKEN` | O token não é repassado explicitamente no Compose de produção |
+| Conector do Muse ([guia](../conector-muse.md)) | `MUSE_ATIVO` | Change com tarefas abertas |
+| Bora junto (web) | ver tabela acima | — |
+| Demonstração ([roteiro](roteiro-demo.md)) | `DEMO_ATIVA` | Sem ensaio cronometrado |
+| Guarda de crise por palavras | — | Existe e fica como está; crise fora do MVP |
 
-Só estas (todas `false` por padrão no `.env.example`): `FECHAMENTO_ATIVO`, `CARDS_ATIVOS`, `CUTUCADA_ATIVA`, `GUILDAS_ATIVAS` e `BATERIA_ATIVA`, mais `NUMERO_TEHIA`, `URL_PUBLICA` e `BATERIA_ENCERRAMENTO`. Manter `GUILDAS_BLOQUEIO_DIA8=true`.
+## Pendências técnicas e riscos
 
-Ficam desligadas: `ENQUETE_ATIVA`, `ECO_ATIVO`, `ROTEAMENTO_IA_ATIVO` (decisão 7) e `DEMO_ATIVA` (só para apresentação).
+- **Monitor externo e heartbeat:** `HEARTBEAT_URL` é lida, mas nada a chama. Era requisito do go-live; produção subiu sem ele. Queda do worker pode passar sem aviso. Plano em [plano-monitoramento-logs.md](../deploy/plano-monitoramento-logs.md).
+- **Backup:** não há nada no repositório (adiado pelo dono).
+- **Limpeza de 30 dias das mensagens guardadas na Evolution** (decisão 6): não encontrada no código nem no Compose.
+- **Contêiner da aplicação** roda como root (`Dockerfile` sem `USER`).
+- **Termo e privacidade:** [rascunho](../legal/termo-de-uso.md) sem revisão jurídica.
+- **WhatsApp não oficial** (banimento derruba o canal) e **servidor em casa** (queda de luz ou internet; lembretes são recuperados até 2 h).
 
-Roteiros para validar antes: [roteiro-validacao-d8.md](roteiro-validacao-d8.md).
+## Deploy
 
-## Escopo desta entrega (decisões do Joel)
+`verificar` verde na `main` dispara `deploy.yml`: publica `theia-api` e `theia-portal` no GHCR e aciona o Coolify, que sobe `docker-compose.prod.yml` (migração `alembic upgrade heads` na subida). O banco do app é externo (`DATABASE_URL`). Passos, variáveis e rollback: [checklist](../deploy/checklist-coolify.md). Os cards `openspec/changes/deploy-*` continuam com as caixas quase todas desmarcadas, embora parte já esteja feita.
 
-- O MVP é **gratuito**: sem pagamento nem oferta paga. Métrica de sucesso: voltar no 3º dia (decisão 5).
-- **Fora desta entrega:** protocolo de crise (o código existente não é removido nem ampliado), oferta por Pix, "quebra isso" com IA, check-in de remédio e humor, relatório ao psicólogo, aliado familiar, resumo semanal, planos, métrica viral, fase 2 das guildas, painel de configurações, clarificação conversacional.
-- Lote `a-onda1-4` (teste de integração crise x lembrete) **cancelado** em 21/12/2026: crise fora do MVP. A branch `router/a-crise-lembrete-integracao` não deve ser mesclada.
-- Backup: adiado pelo Joel (riscos acima).
-- Monitor e heartbeat: requisito do go-live desde 21/12/2026, ainda não implementado. Alerta por Telegram; fase 2 com o Grafana/Loki já existente. Plano em `docs/deploy/plano-monitoramento-logs.md`; cards de heartbeat e monitor em `openspec/changes/`.
-- Bateria apagada no fim da fase, após o Desafio (D6). Mensagem encaminhada: original guardado na Evolution por 30 dias, com limpeza diária (decisão 6).
+## Escopo e decisões
 
-## Decisões
-
-Decisões de produto das ondas 5 a 7 (D1 a D9) em [desafio-21-dias.md](desafio-21-dias.md); decisões 1 a 9 da onda 6 em [decisoes-onda-6.md](decisoes-onda-6.md). Decisões técnicas em `docs/adrs/`.
+- MVP gratuito, sem oferta nem planos. A cobrança por Pix do Bora junto existe no código, desligada. Métrica: voltar no 3º dia.
+- Crise fora do MVP. A branch `router/a-crise-lembrete-integracao` não deve ser mesclada.
+- Decisões de produto: [desafio-21-dias.md](desafio-21-dias.md) (D1 a D9) e [decisoes-onda-6.md](decisoes-onda-6.md). Técnicas: [docs/adrs/](../adrs/). Especificações e tarefas: `openspec/`.
 
 ## Regras deste diretório
 
 - Antes de auditar: `git fetch` e conferir que o branch não está atrás de `origin/main`.
-- Este é o único arquivo de status.
-- Decisões em `docs/adrs/`; especificações e tarefas em `openspec/`.
-- Sem datas no projeto (decisão do Joel): usar ondas e ordem, não calendário.
+- Este é o único arquivo de status; os outros apontam para cá.
+- Sem datas em cronograma: usar ondas e ordem.

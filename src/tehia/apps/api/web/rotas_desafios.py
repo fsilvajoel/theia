@@ -5,6 +5,7 @@ Desafio alheio, inexistente ou id malformado têm a mesma resposta 404.
 """
 
 from collections.abc import Mapping
+from dataclasses import asdict
 from datetime import date, datetime
 from typing import Final
 from uuid import UUID
@@ -24,8 +25,13 @@ from tehia.modulos.desafios.casos_de_uso.participate import (
     MarkStatus,
     Participation,
 )
-from tehia.modulos.desafios.casos_de_uso.view import ChallengeCard, ChallengeView, ViewChallenges
-from tehia.modulos.desafios.dominio.challenge import ChallengeId, Topic, local_day
+from tehia.modulos.desafios.casos_de_uso.view import (
+    ChallengeSummary,
+    ChallengeView,
+    ViewChallenges,
+)
+from tehia.modulos.desafios.dominio.challenge import ChallengeId, Phase, Topic, local_day
+from tehia.modulos.salas.casos_de_uso.rooms import RoomPerson, RoomService
 from tehia.shared.conversa.acoes import TipoEvento
 from tehia.shared.dias_ativos import celebration, current_streak
 from tehia.shared.erros import Erro
@@ -37,6 +43,7 @@ from .contratos import (
     ChallengeInput,
     CompletionOutput,
     DayInput,
+    HomeCard,
     IdOutput,
     InviteInput,
     InviteLink,
@@ -99,11 +106,31 @@ def _participation(context: WebContext, work: WebWork) -> Participation:
     return Participation(work.challenges, context.config.secret, work.days)
 
 
+async def _focusing(
+    rooms: RoomService, user_id: UsuarioId, card: ChallengeSummary, now: datetime
+) -> list[RoomPerson]:
+    # Fora do andamento não há o que mostrar na tela inicial: nem se consulta.
+    if card.phase not in (Phase.OPEN, Phase.RUNNING):
+        return []
+    live = await rooms.live(user_id, card.id, now)
+    return [] if live is None else live.people
+
+
 @router.get("/desafios")
-async def list_challenges(session: Registered, context: Context) -> list[ChallengeCard]:
+async def list_challenges(session: Registered, context: Context) -> list[HomeCard]:
+    now = context.deps.clock.agora()
+    user_id = session.user_id
+    # O escopo segura as travas dos desafios até o fim da leitura.
     async with context.deps.scope() as work:
         view = ViewChallenges(work.challenges, work.days)
-        return await view.mine(session.user_id, context.deps.clock.agora())
+        rooms = RoomService(work.rooms) if context.deps.rooms_enabled else None
+        return [
+            HomeCard(
+                **asdict(card),
+                focusing=None if rooms is None else await _focusing(rooms, user_id, card, now),
+            )
+            for card in await view.home(user_id, now)
+        ]
 
 
 @router.post("/desafios", status_code=201)

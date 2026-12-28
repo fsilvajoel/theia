@@ -1,6 +1,6 @@
 # Bora junto: desenho do MVP
 
-Situação: aprovado pelo dono; entregas 1 e 2 implementadas com as flags desligadas.
+Situação: aprovado pelo dono; as quatro entregas, a retrospectiva e a cobrança estão na `main`, com as flags desligadas. Onde o texto abaixo divergir da seção 14, vale a seção 14. Guia de ativação: [bora-junto.md](../../deploy/bora-junto.md).
 
 Marcas usadas: **[Joel]** decisão dele; **[proposta]** escolha feita ao escrever, aberta a correção.
 
@@ -277,3 +277,31 @@ Os números são metas de partida, sem base estatística.
 ## 13. Fica com quem constrói
 
 Nomes de rotas, desenho das tabelas, componentes das telas e provedor de e-mail, desde que barato, trocável por porta e sem receber conteúdo de tarefa. Contratar ou publicar em produção depende do ok do Joel.
+
+## 14. Como ficou na implementação
+
+Decisões tomadas ao construir (vieram dos planos de execução, removidos depois de entregues; o histórico do git os guarda).
+
+### Conta
+
+- `entrar` limita 5 envios por hora por e-mail (resposta 202 neutra) e 200 envios a cada 15 minutos no total (429). O teto de 10 por IP só vale com `WEB_CABECALHO_IP`. `confirmar` não tem teto global.
+- Pedir outro link antes de 60 segundos: 202 neutro, sem envio.
+- Conta nascida na web é uma linha de `usuarios` com `canal='web'` e `telefone` nulo.
+
+### Desafio
+
+- O token do convite é derivado do segredo, do id e da versão do convite: o dono pode rever o link e o banco guarda só o resumo. Remover alguém troca o link.
+- O primeiro desafio é grátis uma vez por conta (`desafios_gratis`). Os seguintes nascem aguardando liberação; entrar antes dela responde 409 `aguardando_liberacao`. Se a liberação vier depois do início escolhido, ele começa no dia da liberação.
+- O calendário do desafio segue o fuso de quem criou; o dia de cada marcação segue o fuso da pessoa. Os dias de quem entrou depois contam a partir da entrada.
+- `dias_de_quem_saiu` guarda, sem ligação com a pessoa, o que quem saiu tinha somado. `dias_guardados` preserva as datas para a própria pessoa (apagar a conta remove).
+- `POST /api/desafios/{id}/proxima` entra na rodada seguinte sem link; 404 se o link dela foi trocado.
+- No Compose de produção, o portal só sobe com `COMPOSE_PROFILES=portal`.
+
+### Sessão de 25 minutos
+
+- Uma só sessão aberta por desafio; toques simultâneos dão uma sessão só. O tempo é contado pelo servidor.
+- Só participantes de desafio liberado e em andamento veem e entram. Quem já está numa sessão que passa do último dia continua a vê-la até o fim.
+- A resposta (Fiz, Avancei ou Travei) vale do fim da sessão até o fim do dia seguinte, uma vez só, e nunca chega ao grupo, nem como contagem, evento ou log.
+- "Fiz" grava em `dias_guardados` o dia do **início** da sessão, no fuso da pessoa.
+- Dá para "Sair" durante a sessão (sem pergunta final) e voltar; sessão vazia deixa de existir. Fechar a aba ou travar o celular não é sair.
+- Aviso por e-mail: só com 5 minutos ou mais pela frente, das 9h às 21h (21:00 não) no fuso da pessoa, no máximo 1 por dia, sem apelido, com link de desligar que não exige login. Envio que falha não é repetido.

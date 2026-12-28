@@ -26,4 +26,6 @@ class FluxoAjuda(FluxoPorPassos):
     ) -> Resultado[list[Acao], list[Erro]]:
         challenges = self._config is not None and self._config.get("desafios_ativos") == "true"
         key = "lista_com_desafio" if challenges else "lista"
+        if self._config is not None and self._config.get("jogo_unico_ativo") == "true":
+            key += "_jogo_unico"
         return Ok([EnviarTexto(ChaveTexto(f"comandos.ajuda.{key}"))])

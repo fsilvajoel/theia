@@ -1,6 +1,6 @@
 # Roteiro de demonstração (5 minutos)
 
-Para quem apresenta. Foram testados com WhatsApp de verdade: cadastro, anotação por texto, card, lembrete (resposta "Fiz") e resumo. **Ainda não testados:** o roteiro inteiro cronometrado, áudio, `RANKING` e a página no celular.
+Para quem apresenta. Cobre só o canal WhatsApp, não o "Bora junto". Foram testados com WhatsApp de verdade: cadastro, anotação por texto, card, lembrete (resposta "Fiz") e resumo. **Ainda não testados:** o roteiro inteiro cronometrado, áudio, `RANKING` e a página no celular.
 
 ## Antes da reunião
 
@@ -36,7 +36,7 @@ cd ~/tehia-evolution
 ./demo.sh worker     # outro terminal
 ```
 
-A onda 4 já está na `main`: informe o checkout da `main` com `REPO=<caminho>` (o padrão do script ainda aponta para a worktree antiga `integracao/onda4`, que não existe mais). Ele não define `URL_PUBLICA`: sem isso, o ranking não traz um link que o celular abra.
+Informe o checkout da `main` com `REPO=<caminho>` (o padrão do script, fora do repositório, pode apontar para uma worktree que não existe mais). Sem `URL_PUBLICA`, o ranking não traz um link que o celular abra.
 
 ## Comandos
 
@@ -63,7 +63,7 @@ Mostrar o ensaio do mesmo dia no histórico da conversa e a página do ranking n
 
 ## Não prometer
 
-- O produto não está no ar e não tem usuários reais.
+- Não dizer que há usuários reais.
 - A demonstração usa dados de exemplo.
 - Plano pago e oferta não existem (o MVP é gratuito). O card do dia 21 existe, mas não está no roteiro.
 - O protocolo de crise não entra nesta entrega: não apresentar a Tehia como apoio de saúde.

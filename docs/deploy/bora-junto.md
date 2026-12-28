@@ -1,6 +1,8 @@
 # Publicar o Bora junto (conta web, desafios, sessões e ligação do WhatsApp)
 
-Repo público: nada de IP, host, URL de painel ou segredo aqui. Base: [checklist do Coolify](checklist-coolify.md).
+Repo público: nada de IP, host, URL de painel ou segredo aqui. Base: [guia de deploy](checklist-coolify.md).
+
+**Situação:** o código está na `main` e em produção com todas as flags desligadas; o portal não está publicado.
 
 ## Antes de publicar (obrigatório)
 
@@ -113,6 +115,7 @@ Tudo desligado por padrão. Cadastrar uma vez no Coolify; o Compose repassa a `a
 | `RETROSPECTIVA_ATIVA` | `true` para ligar o cartão de retrospectiva (seção 10); exige `DESAFIOS_ATIVOS` |
 | `RETROSPECTIVA_SITE` | opcional; texto do rodapé do cartão, sem caminho (ex.: `<dominio-portal>`) |
 | `COBRANCA_ATIVA` | `true` para cobrar por Pix (seção 11); exige `DESAFIOS_ATIVOS` e as três `MERCADO_PAGO_*` |
+| `JOGO_UNICO_ATIVO` | `true` para o WhatsApp e o Muse falarem de dias ativos e sequência, sem pontos, peso, meta, guildas, cards dos dias 7 e 21 nem resumo noturno. Não depende de outra flag e desligar volta ao comportamento anterior |
 | `MERCADO_PAGO_TOKEN` | token do provedor (seção 11). Primeiro o de teste |
 | `MERCADO_PAGO_SEGREDO_AVISO` | segredo que o provedor usa para assinar o aviso (seção 11) |
 | `MERCADO_PAGO_URL_AVISO` | endereço público do aviso: `https://<dominio-api>/pagamentos/aviso/mercadopago` |
@@ -263,4 +266,4 @@ Falhas:
 
 - Ligar: flags em ordem, com teste antes de cada uma (seções 6, 10 e 11).
 - Desligar: flag de cobrança primeiro. Cobranças abertas não são canceladas sozinhas; o worker cuida delas enquanto a credencial existir.
-- Migrações `0029` (cartão) e `0030` (cobrança) não são desfeitas pela volta de imagem. O código anterior funciona com elas no lugar, então o normal é deixar. Desfazer (`alembic downgrade 0028_whatsapp_link`) **apaga o registro de todos os pagamentos** e as autorizações de apelido: só com cópia do banco e o ok do Joel.
+- Migrações `0029` (cartão) e `0030` (cobrança) não são desfeitas pela volta de imagem, e uma imagem anterior a elas não as conhece: o `migrar` falha (seção 9, passo 4). O normal é desligar as flags e corrigir para a frente, sem voltar a imagem. Desfazer (`alembic downgrade 0028_whatsapp_link`) **apaga o registro de todos os pagamentos** e as autorizações de apelido: só com cópia do banco e o ok do Joel.

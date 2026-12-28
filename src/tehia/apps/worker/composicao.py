@@ -16,6 +16,7 @@ from functools import partial
 from procrastinate import App
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker
 
+from tehia.adaptadores.banco.dias_ativos import SqlActiveDays
 from tehia.adaptadores.banco.eventos import EventosSQL
 from tehia.adaptadores.banco.mensagens_recebidas import MensagensRecebidasRepositorio
 from tehia.adaptadores.banco.sessao import criar_engine
@@ -49,6 +50,8 @@ from tehia.modulos.comandos.fluxos.ajuda import FluxoAjuda
 from tehia.modulos.comandos.fluxos.apagar import ApagarDadosUsuario, FluxoApagar
 from tehia.modulos.comandos.fluxos.ligar_whatsapp import FluxoLigarWhatsapp
 from tehia.modulos.comandos.fluxos.pausar import FluxoPausar
+from tehia.modulos.comandos.fluxos.peso import WeightRetiredFlow
+from tehia.modulos.comandos.fluxos.progresso import GoalAsProgressFlow, ProgressFlow
 from tehia.modulos.comandos.fluxos.voltar import FluxoVoltar
 from tehia.modulos.conversa.app.etapa_ack import EtapaAck
 from tehia.modulos.conversa.app.etapa_comando import COMANDOS_PADRAO, EtapaComando
@@ -100,6 +103,7 @@ from tehia.shared.erros import Erro
 from tehia.shared.ids import UsuarioId
 from tehia.shared.portas.canal import CanalPort, MensagemRecebida, RespostaOpcao
 from tehia.shared.portas.crise import DetectorCrisePort, SinalCrise
+from tehia.shared.portas.dias_ativos import ActiveDaysPort
 from tehia.shared.portas.eventos import EventoDominio, EventosPort
 from tehia.shared.portas.fila import FilaPort
 from tehia.shared.portas.ia import CODIGO_IA_INDISPONIVEL, ErroIA, IAPort
@@ -186,6 +190,7 @@ class Portas:
     muse_secret: str | None = field(default=None, repr=False)
     challenges: ChallengeAccess | None = None
     linking: PhoneSideLinking | None = None
+    active_days: ActiveDaysPort | None = None
 
 
 class _DetectorCriseAdaptado:
@@ -222,6 +227,7 @@ def registro_de_fluxos(portas: Portas) -> RegistroFluxos:
         GuildService(portas.guilds), portas.config, _render_with(portas.textos)
     )
     reminder_flow = FluxoLembrete(portas.lembretes, portas.config, portas.reminder_completion)
+    single_game = portas.config.get("jogo_unico_ativo") == "true"
     return RegistroFluxos(
         [
             FluxoOnboarding(
@@ -234,7 +240,9 @@ def registro_de_fluxos(portas: Portas) -> RegistroFluxos:
             FluxoVoltar(),
             FluxoApagar(portas.apagar_dados),
             FluxoAjuda(portas.config),
-            montar_fluxo_peso(portas.tarefas, portas.alteracao_peso),
+            WeightRetiredFlow()
+            if single_game
+            else montar_fluxo_peso(portas.tarefas, portas.alteracao_peso),
             build_done_flow(
                 portas.tarefas,
                 portas.lembretes,
@@ -242,7 +250,7 @@ def registro_de_fluxos(portas: Portas) -> RegistroFluxos:
                 portas.perguntas,
                 reminder_flow,
             ),
-            FluxoCaptura(portas.extrator, portas.tarefas),
+            FluxoCaptura(portas.extrator, portas.tarefas, show_weight=not single_game),
             reminder_flow,
             FluxoCutucada(portas.invites, portas.config, _render_with(portas.textos)),
             FluxoCard(
@@ -253,8 +261,15 @@ def registro_de_fluxos(portas: Portas) -> RegistroFluxos:
             FluxoConsentimentoBateria(portas.bateria),
             FluxoBateria(portas.bateria, portas.config),
             FluxoRevogarBateria(portas.bateria),
-            montar_fluxo_meta(portas.dias),
-            *(build_muse_flows(portas.muse, portas.muse_secret) if portas.muse else ()),
+            GoalAsProgressFlow(portas.active_days)
+            if single_game
+            else montar_fluxo_meta(portas.dias),
+            ProgressFlow(portas.active_days),
+            *(
+                build_muse_flows(portas.muse, portas.muse_secret, single_game=single_game)
+                if portas.muse
+                else ()
+            ),
             *(
                 (FluxoDesafio(portas.challenges, portas.config, _render_with(portas.textos)),)
                 if portas.challenges
@@ -473,7 +488,12 @@ def portas_da_sessao(sessao: AsyncSession, compartilhadas: Compartilhadas) -> Po
         concluir_onboarding=ConcluirOnboardingSQL(sessao),
         apagar_dados=partial(montar_apagar_dados(sessao), require_account=True),
         reservar_vaga=montar_reservar_vaga(sessao, compartilhadas.relogio),
-        reminder_completion=montar_reminder_completion(sessao, compartilhadas.relogio),
+        reminder_completion=montar_reminder_completion(
+            sessao,
+            compartilhadas.relogio,
+            single_game=compartilhadas.config.get("jogo_unico_ativo") == "true",
+        ),
+        active_days=SqlActiveDays(sessao),
         invites=montar_invites(sessao),
         bateria=montar_bateria(sessao),
         cards=SqlCardRepository(sessao),

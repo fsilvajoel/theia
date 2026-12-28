@@ -6,12 +6,12 @@ O Compose só é validado à mão (`docker compose config -q`). Uma variável re
 
 ## What Changes
 
-- Passo no job `static` do `ci.yml` e do `deploy.yml` que roda `docker compose -f infra/deploy/docker-compose.yml config -q`.
-- Valores fictícios fixos no passo, marcados como não secretos, para as variáveis obrigatórias (`IMAGE_TAG`, `DATABASE_URL`, `AUTHENTICATION_API_KEY`, `EVOLUTION_DB_PASSWORD`, `WEBHOOK_APIKEY`).
+- Passo no `verificar.yml` que roda `docker compose -f docker-compose.prod.yml config -q`.
+- Valores fictícios fixos no passo, marcados como não secretos, para as variáveis obrigatórias (`DATABASE_URL` na produção; `AUTHENTICATION_API_KEY`, `EVOLUTION_DB_PASSWORD` e `WEBHOOK_APIKEY` no dev).
 - O mesmo para o Compose de dev (raiz + `compose.dev.yml`).
 - Checagens extras no de produção: `ESPACAMENTO_ENVIOS_SEGUNDOS` no `worker` e nenhuma porta no host.
 
 ## Out of Scope
 
-- Criar os workflows e o Compose de produção (`deploy-pipeline-producao`, que vem antes).
+- Mudar o fluxo de deploy ou o Compose de produção.
 - Build e publicação da imagem.

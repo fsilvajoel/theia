@@ -56,10 +56,12 @@ async def complete_task(
     task_id: UUID,
     *,
     source: Literal["muse", "web"],
+    single_game: bool = False,
 ) -> CompletionResult:
     """Uma transação: trava a pessoa, conclui, pontua e fecha as perguntas do lembrete.
 
-    ``source`` vai no lançamento de pontos, no lugar do id da mensagem.
+    ``source`` vai no lançamento de pontos, no lugar do id da mensagem. Com
+    ``single_game``, o progresso devolvido traz também os dias ativos.
     """
     async with AsyncSession(engine) as session, session.begin():
         # FOR SHARE: o APAGAR (FOR UPDATE) espera o commit; apagada, a pessoa não é achada.
@@ -84,7 +86,9 @@ async def complete_task(
         latest = await tasks.lembrete_recente(user_id)
         await tasks.registrar_resposta(user_id, task_id, now)
         await tasks.encerrar_toques(user_id, task_id)
-        progress = await montar_reminder_completion(session, clock).concluir(
+        progress = await montar_reminder_completion(
+            session, clock, single_game=single_game
+        ).concluir(
             PedidoConclusao(
                 usuario_id=user_id,
                 tarefa_id=task_id,

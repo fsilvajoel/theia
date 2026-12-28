@@ -2,16 +2,17 @@
 
 > Para quem usa a Tehia no WhatsApp. Frases curtas, sem culpa.
 > Itens marcados com **(em breve)** ainda não estão ligados para todo mundo.
+> O app na web, com desafios em grupo, ainda não está aberto.
 
 ## 1. O que é a Tehia
 
-A Tehia é uma secretária no WhatsApp. Você manda o que precisa lembrar. Ela anota e te chama na hora certa.
+A Tehia faz companhia para você fazer as coisas. No WhatsApp, você manda o que precisa lembrar. Ela anota e te chama na hora certa.
 
 - Funciona por texto e por áudio.
 - Ela fala pouco e sem cobrança.
 - Ela ainda é um protótipo: pode errar, e vai melhorando com o uso.
 
-A Tehia **não trata TDAH**, não promete melhora de sintomas e não substitui acompanhamento de saúde.
+A Tehia **não é serviço de saúde**: não promete melhora de sintomas e não substitui acompanhamento de saúde.
 
 ## 2. Como começar
 
@@ -46,7 +47,7 @@ Escreva normalmente.
 Grave e envie. A Tehia ouve, transforma em texto e **descarta o áudio** (não guardamos áudio). Se não conseguir ouvir, ela pede para você mandar de novo ou escrever.
 
 ### Mensagem encaminhada
-Você pode encaminhar uma mensagem que recebeu. A Tehia entende como tarefa e confirma com você antes de guardar. O texto original não fica guardado.
+Você pode encaminhar uma mensagem que recebeu. A Tehia entende como tarefa e confirma com você antes de guardar. A tarefa não leva o texto original; uma cópia pode ficar no servidor de mensagens do WhatsApp da Tehia.
 
 ### Confirmação: 1, 2, 3 ou 4
 Antes de guardar, a Tehia mostra como entendeu e pergunta o que fazer:
@@ -58,7 +59,7 @@ Antes de guardar, a Tehia mostra como entendeu e pergunta o que fazer:
 | **3. Mudar peso** | Troca o peso da tarefa (leve, média ou crítica). |
 | **4. Descartar** | Não guarda nada. |
 
-Você pode tocar na opção da enquete do WhatsApp ou responder só com o número. Se a confirmação demorar demais, ela expira e nada é guardado: é só mandar de novo.
+Responda só com o número. Se a confirmação demorar demais, ela expira e nada é guardado: é só mandar de novo.
 
 Se a Tehia não entender, ela diz e pede para você escrever de outro jeito.
 
@@ -163,7 +164,7 @@ Escreva em maiúsculas ou minúsculas, tanto faz.
 
 - **Não guardamos áudio.** Transcrevemos e descartamos.
 - **Não pedimos dado de saúde.** Nada de diagnóstico, remédio ou humor.
-- **Não tratamos TDAH.** A Tehia é uma secretária, não um tratamento.
+- **Não somos serviço de saúde.** A Tehia não é tratamento.
 - Guardamos o que o serviço precisa: seu nome, seu horário de check-in, suas tarefas e seus pontos.
 - Os textos que passam por inteligência artificial vão sem seus dados pessoais.
 - Você apaga tudo quando quiser, com `APAGAR`.
@@ -189,4 +190,4 @@ Texto completo: `docs/legal/termo-de-uso.md`.
 
 **Quero sair de vez.** Mande `APAGAR` e confirme.
 
-**A Tehia cura o TDAH?** Não. Ela só ajuda a lembrar, sem culpa.
+**A Tehia é um tratamento?** Não. Ela só ajuda a lembrar, sem culpa.

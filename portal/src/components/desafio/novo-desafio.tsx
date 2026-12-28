@@ -75,7 +75,7 @@ export function NovoDesafio() {
     <main className={PAGE}>
       <PageHeader
         title="Novo desafio"
-        back={{ href: "/", label: "Início" }}
+        back={{ href: "/", label: "Juntos" }}
       />
       <form onSubmit={submit} className="flex flex-col gap-6">
         <fieldset>

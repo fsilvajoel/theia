@@ -185,13 +185,14 @@ class SqlChallengeRepository(ChallengeRepository):
             text("DELETE FROM desafios WHERE id = :id"), {"id": challenge_id}
         )
 
-    async def of_user(self, user_id: UsuarioId) -> list[Challenge]:
-        """Desafios da pessoa."""
+    async def of_user(self, user_id: UsuarioId, *, lock: bool = False) -> list[Challenge]:
+        """Desafios da pessoa; com ``lock``, ``FOR UPDATE`` na ordem do id (sem impasse)."""
+        order = "d.id FOR UPDATE OF d" if lock else "p.entrou_em, d.id"
         result = await self._session.execute(
             text(
                 f"SELECT {_COLUMNS} FROM desafios d "  # noqa: S608
                 "JOIN participacoes p ON p.desafio_id = d.id "
-                "WHERE p.usuario_id = :user ORDER BY p.entrou_em, d.id"
+                f"WHERE p.usuario_id = :user ORDER BY {order}"
             ),
             {"user": user_id},
         )

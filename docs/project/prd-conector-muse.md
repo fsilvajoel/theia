@@ -2,6 +2,8 @@
 
 _Rascunho. Decisões de produto ficam com o Joel. Legenda: [C] confirmado em fonte pública; [H] hipótese não confirmada._
 
+_Documento de origem, anterior à implementação. O que foi construído está em [conector-muse.md](../conector-muse.md) e na change `conector-muse-gamificacao`. O público atual é o geral, não só quem tem TDAH._
+
 ## 1. Resumo e problema
 
 O **Muse** é o agente pessoal de IA da Meta, lançado no Brasil em dezembro de 2026, para maiores de 18 anos, com conversa também pelo WhatsApp [C]. Ele age em nome do usuário (e-mails, reservas, compras) e conversa com serviços de parceiros por **conectores** [C].

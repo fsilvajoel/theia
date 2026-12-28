@@ -2,6 +2,8 @@
 
 _Só pesquisa: sem contato com a Meta, sem cadastro, sem código. Marcas: [OFICIAL] página da Meta ou do portal de desenvolvedores, lida diretamente; [IMPRENSA] imprensa, blogs, fornecedores ou resumo de busca, não confirmado na fonte._
 
+_Atualização: o conector foi implementado depois desta pesquisa e fica desligado por padrão. Ver [conector-muse.md](../conector-muse.md)._
+
 ## 1. Resumo executivo
 
 - O Muse é o agente pessoal de IA da Meta, no Brasil desde 03/12/2026, para maiores de 18 anos, com conversa por app, muse.ai e também WhatsApp, Messenger e Instagram [OFICIAL].

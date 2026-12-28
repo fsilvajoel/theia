@@ -215,6 +215,9 @@ class FechamentoNoturno:
         async with self.abrir_escopo() as escopo:
             fechado = await escopo.fechar.executar(FecharDiaIn(pessoa.id, dia))
             await escopo.unidade_trabalho.commit()
+            # Jogo único: o dia fecha (os dados seguem), mas o resumo em pontos não sai.
+            if self.config.get("jogo_unico_ativo") == "true":
+                return False
             if not na_janela or fechado.resumo_enviado_em is not None:
                 return False
             texto = montar_resumo(

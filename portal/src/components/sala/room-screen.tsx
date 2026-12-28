@@ -136,7 +136,7 @@ function Room({ id }: { id: string }): ReactNode {
       <main className={PAGE}>
         {/* Sem sala (flag desligada ou desafio alheio), o nome dela não aparece. */}
         {error?.status === 404 ? (
-          <PageHeader title="Sessão" back={{ href: "/", label: "Início" }} />
+          <PageHeader title="Sessão" back={{ href: "/", label: "Juntos" }} />
         ) : (
           header
         )}
@@ -144,7 +144,7 @@ function Room({ id }: { id: string }): ReactNode {
           <div className="flex flex-col items-start gap-2">
             <p>Essa sessão não está disponível.</p>
             <Link href="/" className={TEXT_LINK}>
-              Voltar ao Início
+              Voltar para Juntos
             </Link>
           </div>
         ) : error ? (
