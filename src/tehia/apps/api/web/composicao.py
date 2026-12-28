@@ -31,12 +31,14 @@ from tehia.modulos.conversa.textos.carregador import Textos
 from tehia.modulos.desafios.infra.repository import SqlChallengeRepository
 from tehia.modulos.guildas.casos_de_uso.guilds import GuildService
 from tehia.modulos.guildas.infra.repository import SqlGuildRepository
+from tehia.modulos.salas.infra.notices import SqlNoticeRepository
+from tehia.modulos.salas.infra.repository import SqlRoomRepository
 from tehia.modulos.usuarios.usuario.infra.modelo import UsuarioModelo
 from tehia.settings import Settings
 from tehia.shared.ids import UsuarioId
 from tehia.shared.peso_tarefa import PesoTarefa
 
-from . import rotas_acesso, rotas_conta, rotas_desafios, rotas_tarefas
+from . import rotas_acesso, rotas_conta, rotas_desafios, rotas_salas, rotas_tarefas
 from .contratos import TaskItem, WebDependencies, WebTasks, WebWork
 from .seguranca import WebContext, install_security
 
@@ -121,6 +123,8 @@ def web_dependencies(settings: Settings, config: WebConfig, engine: AsyncEngine)
                 tasks=SqlWebTasks(session),
                 days=SqlActiveDays(session),
                 challenges=SqlChallengeRepository(session),
+                rooms=SqlRoomRepository(session),
+                notices=SqlNoticeRepository(session),
                 events=EventosSQL(session),
                 lock_account=lock_account,
                 lock_account_for_write=lock_account_for_write,
@@ -148,6 +152,7 @@ def web_dependencies(settings: Settings, config: WebConfig, engine: AsyncEngine)
         complete_task=complete,
         delete_user=delete_user,
         challenge_router=rotas_desafios.router,
+        room_router=rotas_salas.router,
     )
 
 
@@ -162,3 +167,5 @@ def mount_web(app: FastAPI, settings: Settings, config: WebConfig, deps: WebDepe
         app.include_router(router)
     if settings.DESAFIOS_ATIVOS and deps.challenge_router is not None:
         app.include_router(deps.challenge_router)
+    if settings.SALAS_ATIVAS and deps.room_router is not None:
+        app.include_router(deps.room_router)

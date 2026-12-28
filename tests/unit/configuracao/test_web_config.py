@@ -137,3 +137,39 @@ def test_web_ativa_completa_devolve_web_config(monkeypatch: pytest.MonkeyPatch) 
     assert isinstance(config, WebConfig)
     assert config.base_url == "https://tehia.exemplo.com"
     assert config.secret == SEGREDO
+
+
+def _web_env(monkeypatch: pytest.MonkeyPatch) -> None:
+    for name, value in (
+        ("DATABASE_URL", "postgresql+psycopg://localhost:5432/tehia"),
+        ("EVOLUTION_API_KEY", "chave-de-teste-com-trinta-e-dois!"),
+        ("WEBHOOK_APIKEY", "outra-chave-de-teste-com-trinta-e-dois!"),
+        ("CHAVE_MESTRA", "terceira-chave-de-teste-com-trinta-e-dois!"),
+        ("WEB_ATIVA", "true"),
+        ("WEB_URL_BASE", "https://tehia.exemplo.com"),
+        ("WEB_SEGREDO", SEGREDO),
+        ("SMTP_HOST", "localhost"),
+        ("EMAIL_REMETENTE", "tehia@exemplo.com"),
+    ):
+        monkeypatch.setenv(name, value)
+
+
+def test_salas_vem_desligada(monkeypatch: pytest.MonkeyPatch) -> None:
+    _web_env(monkeypatch)
+    monkeypatch.delenv("SALAS_ATIVAS", raising=False)
+    assert Settings(_env_file=None).SALAS_ATIVAS is False
+
+
+def test_salas_sem_desafios_recusa_subir(monkeypatch: pytest.MonkeyPatch) -> None:
+    _web_env(monkeypatch)
+    monkeypatch.setenv("DESAFIOS_ATIVOS", "false")
+    monkeypatch.setenv("SALAS_ATIVAS", "true")
+    with pytest.raises(ValidationError, match="SALAS_ATIVAS"):
+        Settings()
+
+
+def test_salas_com_desafios_sobe(monkeypatch: pytest.MonkeyPatch) -> None:
+    _web_env(monkeypatch)
+    monkeypatch.setenv("DESAFIOS_ATIVOS", "true")
+    monkeypatch.setenv("SALAS_ATIVAS", "true")
+    assert Settings().SALAS_ATIVAS is True
