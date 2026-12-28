@@ -28,4 +28,7 @@ class FluxoAjuda(FluxoPorPassos):
         key = "lista_com_desafio" if challenges else "lista"
         if self._config is not None and self._config.get("jogo_unico_ativo") == "true":
             key += "_jogo_unico"
-        return Ok([EnviarTexto(ChaveTexto(f"comandos.ajuda.{key}"))])
+        messages: list[Acao] = [EnviarTexto(ChaveTexto(f"comandos.ajuda.{key}"))]
+        if self._config is not None and self._config.get("meta_diaria_ativa") == "true":
+            messages.append(EnviarTexto(ChaveTexto("comandos.ajuda.meta_diaria")))
+        return Ok(messages)

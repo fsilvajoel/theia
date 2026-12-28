@@ -41,7 +41,7 @@ Cada item pesa o mesmo. **No ar:** em produção e ligado. **Desligado:** códig
 | Cards dos dias 7 e 21 | Desligado | `CARDS_ATIVOS` e `FECHAMENTO_ATIVO` |
 | Bateria do dia | Desligado | `BATERIA_ATIVA`; sugestão de atividades não feita |
 | Guildas e cutucada de convite | Desligado | `GUILDAS_ATIVAS`, `CUTUCADA_ATIVA` |
-| Meta diária | A fazer | Desenho revisado |
+| Meta diária | Desligado | `META_DIARIA_ATIVA` (exige `JOGO_UNICO_ATIVO`); testar no WhatsApp real |
 | **Portal** | | |
 | Telas e aba Juntos | No ar | Celular real e leitor de tela |
 | Desafios, convites e salas | No ar | — |
@@ -88,7 +88,7 @@ Camadas sobre o jogo único ([desenho](../superpowers/specs/2026-12-28-recursos-
 | 1 | Peso visível e editável, pontos do dia só para a própria pessoa, sequência com coringa e resgate, resumo do fim do dia (ligado por padrão; depende de `FECHAMENTO_ATIVO`) | No ar; resumo desligado |
 | 2 | Turma que continua entre desafios, com ranking em dias somados | No ar |
 
-Próximo passo registrado, ainda não feito: **meta diária**.
+**Meta diária** ([desenho](../superpowers/specs/2026-12-28-meta-diaria-design.md)): meta de pontos opcional, só da própria pessoa, no WhatsApp e na aba Meu jogo. Desligada (`META_DIARIA_ATIVA`); sugestão pela bateria não feita.
 
 ## Bora junto
 

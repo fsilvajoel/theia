@@ -55,6 +55,8 @@ class ActiveProgress:
     rescued: bool = False
     """A conclusão que gerou este progresso usou o resgate."""
     rescuable: int = 0
+    goal: int | None = None
+    """Meta diária da pessoa; ``None`` sem meta ou com a função desligada."""
 
 
 def progress_variant(total: int, streak: int) -> str:

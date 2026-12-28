@@ -1,12 +1,26 @@
 import { describe, expect, it } from "vitest";
 
-import { pointsText, rhythmNotes, WEIGHTS } from "./ritmo";
+import { goalText, parseGoal, pointsText, rhythmNotes, WEIGHTS } from "./ritmo";
 
 describe("pointsText", () => {
   it("singular, plural e dia sem nada", () => {
     expect(pointsText(0)).toBeNull();
     expect(pointsText(1)).toBe("Hoje: 1 ponto.");
     expect(pointsText(9)).toBe("Hoje: 9 pontos.");
+  });
+});
+
+describe("meta diária", () => {
+  it("mostra o andamento e a meta feita, sem cobrança", () => {
+    expect(goalText(0, 5)).toBe("Meta de hoje: 0 de 5 pontos.");
+    expect(goalText(6, 5)).toBe("Meta de hoje feita! Pontos: 6, meta: 5.");
+  });
+
+  it("aceita só inteiros dentro dos limites", () => {
+    expect(parseGoal(" 5 ")).toBe(5);
+    expect(["", "2", "1001", "4.5", "abc"].map(parseGoal)).toEqual(
+      Array(5).fill(null),
+    );
   });
 });
 

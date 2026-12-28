@@ -739,3 +739,16 @@ async def test_charges_follow_the_survivor(db: Database) -> None:
 
     owners = await db.rows("SELECT usuario_id FROM cobrancas WHERE desafio_id = :c", c=challenge)
     assert owners == [(survivor,)]
+
+
+@pytest.mark.parametrize(("mine", "other", "kept"), [(None, 8, 8), (5, 8, 5), (5, None, 5)])
+async def test_daily_goal_of_the_survivor_wins(
+    db: Database, mine: int | None, other: int | None, kept: int
+) -> None:
+    survivor, absorbed = await _pair(db)
+    for user, goal in ((survivor, mine), (absorbed, other)):
+        await db.run("UPDATE usuarios SET meta_diaria = :g WHERE id = :u", g=goal, u=user)
+
+    await db.merge(survivor, absorbed)
+
+    assert await db.value("SELECT meta_diaria FROM usuarios WHERE id = :u", u=survivor) == kept

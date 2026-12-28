@@ -9,6 +9,7 @@ import type { Game } from "@/lib/api/tipos";
 import { todayText } from "@/lib/jogo";
 import { pointsText, rhythmNotes } from "@/lib/ritmo";
 
+import { DailyGoal } from "./daily-goal";
 import { Historico } from "./historico";
 import { Marcos } from "./marcos";
 
@@ -34,6 +35,7 @@ export function MeuJogo() {
             {pointsText(data.points_today ?? 0) && (
               <p className="font-medium">{pointsText(data.points_today ?? 0)}</p>
             )}
+            <DailyGoal points={data.points_today ?? 0} />
             {rhythmNotes(data).map((note) => (
               <p key={note}>{note}</p>
             ))}

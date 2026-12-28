@@ -18,6 +18,7 @@ from pydantic import SecretStr
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker
 
 from tehia.adaptadores.banco.channel_erasures import SqlPendingErasures
+from tehia.adaptadores.banco.daily_goal import SqlDailyGoal
 from tehia.adaptadores.banco.dias_ativos import SqlActiveDays
 from tehia.adaptadores.banco.eventos import EventosSQL
 from tehia.adaptadores.banco.mensagens_recebidas import MensagensRecebidasRepositorio
@@ -58,6 +59,7 @@ from tehia.modulos.cards.infra.repositorio import SqlCardRepository
 from tehia.modulos.cards.providers.repository import CardRepository
 from tehia.modulos.comandos.fluxos.ajuda import FluxoAjuda
 from tehia.modulos.comandos.fluxos.apagar import ApagarDadosUsuario, FluxoApagar
+from tehia.modulos.comandos.fluxos.daily_goal import DailyGoalFlow
 from tehia.modulos.comandos.fluxos.ligar_whatsapp import FluxoLigarWhatsapp
 from tehia.modulos.comandos.fluxos.pausar import FluxoPausar
 from tehia.modulos.comandos.fluxos.progresso import GoalAsProgressFlow, ProgressFlow
@@ -114,10 +116,12 @@ from tehia.settings import Settings
 from tehia.shared.conversa.acoes import Acao, ChaveTexto
 from tehia.shared.conversa.contexto import Contexto
 from tehia.shared.conversa.entrada import Entrada
+from tehia.shared.conversa.maquina import FluxoPorPassos
 from tehia.shared.erros import Erro
 from tehia.shared.ids import UsuarioId
 from tehia.shared.portas.canal import CanalPort, MensagemRecebida, RespostaOpcao
 from tehia.shared.portas.crise import DetectorCrisePort, SinalCrise
+from tehia.shared.portas.daily_goal import DailyGoalPort
 from tehia.shared.portas.dias_ativos import ActiveDaysPort
 from tehia.shared.portas.eventos import EventoDominio, EventosPort
 from tehia.shared.portas.fila import FilaPort
@@ -218,6 +222,7 @@ class Portas:
     linking: PhoneSideLinking | None = None
     active_days: ActiveDaysPort | None = None
     summary: SummaryPreferencePort | None = None
+    daily_goals: DailyGoalPort | None = None
 
 
 class _DetectorCriseAdaptado:
@@ -246,6 +251,20 @@ def _render_with(textos: Textos) -> RenderText:
         return resultado.valor
 
     return render
+
+
+def _daily_goals(portas: Portas) -> DailyGoalPort | None:
+    """A porta só vale com ``META_DIARIA_ATIVA`` (e o jogo único)."""
+    return portas.daily_goals if portas.config.get("meta_diaria_ativa") == "true" else None
+
+
+def _goal_flow(portas: Portas, *, single_game: bool) -> FluxoPorPassos:
+    if not single_game:
+        return montar_fluxo_meta(portas.dias)
+    goals = _daily_goals(portas)
+    if goals is None:
+        return GoalAsProgressFlow(portas.active_days)
+    return DailyGoalFlow(portas.active_days, goals)
 
 
 def registro_de_fluxos(portas: Portas) -> RegistroFluxos:
@@ -287,10 +306,8 @@ def registro_de_fluxos(portas: Portas) -> RegistroFluxos:
             FluxoConsentimentoBateria(portas.bateria),
             FluxoBateria(portas.bateria, portas.config),
             FluxoRevogarBateria(portas.bateria),
-            GoalAsProgressFlow(portas.active_days)
-            if single_game
-            else montar_fluxo_meta(portas.dias),
-            ProgressFlow(portas.active_days),
+            _goal_flow(portas, single_game=single_game),
+            ProgressFlow(portas.active_days, _daily_goals(portas)),
             *(summary_flows(portas.summary) if portas.summary else ()),
             *(
                 build_muse_flows(portas.muse, portas.muse_secret, single_game=single_game)
@@ -524,9 +541,11 @@ def portas_da_sessao(sessao: AsyncSession, compartilhadas: Compartilhadas) -> Po
             sessao,
             compartilhadas.relogio,
             single_game=compartilhadas.config.get("jogo_unico_ativo") == "true",
+            daily_goal=compartilhadas.config.get("meta_diaria_ativa") == "true",
         ),
         active_days=SqlActiveDays(sessao),
         summary=SqlSummaryPreference(sessao),
+        daily_goals=SqlDailyGoal(sessao),
         invites=montar_invites(sessao),
         bateria=montar_bateria(sessao),
         cards=SqlCardRepository(sessao),

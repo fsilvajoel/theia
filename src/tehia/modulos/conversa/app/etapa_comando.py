@@ -14,6 +14,7 @@ from tehia.shared.conversa.contexto import Contexto
 from tehia.shared.conversa.done_command import parse_done
 from tehia.shared.conversa.entrada import Entrada
 from tehia.shared.conversa.estado import EstadoConversa
+from tehia.shared.conversa.goal_command import parse_goal_command
 from tehia.shared.conversa.guilds import parse_guild_command
 from tehia.shared.conversa.nudge import is_send_for_me
 from tehia.shared.conversa.whatsapp_link import LINK_FLOW, parse_link_command
@@ -149,6 +150,12 @@ class EtapaComando:
             return False
         return parse_link_command(texto) is not None
 
+    def _is_goal_command(self, entrada: MensagemRecebida, contexto: Contexto) -> bool:
+        """``META 5`` e ``SEM META``: só digitados, com a meta diária ligada."""
+        if entrada.encaminhada or not self._liberado("meta_diaria_ativa", contexto):
+            return False
+        return parse_goal_command(entrada.texto) is not None
+
     async def aplicar(
         self, entrada: Entrada, estado: EstadoConversa | None, contexto: Contexto
     ) -> Decisao | None:
@@ -170,6 +177,8 @@ class EtapaComando:
             nome = _GUILDA
         if nome is None and self._is_link_command(entrada.texto):
             nome = LINK_FLOW
+        if nome is None and self._is_goal_command(entrada, contexto):
+            nome = "meta"
         if nome is None:
             return None
         chave = _CHAVE_DO_COMANDO.get(nome)

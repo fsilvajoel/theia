@@ -12,6 +12,7 @@ from tehia.shared.conversa.maquina import FluxoPorPassos
 from tehia.shared.conversa.progresso import active_messages
 from tehia.shared.dias_ativos import ActiveProgress, load_streak
 from tehia.shared.erros import Erro
+from tehia.shared.portas.daily_goal import DailyGoalPort
 from tehia.shared.portas.dias_ativos import ActiveDaysPort
 from tehia.shared.resultado import Ok, Resultado
 from tehia.shared.tempo import dia_local
@@ -23,8 +24,12 @@ class ProgressFlow(FluxoPorPassos):
     nome: ClassVar[str] = "progresso"
     passos: ClassVar[Mapping[str, str]] = {}
 
-    def __init__(self, active_days: ActiveDaysPort | None) -> None:
+    def __init__(
+        self, active_days: ActiveDaysPort | None, goals: DailyGoalPort | None = None
+    ) -> None:
+        """``goals`` só com a meta diária ligada."""
         self._active_days = active_days
+        self._goals = goals
 
     async def iniciar(
         self, entrada: Entrada, contexto: Contexto
@@ -41,6 +46,7 @@ class ProgressFlow(FluxoPorPassos):
             points=await self._active_days.points_on(contexto.usuario.id, today),
             joker_held=streak.joker_held and today not in days,
             rescuable=streak.rescuable,
+            goal=None if self._goals is None else await self._goals.daily_goal(contexto.usuario.id),
         )
         return Ok(active_messages(progress))
 
