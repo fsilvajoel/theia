@@ -54,13 +54,13 @@ function Bar({ pathname }: { pathname: string | null }): ReactNode {
         {ITEMS.map(({ href, label, icon: Icon }) => {
           const current = isCurrent(href, pathname);
           return (
-            <li key={href}>
+            <li key={href} className="min-w-0">
               <Link
                 href={href}
                 aria-current={current ? "page" : undefined}
-                className="group flex h-16 flex-col items-center justify-center gap-0.5 md:flex-row md:gap-1 md:px-2 md:text-sm text-xs font-medium text-muted-foreground outline-none focus-visible:ring-3 focus-visible:ring-ring focus-visible:ring-inset aria-[current=page]:font-bold aria-[current=page]:text-secondary-foreground"
+                className="group flex h-16 flex-col items-center justify-center gap-0.5 text-center leading-tight md:flex-row md:gap-1 md:px-2 md:text-sm text-xs font-medium text-muted-foreground outline-none focus-visible:ring-3 focus-visible:ring-ring focus-visible:ring-inset aria-[current=page]:font-bold aria-[current=page]:text-secondary-foreground"
               >
-                <span className="flex h-7 w-14 items-center justify-center rounded-full transition-colors group-aria-[current=page]:bg-secondary md:w-10">
+                <span className="flex h-7 w-full max-w-14 items-center justify-center rounded-full transition-colors group-aria-[current=page]:bg-secondary md:w-10">
                   <Icon className="size-5" aria-hidden />
                 </span>
                 {label}

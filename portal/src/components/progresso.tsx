@@ -15,7 +15,7 @@ export function Progresso({
       aria-label="Seu progresso"
       className="flex flex-col gap-4 rounded-3xl bg-primary p-5 text-primary-foreground"
     >
-      <p className="flex items-center gap-3">
+      <p className="flex flex-wrap items-center gap-x-3 gap-y-1">
         <span className="font-heading text-7xl leading-none whitespace-nowrap tabular-nums">
           {activeDays}
         </span>

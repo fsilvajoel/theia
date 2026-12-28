@@ -144,6 +144,13 @@
   h6 {
     @apply font-heading font-extrabold;
     text-wrap: balance;
+    /* Com a fonte do aparelho grande, a palavra quebra em vez de sair da tela. */
+    overflow-wrap: anywhere;
+    hyphens: auto;
+  }
+  /* Sem isto o fieldset nunca fica menor que o conteúdo. */
+  fieldset {
+    min-width: 0;
   }
 }
 

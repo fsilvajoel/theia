@@ -230,7 +230,7 @@ function Section({
       <p role="status" className="text-sm text-destructive">
         {message}
       </p>
-      <div className="flex gap-2">
+      <div className="flex flex-wrap gap-2">
         <Button type="submit" disabled={sending}>
           Salvar
         </Button>
