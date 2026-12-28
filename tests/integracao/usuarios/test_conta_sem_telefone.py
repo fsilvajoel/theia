@@ -38,7 +38,7 @@ class Accounts:
 async def accounts() -> AsyncIterator[Accounts]:
     """Duas pessoas ativas, iguais em tudo menos no telefone; apagadas no fim."""
     url = os.environ.get(
-        "TEHIA_TEST_DATABASE_URL", "postgresql+psycopg://tehia:tehia@localhost:5460/tehia"
+        "TEHIA_TEST_DATABASE_URL", "postgresql+psycopg://tehia:tehia@localhost:5433/tehia"
     )
     engine = criar_engine(
         Settings(DATABASE_URL=url, EVOLUTION_API_KEY="x", WEBHOOK_APIKEY="x", CHAVE_MESTRA="x")
