@@ -4,16 +4,20 @@ from dataclasses import replace
 from datetime import date, datetime, timedelta
 from uuid import uuid4
 
-from tests.fakes.captura import FakeRepositorioTarefas
+import pytest
+from tests.fakes.captura import FakeExtrator, FakeRepositorioTarefas
 from tests.fakes.challenges import FakeActiveDays, FakeChallengeRepository
 from tests.fakes.fake_configuracao import FakeConfiguracao
 from tests.fakes.fake_relogio import FakeRelogio
+from tests.fakes.ia import FakeIA
 from tests.fakes.identidade import FakeIdentidade
 from tests.fakes.perguntas import FakePerguntas
 from tests.fakes.portas_worker import AGORA, portas_fake
 
 from tehia.apps.worker.composicao import montar_processador
+from tehia.modulos.captura.dominio.schema_extracao import TarefaExtraida
 from tehia.modulos.captura.tarefa.dominio.tarefa import NovaTarefa, Origem
+from tehia.modulos.conversa.textos.carregador import Textos
 from tehia.modulos.desafios.casos_de_uso.participate import Participation
 from tehia.modulos.desafios.dominio.challenge import Challenge, ChallengeId, Topic
 from tehia.modulos.desafios.fluxos.challenge_flow import ChallengeAccess
@@ -21,6 +25,7 @@ from tehia.shared.conversa.contexto import StatusUsuario, UsuarioContexto
 from tehia.shared.ids import UsuarioId
 from tehia.shared.peso_tarefa import PesoTarefa
 from tehia.shared.portas.canal import MensagemRecebida
+from tehia.shared.resultado import Ok
 
 PHONE = "5511988887777@s.whatsapp.net"
 LINK = "https://tehia.example"
@@ -373,6 +378,47 @@ async def test_quem_esta_em_cadastro_segue_o_cadastro() -> None:
     replies = await chat.send("desafio")
     assert not any("Leitura" in r for r in replies)
     assert chat.locked == []
+
+
+@pytest.mark.parametrize("flag", [True, False])
+async def test_ia_nunca_escolhe_o_desafio(flag: bool) -> None:
+    chat = Chat(flag=flag)
+    await chat.challenge()
+    extractor = FakeExtrator(Ok([TarefaExtraida(descricao="comprar pão", quando=None, peso=1)]))
+    chat.config.valores["roteamento_ia_ativo"] = "true"
+    chat.portas = replace(chat.portas, ia=FakeIA(resposta="desafio"), extrator=extractor)
+    chat.processor = montar_processador(chat.portas)
+    (reply,) = await chat.send("comprar pão amanhã")
+    assert extractor.chamadas == [(chat.me, "comprar pão amanhã")]
+    assert "Comprar pão" in reply
+    assert "Leitura" not in reply
+    assert chat.locked == []
+
+
+@pytest.mark.parametrize("marked", [True, False])
+async def test_desafio_sem_pergunta_nova_nao_apaga_o_estado_de_outro_fluxo(marked: bool) -> None:
+    chat = Chat()
+    if marked:
+        challenge_id = await chat.challenge()
+        await Participation(chat.repository, "", chat.active).mark(
+            chat.me, ZONE, challenge_id, TODAY, AGORA
+        )
+    states = chat.portas.repositorio_estado
+    await states.salvar(chat.me, "captura", "confirmacao", {"n": 1}, AGORA)
+    await chat.send("desafio")
+    state = await states.obter(chat.me, AGORA)
+    assert state is not None
+    assert (state.fluxo, state.passo) == ("captura", "confirmacao")
+
+
+async def test_ajuda_lista_o_desafio_so_com_a_flag() -> None:
+    (on,) = await Chat().send("ajuda")
+    (off,) = await Chat(flag=False).send("ajuda")
+    original = Textos.carregar().textos["comandos.ajuda.lista"]
+    assert off == original
+    extra = [line for line in on.splitlines() if line.startswith("DESAFIO:")]
+    assert len(extra) == 1
+    assert [line for line in on.splitlines() if line not in extra] == original.splitlines()
 
 
 async def test_nenhuma_resposta_cita_tarefa_privada() -> None:

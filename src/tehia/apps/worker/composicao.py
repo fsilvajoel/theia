@@ -224,7 +224,7 @@ def registro_de_fluxos(portas: Portas) -> RegistroFluxos:
             FluxoPausar(),
             FluxoVoltar(),
             FluxoApagar(portas.apagar_dados),
-            FluxoAjuda(),
+            FluxoAjuda(portas.config),
             montar_fluxo_peso(portas.tarefas, portas.alteracao_peso),
             build_done_flow(
                 portas.tarefas,

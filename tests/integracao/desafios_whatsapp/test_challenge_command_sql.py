@@ -16,6 +16,7 @@ from tehia.modulos.captura.casos_de_uso.extrair_tarefas import ExtrairTarefas
 from tehia.modulos.captura.tarefa.dominio.tarefa import NovaTarefa, Origem
 from tehia.modulos.captura.tarefa.infra.repositorio import RepositorioTarefasSQL
 from tehia.modulos.conversa.textos.carregador import Textos
+from tehia.modulos.desafios.infra.repository import SqlChallengeRepository
 from tehia.shared.ids import UsuarioId
 from tehia.shared.peso_tarefa import PesoTarefa
 from tehia.shared.portas.canal import MensagemRecebida
@@ -164,6 +165,20 @@ async def test_respostas_simultaneas_marcam_uma_vez(world: World) -> None:
     await world.challenge(me)
     await world.send(me, "desafio")
     await asyncio.gather(world.send(me, "1"), world.send(me, "1"))
+    assert await world.marks(me) == 1
+
+
+async def test_marcar_espera_a_fila_da_pessoa(world: World) -> None:
+    me = await world.person("Bia")
+    await world.challenge(me)
+    await world.send(me, "desafio")
+    async with world.sessions() as holder, holder.begin():
+        await SqlChallengeRepository(holder).lock_user(me)
+        job = asyncio.create_task(world.send(me, "1"))
+        done, _ = await asyncio.wait({job}, timeout=1.0)
+        assert not done
+        assert await world.marks(me) == 0
+    await job
     assert await world.marks(me) == 1
 
 

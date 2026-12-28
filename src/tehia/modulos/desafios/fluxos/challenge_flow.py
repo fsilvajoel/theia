@@ -105,7 +105,10 @@ class FluxoDesafio(FluxoPorPassos):
             return Ok([self._say("web", {"link": self._link()}), LimparEstado()])
         for card, label in await self._active(contexto):
             if str(card.id) == wanted:
-                return Ok(await self._show(card.id, label, contexto))
+                actions = await self._show(card.id, label, contexto)
+                if not any(isinstance(action, Perguntar) for action in actions):
+                    actions.append(LimparEstado())
+                return Ok(actions)
         return Ok([self._say("mudou"), LimparEstado()])
 
     async def _offered(
@@ -174,12 +177,12 @@ class FluxoDesafio(FluxoPorPassos):
     async def _show(self, challenge_id: ChallengeId, label: str, contexto: Contexto) -> list[Acao]:
         view = await self._view.details(contexto.usuario.id, challenge_id, contexto.agora)
         if view is None:
-            return [self._say("mudou"), LimparEstado()]
+            return [self._say("mudou")]
         summary = {"resumo": self._summary(view, label)}
         if view.card.marked_today:
-            return [self._say("ja_marcado", summary), LimparEstado()]
+            return [self._say("ja_marcado", summary)]
         if not view.card.starts_on <= view.today <= _last_day(view.card):
-            return [self._say("resumo_sem_marcar", summary), LimparEstado()]
+            return [self._say("resumo_sem_marcar", summary)]
         # O estado vai antes: registrar a pergunta confirma os dois juntos.
         return [
             self._remember("oferta", [challenge_id]),
