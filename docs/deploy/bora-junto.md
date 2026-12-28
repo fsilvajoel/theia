@@ -1,4 +1,4 @@
-# Publicar o Bora junto (conta web e desafios em grupo)
+# Publicar o Bora junto (conta web, desafios, sessões e ligação do WhatsApp)
 
 Repo público: nada de IP, host, URL de painel ou segredo aqui. Base: [checklist do Coolify](checklist-coolify.md).
 
@@ -84,7 +84,7 @@ for i in $(seq 1 11); do
 done
 ```
 
-Esperado: dez `422` e um `429`. Onze `422` = o valor do cliente está passando: **desligar `WEB_ATIVA`** e corrigir a borda.
+Esperado: dez `422` e um `429`. Onze `422` = o valor do cliente está passando: **desligar a web** (seção 9, passo 1) e corrigir a borda.
 
 ## 5. Logs e o token do convite
 
@@ -106,15 +106,19 @@ Tudo desligado por padrão. Cadastrar uma vez no Coolify; o Compose repassa a `a
 | Nome | Valor |
 |---|---|
 | `WEB_ATIVA` | `true` para ligar conta e API web |
-| `DESAFIOS_ATIVOS` | `true` para ligar os desafios; exige `WEB_ATIVA` |
+| `DESAFIOS_ATIVOS` | `true` para ligar os desafios; exige `WEB_ATIVA`. Liga também o comando DESAFIO no WhatsApp e as ferramentas de desafio do Muse (só para quem aceitar o texto novo) |
+| `SALAS_ATIVAS` | `true` para ligar as sessões de 25 minutos e o aviso por e-mail; exige `DESAFIOS_ATIVOS` |
+| `LIGAR_WHATSAPP_ATIVO` | `true` para ligar o número à conta da web e juntar contas; exige `WEB_ATIVA` |
 | `WEB_URL_BASE` | `https://<dominio-portal>` |
 | `WEB_CABECALHO_IP` | seção 4 |
 | `WEB_SEGREDO` | gerado pelo Coolify (`SERVICE_PASSWORD_64_WEB`); não cadastrar. Trocar invalida os links de convite e de entrada já enviados e as sessões |
 | `SMTP_*`, `EMAIL_REMETENTE` | seção 3 |
 
-Com `WEB_ATIVA=true` e faltando URL, segredo, `SMTP_HOST` ou `EMAIL_REMETENTE`, `api` e `worker` não sobem. `GUILDAS_ATIVAS` continua `false`.
+Com `WEB_ATIVA=true` e faltando URL, segredo, `SMTP_HOST` ou `EMAIL_REMETENTE`, `api` e `worker` não sobem. O mesmo vale para uma flag ligada sem a que ela exige: **o bot do WhatsApp cai junto**. Por isso, ligue uma por vez nesta ordem e desligue sempre na ordem contrária. `GUILDAS_ATIVAS` continua `false`.
 
-Ordem: deploy com tudo desligado → `COMPOSE_PROFILES=portal` → `WEB_ATIVA=true` → testar a entrada por e-mail e a seção 4 → `DESAFIOS_ATIVOS=true`.
+Ordem: deploy com tudo desligado → `COMPOSE_PROFILES=portal` → `WEB_ATIVA=true` → testar a entrada por e-mail e a seção 4 → `DESAFIOS_ATIVOS=true` → `SALAS_ATIVAS=true` → `LIGAR_WHATSAPP_ATIVO=true`.
+
+Antes de `LIGAR_WHATSAPP_ATIVO`: juntar duas contas **não tem volta**. Testar primeiro com dois cadastros seus. `NUMERO_TEHIA` preenche o botão que abre o WhatsApp; sem ele, a tela mostra só o código.
 
 ## 7. Liberar por Pix
 
@@ -149,7 +153,14 @@ Só contagens, sem apelido, e-mail ou id:
 
 ## 9. Volta atrás
 
-1. `DESAFIOS_ATIVOS=false` e `WEB_ATIVA=false` → *Redeploy*. As rotas `/api` somem; os dados ficam.
+1. Desligar tudo de uma vez, no mesmo *Redeploy*: `LIGAR_WHATSAPP_ATIVO`, `SALAS_ATIVAS`, `DESAFIOS_ATIVOS` e `WEB_ATIVA` em `false`. Deixar uma das três primeiras ligada com `WEB_ATIVA=false` impede `api` e `worker` de subir. As rotas `/api` somem; os dados ficam.
+   - Só as sessões: `SALAS_ATIVAS=false`.
+   - Só a ligação: `LIGAR_WHATSAPP_ATIVO=false`. Quem já ligou continua ligado, mas não consegue desligar o número pela tela enquanto a flag estiver desligada.
+   - Só os desafios: `DESAFIOS_ATIVOS=false` **e** `SALAS_ATIVAS=false`.
 2. Para tirar as telas, apagar `COMPOSE_PROFILES` e refazer o deploy; conferir que o contêiner `portal` parou.
 3. Para voltar a um `IMAGE_TAG` anterior à imagem `theia-portal`, desligar antes o perfil: essa versão do portal não existe.
-4. Migrações não são desfeitas pela volta de imagem, e uma imagem anterior não conhece as novas: o serviço `migrar` falha e a API não sobe. Para voltar a imagem, rode antes, com a imagem atual, `alembic downgrade 0024_muse` (apaga os desafios; é recusado se já houver conta criada na web). Com contas na web, prefira desligar as flags.
+4. Migrações não são desfeitas pela volta de imagem, e uma imagem anterior não conhece as novas: o serviço `migrar` falha e a API não sobe. Para voltar a imagem, rode antes, com a imagem atual:
+   - para a versão só com conta e desafios: `alembic downgrade 0026_desafios` (apaga sessões, presenças e avisos ligados);
+   - para a versão anterior ao Bora junto: `alembic downgrade 0024_muse` (apaga também os desafios; é recusado se já houver conta criada na web).
+
+   Contas já juntadas não se separam em nenhum dos casos. Com contas na web, prefira desligar as flags.
