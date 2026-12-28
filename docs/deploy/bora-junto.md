@@ -239,6 +239,8 @@ python -m tehia.apps.worker.desafios_admin estornar <código>
 - `pendencias`: mostra as cobranças `divergente` e `a_devolver`, com código, valor e id no provedor, ou `Nenhuma cobrança pendente.`
 - `estornar`: pede a devolução ao provedor. Aceita o código da cobrança (o de `pendencias`) ou o código de liberação do desafio. Só fica `estornada` quando o provedor confirma; se responder `o provedor ainda não confirmou`, repetir depois é seguro (não devolve duas vezes).
 - Devolvido antes de alguém entrar: o desafio volta a aguardar liberação. Com convidados dentro, continua.
+- Pagamento contestado ou devolvido em parte vira `divergente` e aparece em `pendencias`. O desafio continua como está, mesmo depois de `estornar`: decidir caso a caso.
+- Log `cobranca.pagamento_extra`: chegou um segundo pagamento da mesma cobrança. Conferir e devolver pelo painel do provedor. Log `cobranca.recusada`: o provedor recusou criar o Pix; se repetir com documentos certos, conferir a conta e a chave Pix.
 - `liberar <código>` (seção 7), com cobrança aberta, cancela a cobrança. Se ela já foi paga, vira `a_devolver`.
 
 Situações de uma cobrança: `criada`, `paga`, `vencida`, `divergente` (valor ou moeda errados), `a_devolver`, `estornada`. Não há devolução automática.
