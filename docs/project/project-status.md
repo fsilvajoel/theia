@@ -4,7 +4,7 @@ Fonte única do status. Os outros documentos apontam para cá. Atualizar a cada 
 
 ## Resumo
 
-- **No ar:** WhatsApp (cadastro, captura, comandos, lembretes, conversa fases 0 e 1), jogo (dias ativos, peso, coringa e resgate, turma com ranking), portal com desafios e salas, conector do Muse ligado, com listar e criar tarefas (sem teste real), deploy automático e logs sem dado pessoal. Banco na migração `0039_meta_diaria`.
+- **No ar:** WhatsApp (cadastro, captura, comandos, lembretes, conversa fases 0 a 2; a IA que interpreta está pronta e desligada), jogo (dias ativos, peso, coringa e resgate, turma com ranking), portal com desafios e salas, conector do Muse ligado, com listar e criar tarefas (sem teste real), deploy automático e logs sem dado pessoal. Banco na migração `0039_meta_diaria`.
 - **Construído:** 79% do escopo listado abaixo. **Em uso:** 41%.
 - **Portal:** https://tehia.fsilvajoel.com.br
 - **Entrada:** conta do dono por e-mail e senha definidos no Coolify. O SMTP está preenchido; o envio real do link ainda não foi confirmado.
