@@ -10,6 +10,18 @@
 
 **Spec:** `docs/superpowers/specs/2026-12-27-bora-junto-design.md` (entrega 2 e seção 10). Exige o plano `2026-12-27-bora-junto-1-conta-web.md` concluído.
 
+## O que mudou na execução
+
+O texto abaixo é o plano original. Onde divergir, vale isto:
+
+- **`departed_days`** (coluna `dias_de_quem_saiu`): guarda, sem ligação com a pessoa, o que quem saiu tinha somado. O total do grupo não cai.
+- **`dias_guardados`:** datas marcadas por quem saiu, para a pessoa não perder dias ativos. Apagar a conta remove.
+- **`desafios_gratis`:** o desafio grátis vale uma vez por conta.
+- **Rota `POST /api/desafios/{id}/proxima`:** entra na rodada seguinte sem link; 404 se o link dela foi trocado.
+- **409 `aguardando_liberacao`:** resposta ao tentar entrar em desafio ainda não liberado.
+- **Perfil `portal`:** no Compose de produção, o portal só sobe com `COMPOSE_PROFILES=portal`.
+- **Prova de privacidade:** cobre a web; WhatsApp e Muse ficam para a entrega 4.
+
 ## Global Constraints
 
 - Valem todas as do plano 1.

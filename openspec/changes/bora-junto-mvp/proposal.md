@@ -12,8 +12,8 @@ Hoje a Tehia não tem login nem API para o portal, e as guildas medem a meta sob
 - Sessão web em cookie `HttpOnly`, `Secure` e `SameSite=Lax`, com validade de 30 dias e revogação em Conta.
 - Meu espaço: tarefas privadas com selo "Só você vê". Concluir ou descartar uma tarefa é sempre privado.
 - Dia ativo: quem concluiu tarefa privada tem o dia contado como ativo, sem ponto no desafio.
-- Desafio: criar com assunto fechado (estudos, leitura, idiomas, projeto pessoal ou criação), duração de 7 ou 21 dias e data de início; convidar por link; entrar até o 3º dia; marcar o dia; reagir; ver placar, feed e total do grupo; sair, ser removido, trocar o link e encerrar.
-- Liberação de desafios a partir do segundo, pelo Joel, com comando de operação.
+- Desafio: criar com assunto fechado (estudos, leitura, idiomas, projeto pessoal ou criação), duração de 7 ou 21 dias e data de início; convidar por link; entrar até o 3º dia; marcar o dia; reagir; ver placar, feed e total do grupo; sair, ser removido (o total do grupo não cai e a pessoa não perde os dias ativos), trocar o link, encerrar e entrar na próxima rodada sem link (404 se o link dela foi trocado).
+- Desafio grátis uma vez por conta. Os seguintes são liberados pelo Joel, com comando de operação; até lá, entrar responde 409 `aguardando_liberacao`.
 - Apagar conta: remove tudo, inclusive marcações, reações e sessões.
 - Tudo atrás das flags `WEB_ATIVA` e `DESAFIOS_ATIVOS`, ambas `false` por padrão. Com a flag desligada, a API responde como antes.
 - Textos do produto em `CLAUDE.md` e `openspec/config.yaml` atualizados para o novo posicionamento.

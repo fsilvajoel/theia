@@ -1,6 +1,6 @@
 # Bora junto: desenho do MVP
 
-Situação: aguardando aprovação do Joel. Nada daqui foi construído.
+Situação: aprovado pelo dono; entregas 1 e 2 implementadas com as flags desligadas.
 
 Marcas usadas: **[Joel]** decisão dele; **[proposta]** escolha feita ao escrever, aberta a correção.
 
@@ -94,7 +94,7 @@ A Tehia passa a vender **companhia para fazer as coisas**, e não organização.
 
 **Meta do grupo [proposta]:** 60% de participantes × dias, arredondada para cima e fixada quando a entrada fecha. Com 5 pessoas em 21 dias, são 63 dias ativos. Se não for atingida, a mensagem final fala do que o grupo somou.
 
-**Sair:** a pessoa sai quando quiser; pontos, marcações e reações dela somem do grupo. O dono pode remover alguém e trocar o link. Se o dono sair, passa a quem entrou primeiro; se não sobrar ninguém, o desafio é apagado.
+**Sair:** a pessoa sai quando quiser; pontos, marcações e reações dela somem do grupo. O total do grupo não cai: os dias que ela já tinha somado ficam como um número sem ligação com a pessoa (o total continua visível só com 4 ou mais participantes). O dia ativo da própria pessoa também não se perde ao sair. Remover alguém e apagar a conta seguem a mesma regra no total. O dono pode remover alguém e trocar o link. Se o dono sair, passa a quem entrou primeiro; se não sobrar ninguém, o desafio é apagado.
 
 **Quem some:** volta sem cobrança. As decisões anteriores do Joel seguem valendo: dias ativos são o número principal, sequência é bônus, festa curta em cada "Fiz" e especial nos marcos.
 
