@@ -17,10 +17,12 @@ from procrastinate import App
 from pydantic import SecretStr
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker
 
+from tehia.adaptadores.banco.channel_erasures import SqlPendingErasures
 from tehia.adaptadores.banco.dias_ativos import SqlActiveDays
 from tehia.adaptadores.banco.eventos import EventosSQL
 from tehia.adaptadores.banco.mensagens_recebidas import MensagensRecebidasRepositorio
 from tehia.adaptadores.banco.queue_health import QueueHealthSQL
+from tehia.adaptadores.banco.resumo import SqlSummaryPreference
 from tehia.adaptadores.banco.sessao import criar_engine, criar_engine_sincrono
 from tehia.adaptadores.banco.unidade_trabalho import UnidadeTrabalho
 from tehia.adaptadores.configuracao.adaptador import ConfiguracaoTabela
@@ -32,6 +34,7 @@ from tehia.adaptadores.configuracao.web import web_config
 from tehia.adaptadores.email.smtp import SmtpEmail
 from tehia.adaptadores.evolution.audio import BaixadorAudioEvolution
 from tehia.adaptadores.evolution.cliente import EvolutionCliente
+from tehia.adaptadores.evolution.copies import EvolutionMessageCopies
 from tehia.adaptadores.groq.cliente import GroqCliente
 from tehia.adaptadores.groq.transcricao import GroqTranscricao
 from tehia.adaptadores.monitor.healthchecks import HealthchecksWatchdog
@@ -57,8 +60,8 @@ from tehia.modulos.comandos.fluxos.ajuda import FluxoAjuda
 from tehia.modulos.comandos.fluxos.apagar import ApagarDadosUsuario, FluxoApagar
 from tehia.modulos.comandos.fluxos.ligar_whatsapp import FluxoLigarWhatsapp
 from tehia.modulos.comandos.fluxos.pausar import FluxoPausar
-from tehia.modulos.comandos.fluxos.peso import WeightRetiredFlow
 from tehia.modulos.comandos.fluxos.progresso import GoalAsProgressFlow, ProgressFlow
+from tehia.modulos.comandos.fluxos.resumo import summary_flows
 from tehia.modulos.comandos.fluxos.voltar import FluxoVoltar
 from tehia.modulos.conversa.app.etapa_ack import EtapaAck
 from tehia.modulos.conversa.app.etapa_comando import (
@@ -127,6 +130,7 @@ from tehia.shared.portas.mensagens import TIPO_VOTO, MensagensRecebidasPort
 from tehia.shared.portas.pausa import PausaPort
 from tehia.shared.portas.perguntas import PerguntasPort
 from tehia.shared.portas.relogio import RelogioPort
+from tehia.shared.portas.resumo import SummaryPreferencePort
 from tehia.shared.portas.transcricao import ErroTranscricao, TranscricaoPort
 from tehia.shared.portas.turmas import ReservarVaga
 from tehia.shared.portas.whatsapp_link import PhoneSideLinking
@@ -136,6 +140,7 @@ from .bateria import montar_bateria, registrar_apagamento_bateria
 from .cards import DayCards, InviteShareLink, register_cards
 from .cards_sql import CardScopesSQL, EnrolledSQL
 from .challenges import challenge_access
+from .channel_copies import ChannelCopyCleanup, parse_retention_days, register_channel_copies
 from .charges import build_charging, register_charge_check
 from .checkin import ConvidadosSQL, EnvioCheckin, EscoposCheckinSQL, registrar_checkin
 from .concluir import build_done_flow, build_list_flow, reminded_tasks
@@ -212,6 +217,7 @@ class Portas:
     challenges: ChallengeAccess | None = None
     linking: PhoneSideLinking | None = None
     active_days: ActiveDaysPort | None = None
+    summary: SummaryPreferencePort | None = None
 
 
 class _DetectorCriseAdaptado:
@@ -261,9 +267,7 @@ def registro_de_fluxos(portas: Portas) -> RegistroFluxos:
             FluxoVoltar(),
             FluxoApagar(portas.apagar_dados),
             FluxoAjuda(portas.config),
-            WeightRetiredFlow()
-            if single_game
-            else montar_fluxo_peso(portas.tarefas, portas.alteracao_peso),
+            montar_fluxo_peso(portas.tarefas, portas.alteracao_peso),
             build_done_flow(
                 portas.tarefas,
                 portas.lembretes,
@@ -272,7 +276,7 @@ def registro_de_fluxos(portas: Portas) -> RegistroFluxos:
                 reminder_flow,
             ),
             build_list_flow(portas.tarefas),
-            FluxoCaptura(portas.extrator, portas.tarefas, show_weight=not single_game),
+            FluxoCaptura(portas.extrator, portas.tarefas),
             reminder_flow,
             FluxoCutucada(portas.invites, portas.config, _render_with(portas.textos)),
             FluxoCard(
@@ -287,6 +291,7 @@ def registro_de_fluxos(portas: Portas) -> RegistroFluxos:
             if single_game
             else montar_fluxo_meta(portas.dias),
             ProgressFlow(portas.active_days),
+            *(summary_flows(portas.summary) if portas.summary else ()),
             *(
                 build_muse_flows(portas.muse, portas.muse_secret, single_game=single_game)
                 if portas.muse
@@ -482,6 +487,7 @@ class Compartilhadas:
     muse_secret: str | None = field(default=None, repr=False)
     link_secret: str | None = field(default=None, repr=False)
     """``WEB_SEGREDO``; só com ``LIGAR_WHATSAPP_ATIVO``."""
+    erase_channel_copies: bool = False
 
 
 def portas_da_sessao(sessao: AsyncSession, compartilhadas: Compartilhadas) -> Portas:
@@ -509,7 +515,10 @@ def portas_da_sessao(sessao: AsyncSession, compartilhadas: Compartilhadas) -> Po
         lembretes=tarefas,
         ia=compartilhadas.ia,
         concluir_onboarding=ConcluirOnboardingSQL(sessao),
-        apagar_dados=partial(montar_apagar_dados(sessao), require_account=True),
+        apagar_dados=partial(
+            montar_apagar_dados(sessao, erase_channel_copies=compartilhadas.erase_channel_copies),
+            require_account=True,
+        ),
         reservar_vaga=montar_reservar_vaga(sessao, compartilhadas.relogio),
         reminder_completion=montar_reminder_completion(
             sessao,
@@ -517,6 +526,7 @@ def portas_da_sessao(sessao: AsyncSession, compartilhadas: Compartilhadas) -> Po
             single_game=compartilhadas.config.get("jogo_unico_ativo") == "true",
         ),
         active_days=SqlActiveDays(sessao),
+        summary=SqlSummaryPreference(sessao),
         invites=montar_invites(sessao),
         bateria=montar_bateria(sessao),
         cards=SqlCardRepository(sessao),
@@ -619,6 +629,7 @@ def criar_compartilhadas(settings: Settings, relogio: RelogioPort | None = None)
     return Compartilhadas(
         link_secret=web.secret if web is not None and settings.LIGAR_WHATSAPP_ATIVO else None,
         muse_secret=muse.secret if muse is not None else None,
+        erase_channel_copies=settings.EVOLUTION_LIMPEZA_ATIVA,
         # "Digitando..." curto antes de cada envio, contra banimento no canal não oficial.
         canal=EvolutionCliente(settings, atraso=lambda: ler_ritmo(tabela, settings.typing_delay)),
         fila=FilaProcrastinate(settings),
@@ -773,7 +784,26 @@ def criar_worker(
     if charging is not None:
         register_charge_check(app, charging.service)
     _register_watchdog(app, settings, engine)
+    _register_copy_cleanup(app, settings, engine, partes.relogio)
     return app
+
+
+def _register_copy_cleanup(
+    app: App, settings: Settings, engine: AsyncEngine, clock: RelogioPort
+) -> None:
+    """Desligada por padrão: sem a flag o worker nem se conecta ao banco da Evolution."""
+    if not settings.EVOLUTION_LIMPEZA_ATIVA:
+        return
+    url = settings.EVOLUTION_DB_URL
+    register_channel_copies(
+        app,
+        ChannelCopyCleanup(
+            copies=EvolutionMessageCopies(url.get_secret_value()) if url is not None else None,
+            pending=SqlPendingErasures(engine),
+            retention_days=parse_retention_days(settings.EVOLUTION_RETENCAO_DIAS),
+            clock=clock,
+        ),
+    )
 
 
 def _register_watchdog(app: App, settings: Settings, engine: AsyncEngine) -> None:

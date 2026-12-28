@@ -165,6 +165,10 @@ class SqlChallengeRepository(ChallengeRepository):
         suffix = " FOR UPDATE" if lock else ""
         return await self._find(f"d.id = :value{suffix}", challenge_id)
 
+    async def previous(self, challenge_id: ChallengeId) -> Challenge | None:
+        """Quem aponta para este desafio em ``proximo_id``."""
+        return await self._find("d.proximo_id = :value", challenge_id)
+
     async def lock_by_invite(self, invite_digest: str) -> Challenge | None:
         """Trava pelo resumo do convite."""
         return await self._find("d.convite_resumo = :value FOR UPDATE", invite_digest)

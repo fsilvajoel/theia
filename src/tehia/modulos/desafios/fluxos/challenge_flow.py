@@ -242,6 +242,10 @@ class FluxoDesafio(FluxoPorPassos):
             key = f"{key}_posicao"
         own = {"pontos": str(view.points), "posicao": str(position)}
         lines.append(self._text(key, own))
+        if view.turma is not None:
+            mine = next(row for row in view.turma.board if row.is_me)
+            turma = {"rodadas": str(view.turma.rounds), "dias": str(mine.points)}
+            lines.append(self._text("turma_um" if mine.points == 1 else "turma", turma))
         return "\n".join(lines)
 
     def _ask(

@@ -21,6 +21,7 @@ from tehia.shared.ids import UsuarioId
 from tehia.shared.portas.relogio import RelogioPort
 from tehia.shared.tempo import dia_local
 
+from .daily_summary import SqlDailySummary
 from .fechamento import EscopoFechamento, Participante, ParticipantesPort, PendenciasPort
 
 
@@ -79,4 +80,5 @@ class EscoposSQL:
                 pendencias=PendenciasSQL(sessao),
                 eventos=EventosSQL(sessao),
                 unidade_trabalho=UnidadeTrabalho(sessao),
+                single_game=SqlDailySummary(self._engine, sessao),
             )

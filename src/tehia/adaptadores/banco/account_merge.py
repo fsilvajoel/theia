@@ -61,6 +61,9 @@ _DOUBLE_COUNTED: Final = text(
 _SET_GOAL: Final = text("UPDATE desafios SET meta = :goal WHERE id = :challenge")
 
 _MOVE: Final = _statements(
+    # Quem desligou o resumo em uma das contas continua sem ele.
+    "UPDATE usuarios SET resumo_noturno = resumo_noturno AND "
+    "(SELECT resumo_noturno FROM usuarios WHERE id = :a) WHERE id = :s",
     "UPDATE acessos SET usuario_id = :s WHERE usuario_id = :a",
     "UPDATE sessoes_web SET usuario_id = :s WHERE usuario_id = :a",
     "UPDATE tarefas SET usuario_id = :s WHERE usuario_id = :a",

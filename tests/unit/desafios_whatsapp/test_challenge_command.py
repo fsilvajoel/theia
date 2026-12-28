@@ -161,7 +161,7 @@ async def test_um_desafio_mostra_resumo_e_oferece_marcar_sem_citar_os_outros() -
     assert "Leitura · Ana · 7 dias" in reply
     assert "Dia 1 de 7" in reply
     assert "Grupo: 0 de 17 dias" in reply
-    assert "Você: 0 pontos" in reply
+    assert "Você: 0 dias" in reply
     assert "Carla" not in reply
     assert "Duda" not in reply
     assert chat.options() == ("Marcar hoje", "Agora não")
@@ -183,7 +183,7 @@ async def test_marcar_e_explicito_vale_hoje_e_nao_duplica() -> None:
     await chat.send("desafio")
     (reply,) = await chat.send("1")
     assert reply.startswith("Marcado!")
-    assert "Você: 1 ponto, 1º lugar" in reply
+    assert "Você: 1 dia, 1º lugar" in reply
     assert [(m.challenge_id, m.day) for m in chat.repository.marks] == [(challenge_id, TODAY)]
     assert [str(e.tipo) for e in chat.events.registrados].count("desafio.marcado") == 1
 

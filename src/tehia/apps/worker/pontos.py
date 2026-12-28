@@ -20,7 +20,7 @@ from tehia.modulos.pontuacao.infra.repositorio import (
     RepositorioSequenciasSqlAlchemy,
 )
 from tehia.modulos.pontuacao.providers.fechamento import RepositorioDias
-from tehia.shared.dias_ativos import ActiveProgress, celebration, current_streak
+from tehia.shared.dias_ativos import ActiveProgress, celebration, load_streak
 from tehia.shared.ids import UsuarioId
 from tehia.shared.portas.dias_ativos import ActiveDaysPort
 from tehia.shared.portas.lembretes import (
@@ -69,6 +69,11 @@ class ScoringReminderCompletion(ConclusaoPorLembretePort):
     async def concluir(self, pedido: PedidoConclusao) -> CompletionProgress | None:
         today = date.fromisoformat(dia_local(pedido.agora, pedido.fuso))
         before = await self._active(pedido.usuario_id, today)
+        streak_before = (
+            None
+            if self._active_days is None
+            else await load_streak(self._active_days, pedido.usuario_id, before, today)
+        )
         balance = await self._complete_task.executar(
             ConcluirTarefaIn(
                 usuario_id=pedido.usuario_id,
@@ -80,12 +85,17 @@ class ScoringReminderCompletion(ConclusaoPorLembretePort):
         if isinstance(balance, Err):
             return None
         active = None
-        if self._active_days is not None:
+        if self._active_days is not None and streak_before is not None:
             after = await self._active(pedido.usuario_id, today)
+            streak = await load_streak(self._active_days, pedido.usuario_id, after, today)
             active = ActiveProgress(
                 total=len(after),
-                streak=current_streak(after, today),
+                streak=streak.current,
                 celebration=celebration(len(before), len(after), did_something=True),
+                points=balance.valor.pontos_do_dia,
+                # O aviso do coringa sai só na primeira coisa do dia.
+                joker_held=streak.joker_held and today not in before,
+                rescued=streak.rescued_today and not streak_before.rescued_today,
             )
         day = await self._days.por_dia(pedido.usuario_id, today)
         # Sem meta escolhida, vale a sugerida pelo histórico (a mesma do fechamento).

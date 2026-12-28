@@ -42,6 +42,7 @@ VIEW_KEYS = {
     "release_code",
     "next_id",
     "today",
+    "turma",
 }
 
 
@@ -304,7 +305,14 @@ async def test_whole_journey_until_the_owner_leaves_tehia(world: World) -> None:
     assert joined.json() == {"id": challenge_id}
     for person in (ana, leo):
         marked = await person.post(f"/desafios/{challenge_id}/marcar", {"day": "2026-12-27"})
-        assert marked.json() == {"celebration": "short", "active_days": 1, "streak": 1}
+        assert marked.json() == {
+            "celebration": "short",
+            "active_days": 1,
+            "streak": 1,
+            "points_today": 0,
+            "joker_held": False,
+            "rescued": False,
+        }
 
     erased = await ana.client.request("DELETE", "/api/eu", json={"confirm": "APAGAR"})
     assert erased.status_code == 204

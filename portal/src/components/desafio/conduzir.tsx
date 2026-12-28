@@ -105,7 +105,7 @@ export function Conduzir({
               label="Remover"
               ariaLabel={`Remover ${nickname}`}
               title={`Remover ${nickname}?`}
-              description="Pontos, marcações e palmas dessa pessoa saem do grupo, e o link do convite é trocado."
+              description="Dias marcados e palmas dessa pessoa saem do grupo, e o link do convite é trocado."
               confirm="Remover"
               onConfirm={() => onRemove(nickname)}
             />

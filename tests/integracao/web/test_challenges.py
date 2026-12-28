@@ -208,13 +208,34 @@ async def test_mark_unmark_and_milestone(world: World) -> None:
 
     world.advance(days=1)
     second = await ana.post(f"{path}/marcar", {"day": "2026-12-28"})
-    assert second.json() == {"celebration": "short", "active_days": 2, "streak": 2}
+    assert second.json() == {
+        "celebration": "short",
+        "active_days": 2,
+        "streak": 2,
+        "points_today": 0,
+        "joker_held": False,
+        "rescued": False,
+    }
     world.advance(days=1)
     third = await ana.post(f"{path}/marcar", {"day": "2026-12-29"})
-    assert third.json() == {"celebration": "milestone", "active_days": 3, "streak": 3}
+    assert third.json() == {
+        "celebration": "milestone",
+        "active_days": 3,
+        "streak": 3,
+        "points_today": 0,
+        "joker_held": False,
+        "rescued": False,
+    }
 
     undone = await ana.post(f"{path}/desmarcar", {"day": "2026-12-29"})
-    assert undone.json() == {"celebration": "none", "active_days": 2, "streak": 2}
+    assert undone.json() == {
+        "celebration": "none",
+        "active_days": 2,
+        "streak": 2,
+        "points_today": 0,
+        "joker_held": False,
+        "rescued": False,
+    }
     for day in ("2026-12-27", "2026-12-30"):
         refused = await ana.post(f"{path}/marcar", {"day": day})
         assert (refused.status_code, refused.json()) == (409, {"code": "dia_invalido"})

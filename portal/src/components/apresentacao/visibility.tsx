@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 
 const SEEN: readonly string[] = [
-  "Seu apelido e seus pontos no desafio.",
+  "Seu apelido e seus dias no desafio.",
   "Que você marcou o dia, com uma frase pronta.",
   "Com 4 ou mais pessoas, o total de dias ativos do grupo, num número só.",
 ];

@@ -26,6 +26,7 @@ from tehia.shared.portas.transcricao import ErroTranscricao
 from tehia.shared.resultado import Ok, Resultado
 from tests.fakes.bateria import FakeBateria
 from tests.fakes.captura import FakeAlteracaoPeso, FakeExtrator, FakeRepositorioTarefas
+from tests.fakes.challenges import FakeSummaryPreference
 from tests.fakes.estado_conversa import FakeRepositorioEstado
 from tests.fakes.eventos import FakeEventos
 from tests.fakes.fake_canal import FakeCanal
@@ -91,6 +92,22 @@ class PointsActiveDays(ActiveDaysPort):
             found[user_id] = frozenset(day for day in days if since <= day <= until)
         return found
 
+    async def heavy_days(self, user_id: UsuarioId, until: date) -> frozenset[date]:
+        return frozenset(
+            date.fromisoformat(event.dia_local)
+            for event in self._points.eventos.values()
+            if event.usuario_id == user_id
+            and event.pontos >= 3
+            and event.dia_local <= until.isoformat()
+        )
+
+    async def points_on(self, user_id: UsuarioId, day: date) -> int:
+        return sum(
+            event.pontos
+            for event in self._points.eventos.values()
+            if event.usuario_id == user_id and event.dia_local == day.isoformat()
+        )
+
 
 class CenarioLembrete:
     def __init__(self, config: dict[str, str] | None = None) -> None:
@@ -102,6 +119,7 @@ class CenarioLembrete:
         self.extrator = FakeExtrator()
         self.tarefas = FakeRepositorioTarefas()
         self.points = FakePontuacao()
+        self.summary = FakeSummaryPreference()
         self.days = FakeDias()
         self.perguntas = FakePerguntas()
         self.identidade = FakeIdentidade()
@@ -129,6 +147,7 @@ class CenarioLembrete:
                 extrator=self.extrator,
                 tarefas=self.tarefas,
                 alteracao_peso=FakeAlteracaoPeso(),
+                summary=self.summary,
                 lembretes=self.tarefas,
                 ia=self.ia,
                 concluir_onboarding=_concluir_onboarding,

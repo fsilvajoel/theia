@@ -371,6 +371,13 @@ function Desafio({ id }: { id: string }) {
         </div>
         <div className={COLUMN}>
           <Placar rows={data.board} />
+          {data.turma && (
+            <Placar
+              id="turma"
+              title={`Turma · ${data.turma.rounds} rodadas`}
+              rows={data.turma.board}
+            />
+          )}
 
           <Feed
             items={data.feed}
@@ -407,7 +414,7 @@ function Desafio({ id }: { id: string }) {
             <Confirmacao
               label="Sair do desafio"
               title="Sair do desafio?"
-              description="Seus pontos, marcações e palmas saem do grupo."
+              description="Seus dias marcados e palmas saem do grupo."
               confirm="Sair"
               onConfirm={leave}
             />

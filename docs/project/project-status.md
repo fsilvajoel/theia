@@ -25,6 +25,17 @@ O app gira em torno de gamificação e grupo. [Desenho](../superpowers/specs/202
 | 2 | Tela inicial "Juntos": total e meta do grupo, pontos, quem está focando | Publicada no portal |
 | 3 | Aba "Meu jogo": dias ativos, sequência, marcos e histórico | Publicada no portal |
 
+## Recursos complementares
+
+Camadas sobre o jogo único ([desenho](../superpowers/specs/2026-12-28-recursos-complementares-design.md)). Valem com `JOGO_UNICO_ATIVO`.
+
+| Etapa | O que entrega | Estado |
+|---|---|---|
+| 1 | Peso visível e editável, pontos do dia só para a própria pessoa, sequência com coringa e resgate, resumo do fim do dia (ligado por padrão; depende de `FECHAMENTO_ATIVO`) | Em PR |
+| 2 | Turma que continua entre desafios, com ranking em dias somados | Em PR |
+
+Próximo passo registrado, ainda não feito: **meta diária**.
+
 ## Bora junto
 
 Desafios em grupo. A web é o centro; WhatsApp e Muse são canais. Tarefa privada não vale ponto, mas vale como dia ativo, e nunca é exposta. Assuntos públicos: estudos, leitura, idiomas, projeto pessoal e criação.
@@ -105,7 +116,7 @@ Tudo na `main`. "Flag" indica que o padrão do código é desligado. O valor em 
 - **Monitor externo e heartbeat:** código na `main` ([guia](../deploy/monitor-externo.md)), ainda não ativado: sem as variáveis e os checks, a queda do bot passa sem aviso.
 - **Checagens de fila e saldo de IA:** código pronto, também só ativa com `MONITOR_LEMBRETES_URL`, `MONITOR_IA_URL` e os checks.
 - **Backup:** não há nada no repositório (adiado pelo dono).
-- **Limpeza de 30 dias das mensagens guardadas na Evolution** (decisão 6): não há limpeza automática.
+- **Limpeza de 30 dias das mensagens guardadas na Evolution** (decisão 6): código pronto, desligado até o dono ativar (`EVOLUTION_LIMPEZA_ATIVA`, [checklist](../deploy/checklist-coolify.md), seção 4.2). RLS em todas as tabelas entra pela migração `0036_rls`.
 - **Tarefa criada na web não gera lembrete:** decisão de produto em aberto.
 - **Contas web e WhatsApp são separadas** enquanto `LIGAR_WHATSAPP_ATIVO` estiver desligada.
 - **Mensagem sem job:** se o enfileiramento falha, ela fica em `mensagens_pendentes` e só volta à fila se a Evolution reenviar o webhook; depois de 24 h é apagada.
