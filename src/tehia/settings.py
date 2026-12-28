@@ -41,6 +41,12 @@ class Settings(BaseSettings):
     EVOLUTION_INSTANCE: str = "tehia"
     EVOLUTION_AUDIO_MAX_BYTES: int = Field(default=16 * 1024 * 1024, gt=0)
     WEBHOOK_APIKEY: SecretStr
+    # Apaga as cópias de mensagens no banco da Evolution (por prazo e no APAGAR). Desligada
+    # até o dono ativar; a API também lê, para o APAGAR da web.
+    EVOLUTION_LIMPEZA_ATIVA: bool = False
+    # Só o worker usa. Prazo em dias (1 a 365); vazio ou inválido não apaga por idade.
+    EVOLUTION_RETENCAO_DIAS: str = ""
+    EVOLUTION_DB_URL: SecretStr | None = None
     CHAVE_MESTRA: SecretStr
     ECO_DESTINO_TESTE: str = ""
     # Vigia externo (opcional). As URLs carregam token: são segredo.

@@ -32,6 +32,17 @@
 
 Uma revisão Alembic para a versão do termo (e a pendência de apagamento) e outra para o RLS. Usar a próxima numeração livre, conferindo as faixas já reservadas por outras changes. Produção só com o ok do dono.
 
+## Conferência da Evolution (tarefa 3.1)
+
+Feita no ambiente de dev (imagem baseada na 2.3.8), só esquema e formatos agregados.
+
+- `Message`: `key` (JSONB com `id`, `fromMe`, `remoteJid`, `remoteJidAlt`, `participant`, `addressingMode`), `message` (JSONB), `messageTimestamp` (inteiro, segundos), `instanceId`. `MessageUpdate` e `Media` caem em cascata.
+- Identificadores: a maioria tem `remoteJid` em `<n>@lid` e o telefone em `remoteJidAlt` (`<n>@s.whatsapp.net`); o restante tem o telefone direto em `remoteJid`. O apagamento precisa casar os dois campos e expandir os apelidos.
+- Mensagens enviadas pela Tehia (`fromMe`) também são gravadas, com o destinatário em `remoteJid`: entram no prazo e no APAGAR.
+- `IsOnWhatsapp` guarda o número (`remoteJid`, `jidOptions`, `lid`): entra no APAGAR.
+- `Contact`, `Chat` e `MessageUpdate` estavam vazias, coerente com a configuração.
+- Rota de API para apagar só a cópia: não encontrada (há `deleteMessageForEveryone`, que mexe na conversa).
+
 ## Perguntas abertas
 
 - **P1. Texto do consentimento.** Qual o texto final da pergunta no WhatsApp? Há um rascunho em `docs/legal/mensagem-whatsapp.md`. Ele precisa cobrir: tarefas, dado sensível, dados de terceiros, envio ao exterior, 18+ e link do termo.

@@ -2,6 +2,7 @@
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from tehia.adaptadores.banco.channel_erasures import ApagadorCopiasCanalSQL
 from tehia.adaptadores.banco.dias_ativos import SqlActiveDays
 from tehia.adaptadores.banco.exclusao import ApagadorBancoSQL
 from tehia.adaptadores.procrastinate.exclusao import ApagadorFilaSQL
@@ -22,7 +23,9 @@ from tehia.modulos.turmas.infra.exclusao import ApagadorTurmasSQL
 from tehia.modulos.usuarios.usuario.infra.casos_de_uso import ApagarDadosUsuario
 
 
-def montar_apagar_dados(sessao: AsyncSession) -> ApagarDadosUsuario:
+def montar_apagar_dados(
+    sessao: AsyncSession, *, erase_channel_copies: bool = False
+) -> ApagarDadosUsuario:
     """Toda tabela nova com dado de usuário precisa de um apagador nesta lista."""
     return ApagarDadosUsuario(
         sessao,
@@ -46,5 +49,7 @@ def montar_apagar_dados(sessao: AsyncSession) -> ApagarDadosUsuario:
             ApagadorAcoesExecutadasSQL(sessao),
             ApagadorBancoSQL(sessao),
             ApagadorFilaSQL(sessao),
+            # Só com a limpeza ligada: senão a pendência guardaria o número à toa.
+            *((ApagadorCopiasCanalSQL(sessao),) if erase_channel_copies else ()),
         ),
     )

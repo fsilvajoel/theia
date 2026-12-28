@@ -17,6 +17,7 @@ from procrastinate import App
 from pydantic import SecretStr
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker
 
+from tehia.adaptadores.banco.channel_erasures import SqlPendingErasures
 from tehia.adaptadores.banco.dias_ativos import SqlActiveDays
 from tehia.adaptadores.banco.eventos import EventosSQL
 from tehia.adaptadores.banco.mensagens_recebidas import MensagensRecebidasRepositorio
@@ -32,6 +33,7 @@ from tehia.adaptadores.configuracao.web import web_config
 from tehia.adaptadores.email.smtp import SmtpEmail
 from tehia.adaptadores.evolution.audio import BaixadorAudioEvolution
 from tehia.adaptadores.evolution.cliente import EvolutionCliente
+from tehia.adaptadores.evolution.copies import EvolutionMessageCopies
 from tehia.adaptadores.groq.cliente import GroqCliente
 from tehia.adaptadores.groq.transcricao import GroqTranscricao
 from tehia.adaptadores.monitor.healthchecks import HealthchecksWatchdog
@@ -136,6 +138,7 @@ from .bateria import montar_bateria, registrar_apagamento_bateria
 from .cards import DayCards, InviteShareLink, register_cards
 from .cards_sql import CardScopesSQL, EnrolledSQL
 from .challenges import challenge_access
+from .channel_copies import ChannelCopyCleanup, parse_retention_days, register_channel_copies
 from .charges import build_charging, register_charge_check
 from .checkin import ConvidadosSQL, EnvioCheckin, EscoposCheckinSQL, registrar_checkin
 from .concluir import build_done_flow, build_list_flow, reminded_tasks
@@ -482,6 +485,7 @@ class Compartilhadas:
     muse_secret: str | None = field(default=None, repr=False)
     link_secret: str | None = field(default=None, repr=False)
     """``WEB_SEGREDO``; só com ``LIGAR_WHATSAPP_ATIVO``."""
+    erase_channel_copies: bool = False
 
 
 def portas_da_sessao(sessao: AsyncSession, compartilhadas: Compartilhadas) -> Portas:
@@ -509,7 +513,10 @@ def portas_da_sessao(sessao: AsyncSession, compartilhadas: Compartilhadas) -> Po
         lembretes=tarefas,
         ia=compartilhadas.ia,
         concluir_onboarding=ConcluirOnboardingSQL(sessao),
-        apagar_dados=partial(montar_apagar_dados(sessao), require_account=True),
+        apagar_dados=partial(
+            montar_apagar_dados(sessao, erase_channel_copies=compartilhadas.erase_channel_copies),
+            require_account=True,
+        ),
         reservar_vaga=montar_reservar_vaga(sessao, compartilhadas.relogio),
         reminder_completion=montar_reminder_completion(
             sessao,
@@ -619,6 +626,7 @@ def criar_compartilhadas(settings: Settings, relogio: RelogioPort | None = None)
     return Compartilhadas(
         link_secret=web.secret if web is not None and settings.LIGAR_WHATSAPP_ATIVO else None,
         muse_secret=muse.secret if muse is not None else None,
+        erase_channel_copies=settings.EVOLUTION_LIMPEZA_ATIVA,
         # "Digitando..." curto antes de cada envio, contra banimento no canal não oficial.
         canal=EvolutionCliente(settings, atraso=lambda: ler_ritmo(tabela, settings.typing_delay)),
         fila=FilaProcrastinate(settings),
@@ -773,7 +781,26 @@ def criar_worker(
     if charging is not None:
         register_charge_check(app, charging.service)
     _register_watchdog(app, settings, engine)
+    _register_copy_cleanup(app, settings, engine, partes.relogio)
     return app
+
+
+def _register_copy_cleanup(
+    app: App, settings: Settings, engine: AsyncEngine, clock: RelogioPort
+) -> None:
+    """Desligada por padrão: sem a flag o worker nem se conecta ao banco da Evolution."""
+    if not settings.EVOLUTION_LIMPEZA_ATIVA:
+        return
+    url = settings.EVOLUTION_DB_URL
+    register_channel_copies(
+        app,
+        ChannelCopyCleanup(
+            copies=EvolutionMessageCopies(url.get_secret_value()) if url is not None else None,
+            pending=SqlPendingErasures(engine),
+            retention_days=parse_retention_days(settings.EVOLUTION_RETENCAO_DIAS),
+            clock=clock,
+        ),
+    )
 
 
 def _register_watchdog(app: App, settings: Settings, engine: AsyncEngine) -> None:

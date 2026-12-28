@@ -105,7 +105,7 @@ Tudo na `main`. "Flag" indica que o padrão do código é desligado. O valor em 
 - **Monitor externo e heartbeat:** código na `main` ([guia](../deploy/monitor-externo.md)), ainda não ativado: sem as variáveis e os checks, a queda do bot passa sem aviso.
 - **Checagens de fila e saldo de IA:** código pronto, também só ativa com `MONITOR_LEMBRETES_URL`, `MONITOR_IA_URL` e os checks.
 - **Backup:** não há nada no repositório (adiado pelo dono).
-- **Limpeza de 30 dias das mensagens guardadas na Evolution** (decisão 6): não há limpeza automática.
+- **Limpeza de 30 dias das mensagens guardadas na Evolution** (decisão 6): código pronto, desligado até o dono ativar (`EVOLUTION_LIMPEZA_ATIVA`, [checklist](../deploy/checklist-coolify.md), seção 4.2). RLS em todas as tabelas entra pela migração `0036_rls`.
 - **Tarefa criada na web não gera lembrete:** decisão de produto em aberto.
 - **Contas web e WhatsApp são separadas** enquanto `LIGAR_WHATSAPP_ATIVO` estiver desligada.
 - **Mensagem sem job:** se o enfileiramento falha, ela fica em `mensagens_pendentes` e só volta à fila se a Evolution reenviar o webhook; depois de 24 h é apagada.
