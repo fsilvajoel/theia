@@ -21,7 +21,11 @@ from tehia.modulos.pontuacao.providers.fechamento import (
     RepositorioDias,
     RepositorioSequencias,
 )
-from tehia.modulos.pontuacao.providers.progresso import ConsultaProgresso, ProgressoDia
+from tehia.modulos.pontuacao.providers.progresso import (
+    ConsultaProgresso,
+    ProgressoDia,
+    SequenceReader,
+)
 from tehia.modulos.pontuacao.providers.repositorio import PontuacaoRepositorio
 
 
@@ -258,7 +262,19 @@ def _texto(valor: date | None) -> str | None:
     return None if valor is None else valor.isoformat()
 
 
-class RepositorioSequenciasSqlAlchemy(RepositorioSequencias):
+def _streak(modelo: SequenciaModelo) -> EstadoSequencia:
+    return EstadoSequencia(
+        atual=modelo.atual,
+        maior=modelo.maior,
+        coringa_usado_semana=modelo.coringa_usado_semana,
+        resgate_usado_em=_data(modelo.resgate_usado_em),
+        quebrada_em=_data(modelo.quebrada_em),
+        antes_da_quebra=modelo.antes_da_quebra,
+        ultimo_dia=_data(modelo.ultimo_dia),
+    )
+
+
+class RepositorioSequenciasSqlAlchemy(RepositorioSequencias, SequenceReader):
     def __init__(self, sessao: AsyncSession) -> None:
         self._sessao = sessao
 
@@ -274,16 +290,16 @@ class RepositorioSequenciasSqlAlchemy(RepositorioSequencias):
             .with_for_update()
             .execution_options(populate_existing=True)
         )
-        modelo = resultado.scalar_one()
-        return EstadoSequencia(
-            atual=modelo.atual,
-            maior=modelo.maior,
-            coringa_usado_semana=modelo.coringa_usado_semana,
-            resgate_usado_em=_data(modelo.resgate_usado_em),
-            quebrada_em=_data(modelo.quebrada_em),
-            antes_da_quebra=modelo.antes_da_quebra,
-            ultimo_dia=_data(modelo.ultimo_dia),
+        return _streak(resultado.scalar_one())
+
+    async def read(self, user_id: UUID) -> EstadoSequencia:
+        resultado = await self._sessao.execute(
+            select(SequenciaModelo)
+            .where(SequenciaModelo.usuario_id == user_id)
+            .execution_options(populate_existing=True)
         )
+        modelo = resultado.scalar_one_or_none()
+        return EstadoSequencia() if modelo is None else _streak(modelo)
 
     async def salvar(self, usuario_id: UUID, estado: EstadoSequencia) -> None:
         await self._sessao.execute(

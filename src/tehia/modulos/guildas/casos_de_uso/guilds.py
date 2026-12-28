@@ -56,6 +56,17 @@ class GuildRanking:
     entries: list[RankingEntry]
 
 
+@dataclass(frozen=True, slots=True)
+class OwnGuildSummary:
+    """Só dados da própria pessoa: nada de apelidos alheios, código ou token."""
+
+    name: str
+    members: int
+    position: int | None
+    days_on_goal: int
+    percent: int
+
+
 class GuildService:
     def __init__(self, repository: GuildRepository) -> None:
         self._repository = repository
@@ -116,6 +127,30 @@ class GuildService:
     async def ranking(self, guild: Guild, now: datetime) -> GuildRanking:
         since, until = ranking_window(dia_local(now))
         return GuildRanking(guild, await self._repository.ranking(guild.id, since, until))
+
+    async def own_summaries(self, user_id: UsuarioId, now: datetime) -> list[OwnGuildSummary]:
+        nickname = await self._repository.find_nickname(user_id)
+        summaries: list[OwnGuildSummary] = []
+        for guild in await self._repository.guilds_of(user_id):
+            entries = (await self.ranking(guild, now)).entries
+            position, own = next(
+                (
+                    (index, entry)
+                    for index, entry in enumerate(entries, start=1)
+                    if entry.nickname == nickname
+                ),
+                (None, None),
+            )
+            summaries.append(
+                OwnGuildSummary(
+                    name=guild.name,
+                    members=await self._repository.count_members(guild.id),
+                    position=position,
+                    days_on_goal=0 if own is None else own.days_on_goal,
+                    percent=0 if own is None else own.percent,
+                )
+            )
+        return summaries
 
     async def ranking_by_token(self, token: str, now: datetime) -> GuildRanking | None:
         guild = await self._repository.find_by_token(token)

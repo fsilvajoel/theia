@@ -1,0 +1,327 @@
+import json
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+from dataclasses import dataclass, field
+from datetime import UTC, datetime
+from uuid import UUID, uuid4
+
+import httpx
+import pytest
+from fastapi import FastAPI
+from mcp.server.auth.provider import AccessToken
+from tests.fakes.eventos import FakeEventos
+from tests.fakes.fake_fila import FakeFila
+from tests.fakes.fake_mensagens import FakeMensagensRecebidas
+from tests.fakes.fake_relogio import FakeRelogio
+from tests.fakes.muse import FakeMuseRepository, fake_repository_scope
+
+from tehia.adaptadores.configuracao.muse import MuseConfig
+from tehia.apps.api.composicao import MuseDependencies, criar_app
+from tehia.apps.api.muse.contracts import (
+    CompletionOutput,
+    GamificationPort,
+    GuildsOutput,
+    GuildsStatus,
+    MuseUser,
+    NextActionOutput,
+    ProgressOutput,
+)
+from tehia.apps.api.muse.guard import RateLimiter
+from tehia.apps.api.muse.server import (
+    FAILURE_MESSAGE,
+    FORBIDDEN_MESSAGE,
+    INVALID_ARGUMENTS_MESSAGE,
+    RATE_LIMITED_MESSAGE,
+    MuseTools,
+    build_mcp_app,
+)
+from tehia.modulos.muse.dominio.credentials import SCOPE_READ, SCOPE_WRITE
+from tehia.settings import Settings
+from tehia.shared.ids import UsuarioId
+
+NOW = datetime(2026, 12, 27, 12, tzinfo=UTC)
+BASE = "https://t.example"
+CONFIG = MuseConfig(base_url=BASE, secret="x" * 32)
+FULL_ACCESS = "full-token"
+READ_ACCESS = "read-token"
+UNKNOWN_ACCESS = "nope"
+USER = MuseUser(user_id=UsuarioId(uuid4()), timezone="America/Sao_Paulo")
+
+
+@dataclass
+class FakeGamification(GamificationPort):
+    completed: list[tuple[UsuarioId, UUID]] = field(default_factory=list)
+    calls: int = 0
+    failure: Exception | None = None
+
+    def _hit(self) -> None:
+        self.calls += 1
+        if self.failure is not None:
+            raise self.failure
+
+    async def show_progress(self, user: MuseUser) -> ProgressOutput:
+        self._hit()
+        return ProgressOutput(
+            message="Seu dia.",
+            points_today=2,
+            daily_goal=3,
+            completed_today=1,
+            current_streak=1,
+            longest_streak=4,
+        )
+
+    async def next_action(self, user: MuseUser) -> NextActionOutput:
+        self._hit()
+        return NextActionOutput(message="Nada pendente.", task=None)
+
+    async def record_completion(self, user: MuseUser, task_id: UUID) -> CompletionOutput:
+        self._hit()
+        self.completed.append((user.user_id, task_id))
+        return CompletionOutput(message="Feito.", completed=True, points_today=3, daily_goal=3)
+
+    async def show_guilds(self, user: MuseUser) -> GuildsOutput:
+        self._hit()
+        return GuildsOutput(message="Sem guilda.", status=GuildsStatus.NO_GUILD)
+
+
+class FakeAuthority:
+    async def load_access_token(self, token: str) -> AccessToken | None:
+        scopes = {FULL_ACCESS: [SCOPE_READ, SCOPE_WRITE], READ_ACCESS: [SCOPE_READ]}.get(token)
+        if scopes is None:
+            return None
+        return AccessToken(token=token, client_id="c", scopes=scopes, resource=CONFIG.mcp_url)
+
+    async def user_for_token(self, token: str) -> MuseUser | None:
+        return USER if token in (FULL_ACCESS, READ_ACCESS) else None
+
+
+@dataclass
+class Harness:
+    client: httpx.AsyncClient
+    gamification: FakeGamification
+    events: FakeEventos
+
+    async def rpc(
+        self,
+        method: str,
+        params: dict[str, object] | None = None,
+        token: str | None = FULL_ACCESS,
+        **headers: str,
+    ) -> httpx.Response:
+        sent = {"accept": "application/json, text/event-stream", **headers}
+        if token is not None:
+            sent["authorization"] = f"Bearer {token}"
+        body = {"jsonrpc": "2.0", "id": 1, "method": method, "params": params or {}}
+        return await self.client.post("/muse/mcp", json=body, headers=sent)
+
+    async def call(
+        self, name: str, arguments: dict[str, object] | None = None, token: str = FULL_ACCESS
+    ) -> dict[str, object]:
+        response = await self.rpc(
+            "tools/call", {"name": name, "arguments": arguments or {}}, token=token
+        )
+        assert response.status_code == 200, response.text
+        result: dict[str, object] = response.json()["result"]
+        return result
+
+
+@asynccontextmanager
+async def running() -> AsyncIterator[Harness]:
+    gamification = FakeGamification()
+    events = FakeEventos()
+    authority = FakeAuthority()
+    tools = MuseTools(gamification, authority, events, FakeRelogio(NOW), RateLimiter())
+    server, app = build_mcp_app(CONFIG, tools, authority)
+    async with (
+        server.session_manager.run(),
+        httpx.AsyncClient(transport=httpx.ASGITransport(app), base_url=BASE) as client,
+    ):
+        yield Harness(client, gamification, events)
+
+
+def _texts(result: dict[str, object]) -> list[str]:
+    content = result["content"]
+    assert isinstance(content, list)
+    return [item["text"] for item in content]
+
+
+async def test_without_token_is_401_pointing_to_the_metadata() -> None:
+    async with running() as harness:
+        response = await harness.rpc("tools/list", token=None)
+        assert response.status_code == 401
+        assert (
+            f'resource_metadata="{BASE}/.well-known/oauth-protected-resource/muse/mcp"'
+            in response.headers["www-authenticate"]
+        )
+        assert (await harness.rpc("tools/list", token=UNKNOWN_ACCESS)).status_code == 401
+        metadata = await harness.client.get("/.well-known/oauth-protected-resource/muse/mcp")
+        assert metadata.json()["authorization_servers"] == [f"{BASE}/muse"]
+
+
+async def test_unknown_host_and_origin_are_refused() -> None:
+    async with running() as harness:
+        assert (await harness.rpc("tools/list", host="evil.example")).status_code == 421
+        assert (await harness.rpc("tools/list", origin="https://evil.example")).status_code == 403
+        assert (await harness.rpc("tools/list", origin=BASE)).status_code == 200
+
+
+async def test_lists_the_four_tools_with_annotations_and_closed_schemas() -> None:
+    async with running() as harness:
+        tools = (await harness.rpc("tools/list")).json()["result"]["tools"]
+
+    assert [tool["name"] for tool in tools] == [
+        "ver_progresso",
+        "proxima_acao",
+        "registrar_conclusao",
+        "ver_guilda",
+    ]
+    for tool in tools:
+        assert all(tool[key] for key in ("title", "description", "outputSchema"))
+        assert tool["inputSchema"]["additionalProperties"] is False
+        writes = tool["name"] == "registrar_conclusao"
+        assert tool["annotations"]["readOnlyHint"] is not writes
+        assert tool["annotations"]["destructiveHint"] is False
+        assert tool["annotations"]["idempotentHint"] is True
+        assert list(tool["inputSchema"].get("properties", {})) == (["task_id"] if writes else [])
+
+
+async def test_each_tool_returns_structured_output_and_message() -> None:
+    task_id = uuid4()
+    async with running() as harness:
+        progress = await harness.call("ver_progresso")
+        action = await harness.call("proxima_acao")
+        done = await harness.call("registrar_conclusao", {"task_id": str(task_id)})
+        guilds = await harness.call("ver_guilda")
+        completed = harness.gamification.completed
+        events = harness.events.registrados
+
+    assert _texts(progress)[0] == "Seu dia."
+    assert json.loads(_texts(progress)[1])["points_today"] == 2
+    assert progress["structuredContent"] == {
+        "message": "Seu dia.",
+        "points_today": 2,
+        "daily_goal": 3,
+        "completed_today": 1,
+        "current_streak": 1,
+        "longest_streak": 4,
+    }
+    assert _texts(action)[0] == "Nada pendente."
+    assert _texts(done)[0] == "Feito."
+    assert _texts(guilds)[0] == "Sem guilda."
+    assert completed == [(USER.user_id, task_id)]
+    assert [event.dados["ferramenta"] for event in events] == [
+        "ver_progresso",
+        "proxima_acao",
+        "registrar_conclusao",
+        "ver_guilda",
+    ]
+    assert str(task_id) not in repr(events)
+
+
+async def test_read_only_token_cannot_write() -> None:
+    async with running() as harness:
+        result = await harness.call(
+            "registrar_conclusao", {"task_id": str(uuid4())}, token=READ_ACCESS
+        )
+        await harness.call("ver_progresso", token=READ_ACCESS)
+
+        assert result["isError"] is True
+        assert _texts(result) == [FORBIDDEN_MESSAGE]
+        assert harness.gamification.completed == []
+        assert harness.events.registrados[0].dados["resultado"] == "sem_permissao"
+
+
+@pytest.mark.parametrize(
+    ("name", "arguments"),
+    [
+        ("ver_progresso", {"user_id": str(uuid4())}),
+        ("proxima_acao", {"text": "x"}),
+        ("ver_guilda", {"a": 1}),
+        ("registrar_conclusao", {"task_id": str(uuid4()), "phone": "1"}),
+        ("registrar_conclusao", {"task_id": "nao-e-uuid"}),
+        ("registrar_conclusao", {}),
+    ],
+)
+async def test_extra_or_bad_arguments_are_refused(name: str, arguments: dict[str, object]) -> None:
+    async with running() as harness:
+        result = await harness.call(name, arguments)
+
+        assert result["isError"] is True
+        assert _texts(result) == [INVALID_ARGUMENTS_MESSAGE]
+        assert harness.gamification.calls == 0
+
+
+async def test_internal_error_is_neutral() -> None:
+    async with running() as harness:
+        harness.gamification.failure = RuntimeError("SELECT segredo FROM tarefas")
+        response = await harness.rpc("tools/call", {"name": "ver_progresso", "arguments": {}})
+
+        assert "segredo" not in response.text
+        assert _texts(response.json()["result"]) == [FAILURE_MESSAGE]
+        assert harness.events.registrados[0].dados["resultado"] == "erro"
+
+
+async def test_thirty_first_call_has_no_effect() -> None:
+    async with running() as harness:
+        for _ in range(30):
+            await harness.call("ver_progresso")
+        result = await harness.call("registrar_conclusao", {"task_id": str(uuid4())})
+
+        assert _texts(result) == [RATE_LIMITED_MESSAGE]
+        assert harness.gamification.completed == []
+        assert len(harness.events.registrados) == 30
+
+
+def _app(**variables: object) -> FastAPI:
+    settings = Settings.model_validate(variables)
+    muse = MuseDependencies(
+        repository=fake_repository_scope(FakeMuseRepository()),
+        gamification=FakeGamification(),
+        events=FakeEventos(),
+        clock=FakeRelogio(NOW),
+    )
+    return criar_app(settings, fila=FakeFila(), mensagens=FakeMensagensRecebidas(), muse=muse)
+
+
+_CONNECTOR_PATHS = (
+    "/muse/mcp",
+    "/muse/authorize",
+    "/muse/autorizar",
+    "/muse/token",
+    "/muse/register",
+    "/muse/revoke",
+    "/.well-known/oauth-authorization-server/muse",
+    "/.well-known/oauth-protected-resource/muse/mcp",
+)
+
+
+async def test_flag_off_leaves_connector_routes_as_404() -> None:
+    app = _app(MUSE_ATIVO=False)
+    async with httpx.AsyncClient(transport=httpx.ASGITransport(app), base_url=BASE) as client:
+        for path in _CONNECTOR_PATHS:
+            for method in ("GET", "POST"):
+                response = await client.request(method, path)
+                assert response.status_code == 404, f"{method} {path}"
+        assert (await client.get("/health")).status_code == 200
+
+
+async def test_flag_on_mounts_the_connector_without_touching_other_routes() -> None:
+    app = _app(MUSE_ATIVO=True, MUSE_URL_BASE=BASE, MUSE_SEGREDO="s" * 40)
+    async with (
+        app.router.lifespan_context(app),
+        httpx.AsyncClient(transport=httpx.ASGITransport(app), base_url=BASE) as client,
+    ):
+        unauthorized = await client.post("/muse/mcp", json={})
+        assert unauthorized.status_code == 401
+        assert "resource_metadata" in unauthorized.headers["www-authenticate"]
+        for path in _CONNECTOR_PATHS[-2:]:
+            assert (await client.get(path)).status_code == 200, path
+            foreign = await client.get(path, headers={"host": "evil.example"})
+            assert foreign.status_code == (421 if "authorization-server" in path else 200)
+        foreign = await client.post("/muse/token", headers={"host": "evil.example"})
+        assert foreign.status_code == 421
+
+        assert (await client.get("/health")).json() == {"status": "ok"}
+        for path in ("/", "/nada", "/muse", "/muse/outra", "/.well-known/oauth-protected-resource"):
+            missing = await client.get(path)
+            assert (missing.status_code, missing.json()) == (404, {"detail": "Not Found"}), path

@@ -4,9 +4,9 @@ Parte A (grupos 1 a 5): não depende da API publicada. Parte B (grupos 6 e 7): d
 
 ## 1. A: Base
 
-- [ ] 1.1 Confirmar o SDK `mcp` (compatibilidade com `pydantic`, `httpx` e FastAPI fixados; API de Streamable HTTP sem estado, autorização e segurança de transporte na documentação oficial) e adicionar a dependência. Arquivos: `pyproject.toml`, `uv.lock`, `design.md` (se algo mudar). Verificar: `uv sync`, `make verificar` e um servidor vazio respondendo à listagem em teste
-- [ ] 1.2 Flag e configuração `MUSE_*` com validação (URL HTTPS fora da máquina local, segredo obrigatório só com a flag, lista de URIs de redirecionamento). Arquivos: `src/tehia/settings.py`, `src/tehia/adaptadores/configuracao/settings.py`, `.env.example`, `docker-compose.yml` (e o compose de produção, se já existir), `tests/unit/test_muse_settings.py`. Verificar: testes (vazio, desligado, ligado incompleto) e `docker compose config`
-- [ ] 1.3 Contratos das quatro ferramentas (entradas, saídas, erros, leitura ou escrita, descrições). Arquivos: `src/tehia/apps/api/muse/contracts.py`, `tests/contrato/test_muse_contracts.py`. Verificar: teste compara o esquema esperado e recusa campo de texto livre ou de identificação de pessoa
+- [x] 1.1 Confirmar o SDK `mcp` (compatibilidade com `pydantic`, `httpx` e FastAPI fixados; API de Streamable HTTP sem estado, autorização e segurança de transporte na documentação oficial) e adicionar a dependência. Arquivos: `pyproject.toml`, `uv.lock`, `design.md` (se algo mudar). Verificar: `uv sync`, `make verificar` e um servidor vazio respondendo à listagem em teste
+- [x] 1.2 Flag e configuração `MUSE_*` com validação (URL HTTPS fora da máquina local, segredo obrigatório só com a flag, lista de URIs de redirecionamento). Arquivos: `src/tehia/settings.py`, `src/tehia/adaptadores/configuracao/settings.py`, `.env.example`, `docker-compose.yml` (e o compose de produção, se já existir), `tests/unit/test_muse_settings.py`. Verificar: testes (vazio, desligado, ligado incompleto) e `docker compose config`
+- [x] 1.3 Contratos das quatro ferramentas (entradas, saídas, erros, leitura ou escrita, descrições). Arquivos: `src/tehia/apps/api/muse/contracts.py`, `tests/contrato/test_muse_contracts.py`. Verificar: teste compara o esquema esperado e recusa campo de texto livre ou de identificação de pessoa
 
 ## 2. A: Vínculo de conta
 
@@ -42,7 +42,8 @@ Parte A (grupos 1 a 5): não depende da API publicada. Parte B (grupos 6 e 7): d
 
 ## 7. B: Teste no Muse
 
-- [ ] 7.1 O dono registra o conector customizado, confere o URI de redirecionamento recusado, cadastra-o em `MUSE_OAUTH_REDIRECT_URIS` e autoriza pela própria conta; anotar transporte, registro de cliente e versão usados. Arquivos: `docs/conector-muse.md`. Verificar: listagem das quatro ferramentas no Muse
+- [ ] 7.1 O dono registra o conector customizado, confere o URI de redirecionamento recusado, cadastra-o em `MUSE_OAUTH_REDIRECT_URIS` e autoriza pela própria conta; anotar transporte, registro de cliente e versão usados. Arquivos: `docs/conector-muse.md`. Anotar também se as ferramentas aparecem no app e no WhatsApp. Verificar: listagem das quatro ferramentas no Muse
 - [ ] 7.2 Só se o OAuth não funcionar: token pessoal por Bearer na página de autorização. Arquivos: `src/tehia/apps/api/muse/authorization_page.py`, `tests/unit/test_muse_authorization_page.py`. Verificar: testes (mostrado uma vez, revogável, expira) e conexão pelo Muse. Se o OAuth funcionar, marcar como não necessário
 - [ ] 7.3 Testar as quatro ferramentas, repetição de conclusão, `MUSE SAIR` e `APAGAR`; anotar o que o Muse reescreve ou inventa. Arquivos: `docs/conector-muse.md`. Verificar: roteiro com resultado por item
 - [ ] 7.4 Desligar o que não foi usado (registro dinâmico ou cliente fixo) e registrar a decisão de seguir ou parar. Arquivos: `src/tehia/apps/api/muse/oauth.py`, `docs/project/project-status.md`. Verificar: testes verdes e decisão escrita
+- [ ] 7.5 Pedir ao Muse uma tarefa agendada que chame `ver_progresso` e anotar se ela roda e onde o aviso chega. Arquivos: `docs/conector-muse.md`. Verificar: resultado anotado

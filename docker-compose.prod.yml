@@ -43,6 +43,12 @@ services:
       - FECHAMENTO_ATIVO
       - LEMBRETE_INTERVALO_REDUZIDO_MINUTOS
       - LEMBRETE_ESPACAMENTO_RECUPERACAO_MINUTOS
+      - MUSE_ATIVO
+      - MUSE_URL_BASE
+      - MUSE_SEGREDO=${SERVICE_PASSWORD_64_MUSE}
+      - MUSE_OAUTH_CLIENT_ID
+      - MUSE_OAUTH_CLIENT_SECRET
+      - MUSE_OAUTH_REDIRECT_URIS
     restart: unless-stopped
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=4)"]
@@ -85,6 +91,12 @@ services:
       - FECHAMENTO_ATIVO
       - LEMBRETE_INTERVALO_REDUZIDO_MINUTOS
       - LEMBRETE_ESPACAMENTO_RECUPERACAO_MINUTOS
+      - MUSE_ATIVO
+      - MUSE_URL_BASE
+      - MUSE_SEGREDO=${SERVICE_PASSWORD_64_MUSE}
+      - MUSE_OAUTH_CLIENT_ID
+      - MUSE_OAUTH_CLIENT_SECRET
+      - MUSE_OAUTH_REDIRECT_URIS
       - DEMO_ATIVA
       - ESPACAMENTO_ENVIOS_SEGUNDOS
     restart: unless-stopped

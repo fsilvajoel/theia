@@ -1,23 +1,39 @@
-from collections.abc import AsyncIterator
-from contextlib import asynccontextmanager
+from collections.abc import AsyncIterator, Callable
+from contextlib import AbstractAsyncContextManager, asynccontextmanager, nullcontext
+from dataclasses import dataclass
 
 from fastapi import FastAPI
 from sqlalchemy import create_engine
 from sqlalchemy.ext.asyncio import AsyncEngine, async_sessionmaker
+from starlette.routing import Route
 
 from tehia.adaptadores.banco.mensagens_recebidas import MensagensRecebidasRepositorio
 from tehia.adaptadores.banco.sessao import criar_engine
 from tehia.adaptadores.configuracao.armazenamento import ArmazenamentoSql
+from tehia.adaptadores.configuracao.muse import MuseConfig, muse_config
+from tehia.adaptadores.configuracao.settings import ConfiguracaoSettings
 from tehia.adaptadores.openrouter.estado import ArmazenamentoEstadoSql
 from tehia.adaptadores.procrastinate.fila import FilaProcrastinate
+from tehia.adaptadores.relogio.sistema import RelogioSistema
 from tehia.modulos.conversa.textos.carregador import Textos
 from tehia.modulos.guildas.casos_de_uso.guilds import GuildRanking, GuildService
 from tehia.modulos.guildas.infra.repository import SqlGuildRepository
+from tehia.modulos.muse.infra.repository import sql_repository_scope
+from tehia.modulos.muse.providers.repository import MuseRepositoryScope
+from tehia.observabilidade.logs import redact_connector_query_in_access_log
 from tehia.settings import Settings
+from tehia.shared.portas.eventos import EventosPort
 from tehia.shared.portas.fila import FilaPort
 from tehia.shared.portas.mensagens import MensagensRecebidasPort
+from tehia.shared.portas.relogio import RelogioPort
 from tehia.shared.tempo import agora_utc
 
+from .muse.authorization_page import create_authorization_page_routes
+from .muse.contracts import GamificationPort
+from .muse.gamification import SqlGamification
+from .muse.guard import HostGuard, HostPolicy, RateLimiter, SqlUsageEvents
+from .muse.oauth import MuseOAuthProvider, create_oauth_routes
+from .muse.server import MuseTools, build_mcp_app
 from .pagina_ranking import RankingPage
 from .rotas.admin_ia import AdminIA
 from .rotas.admin_ia import router as admin_ia_router
@@ -38,12 +54,62 @@ def _ranking_reader(engine: AsyncEngine) -> RankingReader:
     return read
 
 
+@dataclass(frozen=True, slots=True)
+class MuseDependencies:
+    """O que o conector do Muse usa de fora; os testes trocam por fakes."""
+
+    repository: MuseRepositoryScope
+    gamification: GamificationPort
+    events: EventosPort
+    clock: RelogioPort
+
+
+def _muse_dependencies(settings: Settings, engine: AsyncEngine) -> MuseDependencies:
+    clock = RelogioSistema()
+    return MuseDependencies(
+        repository=sql_repository_scope(engine),
+        gamification=SqlGamification(
+            engine, clock, ConfiguracaoSettings(settings), Textos.carregar()
+        ),
+        events=SqlUsageEvents(engine),
+        clock=clock,
+    )
+
+
+def _mount_muse(
+    app: FastAPI, config: MuseConfig, muse: MuseDependencies, queue: FilaPort
+) -> Callable[[], AbstractAsyncContextManager[None]]:
+    """Acrescenta só as rotas exatas do conector e devolve o ciclo de vida do SDK.
+
+    Nada é montado em ``/``: os 404 e as rotas que já existiam ficam como estavam.
+    """
+    provider = MuseOAuthProvider(config, muse.repository, muse.clock)
+    tools = MuseTools(muse.gamification, provider, muse.events, muse.clock, RateLimiter())
+    server, mcp_app = build_mcp_app(config, tools, provider)
+    # O app do SDK entra inteiro em cada caminho dele, com a autenticação que carrega.
+    for route in mcp_app.routes:
+        if not isinstance(route, Route):
+            raise TypeError("o SDK devolveu uma rota que não sabemos montar")
+        app.router.routes.append(Route(route.path, endpoint=mcp_app))
+    # No endpoint MCP o SDK já confere host e origem; nas demais rotas, o host é conferido aqui.
+    policy = HostPolicy.from_base_url(config.base_url)
+    routes = create_oauth_routes(provider, config) + create_authorization_page_routes(
+        config, provider, muse.repository, muse.clock, queue, Textos.carregar()
+    )
+    for route in routes:
+        route.app = HostGuard(route.app, policy)
+        app.router.routes.append(route)
+    redact_connector_query_in_access_log()
+    return server.session_manager.run
+
+
 def criar_app(
     settings: Settings | None = None,
     fila: FilaPort | None = None,
     mensagens: MensagensRecebidasPort | None = None,
     ranking: RankingReader | None = None,
     admin_ia: AdminIA | None = None,
+    muse: MuseDependencies | None = None,
 ) -> FastAPI:
     configuracoes = settings or Settings()
     if mensagens is None:
@@ -56,9 +122,13 @@ def criar_app(
         ranking = _ranking_reader(engine)
     fila_entrada = fila if fila is not None else FilaProcrastinate(configuracoes)
 
+    # Com o conector ligado, o ciclo de vida do SDK envolve o da aplicação.
+    muse_lifespan: Callable[[], AbstractAsyncContextManager[None]] = nullcontext
+
     @asynccontextmanager
     async def lifespan(_: FastAPI) -> AsyncIterator[None]:
-        yield
+        async with muse_lifespan():
+            yield
         if engine is not None:
             await engine.dispose()
 
@@ -88,5 +158,12 @@ def criar_app(
     app.include_router(health_router)
     app.include_router(ranking_router)
     app.include_router(webhook_router, prefix="/webhook")
+
+    connector = muse_config(configuracoes)
+    if connector is not None:
+        if muse is None:
+            engine = engine or criar_engine(configuracoes)
+            muse = _muse_dependencies(configuracoes, engine)
+        muse_lifespan = _mount_muse(app, connector, muse, fila_entrada)
 
     return app

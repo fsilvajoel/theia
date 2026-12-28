@@ -1,4 +1,4 @@
-"""Etapa 2 do roteador: comandos de mensagem inteira (APAGAR, PAUSAR, VOLTAR, AJUDA)."""
+"""Etapa 2 do roteador: comandos de mensagem inteira (APAGAR, PAUSAR, VOLTAR, AJUDA, MUSE)."""
 
 import re
 import unicodedata
@@ -38,6 +38,8 @@ COMANDOS_PADRAO: Final[Mapping[str, str]] = MappingProxyType(
         "meu card": "card",
         "sem bateria": "bateria_revogar",
         "parar bateria": "bateria_revogar",
+        "muse": "muse",
+        "muse sair": "muse_sair",
     }
 )
 
@@ -46,7 +48,12 @@ _CUTUCADA: Final = "cutucada"
 _GUILDA: Final = "guilda"
 # Comandos que só existem com a chave ligada: nome do fluxo -> chave.
 _CHAVE_DO_COMANDO: Final[Mapping[str, str]] = MappingProxyType(
-    {_CUTUCADA: "cutucada_ativa", "card": "cards_ativos", _GUILDA: "guildas_ativas"}
+    {
+        _CUTUCADA: "cutucada_ativa",
+        "card": "cards_ativos",
+        _GUILDA: "guildas_ativas",
+        "muse": "muse_ativo",
+    }
 )
 _ESPACOS: Final = re.compile(r"\s+")
 _PONTUACAO_BORDA: Final = " .,!?;:¿¡"

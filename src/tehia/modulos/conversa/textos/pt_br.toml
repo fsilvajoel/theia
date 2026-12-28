@@ -57,6 +57,15 @@ opcao_cancelar = "Cancelar"
 concluido = "Pronto, apaguei os seus dados daqui. Se quiser voltar, é só me chamar."
 cancelado = "Tudo bem, não apaguei nada."
 
+[comandos.muse]
+codigo = """Seu código para ligar o Muse: {codigo}
+
+Ele vale por 10 minutos e só pode ser usado uma vez.
+Não passe este código a ninguém. Quem tiver o código acessa suas tarefas e pontos.
+Para desligar quando quiser, mande MUSE SAIR."""
+desligado = "Pronto, desliguei o Muse da sua Tehia. Ele não acessa mais nada seu."
+sem_vinculo = "Não há Muse ligado à sua Tehia. Se havia um código esperando, ele não vale mais."
+
 [comandos.ajuda]
 lista = """Estes são os comandos:
 APAGAR: apaga os seus dados.
@@ -209,3 +218,44 @@ dia = "dia"
 media = "média {percentual}%"
 rodape = "Tehia: sua secretária no WhatsApp."
 nao_encontrada = "Página não encontrada"
+
+[muse.ferramentas]
+progresso = "Hoje você está com {pontos} de {meta} pontos. Cada passo conta."
+progresso_sem_atividade = "Hoje você está com {pontos} pontos, e sua meta é {meta}. Sem pressa, um passo de cada vez."
+progresso_na_meta = "Você chegou na meta de hoje: {pontos} de {meta} pontos. Que bom!"
+proxima_acao = "Que tal começar por esta?"
+nada_pendente = "Nada pendente para agora, e tudo bem. Se quiser anotar algo, é só mandar no WhatsApp."
+concluida = "Feito! Hoje você está com {pontos} de {meta} pontos."
+concluida_com_resgate = "Feito! Hoje você está com {pontos} de {meta} pontos. E sua sequência voltou."
+ja_concluida = "Essa já estava marcada. Hoje você está com {pontos} de {meta} pontos."
+conclusao_nao_encontrada = "Não consegui marcar essa tarefa, e está tudo bem. Peça a próxima ação para continuar."
+guildas_resumo = "Aqui está o seu resumo nas guildas."
+guildas_indisponiveis = "As guildas não estão disponíveis agora."
+guildas_ainda_fechadas = "As guildas abrem para você em {data}. Até lá, um passo de cada vez."
+sem_guilda = "Você ainda não está em uma guilda. Se quiser, dá para criar ou entrar em uma pelo WhatsApp."
+
+# Página de autorização. Mudou o texto do aceite ou do aviso? Mude CONSENT_VERSION.
+[muse.vinculo]
+titulo = "Ligar o Muse à Tehia"
+cliente = "{cliente} quer se conectar à sua conta da Tehia."
+cliente_sem_nome = "Um aplicativo sem nome"
+destino = "Depois de responder aqui, você volta para: {destino}"
+o_que_vai = "O que vai para a Meta, dona do Muse:"
+item_progresso = "seu progresso: pontos, meta e sequência de dias;"
+item_tarefas = "o texto das suas tarefas;"
+item_guilda = "o resumo das suas guildas."
+pode_marcar = "O Muse também poderá marcar tarefas como feitas."
+apagar = "O APAGAR remove seus dados da Tehia, mas não alcança o que já foi enviado."
+desfazer = "Para desfazer quando quiser, mande MUSE SAIR no WhatsApp."
+aviso = "Só continue se foi você que pediu essa conexão no Muse. Não passe seu código a ninguém."
+rotulo_codigo = "Código de 8 caracteres"
+ajuda_codigo = "Para receber o código, mande MUSE para a Tehia no WhatsApp."
+aceite = "Tenho 18 anos ou mais, li o aviso acima e aceito enviar esses dados para a Meta."
+autorizar = "Autorizar"
+recusar = "Não autorizar"
+codigo_invalido = "Esse código não vale. Confira ou peça um novo mandando MUSE no WhatsApp."
+sem_aceite = "Para continuar, marque o aceite. Seu código continua valendo."
+muitas_tentativas = "Foram muitas tentativas. Espere alguns minutos e comece de novo pelo Muse."
+pedido_invalido = "Este pedido venceu ou não existe. Volte ao Muse e comece de novo."
+envio_recusado = "Não consegui confirmar o envio. Recarregue a página e tente de novo, com os cookies ligados."
+confirmacao = "Sua Tehia foi ligada ao Muse. Se não foi você, mande MUSE SAIR agora."

@@ -19,6 +19,7 @@ from tests.fakes.guilds import FakeGuildRepository
 from tests.fakes.ia import FakeIA
 from tests.fakes.identidade import FakeIdentidade
 from tests.fakes.invites import FakeInviteRepository
+from tests.fakes.muse import FakeMuseRepository
 from tests.fakes.pausa import FakePausa
 from tests.fakes.perguntas import FakePerguntas
 from tests.fakes.registro_execucao import FakeRegistroExecucao
@@ -66,6 +67,8 @@ FLUXOS_DE_PRODUCAO = {
     "bateria_revogar",
     "peso",
     "meta",
+    "muse",
+    "muse_sair",
 }
 
 
@@ -115,6 +118,7 @@ class _Cenario:
         self.identidade._por_chave[("evolution", FONE)] = self.usuario  # noqa: SLF001
         self.identidade._por_id[self.usuario.id] = self.usuario  # noqa: SLF001
         self.portas = Portas(
+            muse=FakeMuseRepository(),
             identidade=self.identidade,
             transcricao=_Transcricao(),
             repositorio_estado=FakeRepositorioEstado(),
