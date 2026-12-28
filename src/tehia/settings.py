@@ -103,6 +103,8 @@ class Settings(BaseSettings):
     RETROSPECTIVA_SITE: str = ""
     # Ligar o WhatsApp à conta da web e juntar contas; exige WEB_ATIVA.
     LIGAR_WHATSAPP_ATIVO: bool = False
+    # Horário na tarefa da web e avisos dela no WhatsApp; exige LIGAR_WHATSAPP_ATIVO.
+    AVISOS_WEB_ATIVOS: bool = False
     # Pix do desafio pago; exige DESAFIOS_ATIVOS e as três variáveis do Mercado Pago.
     # Desligada com credenciais: os avisos e a conferência das cobranças abertas continuam.
     COBRANCA_ATIVA: bool = False
@@ -164,6 +166,8 @@ class Settings(BaseSettings):
             raise ValueError("RETROSPECTIVA_ATIVA: exige DESAFIOS_ATIVOS=true")
         if self.LIGAR_WHATSAPP_ATIVO and not self.WEB_ATIVA:
             raise ValueError("LIGAR_WHATSAPP_ATIVO: exige WEB_ATIVA=true")
+        if self.AVISOS_WEB_ATIVOS and not self.LIGAR_WHATSAPP_ATIVO:
+            raise ValueError("AVISOS_WEB_ATIVOS: exige LIGAR_WHATSAPP_ATIVO=true")
         if not self.WEB_ATIVA:
             return self
         if not _is_safe_base_url(self.WEB_URL_BASE):

@@ -31,6 +31,8 @@ Desafios em grupo. A web é o centro; WhatsApp e Muse são canais. Tarefa privad
 
 Guia de ativação: [bora-junto.md](../deploy/bora-junto.md).
 
+**Avisos da web** ([desenho](../superpowers/specs/2026-12-28-avisos-da-web-design.md)): horário opcional na tarefa do portal, resumo e lembrete no WhatsApp. Atrás de `AVISOS_WEB_ATIVOS` (desligada), que exige `LIGAR_WHATSAPP_ATIVO`; sem teste no WhatsApp real.
+
 ### Telas do portal
 
 `/conheca`, `/entrar`, `/cadastro`, `/`, `/jogo`, `/espaco`, `/desafios/novo`, `/desafios/[id]`, `/desafios/[id]/sala`, `/convite/[token]`, `/conta`, `/avisos/desligar`, `/termo`.
