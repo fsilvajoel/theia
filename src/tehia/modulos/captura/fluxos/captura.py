@@ -173,9 +173,17 @@ class FluxoCaptura(FluxoPorPassos):
         "mudar_peso_valor": "_passo_mudar_peso_valor",
     }
 
-    def __init__(self, extrator: ExtratorTarefas, tarefas: RepositorioTarefas) -> None:
+    def __init__(
+        self,
+        extrator: ExtratorTarefas,
+        tarefas: RepositorioTarefas,
+        *,
+        show_weight: bool = True,
+    ) -> None:
+        """Sem ``show_weight`` (jogo único), o peso é gravado mas nunca mostrado."""
         self._extrator = extrator
         self._tarefas = tarefas
+        self._show_weight = show_weight
 
     async def iniciar(
         self, entrada: Entrada, contexto: Contexto
@@ -243,10 +251,14 @@ class FluxoCaptura(FluxoPorPassos):
     ) -> list[Acao]:
         if expira_em is None:
             expira_em = contexto.agora + _VALIDADE
-        resumo = _resumo(tarefas, contexto.usuario.fuso)
+        resumo = _resumo(tarefas, contexto.usuario.fuso, self._show_weight)
         # Encaminhada sempre confirma, mesmo com uma só tarefa (como as demais).
         chave = _CONFIRMAR_ENCAMINHADA if origem is Origem.ENCAMINHADA else _CONFIRMAR
-        opcoes = (_OPCAO_SALVAR, _OPCAO_MUDAR, _OPCAO_MUDAR_PESO, _OPCAO_DESCARTAR)
+        opcoes = (
+            (_OPCAO_SALVAR, _OPCAO_MUDAR, _OPCAO_MUDAR_PESO, _OPCAO_DESCARTAR)
+            if self._show_weight
+            else (_OPCAO_SALVAR, _OPCAO_MUDAR, _OPCAO_DESCARTAR)
+        )
         pergunta = self.perguntar(chave, opcoes, contexto, expira_em - contexto.agora)
         com_resumo = replace(pergunta, variaveis={"resumo": resumo})
         return [com_resumo, self.salvar("confirmacao", _empacotar(tarefas, origem, expira_em))]
@@ -294,7 +306,7 @@ class FluxoCaptura(FluxoPorPassos):
             return Ok(self._pedir_ajuste(tarefas, origem, expira_em))
         if escolha == "3":
             return Ok([EnviarTexto(_DESCARTADO), LimparEstado()])
-        if escolha == "4":
+        if escolha == "4" and self._show_weight:
             return Ok(self._iniciar_mudar_peso(tarefas, origem, expira_em, contexto))
         if _mudou_de_assunto(entrada, estado) and isinstance(entrada, MensagemRecebida):
             return Ok(await self._revisar(entrada, tarefas, origem, expira_em, contexto))
@@ -336,9 +348,23 @@ class FluxoCaptura(FluxoPorPassos):
             ),
         ]
 
+    def _voltar_sem_peso(
+        self, estado: EstadoConversa, contexto: Contexto
+    ) -> Resultado[list[Acao], list[Erro]]:
+        """Pergunta de peso que ficou aberta quando o jogo único foi ligado."""
+        pacote = _desempacotar(estado.dados)
+        if pacote is None:
+            return Ok([EnviarTexto(_NAO_ENTENDI), LimparEstado()])
+        tarefas, origem, expira_em = pacote
+        if contexto.agora >= expira_em:
+            return Ok([EnviarTexto(_EXPIRADA), LimparEstado()])
+        return Ok(self._confirmar(tarefas, origem, contexto, expira_em))
+
     async def _passo_mudar_peso_tarefa(
         self, entrada: Entrada, estado: EstadoConversa, contexto: Contexto
     ) -> Resultado[list[Acao], list[Erro]]:
+        if not self._show_weight:
+            return self._voltar_sem_peso(estado, contexto)
         pacote = _desempacotar_mudar_peso_tarefa(estado.dados)
         if pacote is None:
             return Ok([EnviarTexto(_NAO_ENTENDI), LimparEstado()])
@@ -374,6 +400,8 @@ class FluxoCaptura(FluxoPorPassos):
     async def _passo_mudar_peso_valor(
         self, entrada: Entrada, estado: EstadoConversa, contexto: Contexto
     ) -> Resultado[list[Acao], list[Erro]]:
+        if not self._show_weight:
+            return self._voltar_sem_peso(estado, contexto)
         pacote = _desempacotar_mudar_peso_valor(estado.dados)
         if pacote is None:
             return Ok([EnviarTexto(_NAO_ENTENDI), LimparEstado()])
@@ -473,16 +501,16 @@ def _instante_recebimento(valor: str, alternativa: datetime) -> datetime:
     return convertido
 
 
-def _resumo(tarefas: Sequence[TarefaExtraida], fuso: str) -> str:
+def _resumo(tarefas: Sequence[TarefaExtraida], fuso: str, show_weight: bool = True) -> str:
     zona = ZoneInfo(fuso)
     linhas: list[str] = []
     for indice, tarefa in enumerate(tarefas, start=1):
-        peso_label = _rotulo_peso(tarefa.peso)
+        peso = f" ({_rotulo_peso(tarefa.peso)})" if show_weight else ""
         if tarefa.quando is None:
-            linhas.append(f"{indice}. {tarefa.descricao} ({peso_label})")
+            linhas.append(f"{indice}. {tarefa.descricao}{peso}")
         else:
             data = tarefa.quando.astimezone(zona).strftime("%d/%m às %H:%M")
-            linhas.append(f"{indice}. {tarefa.descricao} ({data}) ({peso_label})")
+            linhas.append(f"{indice}. {tarefa.descricao} ({data}){peso}")
     return "\n".join(linhas)
 
 

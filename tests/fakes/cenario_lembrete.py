@@ -1,6 +1,7 @@
 """Worker do lembrete ponta a ponta em memória: job, motor, fluxo e canal fake."""
 
-from datetime import UTC, datetime, time
+from collections.abc import Sequence
+from datetime import UTC, date, datetime, time
 from uuid import UUID
 
 from procrastinate import App
@@ -20,6 +21,7 @@ from tehia.modulos.pontuacao.casos_de_uso.registrar_pontos import RegistrarPonto
 from tehia.shared.erros import Erro
 from tehia.shared.ids import UsuarioId
 from tehia.shared.portas.canal import MensagemRecebida, RespostaOpcao
+from tehia.shared.portas.dias_ativos import ActiveDaysPort
 from tehia.shared.portas.transcricao import ErroTranscricao
 from tehia.shared.resultado import Ok, Resultado
 from tests.fakes.bateria import FakeBateria
@@ -68,6 +70,28 @@ async def _apagar_dados(usuario_id: UsuarioId) -> Resultado[None, list[Erro]]:
     return Ok(None)
 
 
+class PointsActiveDays(ActiveDaysPort):
+    """Dias ativos como no banco: os do livro-razão mais os postos à mão em ``extra``."""
+
+    def __init__(self, points: FakePontuacao) -> None:
+        self._points = points
+        self.extra: dict[UsuarioId, set[date]] = {}
+
+    async def days_by_user(
+        self, user_ids: Sequence[UsuarioId], since: date, until: date
+    ) -> dict[UsuarioId, frozenset[date]]:
+        found: dict[UsuarioId, frozenset[date]] = {}
+        for user_id in user_ids:
+            days = set(self.extra.get(user_id, set()))
+            days.update(
+                date.fromisoformat(event.dia_local)
+                for event in self._points.eventos.values()
+                if event.usuario_id == user_id
+            )
+            found[user_id] = frozenset(day for day in days if since <= day <= until)
+        return found
+
+
 class CenarioLembrete:
     def __init__(self, config: dict[str, str] | None = None) -> None:
         self.relogio = FakeRelogio(INICIO)
@@ -84,6 +108,8 @@ class CenarioLembrete:
         if config is None:
             config = {"lembrete.espacamento_recuperacao_minutos": "10"}
         self.config = FakeConfiguracao(valores=config)
+        self.active_days = PointsActiveDays(self.points)
+        single_game = config.get("jogo_unico_ativo") == "true"
         processador = montar_processador(
             Portas(
                 identidade=self.identidade,
@@ -113,7 +139,9 @@ class CenarioLembrete:
                         self.tarefas, RegistrarPontosCasoDeUso(self.points), self.relogio
                     ),
                     self.days,
+                    active_days=self.active_days if single_game else None,
                 ),
+                active_days=self.active_days,
                 invites=InviteService(FakeInviteRepository()),
                 bateria=BateriaCasoDeUso(FakeBateria(), FakeDias()),
                 cards=FakeCards(),
@@ -140,6 +168,9 @@ class CenarioLembrete:
     async def pausar(self) -> None:
         await self._usuario_ativo()
         await self.identidade.set_status(_CANAL, _FONE, "pausado", INICIO)
+
+    async def usuario_ativo(self) -> UsuarioId:
+        return await self._usuario_ativo()
 
     async def criar_tarefa(self, texto: str, weight: int = 1) -> UUID:
         usuario = await self._usuario_ativo()

@@ -9,7 +9,7 @@ from tehia.shared.ids import UsuarioId
 
 
 def build_muse_flows(
-    repository: MuseRepository, secret: str | None
+    repository: MuseRepository, secret: str | None, *, single_game: bool = False
 ) -> tuple[FluxoMuse, FluxoMuseSair]:
     """Sem ``secret`` (conector desligado), só ``MUSE SAIR`` é alcançável."""
 
@@ -20,4 +20,4 @@ def build_muse_flows(
         await repository.replace_link_code(user_id, digest(secret, code), now + LINK_CODE_TTL, now)
         return code
 
-    return FluxoMuse(create_code), FluxoMuseSair(repository.unlink)
+    return FluxoMuse(create_code, single_game=single_game), FluxoMuseSair(repository.unlink)

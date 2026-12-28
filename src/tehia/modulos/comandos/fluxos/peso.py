@@ -21,6 +21,7 @@ from tehia.shared.portas.tarefas import AlterarPeso, ListarPendentes
 from tehia.shared.resultado import Err, Ok, Resultado
 
 _SEM_TAREFA = ChaveTexto("comandos.peso.sem_tarefa")
+_JOGO_UNICO = ChaveTexto("comandos.peso.jogo_unico")
 _PERGUNTA_TAREFA = ChaveTexto("comandos.peso.pergunta_tarefa")
 _PERGUNTA_PESO = ChaveTexto("comandos.peso.pergunta_peso")
 _CONFIRMADO = ChaveTexto("comandos.peso.confirmado")
@@ -105,3 +106,20 @@ class FluxoPeso(FluxoPorPassos):
             return Ok([EnviarTexto(_INDISPONIVEL), LimparEstado()])
         variaveis = {"tarefa": str(estado.dados[f"t{indice}_d"]), "peso_label": _ROTULOS[peso]}
         return Ok([EnviarTexto(_CONFIRMADO, variaveis), LimparEstado()])
+
+
+class WeightRetiredFlow(FluxoPorPassos):
+    """PESO no jogo único: não há o que ajustar; encerra também uma pergunta aberta."""
+
+    nome: ClassVar[str] = "peso"
+    passos: ClassVar[Mapping[str, str]] = {"tarefa": "_close", "valor": "_close"}
+
+    async def iniciar(
+        self, entrada: Entrada, contexto: Contexto
+    ) -> Resultado[list[Acao], list[Erro]]:
+        return Ok([EnviarTexto(_JOGO_UNICO)])
+
+    async def _close(
+        self, entrada: Entrada, estado: EstadoConversa, contexto: Contexto
+    ) -> Resultado[list[Acao], list[Erro]]:
+        return Ok([EnviarTexto(_JOGO_UNICO), LimparEstado()])

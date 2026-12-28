@@ -344,6 +344,8 @@ class EscoposCheckinSQL:
         async with AsyncSession(self._engine, expire_on_commit=False) as sessao:
             linking_on = self._config.get("ligar_whatsapp_ativo") == "true"
             estados, perguntas = conversation_stores(sessao, linking_on)
+            # Jogo único: não há meta a perguntar.
+            single_game = self._config.get("jogo_unico_ativo") == "true"
             yield EscopoCheckin(
                 registro=RegistroExecucaoSQL(sessao),
                 pendencias=PendenciasSQL(sessao),
@@ -352,7 +354,9 @@ class EscoposCheckinSQL:
                 bateria=PerguntaBateriaSQL(
                     sessao, self._canal, self._textos, self._config, perguntas
                 ),
-                meta=PerguntaMetaSQL(
+                meta=None
+                if single_game
+                else PerguntaMetaSQL(
                     RepositorioDiasSqlAlchemy(sessao),
                     self._canal,
                     self._textos,

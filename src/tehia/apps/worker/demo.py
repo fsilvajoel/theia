@@ -148,6 +148,8 @@ class DemoConfig:
     challenge_start_iso: str
 
     def get(self, chave: str) -> str | None:
+        if chave == "cards_ativos" and self.base.get("jogo_unico_ativo") == "true":
+            return "false"
         if chave in {"fechamento_ativo", "cards_ativos"}:
             return "true"
         if chave == "desafio_inicio":

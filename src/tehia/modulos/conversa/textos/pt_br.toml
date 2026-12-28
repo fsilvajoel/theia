@@ -77,10 +77,31 @@ Ele vale por 10 minutos e só pode ser usado uma vez.
 Não passe este código a ninguém. Quem tiver o código acessa suas tarefas e pontos.
 Se alguém te mandou um link pedindo este código, não continue.
 Para desligar quando quiser, mande MUSE SAIR."""
+codigo_jogo_unico = """Seu código para ligar o Muse: {codigo}
+
+Ele vale por 10 minutos e só pode ser usado uma vez.
+Não passe este código a ninguém. Quem tiver o código acessa suas tarefas e seus dias ativos.
+Se alguém te mandou um link pedindo este código, não continue.
+Para desligar quando quiser, mande MUSE SAIR."""
 desligado = "Pronto, desliguei o Muse da sua Tehia. Ele não acessa mais nada seu."
 sem_vinculo = "Não há Muse ligado à sua Tehia. Se havia um código esperando, ele não vale mais."
 
 [comandos.ajuda]
+lista_jogo_unico = """Estes são os comandos:
+APAGAR: apaga os seus dados.
+PAUSAR: pausa os lembretes.
+VOLTAR: volta com os lembretes.
+FIZ: marca uma tarefa como feita.
+PROGRESSO: mostra seus dias ativos.
+AJUDA: mostra esta lista."""
+lista_com_desafio_jogo_unico = """Estes são os comandos:
+APAGAR: apaga os seus dados.
+PAUSAR: pausa os lembretes.
+VOLTAR: volta com os lembretes.
+FIZ: marca uma tarefa como feita.
+PROGRESSO: mostra seus dias ativos.
+DESAFIO: mostra o seu desafio e marca o dia.
+AJUDA: mostra esta lista."""
 lista = """Estes são os comandos:
 APAGAR: apaga os seus dados.
 PAUSAR: pausa os lembretes.
@@ -106,6 +127,7 @@ cancelado = "Tudo bem, não marquei nada."
 indisponivel = "Não consegui marcar essa tarefa. Mande FIZ para ver a lista de novo."
 
 [comandos.peso]
+jogo_unico = "Por aqui não tem mais peso: o que vale é o dia em que você faz alguma coisa. Para marcar uma tarefa, mande FIZ."
 sem_tarefa = "Você não tem tarefa pendente agora."
 pergunta_tarefa = """Qual tarefa você quer ajustar?
 {resumo}
@@ -150,6 +172,14 @@ O que eu faço?"""
 [pontuacao]
 progresso = "Feito! Hoje você está com {pontos} de {meta} pontos."
 resgate_concluido = "Sua sequência voltou. Que bom ver você seguindo!"
+
+# Um jogo só: dias ativos e sequência, como na web.
+[jogo_unico]
+feito = "Feito! Dias ativos: {dias}. Dias seguidos: {sequencia}."
+marco = "Você chegou a {dias} dias ativos! Que bom ter você por aqui."
+progresso = "Dias ativos: {dias}. Dias seguidos: {sequencia}. Cada passo conta."
+progresso_sem_sequencia = "Dias ativos: {dias}. Quando quiser, um passo já conta."
+progresso_sem_dias = "Você ainda não tem dias ativos, e tudo bem. Um passo já começa."
 
 [pontuacao.resumo]
 pontos_na_meta = "Hoje você fez {pontos} de {meta} pontos."
@@ -261,6 +291,13 @@ concluida = "Feito! Hoje você está com {pontos} de {meta} pontos."
 concluida_com_resgate = "Feito! Hoje você está com {pontos} de {meta} pontos. E sua sequência voltou."
 ja_concluida = "Essa já estava marcada. Hoje você está com {pontos} de {meta} pontos."
 conclusao_nao_encontrada = "Não consegui marcar essa tarefa, e está tudo bem. Peça a próxima ação para continuar."
+dias_progresso = "Dias ativos: {dias}. Dias seguidos: {sequencia}. Cada passo conta."
+dias_progresso_sem_sequencia = "Dias ativos: {dias}. Quando quiser, um passo já conta."
+dias_progresso_sem_dias = "Você ainda não tem dias ativos, e tudo bem. Um passo já começa."
+dias_concluida = "Feito! Dias ativos: {dias}. Dias seguidos: {sequencia}."
+dias_marco = "Feito! Você chegou a {dias} dias ativos. Que bom!"
+dias_ja_concluida = "Essa já estava marcada. Dias ativos: {dias}. Dias seguidos: {sequencia}."
+dias_ja_concluida_sem_sequencia = "Essa já estava marcada. Dias ativos: {dias}."
 guildas_resumo = "Aqui está o seu resumo nas guildas."
 guildas_indisponiveis = "As guildas não estão disponíveis agora."
 guildas_ainda_fechadas = "As guildas abrem para você em {data}. Até lá, um passo de cada vez."
@@ -303,6 +340,9 @@ destino = "Depois de responder aqui, você volta para: {destino}"
 o_que_vai = "O que vai para a Meta, dona do Muse:"
 item_progresso = "seu progresso: pontos, meta e sequência de dias;"
 item_tarefas = "o texto das suas tarefas;"
+# Um jogo só (sem guildas): o que vai são dias ativos, não pontos.
+item_progresso_dias = "seu progresso: dias ativos e sequência de dias;"
+item_tarefas_final = "o texto das suas tarefas."
 item_guilda = "o resumo das suas guildas."
 pode_marcar = "O Muse também poderá marcar tarefas como feitas."
 # Com DESAFIOS_ATIVOS; mudou? Mude CONSENT_VERSION_CHALLENGES.
