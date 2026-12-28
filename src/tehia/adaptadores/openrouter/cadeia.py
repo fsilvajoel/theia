@@ -53,13 +53,13 @@ def ler_cadeia(config: LeituraSimples) -> list[str]:
     try:
         bruto = config.get(CHAVE_CADEIA)
     except Exception:  # noqa: BLE001 - qualquer falha de leitura vira o padrão
-        _log.warning("ia.cadeia_invalida", motivo="leitura_falhou")
+        _log.warning("ia.cadeia_invalida", codigo="leitura_falhou")
         return list(CADEIA_PADRAO)
     if bruto is None:
         return list(CADEIA_PADRAO)
     cadeia = _interpretar(bruto)
     if cadeia is None:
         # Sem o valor no log: só o código do problema.
-        _log.warning("ia.cadeia_invalida", motivo="valor_invalido")
+        _log.warning("ia.cadeia_invalida", codigo="valor_invalido")
         return list(CADEIA_PADRAO)
     return cadeia

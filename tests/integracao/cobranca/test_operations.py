@@ -3,6 +3,7 @@
 import pytest
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from tehia.apps.worker.charges import check_open_charges
 from tehia.apps.worker.desafios_admin import close_charge, pending_charges, refund, release
 from tehia.shared.portas.pagamento import PaymentStatus
 from tests.fakes.payments import FakePayments
@@ -103,6 +104,28 @@ async def test_refund_before_anyone_joins_returns_to_waiting(
     assert await charge_rows(shop, challenge) == ["estornada"]
     assert not await released(shop, challenge)
     assert (await create_charge(ana, challenge)).json()["state"] == "open"
+
+
+async def test_worker_confirms_a_pending_refund_of_a_disputed_payment(
+    shop: World, payments: FakePayments
+) -> None:
+    ana = await shop.person("ana")
+    challenge = await _paid(shop, ana, payments)
+    code = await _code(shop, challenge)
+    external_id = f"pix-{await reference(shop, challenge)}"
+    payments.set_status(external_id, PaymentStatus.DISPUTED)
+    assert (await notify(shop, external_id)).status_code == 200
+    payments.refund_status = PaymentStatus.PENDING
+
+    async with charging(shop) as built:
+        assert await refund(built, code) == 0
+        assert len(await built.service.pending_refund_ids()) == 1
+        payments.set_status(external_id, PaymentStatus.REFUNDED)
+        await check_open_charges(built.service)
+        assert await built.service.pending_refund_ids() == []
+
+    assert await charge_rows(shop, challenge) == ["estornada"]
+    assert not await released(shop, challenge)
 
 
 async def test_refund_opened_by_the_bank_keeps_a_group_with_guests(

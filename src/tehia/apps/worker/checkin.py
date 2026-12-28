@@ -9,11 +9,11 @@ pessoa + dia local, marcada antes do envio; se o canal recusar, a marca é
 desfeita para a próxima rodada tentar de novo.
 """
 
-from collections.abc import AsyncIterator, Callable, Sequence
+from collections.abc import AsyncIterator, Sequence
 from contextlib import AbstractAsyncContextManager, asynccontextmanager
 from dataclasses import dataclass
 from datetime import date, datetime, time, timedelta
-from typing import Final, Protocol, cast
+from typing import Final, Protocol
 from zoneinfo import ZoneInfo
 
 import structlog
@@ -33,7 +33,6 @@ from tehia.modulos.pontuacao.fluxos.meta import suggestion_data
 from tehia.modulos.pontuacao.infra.repositorio import RepositorioDiasSqlAlchemy
 from tehia.modulos.pontuacao.providers.fechamento import RepositorioDias
 from tehia.modulos.usuarios.usuario.infra.modelo import UsuarioModelo
-from tehia.settings import Settings
 from tehia.shared.conversa.acoes import ChaveTexto, TipoEvento
 from tehia.shared.conversa.estado import DadosEstado
 from tehia.shared.ids import UsuarioId
@@ -45,10 +44,11 @@ from tehia.shared.resultado import Err
 from tehia.shared.tempo import dia_local
 
 from .bateria import PerguntaBateriaSQL
-from .espacamento import aguardar_espacamento
+from .espacamento import aguardar_espacamento, resolver_espacamento
 from .fechamento import PendenciasPort, _curta, _texto
 from .fechamento_sql import PendenciasSQL
 from .link_turn import conversation_stores
+from .periodic import register_periodic
 
 NOME_TAREFA_CHECKIN: Final = "enviar_checkins"
 CRON_CHECKIN: Final = "*/5 * * * *"
@@ -160,19 +160,11 @@ class EnvioCheckin:
     espacamento_segundos: float | None = None
     """Quando preenchido, intervalo entre envios; None lê de Settings."""
 
-    def _espacamento_segundos(self) -> float:
-        if self.espacamento_segundos is not None:
-            return self.espacamento_segundos
-        try:
-            return float(Settings().ESPACAMENTO_ENVIOS_SEGUNDOS)
-        except Exception:  # p. ex. testes de unidade sem banco configurado
-            return 2.0
-
     async def executar(self) -> RelatorioCheckin:
         """A falha de uma pessoa não impede as demais; a próxima rodada tenta de novo."""
         agora = self.relogio.agora()
         enviados = falhas = 0
-        espacamento = self._espacamento_segundos()
+        espacamento = resolver_espacamento(self.espacamento_segundos)
         for pessoa in await self.participantes.listar_ativos():
             try:
                 if await self._enviar_para(pessoa, agora):
@@ -268,22 +260,7 @@ def registrar_checkin(app: App, envio: EnvioCheckin, cron: str = CRON_CHECKIN) -
         if relatorio.falhas:
             raise RuntimeError(f"enviar_checkins: {relatorio.falhas} falha(s)")
 
-    # O decorator empilhado do procrastinate dispara um erro interno do mypy
-    # 1.15.0 ao inferir os tipos de ``app.periodic``. Aplica-se como chamada
-    # com ``cast`` para contornar: o registro da tarefa e do periódico ocorre
-    # por efeito colateral (igual ao decorador original), sem mudar o
-    # comportamento em tempo de execução.
-    cast(
-        "Callable[[Callable[[int], object]], Callable[[int], object]]",
-        app.periodic(cron=cron),
-    )(
-        app.task(
-            name=NOME_TAREFA_CHECKIN,
-            queue="default",
-            queueing_lock=NOME_TAREFA_CHECKIN,
-            lock=NOME_TAREFA_CHECKIN,
-        )(enviar_checkins)
-    )
+    register_periodic(app, cron, NOME_TAREFA_CHECKIN, enviar_checkins)
 
 
 class ConvidadosSQL(ConvidadosPort):

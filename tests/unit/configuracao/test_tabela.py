@@ -25,7 +25,7 @@ class _Armazenamento:
             return None
         return ValorConfiguracao(valor, datetime(2027, 1, 1, tzinfo=UTC))
 
-    def gravar(self, chave: str, valor: str) -> ValorConfiguracao:
+    def gravar(self, chave: str, valor: str, *, autor: str = "") -> ValorConfiguracao:
         self.dados[chave] = valor
         return ValorConfiguracao(valor, datetime(2027, 1, 1, tzinfo=UTC))
 

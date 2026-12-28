@@ -26,6 +26,7 @@ from tehia.adaptadores.openrouter.estado import ArmazenamentoEstado
 from tehia.settings import Settings
 
 URL_CATALOGO: Final = "https://openrouter.ai/api/v1/models"
+AUTOR_TOKEN: Final = "token_api"  # noqa: S105 (quem alterou, não é senha)
 
 # Devolve os IDs publicados pela OpenRouter, ou ``None`` se a consulta falhar.
 Catalogo = Callable[[], set[str] | None]
@@ -103,8 +104,8 @@ def _admin(request: Request) -> AdminIA:
     return admin
 
 
-def _cadeia_efetiva(admin: AdminIA) -> CadeiaSaida:
-    lido = admin.config.ler(CHAVE_CADEIA)
+def cadeia_efetiva(config: ArmazenamentoConfiguracao) -> CadeiaSaida:
+    lido = config.ler(CHAVE_CADEIA)
     if lido is not None:
         try:
             decodificado: object = json.loads(lido.valor)
@@ -118,9 +119,21 @@ def _cadeia_efetiva(admin: AdminIA) -> CadeiaSaida:
     return CadeiaSaida(modelos=list(CADEIA_PADRAO), origem="padrao", atualizado_em=None)
 
 
+def avisos_do_catalogo(cadeia: list[str], catalogo: Catalogo) -> list[str]:
+    """Só avisa: a lista pública pode estar fora do ar ou atrasada."""
+    publicados = catalogo()
+    if publicados is None:
+        return ["Não foi possível consultar a lista pública da OpenRouter."]
+    return [
+        f"O modelo {modelo} não consta na lista pública da OpenRouter."
+        for modelo in cadeia
+        if modelo.casefold() not in publicados
+    ]
+
+
 @router.get("/cadeia")
 def obter_cadeia(request: Request) -> CadeiaSaida:
-    return _cadeia_efetiva(_admin(request))
+    return cadeia_efetiva(_admin(request).config)
 
 
 @router.put("/cadeia")
@@ -135,17 +148,9 @@ def gravar_cadeia(corpo: CadeiaEntrada, request: Request) -> CadeiaSaida:
                 f"informe de 1 a {TAMANHO_MAXIMO} IDs no formato provedor/modelo, sem repetição"
             ),
         )
-    admin.config.gravar(CHAVE_CADEIA, json.dumps(cadeia))
-    saida = _cadeia_efetiva(admin)
-    publicados = admin.catalogo()
-    if publicados is None:
-        saida.avisos.append("Não foi possível consultar a lista pública da OpenRouter.")
-    else:
-        saida.avisos.extend(
-            f"O modelo {modelo} não consta na lista pública da OpenRouter."
-            for modelo in cadeia
-            if modelo.casefold() not in publicados
-        )
+    admin.config.gravar(CHAVE_CADEIA, json.dumps(cadeia), autor=AUTOR_TOKEN)
+    saida = cadeia_efetiva(admin.config)
+    saida.avisos.extend(avisos_do_catalogo(cadeia, admin.catalogo))
     return saida
 
 

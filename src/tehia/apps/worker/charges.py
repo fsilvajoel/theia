@@ -16,6 +16,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from tehia.adaptadores.banco.dias_ativos import SqlActiveDays
 from tehia.adaptadores.pagamento.mercado_pago import MercadoPagoPayments
 from tehia.modulos.cobranca.casos_de_uso.charges import ChargeService
+from tehia.modulos.cobranca.dominio.charge import ChargeStatus
 from tehia.modulos.cobranca.infra.repository import SqlChargeRepository
 from tehia.modulos.cobranca.providers.repository import (
     BillableChallenge,
@@ -111,6 +112,12 @@ async def check_open_charges(service: ChargeService) -> None:
             await service.reconcile(charge_id)
         except Exception as error:
             # Só o tipo: a mensagem do erro não vai para o log.
+            structlog.get_logger().warning("cobranca.conferencia_falhou", tipo=type(error).__name__)
+    for charge_id in await service.pending_refund_ids():
+        try:
+            if await service.follow_refund(charge_id) is not ChargeStatus.REFUNDED:
+                structlog.get_logger().warning("cobranca.devolucao_pendente", id=str(charge_id))
+        except Exception as error:
             structlog.get_logger().warning("cobranca.conferencia_falhou", tipo=type(error).__name__)
 
 

@@ -1,7 +1,15 @@
+# Rotação: no máximo 3 arquivos de 10 MB por serviço.
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: 10m
+    max-file: "3"
+
 services:
   api:
+    logging: *logging
     build: .
-    command: uvicorn tehia.apps.api.main:app --host 0.0.0.0 --port 8000
+    command: uvicorn tehia.apps.api.main:app --host 0.0.0.0 --port 8000 --no-access-log
     ports:
       - "8000:8000"
     depends_on:
@@ -58,6 +66,12 @@ services:
       # Entrada provisória de uma conta só; com as duas, a web dispensa o SMTP.
       - LOGIN_FIXO_EMAIL
       - LOGIN_FIXO_SENHA
+      # Área administrativa do portal (/admin); sem as duas, 404.
+      - ADMIN_WEB_EMAILS
+      - ADMIN_TOTP_SECRET
+      # Só para mostrar o padrão do ritmo na área administrativa.
+      - ATRASO_DIGITACAO_MIN_SEGUNDOS
+      - ATRASO_DIGITACAO_MAX_SEGUNDOS
       - DESAFIOS_ATIVOS
       - SALAS_ATIVAS
       - RETROSPECTIVA_ATIVA
@@ -77,6 +91,7 @@ services:
       retries: 3
 
   portal:
+    logging: *logging
     build:
       context: ./portal
       args:
@@ -93,6 +108,7 @@ services:
       retries: 3
 
   worker:
+    logging: *logging
     build: .
     command: procrastinate --app=tehia.apps.worker.app.app worker --concurrency=2
     depends_on:
@@ -179,6 +195,7 @@ services:
       start_period: 30s
 
   migrar:
+    logging: *logging
     build: .
     command: alembic upgrade heads
     environment:
@@ -186,6 +203,7 @@ services:
     restart: "no"
 
   evolution:
+    logging: *logging
     image: evoapicloud/evolution-api:v2.3.8
     depends_on:
       evolution-db:
@@ -208,6 +226,13 @@ services:
       CACHE_REDIS_ENABLED: "true"
       CACHE_REDIS_URI: redis://redis:6379/6
       CACHE_LOCAL_ENABLED: "false"
+      # A v2.3.8 imprime cada mensagem recebida (telefone e texto) com console.log, fora do
+      # controle de LOG_LEVEL. O preload descarta tudo que não passe pelo logger dela, e o
+      # logger fica só em erro. console.error (stderr) continua.
+      LOG_LEVEL: ERROR
+      LOG_BAILEYS: error
+      LOG_COLOR: "false"
+      NODE_OPTIONS: "--import=data:text/javascript,const{log:o}=console;console.log=(...a)=>a[0]==='[Evolution%20API]'&&o(...a);console.info=console.warn=console.debug=()=>{}"
     restart: unless-stopped
     healthcheck:
       test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/"]
@@ -219,6 +244,7 @@ services:
   # Cria a instância (se faltar) e aponta o webhook para a API. É por instância porque o
   # webhook global da Evolution não envia o cabeçalho X-API-Key que a API exige.
   evolution-webhook:
+    logging: *logging
     build: .
     depends_on:
       evolution:
@@ -246,6 +272,7 @@ services:
     restart: "no"
 
   evolution-db:
+    logging: *logging
     image: postgres:16-alpine
     environment:
       POSTGRES_USER: evolution
@@ -261,6 +288,7 @@ services:
       retries: 6
 
   redis:
+    logging: *logging
     image: redis:7-alpine
     restart: unless-stopped
     healthcheck:

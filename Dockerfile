@@ -11,4 +11,4 @@ COPY . .
 RUN uv sync --frozen --no-cache --no-dev
 ENV PATH="/app/.venv/bin:$PATH"
 
-CMD ["uvicorn", "tehia.apps.api.main:app", "--host", "0.0.0.0", "--port", "8000"]
+CMD ["uvicorn", "tehia.apps.api.main:app", "--host", "0.0.0.0", "--port", "8000", "--no-access-log"]
