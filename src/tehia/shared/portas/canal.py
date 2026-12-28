@@ -4,6 +4,9 @@ from typing import Protocol
 from tehia.shared.erros import Erro
 from tehia.shared.resultado import Resultado
 
+TIPO_MIDIA = "midia"
+"""Foto, figurinha, vídeo, documento: chega sem texto."""
+
 
 @dataclass(frozen=True, slots=True)
 class ReciboEnvio:
@@ -17,7 +20,7 @@ class MensagemRecebida:
     canal: str
     id_externo: str
     remetente: str
-    tipo: str  # "texto" | "audio"
+    tipo: str  # "texto" | "audio" | "midia"
     texto: str
     encaminhada: bool
     recebida_em: str

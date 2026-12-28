@@ -56,6 +56,7 @@ FONE = "5511988887777@s.whatsapp.net"
 FLUXOS_DE_PRODUCAO = {
     "onboarding",
     "captura",
+    "listar",
     "lembrete",
     "apagar",
     "pausar",

@@ -32,6 +32,10 @@ class PerguntasPort(Protocol):
         self, usuario_id: UsuarioId, agora: datetime
     ) -> PerguntaAberta | None: ...
 
+    async def abertas(self, usuario_id: UsuarioId, agora: datetime) -> list[PerguntaAberta]:
+        """Perguntas sem resposta e não vencidas, da mais nova para a mais antiga (até 10)."""
+        ...
+
     async def marcar_respondida(
         self, pergunta_id: PerguntaId, indice: int, agora: datetime
     ) -> bool: ...
