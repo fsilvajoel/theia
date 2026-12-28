@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { challengeName, feedText } from "./textos";
+import { challengeName, feedText, markLabel } from "./textos";
 
 describe("textos do desafio", () => {
   it("usa só frases prontas", () => {
@@ -14,5 +14,13 @@ describe("textos do desafio", () => {
     expect(feedText("leitura", "ana", "2027-01-08", "2027-01-11")).toBe(
       "ana leu em 08/01",
     );
+  });
+
+  it("tem um botão para cada assunto", () => {
+    expect(markLabel("estudos")).toBe("Estudei hoje");
+    expect(markLabel("leitura")).toBe("Li hoje");
+    expect(markLabel("idiomas")).toBe("Pratiquei hoje");
+    expect(markLabel("projeto")).toBe("Avancei hoje");
+    expect(markLabel("criacao")).toBe("Criei hoje");
   });
 });
