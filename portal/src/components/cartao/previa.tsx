@@ -5,18 +5,12 @@ import { useEffect, useState } from "react";
 import { Aviso, TOUCH } from "@/components/desafio/comum";
 import { asApiError } from "@/components/desafio/use-consulta";
 import { Button } from "@/components/ui/button";
-import { api } from "@/lib/api/cliente";
 import { ApiError } from "@/lib/api/erros";
-import type { CardFormat, ShareCardInfo } from "@/lib/api/tipos";
+import type { CardFormat } from "@/lib/api/tipos";
 import { canShareFile, isShareCancel } from "@/lib/cartao/compartilhar";
 import { fetchCardImage } from "@/lib/cartao/imagem";
 import { CardMemory } from "@/lib/cartao/memoria";
-import {
-  cardKey,
-  imagePath,
-  infoPath,
-  type CardOptions,
-} from "@/lib/cartao/opcoes";
+import { cardKey, imagePath, type CardOptions } from "@/lib/cartao/opcoes";
 import { redirectIfExpired } from "@/lib/sessao";
 
 import { Interruptor } from "./interruptor";
@@ -42,15 +36,13 @@ async function fetchPicture(
   format: CardFormat,
   options: CardOptions,
 ): Promise<Picture> {
-  const [info, blob] = await Promise.all([
-    api<ShareCardInfo>(infoPath(challengeId, options)),
-    fetchCardImage(imagePath(challengeId, format, options)),
-  ]);
-  if (info.text === null) throw new ApiError(409, "ainda_nao");
+  const { blob, text } = await fetchCardImage(
+    imagePath(challengeId, format, options),
+  );
   const file = new File([blob], `tehia-cartao-${format}.png`, {
     type: "image/png",
   });
-  return { file, url: URL.createObjectURL(file), text: info.text };
+  return { file, url: URL.createObjectURL(file), text };
 }
 
 /**

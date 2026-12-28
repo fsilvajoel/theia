@@ -220,7 +220,7 @@ class NoticeSweep:
 
 def _log_failure(error: Exception) -> None:
     # Só o tipo: a mensagem do erro pode citar o telefone ou o texto da tarefa.
-    structlog.get_logger().error("web_notices.failed", error=type(error).__name__)
+    structlog.get_logger().error("web_notices.failed", tipo=type(error).__name__)
 
 
 _ELIGIBLE_PERSON: Final = (

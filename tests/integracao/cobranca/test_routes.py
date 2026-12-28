@@ -319,7 +319,8 @@ async def test_dispute_keeps_the_challenge_and_the_payment_date(
     async with charging(shop) as built:
         assert await refund(built, ref) == 0
     assert await charge_rows(shop, challenge) == ["estornada"]
-    assert await released(shop, challenge)
+    # Ninguém mais entrou: a devolução reabre, como a de uma cobrança paga.
+    assert not await released(shop, challenge)
 
 
 async def test_screen_polling_is_rate_limited(shop: World, payments: FakePayments) -> None:

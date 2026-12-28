@@ -10,8 +10,13 @@ function answer(response: Response): void {
 
 describe("fetchCardImage", () => {
   it("devolve o PNG, pedido com a sessão", async () => {
-    answer(new Response("png", { headers: { "Content-Type": "image/png" } }));
-    expect((await fetchCardImage("/desafios/d1/cartao.png")).size).toBe(3);
+    answer(
+      new Response("png", {
+        headers: { "Content-Type": "image/png", "X-Card-Text": "S%C3%B3%20eu" },
+      }),
+    );
+    const image = await fetchCardImage("/desafios/d1/cartao.png");
+    expect([image.blob.size, image.text]).toEqual([3, "Só eu"]);
     expect(fetch).toHaveBeenCalledWith(
       "/api/desafios/d1/cartao.png",
       expect.objectContaining({ credentials: "same-origin" }),
@@ -29,6 +34,13 @@ describe("fetchCardImage", () => {
 
   it("recusa resposta que não é PNG", async () => {
     answer(new Response("<html>", { headers: { "Content-Type": "text/html" } }));
+    await expect(fetchCardImage("/x")).rejects.toMatchObject({
+      code: "erro_inesperado",
+    });
+  });
+
+  it("recusa PNG sem o texto", async () => {
+    answer(new Response("png", { headers: { "Content-Type": "image/png" } }));
     await expect(fetchCardImage("/x")).rejects.toMatchObject({
       code: "erro_inesperado",
     });

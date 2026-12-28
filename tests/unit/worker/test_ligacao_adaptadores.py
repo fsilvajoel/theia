@@ -39,6 +39,7 @@ from tehia.apps.worker.tarefas import (
     NOME_TAREFA_LIMPEZA,
     NOME_TAREFA_PROATIVA,
 )
+from tehia.apps.worker.turmas import TASK_NAME as PROMOTION_TASK_NAME
 from tehia.modulos.captura.casos_de_uso.extrair_tarefas import ExtrairTarefas
 from tehia.modulos.conversa.app.processar_entrada import Origem
 from tehia.modulos.conversa.textos.carregador import Textos
@@ -251,6 +252,7 @@ def test_criar_worker_registra_todas_as_tarefas_sem_tocar_a_rede() -> None:
         NOME_TAREFA_APAGAR_BATERIA,
         NOME_TAREFA_CARDS,
         TASK_NAME,
+        PROMOTION_TASK_NAME,
     } <= set(app.tasks)
     periodicas = [p.task.name for p in app.periodic_registry.periodic_tasks.values()]
     assert sorted(periodicas) == sorted(
@@ -261,6 +263,7 @@ def test_criar_worker_registra_todas_as_tarefas_sem_tocar_a_rede() -> None:
             NOME_TAREFA_APAGAR_BATERIA,
             NOME_TAREFA_CARDS,
             TASK_NAME,
+            PROMOTION_TASK_NAME,
         ]
     )
 

@@ -3,6 +3,7 @@
 from collections.abc import AsyncIterator
 from datetime import timedelta
 from io import BytesIO
+from urllib.parse import unquote
 
 import pytest
 from PIL import Image
@@ -108,6 +109,18 @@ async def test_card_never_carries_task_data(cards: World, spy: SpyRenderer) -> N
     for hidden in ("marcador", "07:45", "37", "paginas"):
         assert hidden not in repr(content)
         assert hidden not in text.replace(ana.nickname, "").replace(leo.nickname, "")
+
+
+async def test_image_carries_the_text_of_what_it_draws(cards: World) -> None:
+    made = await group(cards, "ana", "leo")
+    ana = made.members[0]
+    path = f"/desafios/{made.challenge_id}/cartao"
+    cards.advance(days=8)
+    ana.client = await cards.sign_in(ana.email)
+
+    image = await ana.get(f"{path}.png?formato=quadrado")
+
+    assert unquote(image.headers["x-card-text"]) == (await ana.get(path)).json()["text"]
 
 
 async def test_twenty_images_per_account_each_window(cards: World) -> None:
