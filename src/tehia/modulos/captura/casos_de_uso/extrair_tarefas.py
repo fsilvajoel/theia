@@ -5,15 +5,22 @@ tenta mais uma vez se ela vier inválida. Respeita um limite diário de
 extrações por pessoa e registra o custo sem o texto do usuário. Erro ou
 limite viram ``Err``: o fluxo responde "não consegui entender".
 
+Com uma lista pendente, a IA revisa a lista em vez de extrair do zero.
+
 A IA devolve um objeto (``IAPort``); a lista de tarefas vem na chave ``tarefas``.
 O contador diário fica em memória (zera ao reiniciar o processo).
 """
 
+from collections.abc import Sequence
 from datetime import date, datetime
 from typing import Protocol
 from zoneinfo import ZoneInfo
 
-from tehia.modulos.captura.dominio.pseudonimizar import VERSAO_PROMPT, renderizar_prompt
+from tehia.modulos.captura.dominio.pseudonimizar import (
+    VERSAO_PROMPT,
+    VERSAO_PROMPT_REVISAO,
+    renderizar_prompt,
+)
 from tehia.modulos.captura.dominio.schema_extracao import TarefaExtraida, validar_extracao
 from tehia.shared.conversa.acoes import TipoEvento
 from tehia.shared.erros import Erro
@@ -71,19 +78,29 @@ class ExtrairTarefas:
         return valor if valor >= 0 else LIMITE_PADRAO
 
     async def _evento(
-        self, tipo: TipoEvento, usuario: UsuarioId, agora: datetime, tentativas: int, ok: bool
+        self,
+        tipo: TipoEvento,
+        usuario: UsuarioId,
+        agora: datetime,
+        tentativas: int,
+        ok: bool,
+        versao: str,
     ) -> None:
         await self._eventos.registrar(
             EventoDominio(
                 tipo=tipo,
                 usuario_id=usuario,
                 ocorrido_em=agora,
-                dados={"tentativas": tentativas, "ok": ok, "prompt": VERSAO_PROMPT},
+                dados={"tentativas": tentativas, "ok": ok, "prompt": versao},
             )
         )
 
     async def executar(
-        self, usuario_id: UsuarioId, texto: str, agora: datetime | None = None
+        self,
+        usuario_id: UsuarioId,
+        texto: str,
+        agora: datetime | None = None,
+        pendentes: Sequence[TarefaExtraida] = (),
     ) -> Resultado[list[TarefaExtraida], Erro]:
         """Extrai tarefas; ``agora`` é a referência de tempo do prompt.
 
@@ -91,7 +108,12 @@ class ExtrairTarefas:
         encaminhada passa a sua ``recebida_em``: assim "amanhã" vale para o
         momento em que o texto chegou, não para o de processar. Limite diário
         e eventos seguem o relógio do processamento.
+
+        Com ``pendentes``, devolve a lista completa revisada pela mensagem. Nesse
+        caso um item inválido invalida a resposta inteira, para que nenhuma
+        tarefa da lista suma em silêncio.
         """
+        versao = VERSAO_PROMPT_REVISAO if pendentes else VERSAO_PROMPT
         zona = ZoneInfo(self._fuso)
         processamento = self._relogio.agora().astimezone(zona)
         referencia = processamento if agora is None else agora
@@ -100,10 +122,10 @@ class ExtrairTarefas:
         referencia = referencia.astimezone(zona)
         chave = (usuario_id, processamento.date())
         if self._usos.get(chave, 0) >= self._limite():
-            await self._evento(_EVENTO_LIMITE, usuario_id, processamento, 0, False)
+            await self._evento(_EVENTO_LIMITE, usuario_id, processamento, 0, False, versao)
             return Err(Erro("captura.limite_diario", "Limite diário de extrações atingido."))
 
-        prompt = renderizar_prompt(texto, referencia, self._fuso)
+        prompt = renderizar_prompt(texto, referencia, self._fuso, pendentes)
         self._usos[chave] = self._usos.get(chave, 0) + 1
         tentativas = 0
         resultado: Resultado[list[TarefaExtraida], Erro] = Err(
@@ -124,11 +146,16 @@ class ExtrairTarefas:
                 # Lista vazia válida (saudação, pedido sem tarefa): não adianta retentar.
                 resultado = Ok([])
                 break
-            tarefas, _motivos = validar_extracao(bruto)
-            if tarefas:
+            tarefas, motivos = validar_extracao(bruto)
+            if tarefas and not (pendentes and motivos):
                 resultado = Ok(tarefas)
                 break
         await self._evento(
-            _EVENTO_CUSTO, usuario_id, processamento, tentativas, isinstance(resultado, Ok)
+            _EVENTO_CUSTO,
+            usuario_id,
+            processamento,
+            tentativas,
+            isinstance(resultado, Ok),
+            versao,
         )
         return resultado
