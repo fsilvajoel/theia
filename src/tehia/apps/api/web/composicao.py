@@ -12,7 +12,7 @@ from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker
 
 from tehia.adaptadores.banco.dias_ativos import SqlActiveDays
 from tehia.adaptadores.banco.eventos import EventosSQL
-from tehia.adaptadores.configuracao.web import WebConfig
+from tehia.adaptadores.configuracao.web import WebConfig, fixed_login
 from tehia.adaptadores.email.smtp import SmtpEmail
 from tehia.adaptadores.relogio.sistema import RelogioSistema
 from tehia.apps.api.conclusao import CompletionResult, complete_task
@@ -178,7 +178,14 @@ def web_dependencies(settings: Settings, config: WebConfig, engine: AsyncEngine)
 
 
 def mount_web(app: FastAPI, settings: Settings, config: WebConfig, deps: WebDependencies) -> None:
-    context = WebContext(config, deps, Textos.carregar(), settings.WEB_CABECALHO_IP.strip())
+    context = WebContext(
+        config,
+        deps,
+        Textos.carregar(),
+        settings.WEB_CABECALHO_IP.strip(),
+        email_link_enabled=settings.email_delivery_active,
+        fixed_login=fixed_login(settings),
+    )
     app.state.web = context
     if context.secure and not context.ip_header:
         # Publicado sem o cabeçalho da borda: só os tetos global e por e-mail valem.
@@ -186,6 +193,8 @@ def mount_web(app: FastAPI, settings: Settings, config: WebConfig, deps: WebDepe
     install_security(app, context.base_url)
     for router in (rotas_acesso.router, rotas_conta.router, rotas_tarefas.router):
         app.include_router(router)
+    if context.fixed_login is not None:
+        app.include_router(rotas_acesso.password_router)
     if settings.DESAFIOS_ATIVOS and deps.challenge_router is not None:
         app.include_router(deps.challenge_router)
     if settings.SALAS_ATIVAS and deps.room_router is not None:

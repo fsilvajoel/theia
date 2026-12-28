@@ -267,3 +267,9 @@ export interface Charge {
   /** Instante ISO 8601. */
   expires_at: string | null;
 }
+
+/** `GET /api/entrar/modo`: o que a tela de entrar oferece. */
+export interface LoginModes {
+  email_link: boolean;
+  password: boolean;
+}

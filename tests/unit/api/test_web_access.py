@@ -67,6 +67,12 @@ class FakeAccess:
         await self.repository.create_session(digest("s", session), user_id, now, now + SESSION_TTL)
         return session
 
+    async def sign_in(self, email: str, now: datetime) -> str:
+        user_id = await self.repository.find_or_create_user(email, now)
+        session = generate_secret_token()
+        await self.repository.create_session(digest("s", session), user_id, now, now + SESSION_TTL)
+        return session
+
     async def session(self, token: str, now: datetime) -> WebSession | None:
         return await self.repository.find_session(digest("s", token), now)
 

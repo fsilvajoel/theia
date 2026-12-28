@@ -42,6 +42,10 @@ class AccessService:
         email = await self._repository.consume_link(digest(self._secret, token), now)
         if email is None:
             return None
+        return await self.sign_in(email, now)
+
+    async def sign_in(self, email: str, now: datetime) -> str:
+        """Abre a sessão de quem já provou ser dona do ``email`` (normalizado); cria a conta."""
         user_id = await self._repository.find_or_create_user(email, now)
         session_token = generate_secret_token()
         await self._repository.create_session(

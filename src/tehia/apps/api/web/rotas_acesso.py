@@ -1,5 +1,6 @@
-"""Pedir o link, confirmar e sair."""
+"""Pedir o link, confirmar, entrar com senha e sair."""
 
+from hmac import compare_digest
 from typing import Final
 from urllib.parse import quote
 
@@ -14,7 +15,7 @@ from tehia.shared.portas.email import EmailPort
 from tehia.shared.portas.eventos import EventoDominio
 from tehia.shared.resultado import Err
 
-from .contratos import ConfirmInput, LoginInput
+from .contratos import ConfirmInput, LoginInput, LoginModes, PasswordLoginInput
 from .seguranca import (
     ApiError,
     Context,
@@ -28,6 +29,8 @@ from .seguranca import (
 )
 
 router: Final = APIRouter(prefix="/api")
+password_router: Final = APIRouter(prefix="/api")
+"""Entrada provisória; só é montada com ``LOGIN_FIXO_EMAIL`` e ``LOGIN_FIXO_SENHA``."""
 
 _GLOBAL: Final = "global"
 
@@ -79,10 +82,19 @@ async def _reserve_link(context: WebContext, email: str) -> str | None:
     return token
 
 
+@router.get("/entrar/modo")
+async def login_modes(context: Context) -> LoginModes:
+    return LoginModes(
+        email_link=context.email_link_enabled, password=context.fixed_login is not None
+    )
+
+
 @router.post("/entrar", status_code=202)
 async def request_link(
     body: LoginInput, request: Request, context: Context, background: BackgroundTasks
 ) -> Response:
+    if not context.email_link_enabled:
+        raise ApiError(404, "email_indisponivel")
     enforce_ip_limit(context.login_ip_limit, request, context)
     email = normalize_email(body.email)
     if email is None:
@@ -130,6 +142,49 @@ async def confirm(body: ConfirmInput, request: Request, context: Context) -> Res
             await work.access.sign_out(previous)
     if token is None:
         raise ApiError(400, "link_invalido")
+    await _record_entry(context, token)
+    response = Response(status_code=204)
+    set_session_cookie(response, token, context)
+    return response
+
+
+def _matches(secret: str, typed: str, expected: str) -> bool:
+    # HMAC dos dois: a comparação não vaza conteúdo nem tamanho.
+    return compare_digest(digest(secret, typed), digest(secret, expected))
+
+
+@password_router.post("/entrar/senha", status_code=204)
+async def sign_in_with_password(
+    body: PasswordLoginInput, request: Request, context: Context
+) -> Response:
+    fixed = context.fixed_login
+    if fixed is None:
+        raise ApiError(404, "nao_encontrado")
+    enforce_ip_limit(context.password_ip_limit, request, context)
+    now = context.deps.clock.agora()
+    secret = context.config.secret
+    email = body.email.strip().lower()
+    key = digest(secret, email)
+    # A vaga é tomada antes e devolvida no acerto: só erro conta, e não há corrida.
+    if not reserve(context.password_email_limit, key, now):
+        raise ApiError(429, "muitas_tentativas")
+    if not reserve(context.password_total_limit, _GLOBAL, now):
+        context.password_email_limit.refund(key)
+        raise ApiError(429, "muitas_tentativas")
+    # ``&`` e não ``and``: as duas comparações sempre rodam.
+    right_email = _matches(secret, email, fixed.email)
+    right_password = _matches(
+        secret, body.password.get_secret_value(), fixed.password.get_secret_value()
+    )
+    if not (right_email & right_password):
+        raise ApiError(401, "credenciais_invalidas")
+    context.password_email_limit.refund(key)
+    context.password_total_limit.refund(_GLOBAL)
+    previous = session_token(request, context)
+    async with context.deps.scope() as work:
+        token = await work.access.sign_in(fixed.email, now)
+        if previous:
+            await work.access.sign_out(previous)
     await _record_entry(context, token)
     response = Response(status_code=204)
     set_session_cookie(response, token, context)
