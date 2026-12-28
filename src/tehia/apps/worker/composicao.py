@@ -165,7 +165,13 @@ from .tarefas import (
     registrar_tarefas,
 )
 from .transcription_events import recording_transcription
-from .turmas import TURMA_ATUAL, montar_reservar_vaga
+from .turmas import (
+    TURMA_ATUAL,
+    PromotionScopesSQL,
+    QueuePromotion,
+    montar_reservar_vaga,
+    register_queue_promotion,
+)
 from .web_notices import NoticeSweep, SqlWebNoticeStore, register_web_notices
 from .whatsapp_link import build_whatsapp_linking
 
@@ -642,7 +648,8 @@ def criar_worker(
     da manhã (``enviar_checkins``) o fechamento do dia (``fechar_dias``, inerte
     com a flag ``fechamento_ativo`` desligada), o card do dia 7 (``enviar_cards``,
     inerte com ``cards_ativos`` desligada) e os avisos e rankings de guilda
-    (``enviar_guildas``, inerte com ``guildas_ativas`` desligada). Com ``SALAS_ATIVAS``, o aviso
+    (``enviar_guildas``, inerte com ``guildas_ativas`` desligada) e a promoção da fila da turma
+    (``promover_fila_turma``). Com ``SALAS_ATIVAS``, o aviso
     de sessão a cada minuto. Com as credenciais do Mercado Pago, a conferência das cobranças a
     cada 15 minutos. Com as URLs do vigia externo, os sinais por minuto.
     Com ``ECO_ATIVO``, o eco de teste controlado continua, depois da crise.
@@ -738,6 +745,10 @@ def criar_worker(
             relogio=partes.relogio,
             config=partes.config,
         ),
+    )
+    register_queue_promotion(
+        app,
+        QueuePromotion(PromotionScopesSQL(engine), partes.canal, partes.textos, partes.relogio),
     )
     web = web_config(settings)
     # Sem SMTP o aviso nem é reservado: a tarefa não existe.

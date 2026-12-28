@@ -7,10 +7,10 @@ from tests.fakes.fake_relogio import FakeRelogio
 from tests.fakes.turmas import FakeRepositorioTurmas
 
 from tehia.modulos.turmas.casos_de_uso.inscrever import (
-    TURMA_INEXISTENTE,
     InscreverIn,
     InscreverNaTurmaCasoDeUso,
 )
+from tehia.modulos.turmas.dominio.erros import TURMA_INEXISTENTE
 from tehia.modulos.turmas.dominio.turma import (
     AdiadoParaAmanha,
     Inscrito,

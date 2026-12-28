@@ -5,6 +5,7 @@ Desafio alheio, inexistente ou com id malformado têm a mesma resposta 404.
 
 import asyncio
 from typing import Final, Literal
+from urllib.parse import quote
 from uuid import UUID
 
 import structlog
@@ -96,7 +97,9 @@ async def card_image(
         raise ApiError(429, "muitas_tentativas")
     image = await asyncio.to_thread(renderer.render, state.content, formato)
     _log.info("web.card_generated")
-    return Response(image, media_type="image/png")
+    # O texto sai da mesma leitura que desenhou a imagem.
+    text = quote(card_text(state.content))
+    return Response(image, media_type="image/png", headers={"X-Card-Text": text})
 
 
 @router.post("/desafios/{challenge_id}/cartao/autorizar", status_code=204)

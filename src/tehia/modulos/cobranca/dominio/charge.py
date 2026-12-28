@@ -53,6 +53,8 @@ class Charge:
     created_at: datetime
     paid_at: datetime | None = None
     refunded_at: datetime | None = None
+    released_challenge: bool = False
+    """Foi este pagamento que liberou o desafio; a devolução o reabre."""
 
 
 def _check_digit(values: list[int], weights: list[int]) -> int:

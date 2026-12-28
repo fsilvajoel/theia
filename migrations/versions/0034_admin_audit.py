@@ -1,14 +1,14 @@
 """Área administrativa: trilha de alterações e de tentativas do segundo fator.
 
 Revision ID: 0034_admin_audit
-Revises: 0031_web_notices
+Revises: 0032_cobrancas_acompanhamento
 """
 
 import sqlalchemy as sa
 from alembic import op
 
 revision = "0034_admin_audit"
-down_revision = "0031_web_notices"
+down_revision = "0032_cobrancas_acompanhamento"
 branch_labels = None
 depends_on = None
 

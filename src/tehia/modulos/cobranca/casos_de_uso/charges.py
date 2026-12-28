@@ -138,11 +138,13 @@ class ChargeService:
                     expires_at=charge.expires_at,
                 )
             except PaymentRejected as error:
-                # Só o status: a recusa nunca leva documento, e-mail ou corpo.
-                structlog.get_logger().warning("cobranca.recusada", status=error.status)
+                # Só status e códigos: a recusa nunca leva documento, e-mail ou corpo.
+                structlog.get_logger().warning(
+                    "cobranca.recusada", status=error.status, causes=list(error.causes)
+                )
                 # Nada foi criado lá: a próxima tentativa usa outra referência.
                 await self._discard(charge.id)
-                return _error(INVALID_DOCUMENT)
+                return _error(INVALID_DOCUMENT if error.invalid_document else UNAVAILABLE)
             await self.settle(charge.id, payment)
             return None
         return _error(UNAVAILABLE)
@@ -284,6 +286,7 @@ class ChargeService:
                     external_id=payment.external_id,
                     paid_at=charge.paid_at or (now if paid else None),
                     refunded_at=now if status is ChargeStatus.REFUNDED else charge.refunded_at,
+                    released_challenge=charge.released_challenge or status is ChargeStatus.PAID,
                 )
             )
             return status
@@ -395,7 +398,13 @@ class ChargeService:
         """Devolve no provedor; só fica estornada quando ele confirma."""
         if charge.status not in REFUNDABLE or charge.external_id is None:
             return RefundOutcome.NOT_REFUNDABLE
-        status = await self._payments.refund(charge.external_id, key=f"estorno-{charge.id}")
+        # Anotado antes da chamada: resposta perdida ainda é acompanhada pelo worker.
+        await self._set_refund_requested(charge.id, self._clock.agora())
+        try:
+            status = await self._payments.refund(charge.external_id, key=f"estorno-{charge.id}")
+        except PaymentRejected:
+            await self._set_refund_requested(charge.id, None)
+            raise
         if status is not PaymentStatus.REFUNDED:
             return RefundOutcome.PENDING
         await self.settle(
@@ -411,6 +420,26 @@ class ChargeService:
             ),
         )
         return RefundOutcome.REFUNDED
+
+    async def _set_refund_requested(self, charge_id: ChargeId, at: datetime | None) -> None:
+        async with self._scope() as work:
+            await work.charges.set_refund_requested(charge_id, at)
+
+    async def pending_refund_ids(self) -> list[ChargeId]:
+        async with self._scope() as work:
+            return [charge.id for charge in await work.charges.pending_refunds()]
+
+    async def follow_refund(self, charge_id: ChargeId) -> ChargeStatus | None:
+        """Consulta a devolução pedida; só consulta, não pede de novo.
+
+        Levanta ``PaymentUnavailable``.
+        """
+        async with self._scope() as work:
+            charge = await work.charges.get(charge_id)
+        if charge is None or charge.external_id is None:
+            return None
+        payment = await self._payments.fetch(charge.external_id)
+        return charge.status if payment is None else await self.settle(charge_id, payment)
 
 
 def _payable(
@@ -435,5 +464,5 @@ async def _apply(work: ChargeWork, charge: Charge, status: ChargeStatus, now: da
         return
     if status is ChargeStatus.PAID:
         await work.challenges.release(charge.challenge_id, now)
-    elif status is ChargeStatus.REFUNDED and charge.status is ChargeStatus.PAID:
+    elif status is ChargeStatus.REFUNDED and charge.released_challenge:
         await work.challenges.revoke(charge.challenge_id)

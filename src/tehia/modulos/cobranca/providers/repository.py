@@ -28,6 +28,14 @@ class ChargeRepository(Protocol):
 
     async def pending_review(self) -> list[Charge]: ...
 
+    async def pending_refunds(self) -> list[Charge]:
+        """Devolução pedida ao provedor e ainda sem confirmação."""
+        ...
+
+    async def set_refund_requested(self, charge_id: ChargeId, at: datetime | None) -> None:
+        """``None`` desfaz o pedido que o provedor recusou."""
+        ...
+
     async def save(self, charge: Charge) -> None:
         """Grava situação, id externo e datas; nunca os vínculos."""
         ...

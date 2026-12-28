@@ -7,10 +7,10 @@ from tests.fakes.fake_relogio import FakeRelogio
 from tests.fakes.turmas import FakeRepositorioTurmas
 
 from tehia.modulos.turmas.casos_de_uso.promover import (
-    TURMA_INEXISTENTE,
     PromoverIn,
     PromoverNaTurmaCasoDeUso,
 )
+from tehia.modulos.turmas.dominio.erros import TURMA_INEXISTENTE
 from tehia.modulos.turmas.dominio.turma import Turma, TurmaId
 from tehia.shared.ids import UsuarioId
 from tehia.shared.resultado import Err, Ok
