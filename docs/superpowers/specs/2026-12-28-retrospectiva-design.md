@@ -51,7 +51,7 @@ Detalhes:
 
 - **Título sem o nome de quem criou.** O nome do desafio na tela ("Leitura · Ana · 21 dias") leva o apelido do dono; o cartão usa só "Leitura · 21 dias".
 - **Lista de apelidos:** em ordem alfabética, com todos os que autorizaram, tenham marcado ou não. Assim a ausência de um nome não diz nada sobre a participação. Título da lista: "Com" (não "quem concluiu").
-- **Sem meta batida:** não há fração nem "faltaram N". A frase é "Juntos somamos N dias ativos".
+- **Sem meta batida:** não há fração nem "faltaram N". A frase é "Juntos somamos N dias ativos". Se o grupo não somou nenhum dia, a frase vira "Nosso desafio de N dias de <assunto>", sem número.
 - **Grupo com menos de 4:** "Fizemos 21 dias de Leitura", sem número do grupo.
 - Frases prontas e sem gênero. No rodapé, a marca Tehia e o endereço do site, sem caminho.
 

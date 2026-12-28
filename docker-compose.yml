@@ -54,6 +54,8 @@ services:
       - EMAIL_REMETENTE
       - DESAFIOS_ATIVOS
       - SALAS_ATIVAS
+      - RETROSPECTIVA_ATIVA
+      - RETROSPECTIVA_SITE
       - LIGAR_WHATSAPP_ATIVO
     restart: unless-stopped
     healthcheck:
@@ -131,6 +133,8 @@ services:
       - EMAIL_REMETENTE
       - DESAFIOS_ATIVOS
       - SALAS_ATIVAS
+      - RETROSPECTIVA_ATIVA
+      - RETROSPECTIVA_SITE
       - LIGAR_WHATSAPP_ATIVO
       - DEMO_ATIVA
       - ESPACAMENTO_ENVIOS_SEGUNDOS
