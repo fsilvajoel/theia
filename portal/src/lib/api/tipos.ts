@@ -80,6 +80,8 @@ export interface ChallengeCard {
 }
 
 export interface ChallengeView {
+  /** Hoje no fuso de quem lê, `AAAA-MM-DD`. */
+  today: string;
   card: ChallengeCard;
   is_owner: boolean;
   points: number;
