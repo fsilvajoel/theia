@@ -6,6 +6,7 @@ import { DesafiosAtivos } from "@/components/desafio/desafios-ativos";
 import { ListaTarefas } from "@/components/lista-tarefas";
 import { useScreen } from "@/components/navegacao";
 import { Progresso } from "@/components/progresso";
+import { COLUMN, COLUMNS, PAGE_WIDE } from "@/components/ui/layout";
 import { api } from "@/lib/api/cliente";
 import type { CompletionResult, Progress } from "@/lib/api/tipos";
 import { withResult } from "@/lib/desafio/progresso";
@@ -43,24 +44,30 @@ export default function Inicio(): ReactNode {
   }
 
   return (
-    <main className="mx-auto flex w-full max-w-md flex-col gap-6 px-4 py-6">
+    <main className={PAGE_WIDE}>
       <h1 className="sr-only">Início</h1>
-      <DesafiosAtivos onProgress={marked} />
-      {progress && <Progresso progress={progress} />}
-      <ListaTarefas
-        limit={3}
-        onCompleted={(result) =>
-          setProgress(
-            (current) =>
-              current && {
-                ...current,
-                active_days: result.active_days,
-                streak: result.streak,
-                active_today: true,
-              },
-          )
-        }
-      />
+      <div className={COLUMNS}>
+        <div className={COLUMN}>
+          <DesafiosAtivos onProgress={marked} />
+        </div>
+        <div className={COLUMN}>
+          {progress && <Progresso progress={progress} />}
+          <ListaTarefas
+            limit={3}
+            onCompleted={(result) =>
+              setProgress(
+                (current) =>
+                  current && {
+                    ...current,
+                    active_days: result.active_days,
+                    streak: result.streak,
+                    active_today: true,
+                  },
+              )
+            }
+          />
+        </div>
+      </div>
     </main>
   );
 }

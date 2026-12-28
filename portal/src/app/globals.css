@@ -2,7 +2,7 @@
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 
-@custom-variant dark (&:is(.dark *));
+@custom-variant dark (@media (prefers-color-scheme: dark));
 
 @theme inline {
   --color-background: var(--background);
@@ -63,7 +63,7 @@
   --muted-foreground: #3A5450;
   --accent: #D6ECE8;
   --accent-foreground: #164F4C;
-  --destructive: #A83E28;
+  --destructive: #9E3A25;
   --border: #C9DAD4;
   --input: #C9DAD4;
   --ring: #1E6F6A;
@@ -83,38 +83,40 @@
   --sidebar-ring: #1E6F6A;
 }
 
-.dark {
-  --background: #0F2B29;
-  --foreground: #F4EDE1;
-  --card: #164F4C;
-  --card-foreground: #F4EDE1;
-  --popover: #164F4C;
-  --popover-foreground: #F4EDE1;
-  --primary: #7EC4BB;
-  --primary-foreground: #0F2B29;
-  --secondary: #22423E;
-  --secondary-foreground: #D6ECE8;
-  --muted: #22423E;
-  --muted-foreground: #AFC9C3;
-  --accent: #22423E;
-  --accent-foreground: #D6ECE8;
-  --destructive: #E88A6E;
-  --border: #2A4A47;
-  --input: #2A4A47;
-  --ring: #7EC4BB;
-  --chart-1: #7EC4BB;
-  --chart-2: #D9785B;
-  --chart-3: #C9A24B;
-  --chart-4: #D6ECE8;
-  --chart-5: #F4EDE1;
-  --sidebar: #0B2220;
-  --sidebar-foreground: #F4EDE1;
-  --sidebar-primary: #7EC4BB;
-  --sidebar-primary-foreground: #0F2B29;
-  --sidebar-accent: #22423E;
-  --sidebar-accent-foreground: #D6ECE8;
-  --sidebar-border: #2A4A47;
-  --sidebar-ring: #7EC4BB;
+@media (prefers-color-scheme: dark) {
+  :root {
+    --background: #0E2220;
+    --foreground: #F4EDE1;
+    --card: #16332F;
+    --card-foreground: #F4EDE1;
+    --popover: #16332F;
+    --popover-foreground: #F4EDE1;
+    --primary: #7EC4BB;
+    --primary-foreground: #0B1F1D;
+    --secondary: #214541;
+    --secondary-foreground: #D6ECE8;
+    --muted: #214541;
+    --muted-foreground: #AFC9C3;
+    --accent: #214541;
+    --accent-foreground: #D6ECE8;
+    --destructive: #F2A48C;
+    --border: #2F524E;
+    --input: #2F524E;
+    --ring: #7EC4BB;
+    --chart-1: #7EC4BB;
+    --chart-2: #E58E73;
+    --chart-3: #C9A24B;
+    --chart-4: #D6ECE8;
+    --chart-5: #F4EDE1;
+    --sidebar: #0B1F1D;
+    --sidebar-foreground: #F4EDE1;
+    --sidebar-primary: #7EC4BB;
+    --sidebar-primary-foreground: #0B1F1D;
+    --sidebar-accent: #214541;
+    --sidebar-accent-foreground: #D6ECE8;
+    --sidebar-border: #2F524E;
+    --sidebar-ring: #7EC4BB;
+  }
 }
 
 @layer base {
@@ -126,6 +128,12 @@
   }
   html {
     @apply font-sans;
+    color-scheme: light dark;
+    -webkit-tap-highlight-color: transparent;
+  }
+  /* Celular deitado: nada fica atrás do recorte da câmera. */
+  body {
+    padding-inline: env(safe-area-inset-left) env(safe-area-inset-right);
   }
   h1,
   h2,
@@ -134,5 +142,17 @@
   h5,
   h6 {
     @apply font-heading font-extrabold;
+    text-wrap: balance;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 }
