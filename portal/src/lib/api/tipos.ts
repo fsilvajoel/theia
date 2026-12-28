@@ -79,8 +79,8 @@ export interface ChallengeCard {
   marked_today: boolean;
   /** Hoje no fuso de quem lê, `AAAA-MM-DD`. */
   today: string;
-  /** Primeiro dia, `AAAA-MM-DD`. A API ainda não envia. */
-  starts_on?: string;
+  /** Primeiro dia, `AAAA-MM-DD`. */
+  starts_on: string;
 }
 
 export interface ChallengeView {
