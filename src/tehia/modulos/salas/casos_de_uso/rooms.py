@@ -109,6 +109,14 @@ class RoomService:
             return None
         return await self._view(user_id, timezone, membership, now)
 
+    async def live(self, user_id: UsuarioId, challenge_id: UUID, now: datetime) -> LiveRoom | None:
+        """A sessão de agora, como a tela do desafio a mostra; ``None`` para quem não participa."""
+        membership = await self._repository.membership(user_id, challenge_id)
+        if membership is None:
+            return None
+        running = is_running(membership.challenge, now)
+        return await self._live_room(user_id, challenge_id, running, now)
+
     async def enter(
         self,
         user_id: UsuarioId,

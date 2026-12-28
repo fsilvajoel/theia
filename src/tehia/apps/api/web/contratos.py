@@ -19,8 +19,10 @@ from tehia.modulos.contas.dominio.whatsapp_link import (
     LinkState,
     LinkView,
 )
+from tehia.modulos.desafios.casos_de_uso.view import ChallengeSummary
 from tehia.modulos.desafios.providers.repository import ChallengeRepository
 from tehia.modulos.guildas.casos_de_uso.guilds import GuildService
+from tehia.modulos.salas.casos_de_uso.rooms import RoomPerson
 from tehia.modulos.salas.providers.repository import NoticeRepository, RoomRepository
 from tehia.shared.ids import UsuarioId
 from tehia.shared.portas.challenge_card import ChallengeCardRendererPort
@@ -133,6 +135,8 @@ class WebDependencies:
     """Dígitos de ``NUMERO_TEHIA``, para o ``wa.me``."""
     card_router: APIRouter | None = None
     """Rotas do cartão da retrospectiva; só são montadas com ``RETROSPECTIVA_ATIVA``."""
+    rooms_enabled: bool = False
+    """``SALAS_ATIVAS``: os cartões da tela inicial dizem quem está focando."""
     card_renderer: ChallengeCardRendererPort | None = None
     card_site: str | None = None
     """``RETROSPECTIVA_SITE``: texto do rodapé do cartão."""
@@ -195,6 +199,12 @@ class Me(BaseModel):
 class TaskList(BaseModel):
     pending: list[TaskItem]
     done_today: list[TaskItem]
+
+
+@dataclass(frozen=True, slots=True)
+class HomeCard(ChallengeSummary):
+    focusing: list[RoomPerson] | None
+    """Quem está na sessão agora; ``None`` com as salas desligadas."""
 
 
 class CompletionOutput(BaseModel):
