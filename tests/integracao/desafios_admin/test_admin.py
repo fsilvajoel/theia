@@ -10,6 +10,7 @@ import pytest
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
 
+from tehia.adaptadores.banco.dias_ativos import SqlActiveDays
 from tehia.apps.worker.desafios_admin import Summary, format_summary, main, release, summarize
 from tehia.modulos.desafios.casos_de_uso.manage import ManageChallenges
 from tehia.modulos.desafios.casos_de_uso.participate import Participation
@@ -51,7 +52,7 @@ async def _nickname(session: AsyncSession, user: UsuarioId, nickname: str) -> No
 
 
 async def _create(session: AsyncSession, owner: UsuarioId, when: datetime) -> Challenge:
-    manage = ManageChallenges(SqlChallengeRepository(session), SECRET)
+    manage = ManageChallenges(SqlChallengeRepository(session), SECRET, SqlActiveDays(session))
     created = await manage.create(owner, TIMEZONE, Topic.STUDY, 7, when.date(), when)
     assert isinstance(created, Ok)
     return created.valor
@@ -61,9 +62,11 @@ async def _join(
     session: AsyncSession, challenge: Challenge, user: UsuarioId, when: datetime
 ) -> None:
     repository = SqlChallengeRepository(session)
-    token = await ManageChallenges(repository, SECRET).invite(challenge.owner_id, challenge.id)
+    token = await ManageChallenges(repository, SECRET, SqlActiveDays(session)).invite(
+        challenge.owner_id, challenge.id
+    )
     assert token is not None
-    await Participation(repository, SECRET).join(user, token, when)
+    await Participation(repository, SECRET, SqlActiveDays(session)).join(user, token, when)
 
 
 async def _active(session: AsyncSession, user: UsuarioId, day: date) -> None:
