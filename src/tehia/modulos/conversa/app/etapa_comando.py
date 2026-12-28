@@ -15,6 +15,7 @@ from tehia.shared.conversa.entrada import Entrada
 from tehia.shared.conversa.estado import EstadoConversa
 from tehia.shared.conversa.guilds import parse_guild_command
 from tehia.shared.conversa.nudge import is_send_for_me
+from tehia.shared.conversa.whatsapp_link import LINK_FLOW, parse_link_command
 from tehia.shared.portas.canal import MensagemRecebida
 
 # Tabela padrão (palavra normalizada -> nome do fluxo) para a composição passar ao registro.
@@ -81,7 +82,7 @@ def normalizar_comando(texto: str) -> str:
 
 @dataclass(frozen=True, slots=True)
 class EtapaComando:
-    """Só vale a mensagem inteira: palavra da tabela ou comando reconhecido (guilda)."""
+    """Só vale a mensagem inteira: palavra da tabela ou comando reconhecido (guilda, ligar)."""
 
     nome: ClassVar[str] = "comando"
 
@@ -94,6 +95,12 @@ class EtapaComando:
             return False
         return contexto.usuario.status not in ("novo", "em_cadastro")
 
+    def _is_link_command(self, texto: str) -> bool:
+        """Com a chave ligada, vale também antes do cadastro."""
+        if self.config is None or self.config.get("ligar_whatsapp_ativo") != "true":
+            return False
+        return parse_link_command(texto) is not None
+
     async def aplicar(
         self, entrada: Entrada, estado: EstadoConversa | None, contexto: Contexto
     ) -> Decisao | None:
@@ -104,6 +111,8 @@ class EtapaComando:
             nome = _CUTUCADA
         if nome is None and parse_guild_command(entrada.texto) is not None:
             nome = _GUILDA
+        if nome is None and self._is_link_command(entrada.texto):
+            nome = LINK_FLOW
         if nome is None:
             return None
         chave = _CHAVE_DO_COMANDO.get(nome)
