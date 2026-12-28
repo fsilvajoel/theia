@@ -20,6 +20,7 @@ from tests.fakes.fake_fila import FakeFila
 from tests.fakes.fake_mensagens import FakeMensagensRecebidas
 from tests.fakes.fake_relogio import FakeRelogio
 from tests.fakes.guilds import FakeGuildRepository
+from tests.fakes.rooms import FakeNoticeRepository, FakeRoomRepository
 
 from tehia.apps.api import composicao
 from tehia.apps.api.conclusao import CompletionResult, CompletionStatus
@@ -141,6 +142,7 @@ class World:
     events: list[str] = field(default_factory=list)
     recorded: FakeEventos = field(default_factory=FakeEventos)
     deleted: list[UsuarioId] = field(default_factory=list)
+    account_vanished: bool = False
 
     def __post_init__(self) -> None:
         self.mail.events = self.events
@@ -161,6 +163,8 @@ class World:
                 tasks=self.tasks,
                 days=self.days,
                 challenges=FakeChallengeRepository(),
+                rooms=FakeRoomRepository(FakeChallengeRepository()),
+                notices=FakeNoticeRepository(),
                 events=self.recorded,
                 lock_account=lock_account,
                 lock_account_for_write=lock_account_for_write,
@@ -174,9 +178,12 @@ class World:
             self.days.days.setdefault(user_id, set()).add(NOW.date())
             return CompletionResult(CompletionStatus.COMPLETED)
 
-        async def delete_user(user_id: UsuarioId) -> None:
+        async def delete_user(user_id: UsuarioId) -> bool:
+            if self.account_vanished:
+                return False
             self.deleted.append(user_id)
             await self.access.delete_user_data(user_id)
+            return True
 
         return WebDependencies(
             scope=scope,

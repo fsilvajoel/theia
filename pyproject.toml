@@ -108,6 +108,7 @@ source_modules = [
     "tehia.modulos.muse",
     "tehia.modulos.contas",
     "tehia.modulos.desafios",
+    "tehia.modulos.salas",
 ]
 ignored_modules = [
     "tehia.modulos._referencia",
@@ -129,8 +130,12 @@ ignore_imports = [
     "tehia.modulos.muse.infra.repository -> sqlalchemy",
     "tehia.modulos.contas.infra.exclusao -> sqlalchemy",
     "tehia.modulos.contas.infra.repository -> sqlalchemy",
+    "tehia.modulos.contas.infra.whatsapp_link -> sqlalchemy",
     "tehia.modulos.desafios.infra.exclusao -> sqlalchemy",
     "tehia.modulos.desafios.infra.repository -> sqlalchemy",
+    "tehia.modulos.salas.infra.exclusao -> sqlalchemy",
+    "tehia.modulos.salas.infra.notices -> sqlalchemy",
+    "tehia.modulos.salas.infra.repository -> sqlalchemy",
     "tehia.modulos.cutucada.infra.repositorio -> sqlalchemy",
     "tehia.modulos.conversa.app.infra.exclusao -> sqlalchemy",
     "tehia.modulos.conversa.estado.infra.exclusao -> sqlalchemy",
@@ -200,6 +205,7 @@ modules = [
     "tehia.modulos.muse",
     "tehia.modulos.contas",
     "tehia.modulos.desafios",
+    "tehia.modulos.salas",
 ]
 
 [[tool.importlinter.contracts]]
@@ -223,11 +229,24 @@ source_modules = [
     "tehia.modulos.muse",
     "tehia.modulos.contas",
     "tehia.modulos.desafios",
+    "tehia.modulos.salas",
     "tehia.modulos.conversa.estado",
     "tehia.modulos.conversa.textos",
 ]
 forbidden_modules = [
     "tehia.modulos.conversa.app",
+]
+
+[[tool.importlinter.contracts]]
+name = "Desafios e salas nunca leem tarefa"
+type = "forbidden"
+source_modules = [
+    "tehia.modulos.desafios",
+    "tehia.modulos.salas",
+]
+forbidden_modules = [
+    "tehia.modulos.captura",
+    "tehia.shared.portas.tarefas",
 ]
 
 [tool.coverage.run]

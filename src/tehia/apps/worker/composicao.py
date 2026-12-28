@@ -11,6 +11,7 @@ from collections.abc import Coroutine, Mapping, Sequence
 from contextvars import ContextVar
 from dataclasses import dataclass, field
 from datetime import datetime
+from functools import partial
 
 from procrastinate import App
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker
@@ -21,6 +22,8 @@ from tehia.adaptadores.banco.sessao import criar_engine
 from tehia.adaptadores.banco.unidade_trabalho import UnidadeTrabalho
 from tehia.adaptadores.configuracao.muse import muse_config
 from tehia.adaptadores.configuracao.settings import ConfiguracaoSettings
+from tehia.adaptadores.configuracao.web import web_config
+from tehia.adaptadores.email.smtp import SmtpEmail
 from tehia.adaptadores.evolution.audio import BaixadorAudioEvolution
 from tehia.adaptadores.evolution.cliente import EvolutionCliente
 from tehia.adaptadores.groq.cliente import GroqCliente
@@ -44,6 +47,7 @@ from tehia.modulos.cards.infra.repositorio import SqlCardRepository
 from tehia.modulos.cards.providers.repository import CardRepository
 from tehia.modulos.comandos.fluxos.ajuda import FluxoAjuda
 from tehia.modulos.comandos.fluxos.apagar import ApagarDadosUsuario, FluxoApagar
+from tehia.modulos.comandos.fluxos.ligar_whatsapp import FluxoLigarWhatsapp
 from tehia.modulos.comandos.fluxos.pausar import FluxoPausar
 from tehia.modulos.comandos.fluxos.voltar import FluxoVoltar
 from tehia.modulos.conversa.app.etapa_ack import EtapaAck
@@ -69,6 +73,7 @@ from tehia.modulos.conversa.estado.providers.repositorio import RepositorioEstad
 from tehia.modulos.conversa.textos.carregador import Textos
 from tehia.modulos.crise.deteccao.dominio.detector import DetectorCrise
 from tehia.modulos.cutucada.fluxos.cutucada import FluxoCutucada, RenderText
+from tehia.modulos.desafios.fluxos.challenge_flow import ChallengeAccess, FluxoDesafio
 from tehia.modulos.guildas.casos_de_uso.guilds import GuildService
 from tehia.modulos.guildas.fluxos.guild import FluxoGuilda
 from tehia.modulos.guildas.infra.repository import SqlGuildRepository
@@ -76,7 +81,6 @@ from tehia.modulos.guildas.providers.repository import GuildRepository
 from tehia.modulos.lembretes.fluxos.lembrete import FluxoLembrete
 from tehia.modulos.muse.infra.repository import SqlMuseRepository
 from tehia.modulos.muse.providers.repository import MuseRepository
-from tehia.modulos.perguntas.pergunta.infra.repositorio import PerguntasSQL
 from tehia.modulos.pontuacao.casos_de_uso.bateria import BateriaCasoDeUso
 from tehia.modulos.pontuacao.fluxos.bateria import FluxoBateria, FluxoConsentimentoBateria
 from tehia.modulos.pontuacao.fluxos.revogar_bateria import FluxoRevogarBateria
@@ -109,11 +113,13 @@ from tehia.shared.portas.perguntas import PerguntasPort
 from tehia.shared.portas.relogio import RelogioPort
 from tehia.shared.portas.transcricao import ErroTranscricao, TranscricaoPort
 from tehia.shared.portas.turmas import ReservarVaga
+from tehia.shared.portas.whatsapp_link import PhoneSideLinking
 from tehia.shared.resultado import Err, Ok, Resultado
 
 from .bateria import montar_bateria, registrar_apagamento_bateria
 from .cards import DayCards, InviteShareLink, register_cards
 from .cards_sql import CardScopesSQL, EnrolledSQL
+from .challenges import challenge_access
 from .checkin import ConvidadosSQL, EnvioCheckin, EscoposCheckinSQL, registrar_checkin
 from .concluir import build_done_flow
 from .exclusao import montar_apagar_dados
@@ -122,12 +128,14 @@ from .fechamento_sql import EscoposSQL, ParticipantesSQL
 from .guilds import GuildMessages, register_guild_messages
 from .guilds_sql import GuildMembersSQL, GuildScopesSQL
 from .invites import montar_invites
+from .link_turn import conversation_stores
 from .meta import montar_fluxo_meta
 from .muse import register_link_confirmation
 from .muse_commands import build_muse_flows
 from .peso import montar_fluxo_peso
 from .pontos import montar_reminder_completion
 from .processador import ConsumidorMensagens, EntregaMotor, ProcessadorEco, ProcessadorMensagem
+from .salas_avisos import register_room_notices
 from .tarefas import (
     BaixadorAudio,
     EfeitosLembrados,
@@ -139,6 +147,7 @@ from .tarefas import (
     registrar_tarefas,
 )
 from .turmas import TURMA_ATUAL, montar_reservar_vaga
+from .whatsapp_link import build_whatsapp_linking
 
 
 @dataclass(frozen=True, slots=True)
@@ -174,6 +183,8 @@ class Portas:
     dias: RepositorioDias
     muse: MuseRepository | None = None
     muse_secret: str | None = field(default=None, repr=False)
+    challenges: ChallengeAccess | None = None
+    linking: PhoneSideLinking | None = None
 
 
 class _DetectorCriseAdaptado:
@@ -221,7 +232,7 @@ def registro_de_fluxos(portas: Portas) -> RegistroFluxos:
             FluxoPausar(),
             FluxoVoltar(),
             FluxoApagar(portas.apagar_dados),
-            FluxoAjuda(),
+            FluxoAjuda(portas.config),
             montar_fluxo_peso(portas.tarefas, portas.alteracao_peso),
             build_done_flow(
                 portas.tarefas,
@@ -243,6 +254,12 @@ def registro_de_fluxos(portas: Portas) -> RegistroFluxos:
             FluxoRevogarBateria(portas.bateria),
             montar_fluxo_meta(portas.dias),
             *(build_muse_flows(portas.muse, portas.muse_secret) if portas.muse else ()),
+            *(
+                (FluxoDesafio(portas.challenges, portas.config, _render_with(portas.textos)),)
+                if portas.challenges
+                else ()
+            ),
+            *((FluxoLigarWhatsapp(portas.linking),) if portas.linking else ()),
         ],
         comandos=COMANDOS_PADRAO,
     )
@@ -424,19 +441,22 @@ class Compartilhadas:
     textos: Textos
     extrator: ExtrairTarefas
     muse_secret: str | None = field(default=None, repr=False)
+    link_secret: str | None = field(default=None, repr=False)
+    """``WEB_SEGREDO``; só com ``LIGAR_WHATSAPP_ATIVO``."""
 
 
 def portas_da_sessao(sessao: AsyncSession, compartilhadas: Compartilhadas) -> Portas:
     """Portas de um job: adaptadores SQL sobre a mesma sessão, commit da unidade de trabalho."""
     eventos = EventosSQL(sessao)
     tarefas = RepositorioTarefasSQL(sessao)
+    estados, perguntas = conversation_stores(sessao, compartilhadas.link_secret is not None)
     return Portas(
         identidade=IdentidadeSQL(sessao),
         transcricao=compartilhadas.transcricao,
-        repositorio_estado=RepositorioEstadoSQL(sessao),
+        repositorio_estado=estados,
         eventos=eventos,
         pausa=PausaSQL(sessao),
-        perguntas=PerguntasSQL(sessao),
+        perguntas=perguntas,
         canal=compartilhadas.canal,
         fila=compartilhadas.fila,
         registro=RegistroExecucaoSQL(sessao),
@@ -450,7 +470,7 @@ def portas_da_sessao(sessao: AsyncSession, compartilhadas: Compartilhadas) -> Po
         lembretes=tarefas,
         ia=compartilhadas.ia,
         concluir_onboarding=ConcluirOnboardingSQL(sessao),
-        apagar_dados=montar_apagar_dados(sessao),
+        apagar_dados=partial(montar_apagar_dados(sessao), require_account=True),
         reservar_vaga=montar_reservar_vaga(sessao, compartilhadas.relogio),
         reminder_completion=montar_reminder_completion(sessao, compartilhadas.relogio),
         invites=montar_invites(sessao),
@@ -460,6 +480,12 @@ def portas_da_sessao(sessao: AsyncSession, compartilhadas: Compartilhadas) -> Po
         dias=RepositorioDiasSqlAlchemy(sessao),
         muse=SqlMuseRepository(sessao),
         muse_secret=compartilhadas.muse_secret,
+        challenges=challenge_access(sessao),
+        linking=(
+            build_whatsapp_linking(sessao, compartilhadas.link_secret)
+            if compartilhadas.link_secret is not None
+            else None
+        ),
     )
 
 
@@ -537,7 +563,9 @@ def criar_compartilhadas(settings: Settings, relogio: RelogioPort | None = None)
         else TranscricaoIndisponivel()
     )
     muse = muse_config(settings)
+    web = web_config(settings)
     return Compartilhadas(
+        link_secret=web.secret if web is not None and settings.LIGAR_WHATSAPP_ATIVO else None,
         muse_secret=muse.secret if muse is not None else None,
         # 3 a 6 s antes de cada envio, contra banimento no canal não oficial.
         canal=EvolutionCliente(settings, atraso=(3.0, 6.0)),
@@ -568,7 +596,8 @@ def criar_worker(
     da manhã (``enviar_checkins``) o fechamento do dia (``fechar_dias``, inerte
     com a flag ``fechamento_ativo`` desligada), o card do dia 7 (``enviar_cards``,
     inerte com ``cards_ativos`` desligada) e os avisos e rankings de guilda
-    (``enviar_guildas``, inerte com ``guildas_ativas`` desligada). Com ``ECO_ATIVO``, o eco de teste
+    (``enviar_guildas``, inerte com ``guildas_ativas`` desligada). Com ``SALAS_ATIVAS``, o aviso
+    de sessão a cada minuto. Com ``ECO_ATIVO``, o eco de teste
     controlado continua, depois da crise.
     """
     if sessoes is None:
@@ -662,7 +691,24 @@ def criar_worker(
             config=partes.config,
         ),
     )
+    web = web_config(settings)
+    if settings.SALAS_ATIVAS and web is not None:
+        register_room_notices(
+            app, engine, _smtp_email(settings), web.secret, web.base_url, partes.relogio
+        )
     return app
+
+
+def _smtp_email(settings: Settings) -> SmtpEmail:
+    password = settings.SMTP_SENHA
+    return SmtpEmail(
+        settings.SMTP_HOST,
+        settings.SMTP_PORTA,
+        settings.EMAIL_REMETENTE,
+        username=settings.SMTP_USUARIO,
+        password=password.get_secret_value() if password is not None else "",
+        use_tls=settings.SMTP_TLS,
+    )
 
 
 __all__ = [

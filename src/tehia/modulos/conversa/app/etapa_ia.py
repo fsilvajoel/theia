@@ -15,11 +15,14 @@ from tehia.shared.conversa.acoes import (
 from tehia.shared.conversa.contexto import Contexto
 from tehia.shared.conversa.entrada import Entrada
 from tehia.shared.conversa.estado import EstadoConversa
+from tehia.shared.conversa.whatsapp_link import LINK_FLOW
 from tehia.shared.portas.canal import MensagemRecebida
 from tehia.shared.portas.ia import IAPort
 from tehia.shared.resultado import Ok
 
 FLAG = "roteamento_ia_ativo"
+# Só o comando exato entra nestes fluxos: a IA não os recebe e, se os devolver, são ignorados.
+_COMMAND_ONLY = frozenset({"desafio", LINK_FLOW})
 
 
 @dataclass(frozen=True, slots=True)
@@ -43,7 +46,7 @@ class EtapaIA:
             return None
         if not isinstance(entrada, MensagemRecebida):
             return None
-        intencoes = self.registro.nomes
+        intencoes = tuple(n for n in self.registro.nomes if n not in _COMMAND_ONLY)
         padrao = self.config.get("fluxo_padrao") or "captura"
         escolhido, motivo = await self._classificar(entrada.texto, intencoes)
         destino = escolhido if escolhido is not None else padrao

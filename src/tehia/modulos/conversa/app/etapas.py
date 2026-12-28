@@ -14,7 +14,7 @@ from tehia.shared.conversa.acoes import (
 )
 from tehia.shared.conversa.contexto import Contexto
 from tehia.shared.conversa.entrada import Entrada
-from tehia.shared.conversa.estado import EstadoConversa
+from tehia.shared.conversa.estado import PASSIVE, EstadoConversa
 from tehia.shared.conversa.fluxo import Fluxo
 from tehia.shared.portas.canal import MensagemRecebida
 from tehia.shared.resultado import Err
@@ -97,7 +97,7 @@ class EtapaFluxoAtivo:
     async def aplicar(
         self, entrada: Entrada, estado: EstadoConversa | None, contexto: Contexto
     ) -> Decisao | None:
-        if estado is None:
+        if estado is None or estado.dados.get(PASSIVE) is True:
             return None
         nome = estado.fluxo
         fluxo = self.registro.obter(nome)

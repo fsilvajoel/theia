@@ -10,16 +10,8 @@ from typing import Final, NewType
 from uuid import UUID
 from zoneinfo import ZoneInfo
 
+from tehia.shared.assuntos import Topic as Topic
 from tehia.shared.ids import UsuarioId
-
-
-class Topic(StrEnum):
-    STUDY = "estudos"
-    READING = "leitura"
-    LANGUAGES = "idiomas"
-    PROJECT = "projeto"
-    CREATION = "criacao"
-
 
 DURATIONS: Final = (7, 21)
 FREE_CAPACITY: Final = 4
@@ -38,6 +30,11 @@ class Phase(StrEnum):
     RUNNING = "fechado"
     """Em andamento, entrada encerrada."""
     FINISHED = "encerrado"
+
+
+def room_url(web_base: str, challenge_id: ChallengeId) -> str:
+    """Tela da sessão de 25 minutos; não diz se há alguém nela, nem quem."""
+    return f"{web_base}/desafios/{challenge_id}/sala"
 
 
 def local_day(moment: datetime, timezone: str) -> date:

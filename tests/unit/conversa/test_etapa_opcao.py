@@ -15,6 +15,7 @@ from tehia.shared.conversa.acoes import (
     Acao,
     ChaveTexto,
     EnviarTexto,
+    EsquecerUsuario,
     LimparEstado,
     Perguntar,
     RegistrarEvento,
@@ -26,6 +27,7 @@ from tehia.shared.conversa.estado import ESPERA_NUMERO, EstadoConversa
 from tehia.shared.erros import Erro
 from tehia.shared.ids import PerguntaId, UsuarioId
 from tehia.shared.portas.canal import MensagemRecebida, RespostaOpcao
+from tehia.shared.portas.perguntas import PerguntaAberta
 from tehia.shared.resultado import Err, Ok, Resultado
 
 AGORA = datetime(2026, 12, 12, 12, 0, tzinfo=UTC)
@@ -467,3 +469,45 @@ async def test_passo_que_espera_numero_nao_responde_pergunta_aberta() -> None:
     assert perguntas.respostas == {}
     # Rótulo digitado continua respondendo à pergunta.
     assert await etapa.aplicar(_texto("Fiz"), estado, _contexto()) is not None
+
+
+class _Lost(FakePerguntas):
+    """A marcação perde a corrida: a pergunta sumiu (junção) ou outra mensagem a respondeu."""
+
+    def __init__(self, vanished: bool) -> None:
+        super().__init__()
+        self.vanished = vanished
+
+    async def marcar_respondida(
+        self, pergunta_id: PerguntaId, indice: int, agora: datetime
+    ) -> bool:
+        return False
+
+    async def por_id(self, pergunta_id: PerguntaId) -> PerguntaAberta | None:
+        return None if self.vanished else await super().por_id(pergunta_id)
+
+
+@pytest.mark.parametrize(
+    ("flow", "typed", "vanished", "told"),
+    [
+        ("apagar", "1", True, True),
+        ("apagar", "1", False, False),
+        ("apagar", "2", True, False),
+        ("lembrete", "1", True, False),
+    ],
+)
+async def test_only_a_vanished_erase_question_is_answered(
+    flow: str, typed: str, vanished: bool, told: bool
+) -> None:
+    perguntas = _Lost(vanished)
+    await _pergunta(perguntas, ("Apagar tudo", "Cancelar"), fluxo=flow)
+    fluxo = FluxoFalso(nome=flow)
+    etapa = EtapaOpcao(RegistroFluxos([fluxo]), perguntas)
+
+    decisao = await etapa.aplicar(_texto(typed), None, _contexto())
+
+    assert decisao is not None
+    warned = [EsquecerUsuario(), EnviarTexto(ChaveTexto("comandos.apagar.nao_concluido"))]
+    assert (decisao.acoes == warned) is told
+    assert any(isinstance(acao, EnviarTexto) for acao in decisao.acoes) is told
+    assert fluxo.iniciar_chamadas == []

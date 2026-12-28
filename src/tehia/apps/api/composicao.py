@@ -30,7 +30,8 @@ from tehia.shared.portas.relogio import RelogioPort
 from tehia.shared.tempo import agora_utc
 
 from .muse.authorization_page import create_authorization_page_routes
-from .muse.contracts import GamificationPort
+from .muse.challenges import SqlMuseChallenges
+from .muse.contracts import ChallengePort, GamificationPort
 from .muse.gamification import SqlGamification
 from .muse.guard import HostGuard, HostPolicy, RateLimiter, SqlUsageEvents
 from .muse.oauth import MuseOAuthProvider, create_oauth_routes
@@ -65,6 +66,24 @@ class MuseDependencies:
     gamification: GamificationPort
     events: EventosPort
     clock: RelogioPort
+    challenges: ChallengePort | None = None
+    """Só é usado com ``DESAFIOS_ATIVOS``."""
+
+
+def _muse_challenges(
+    settings: Settings, engine: AsyncEngine, clock: RelogioPort
+) -> ChallengePort | None:
+    if not settings.DESAFIOS_ATIVOS or settings.WEB_SEGREDO is None:
+        return None
+    secret = settings.WEB_SEGREDO.get_secret_value()
+    web = web_config(settings) if settings.SALAS_ATIVAS else None
+    return SqlMuseChallenges(
+        engine,
+        clock,
+        Textos.carregar(),
+        secret,
+        session_base=None if web is None else web.base_url,
+    )
 
 
 def _muse_dependencies(settings: Settings, engine: AsyncEngine) -> MuseDependencies:
@@ -76,18 +95,25 @@ def _muse_dependencies(settings: Settings, engine: AsyncEngine) -> MuseDependenc
         ),
         events=SqlUsageEvents(engine),
         clock=clock,
+        challenges=_muse_challenges(settings, engine, clock),
     )
 
 
 def _mount_muse(
-    app: FastAPI, config: MuseConfig, muse: MuseDependencies, queue: FilaPort
+    app: FastAPI,
+    config: MuseConfig,
+    muse: MuseDependencies,
+    queue: FilaPort,
+    challenges: ChallengePort | None,
 ) -> Callable[[], AbstractAsyncContextManager[None]]:
     """Acrescenta só as rotas exatas do conector e devolve o ciclo de vida do SDK.
 
     Nada é montado em ``/``: os 404 e as rotas que já existiam ficam como estavam.
     """
     provider = MuseOAuthProvider(config, muse.repository, muse.clock)
-    tools = MuseTools(muse.gamification, provider, muse.events, muse.clock, RateLimiter())
+    tools = MuseTools(
+        muse.gamification, provider, muse.events, muse.clock, RateLimiter(), challenges
+    )
     server, mcp_app = build_mcp_app(config, tools, provider)
     # O app do SDK entra inteiro em cada caminho dele, com a autenticação que carrega.
     for route in mcp_app.routes:
@@ -97,7 +123,13 @@ def _mount_muse(
     # No endpoint MCP o SDK já confere host e origem; nas demais rotas, o host é conferido aqui.
     policy = HostPolicy.from_base_url(config.base_url)
     routes = create_oauth_routes(provider, config) + create_authorization_page_routes(
-        config, provider, muse.repository, muse.clock, queue, Textos.carregar()
+        config,
+        provider,
+        muse.repository,
+        muse.clock,
+        queue,
+        Textos.carregar(),
+        challenges=challenges is not None,
     )
     for route in routes:
         route.app = HostGuard(route.app, policy)
@@ -168,7 +200,8 @@ def criar_app(
         if muse is None:
             engine = engine or criar_engine(configuracoes)
             muse = _muse_dependencies(configuracoes, engine)
-        muse_lifespan = _mount_muse(app, connector, muse, fila_entrada)
+        challenges = muse.challenges if configuracoes.DESAFIOS_ATIVOS else None
+        muse_lifespan = _mount_muse(app, connector, muse, fila_entrada, challenges)
 
     if configuracoes.WEB_ATIVA and (web_settings := web_config(configuracoes)) is not None:
         if web is None:

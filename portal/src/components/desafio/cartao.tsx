@@ -2,6 +2,8 @@
 
 import Link from "next/link";
 
+import { Thread } from "@/components/ui/thread";
+
 import { api } from "@/lib/api/cliente";
 import type { ChallengeCard, CompletionResult } from "@/lib/api/tipos";
 import { canMarkToday } from "@/lib/desafio/periodo";
@@ -67,6 +69,9 @@ export function Cartao({
         </h3>
         <p className="text-sm text-muted-foreground">{phaseText(card)}</p>
       </div>
+      {isRunning(card) ? (
+        <Thread day={card.day} duration={card.duration} />
+      ) : null}
       {canMarkToday(card) ? (
         <BotaoMarcar
           marked={card.marked_today}

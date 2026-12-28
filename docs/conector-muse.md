@@ -12,6 +12,12 @@ Desenho e motivos: `openspec/changes/conector-muse-gamificacao/`. Repositório p
 | `proxima_acao` | No máximo uma tarefa pendente | leitura |
 | `registrar_conclusao` | Marca a tarefa como feita e soma os pontos | escrita |
 | `ver_guilda` | Resumo das guildas, só com dados da própria pessoa | leitura |
+| `ver_desafios` | Placar por apelido, total e meta do grupo (quando visíveis) e frases de hoje e ontem | leitura |
+| `marcar_desafio` | Marca hoje ou ontem num desafio; com mais de um possível, devolve as opções | escrita |
+
+As duas últimas só existem com `DESAFIOS_ATIVOS=true`; aí a página de autorização também cita os desafios (versão de aceite `2026-12-28`). Quem autorizou antes não é desconectado e segue com as outras quatro: as de desafio só valem para vínculo com aceite `2026-12-28` ou posterior, conferido no servidor a cada chamada. Para liberá-las, conecte a Tehia de novo no Muse, com um código novo (`MUSE` no WhatsApp), e aceite o texto atualizado. O que vai para a Meta passa a incluir apelidos e pontos de quem participa dos desafios. Concluir tarefa nunca marca desafio.
+
+Com `SALAS_ATIVAS=true`, `ver_desafios` traz `session_url` em cada desafio em andamento: o link para entrar numa sessão de 25 minutos pela web (`{WEB_URL_BASE}/desafios/{id}/sala`). Nos demais casos é nulo. O link não diz se há alguém na sessão, nem quem.
 
 ## Variáveis
 

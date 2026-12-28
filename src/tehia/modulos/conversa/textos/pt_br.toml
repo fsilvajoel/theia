@@ -56,6 +56,19 @@ opcao_apagar = "Apagar tudo"
 opcao_cancelar = "Cancelar"
 concluido = "Pronto, apaguei os seus dados daqui. Se quiser voltar, é só me chamar."
 cancelado = "Tudo bem, não apaguei nada."
+nao_concluido = "Não consegui apagar agora. Mande APAGAR de novo."
+
+[comandos.ligar_whatsapp]
+pergunta = "Este número vai ficar ligado a uma conta da web, e quem a usa verá suas tarefas. Só responda 1 se foi você que pediu o código na sua tela."
+opcao_ligar = "Ligar"
+opcao_nao = "Não"
+encaminhado = "Digite você mesmo o código que aparece na sua tela."
+confirme_na_web = "Certo. Agora confirme na tela de Conta, onde você pediu o código."
+nao_ligado = "Tudo bem, nada foi ligado."
+vencido = "Esse pedido não vale mais. Se quiser, gere um código novo na tela de Conta."
+codigo_invalido = "Esse código não vale. Gere um novo na tela de Conta e envie aqui."
+muitas_tentativas = "Foram muitas tentativas. Espere 15 minutos e gere um código novo na tela de Conta."
+ja_ligado = "Este número já está ligado a uma conta da web, então não dá para ligar a outra."
 
 [comandos.muse]
 codigo = """Seu código para ligar o Muse: {codigo}
@@ -74,6 +87,14 @@ PAUSAR: pausa os lembretes.
 VOLTAR: volta com os lembretes.
 PESO: muda o peso de uma tarefa.
 FIZ: marca uma tarefa como feita.
+AJUDA: mostra esta lista."""
+lista_com_desafio = """Estes são os comandos:
+APAGAR: apaga os seus dados.
+PAUSAR: pausa os lembretes.
+VOLTAR: volta com os lembretes.
+PESO: muda o peso de uma tarefa.
+FIZ: marca uma tarefa como feita.
+DESAFIO: mostra o seu desafio e marca o dia.
 AJUDA: mostra esta lista."""
 
 [comandos.concluir]
@@ -245,6 +266,34 @@ guildas_indisponiveis = "As guildas não estão disponíveis agora."
 guildas_ainda_fechadas = "As guildas abrem para você em {data}. Até lá, um passo de cada vez."
 sem_guilda = "Você ainda não está em uma guilda. Se quiser, dá para criar ou entrar em uma pelo WhatsApp."
 
+# Só com DESAFIOS_ATIVOS. Apelidos e títulos só saem em campos de dados.
+[muse.desafios]
+resumo = "Aqui estão os seus desafios."
+sem_desafio = "Você não está em um desafio agora. Dá para criar ou entrar em um pela web."
+titulo = "{assunto} · {apelido} · {duracao} dias"
+
+[muse.desafios.assuntos]
+estudos = "Estudos"
+leitura = "Leitura"
+idiomas = "Idiomas"
+projeto = "Projeto"
+criacao = "Criação"
+
+[muse.desafios.frases]
+estudos = "{apelido} estudou {quando}"
+leitura = "{apelido} leu {quando}"
+idiomas = "{apelido} praticou um idioma {quando}"
+projeto = "{apelido} avançou no projeto {quando}"
+criacao = "{apelido} criou algo {quando}"
+
+[muse.desafios.marcar]
+marked = "Dia marcado! O grupo já pode ver."
+already_marked = "Esse dia já estava marcado."
+choose_challenge = "Em qual desafio eu marco?"
+no_challenge = "Não há desafio para marcar nesse dia, e tudo bem."
+day_not_allowed = "Esse dia não pode ser marcado nesse desafio."
+not_found = "Não encontrei esse desafio."
+
 # Página de autorização. Mudou o texto do aceite ou do aviso? Mude CONSENT_VERSION.
 [muse.vinculo]
 titulo = "Ligar o Muse à Tehia"
@@ -256,6 +305,10 @@ item_progresso = "seu progresso: pontos, meta e sequência de dias;"
 item_tarefas = "o texto das suas tarefas;"
 item_guilda = "o resumo das suas guildas."
 pode_marcar = "O Muse também poderá marcar tarefas como feitas."
+# Com DESAFIOS_ATIVOS; mudou? Mude CONSENT_VERSION_CHALLENGES.
+item_guilda_e_mais = "o resumo das suas guildas;"
+item_desafios = "os seus desafios em grupo: apelidos e pontos de quem participa, total e meta do grupo e quem marcou o dia."
+pode_marcar_com_desafios = "O Muse também poderá marcar tarefas como feitas e marcar o seu dia nos desafios, o que o grupo vê."
 apagar = "O APAGAR remove seus dados da Tehia, mas não alcança o que já foi enviado."
 desfazer = "Para desfazer quando quiser, mande MUSE SAIR no WhatsApp."
 aviso = "Só continue se foi você que pediu essa conexão no Muse. Não passe seu código a ninguém."
@@ -273,6 +326,44 @@ muitas_tentativas = "Foram muitas tentativas. Espere alguns minutos e comece de 
 pedido_invalido = "Este pedido venceu ou não existe. Volte ao Muse e comece de novo."
 envio_recusado = "Não consegui confirmar o envio. Recarregue a página e tente de novo, com os cookies ligados."
 confirmacao = "Sua Tehia foi ligada ao Muse. Se não foi você, mande MUSE SAIR agora."
+
+[desafios.whatsapp]
+sem_desafio = "Você não tem desafio em andamento. Criar e acompanhar é na web: {link}"
+nome = "{assunto} · {apelido} · {dias} dias"
+nome_ate = "{nome} (até {data})"
+assunto_estudos = "Estudos"
+assunto_leitura = "Leitura"
+assunto_idiomas = "Idiomas"
+assunto_projeto = "Projeto"
+assunto_criacao = "Criação"
+dia = "Dia {dia} de {duracao}"
+grupo = "Grupo: {total} de {meta} dias"
+voce = "Você: {pontos} pontos"
+voce_um = "Você: {pontos} ponto"
+voce_posicao = "Você: {pontos} pontos, {posicao}º lugar"
+voce_um_posicao = "Você: {pontos} ponto, {posicao}º lugar"
+sala = "Bora junto por 25 minutos: {link}"
+oferta = """{resumo}
+Quer marcar hoje?{sala}"""
+ja_marcado = """{resumo}
+Hoje já está marcado.{sala}"""
+resumo_sem_marcar = "{resumo}{sala}"
+marcado = """Marcado!
+{resumo}{sala}"""
+qual = """Em qual desafio?
+{lista}"""
+qual_mais = """Em qual desafio? Estes 3 terminam antes:
+{lista}"""
+opcao_desafio_1 = "Desafio 1"
+opcao_desafio_2 = "Desafio 2"
+opcao_desafio_3 = "Desafio 3"
+opcao_desafio_4 = "Desafio 4"
+opcao_marcar = "Marcar hoje"
+opcao_agora_nao = "Agora não"
+opcao_ver_na_web = "Ver na web"
+agora_nao = "Tudo bem, não marquei nada."
+web = "Seus desafios estão aqui: {link}"
+mudou = "Essa opção não vale mais. Mande DESAFIO para ver de novo."
 
 [web.email]
 assunto = "Seu link para entrar na Tehia"

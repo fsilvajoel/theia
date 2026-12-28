@@ -90,7 +90,7 @@ function render(block: Block, key: number): ReactNode {
 
 export default function Termo() {
   return (
-    <main className="mx-auto flex w-full max-w-2xl flex-col gap-3 px-5 py-6 wrap-anywhere">
+    <main className="mx-auto flex w-full max-w-2xl flex-col gap-3 px-5 pt-[calc(1.5rem+env(safe-area-inset-top))] pb-8 leading-relaxed wrap-anywhere">
       <Voltar />
       {parseMarkdown(TERMO).map(render)}
     </main>

@@ -83,8 +83,11 @@ class PerguntaBateriaSQL(PerguntaBateria):
         canal: CanalPort,
         textos: Textos,
         config: LeituraConfiguracaoPort,
+        perguntas: PerguntasPort | None = None,
     ) -> None:
-        super().__init__(montar_bateria(sessao), PerguntasSQL(sessao), canal, textos, config)
+        super().__init__(
+            montar_bateria(sessao), perguntas or PerguntasSQL(sessao), canal, textos, config
+        )
 
 
 def registrar_apagamento_bateria(

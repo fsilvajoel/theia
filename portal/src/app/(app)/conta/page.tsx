@@ -10,6 +10,8 @@ import {
 } from "react";
 
 import { useScreen } from "@/components/navegacao";
+import { NoticeOption } from "@/components/conta/notice-option";
+import { WhatsappSection } from "@/components/whatsapp";
 import { Button, buttonVariants } from "@/components/ui/button";
 import {
   Dialog,
@@ -20,6 +22,7 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import { PAGE, PageHeader } from "@/components/ui/layout";
 import { api } from "@/lib/api/cliente";
 import { nicknameError } from "@/lib/apelido";
 import type { Me } from "@/lib/api/tipos";
@@ -29,9 +32,11 @@ const NOT_SAVED = "Não deu para salvar. Tente de novo.";
 
 export default function Conta(): ReactNode {
   return (
-    <main className="mx-auto flex w-full max-w-md flex-col gap-8 px-4 py-6">
-      <h1 className="text-3xl">Conta</h1>
+    <main className={PAGE}>
+      <PageHeader title="Conta" />
       <Nickname />
+      <WhatsappSection />
+      <NoticeOption />
       <SignOut />
       <DeleteAll />
       <Link
@@ -95,7 +100,10 @@ function Nickname(): ReactNode {
   }
 
   return (
-    <form onSubmit={(event) => void save(event)} className="flex flex-col gap-2">
+    <form
+      onSubmit={(event) => void save(event)}
+      className="flex flex-col gap-2 rounded-2xl bg-card p-4 ring-1 ring-border"
+    >
       <label htmlFor="nickname" className="font-medium">
         Apelido
       </label>
@@ -232,7 +240,7 @@ function DeleteAll(): ReactNode {
   }
 
   return (
-    <section aria-label="Apagar" className="border-t border-border pt-6">
+    <section aria-label="Apagar" className="mt-3 border-t border-border pt-6">
       <Dialog open={open} onOpenChange={toggle}>
         <DialogTrigger
           render={<Button variant="destructive" className="w-full" />}

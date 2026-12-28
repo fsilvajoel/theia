@@ -100,7 +100,9 @@ class _AuthorizationPage:
         clock: RelogioPort,
         queue: FilaPort,
         texts: Textos,
+        challenges: bool,
     ) -> None:
+        self._challenges = challenges
         self._config = config
         self._provider = provider
         self._repository = repository
@@ -157,14 +159,14 @@ class _AuthorizationPage:
         nonce = request.cookies.get(_COOKIE) or credentials.generate_secret_token()
         name = (client.client_name or "").strip()[:MAX_CLIENT_NAME]
         client_line = self._text("cliente", {"cliente": name or self._text("cliente_sem_nome")})
-        items = "".join(
-            f"<li>{self._text(key)}</li>"
-            for key in ("item_progresso", "item_tarefas", "item_guilda")
-        )
+        item_keys: tuple[str, ...] = ("item_progresso", "item_tarefas", "item_guilda")
+        write_key = "pode_marcar"
+        if self._challenges:
+            item_keys = (*item_keys[:-1], "item_guilda_e_mais", "item_desafios")
+            write_key = "pode_marcar_com_desafios"
+        items = "".join(f"<li>{self._text(key)}</li>" for key in item_keys)
         can_write = (
-            f"<p>{self._text('pode_marcar')}</p>"
-            if credentials.SCOPE_WRITE in pending.scopes
-            else ""
+            f"<p>{self._text(write_key)}</p>" if credentials.SCOPE_WRITE in pending.scopes else ""
         )
         alert = f'<p class="error" role="alert">{self._text(error)}</p>' if error else ""
         response = self._document(
@@ -296,7 +298,11 @@ class _AuthorizationPage:
                             self._config.secret, authorization_code
                         ),
                         authorization_code_expires_at=now + credentials.AUTHORIZATION_CODE_TTL,
-                        consent_version=credentials.CONSENT_VERSION,
+                        consent_version=(
+                            credentials.CONSENT_VERSION_CHALLENGES
+                            if self._challenges
+                            else credentials.CONSENT_VERSION
+                        ),
                         scopes=pending.scopes,
                     ),
                     now,
@@ -326,9 +332,11 @@ def create_authorization_page_routes(
     clock: RelogioPort,
     queue: FilaPort,
     texts: Textos,
+    *,
+    challenges: bool = False,
 ) -> list[Route]:
     """``GET`` mostra e ``POST`` decide, em ``/muse/autorizar``."""
-    page = _AuthorizationPage(config, provider, repository, clock, queue, texts)
+    page = _AuthorizationPage(config, provider, repository, clock, queue, texts, challenges)
     decide = RequestBodyLimitMiddleware(request_response(page.decide), _MAX_BODY_BYTES)
     return [
         Route(AUTHORIZATION_PAGE_PATH, endpoint=page.show, methods=["GET"]),

@@ -6,6 +6,7 @@ import { useCallback, useEffect, useState } from "react";
 
 import { useScreen } from "@/components/navegacao";
 import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
 import { api } from "@/lib/api/cliente";
 import type { ApiError } from "@/lib/api/erros";
 import type { InvitePreview, Me } from "@/lib/api/tipos";
@@ -107,7 +108,7 @@ function Previa({ token }: { token: string }) {
     return previewError ? (
       <Aviso error={previewError} onRetry={() => void load()} />
     ) : (
-      <p className="text-muted-foreground">Carregando…</p>
+      <Skeleton rows={2} height="h-20" />
     );
   }
 

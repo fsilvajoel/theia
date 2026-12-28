@@ -10,6 +10,7 @@ from tehia.modulos.conversa.app.registro import RegistroFluxos
 from tehia.shared.conversa.acoes import (
     ChaveTexto,
     EnviarTexto,
+    EsquecerUsuario,
     LimparEstado,
     RegistrarEvento,
     TipoEvento,
@@ -17,11 +18,17 @@ from tehia.shared.conversa.acoes import (
 from tehia.shared.conversa.contexto import Contexto
 from tehia.shared.conversa.entrada import Entrada
 from tehia.shared.conversa.estado import ESPERA_NUMERO, EstadoConversa
+from tehia.shared.conversa.whatsapp_link import LINK_FLOW
 from tehia.shared.ids import PerguntaId
 from tehia.shared.portas.canal import MensagemRecebida, RespostaOpcao
 from tehia.shared.portas.perguntas import PerguntaAberta, PerguntasPort
 
 _MAX_OPCOES = 4
+# Nestes fluxos a primeira opção só vale com o "1" digitado pela própria pessoa: nunca pelo
+# rótulo, por mensagem encaminhada ou por voto de enquete.
+_TYPED_ONLY = frozenset({LINK_FLOW})
+_ERASE_FLOW = "apagar"
+_NOT_ERASED = ChaveTexto("comandos.apagar.nao_concluido")
 
 
 def _normalizar(texto: str) -> str:
@@ -87,6 +94,9 @@ class EtapaOpcao:
             return _ignorada("ja_respondida")
         if pergunta.expira_em <= contexto.agora:
             return _ignorada("expirada")
+        # A pergunta vai só como texto: qualquer voto é de outra enquete.
+        if pergunta.fluxo in _TYPED_ONLY:
+            return _ignorada("enquete")
         indice = _indice_da_opcao(entrada.texto, pergunta.opcoes)
         if indice is None:
             return _ignorada("opcao_invalida")
@@ -109,6 +119,12 @@ class EtapaOpcao:
         indice = _indice_da_opcao(entrada.texto, pergunta.opcoes)
         if indice is None:
             return None
+        if (
+            indice == 0
+            and pergunta.fluxo in _TYPED_ONLY
+            and (entrada.encaminhada or entrada.texto.strip() != "1")
+        ):
+            return None
         return await self._responder(pergunta, indice, estado, contexto)
 
     async def _responder(
@@ -122,6 +138,22 @@ class EtapaOpcao:
             pergunta.pergunta_id, indice, contexto.agora
         )
         if not registrada:
+            # A pergunta do APAGAR sumiu (a conta foi juntada a outra no meio do caminho):
+            # sem resposta, a pessoa acharia que apagou. Respondida por outra mensagem, ela
+            # continua existindo e nada é enviado.
+            if (
+                pergunta.fluxo == _ERASE_FLOW
+                and indice == 0
+                and await self.perguntas.por_id(pergunta.pergunta_id) is None
+            ):
+                return Decisao(
+                    etapa="opcao",
+                    # ``EsquecerUsuario``: nada se grava em nome da conta que já não existe.
+                    acoes=[
+                        EsquecerUsuario(),
+                        EnviarTexto(_NOT_ERASED),
+                    ],
+                )
             return _ignorada("ja_respondida")
         nome = pergunta.fluxo
         fluxo = self.registro.obter(nome)

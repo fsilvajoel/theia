@@ -1,4 +1,4 @@
-from typing import ClassVar
+from typing import ClassVar, Protocol
 
 from tehia.shared.conversa.acoes import Acao, ChaveTexto, EnviarTexto
 from tehia.shared.conversa.contexto import Contexto
@@ -8,13 +8,22 @@ from tehia.shared.erros import Erro
 from tehia.shared.resultado import Ok, Resultado
 
 
+class Config(Protocol):
+    def get(self, chave: str) -> str | None: ...
+
+
 class FluxoAjuda(FluxoPorPassos):
     """AJUDA: lista os comandos disponíveis em frases curtas."""
 
     nome: ClassVar[str] = "ajuda"
     passos: ClassVar[dict[str, str]] = {}
 
+    def __init__(self, config: Config | None = None) -> None:
+        self._config = config
+
     async def iniciar(
         self, entrada: Entrada, contexto: Contexto
     ) -> Resultado[list[Acao], list[Erro]]:
-        return Ok([EnviarTexto(ChaveTexto("comandos.ajuda.lista"))])
+        challenges = self._config is not None and self._config.get("desafios_ativos") == "true"
+        key = "lista_com_desafio" if challenges else "lista"
+        return Ok([EnviarTexto(ChaveTexto(f"comandos.ajuda.{key}"))])
