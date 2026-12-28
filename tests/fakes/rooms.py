@@ -67,7 +67,9 @@ class FakeRoomRepository(RoomRepository):
             (
                 room
                 for room in self.rooms.values()
-                if room.challenge_id == challenge_id and room.ends_at > now
+                if room.challenge_id == challenge_id
+                and room.ends_at > now
+                and self._occupied(room.id)
             ),
             None,
         )
@@ -75,6 +77,9 @@ class FakeRoomRepository(RoomRepository):
     async def create_room(self, room: Room, now: datetime) -> bool:
         if await self.current_room(room.challenge_id, now) is not None:
             return False
+        for old in list(self.rooms.values()):
+            if old.challenge_id == room.challenge_id and not self._occupied(old.id):
+                del self.rooms[old.id]
         self.rooms[room.id] = room
         return True
 
@@ -89,6 +94,13 @@ class FakeRoomRepository(RoomRepository):
             if key == room.challenge_id and joined_at is not None:
                 return presence if joined_at <= presence.entered_at else None
         return None
+
+    def _occupied(self, room_id: RoomId) -> bool:
+        """Sem presença de participante a sessão não está aberta."""
+        return any(
+            key == room_id and self._presence(key, user_id) is not None
+            for key, user_id in self.present
+        )
 
     async def enter(self, room: Room, user_id: UsuarioId, mode: Mode, now: datetime) -> bool:
         current = self._presence(room.id, user_id)
