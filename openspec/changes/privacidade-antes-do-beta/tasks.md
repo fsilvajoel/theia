@@ -34,5 +34,5 @@ Caminhos de código relativos a `src/tehia/`. Cada tarefa leva até ~2 h. Verifi
 
 ## 5. Documentos
 
-- [ ] 5.1 Atualizar o termo (itens 7, 8 e 9, mensagem pronta e versão) com o que foi implementado. Arquivo: `docs/legal/termo-de-uso.md`. Verificação: cada afirmação bate com um teste ou com o código; segue marcado como rascunho até revisão jurídica.
+- [ ] 5.1 Atualizar o termo (itens 7, 8 e 9, mensagem pronta e versão) com o que foi implementado. Arquivos: `docs/legal/termo-de-uso.md` e `docs/legal/mensagem-whatsapp.md`. Verificação: cada afirmação bate com um teste ou com o código; segue marcado como rascunho até revisão jurídica.
 - [ ] 5.2 Atualizar o checklist: variáveis novas, RLS, documentação da API e limpeza da Evolution. Arquivo: `docs/deploy/checklist-coolify.md`. Verificação: sem IP, host, token ou telefone.
