@@ -69,6 +69,12 @@ services:
       # Entrada provisória de uma conta só; com as duas, a web dispensa o SMTP.
       - LOGIN_FIXO_EMAIL
       - LOGIN_FIXO_SENHA
+      # Área administrativa do portal (/admin); sem as duas, 404.
+      - ADMIN_WEB_EMAILS
+      - ADMIN_TOTP_SECRET
+      # Só para mostrar o padrão do ritmo na área administrativa.
+      - ATRASO_DIGITACAO_MIN_SEGUNDOS
+      - ATRASO_DIGITACAO_MAX_SEGUNDOS
       - DESAFIOS_ATIVOS
       - SALAS_ATIVAS
       - RETROSPECTIVA_ATIVA

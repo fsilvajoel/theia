@@ -50,6 +50,10 @@ class Settings(BaseSettings):
     GROQ_API_KEY: SecretStr | None = None
     # Token Bearer da API administrativa (/admin/*). Ausente: as rotas nem são montadas.
     ADMIN_API_TOKEN: SecretStr | None = None
+    # Área administrativa do portal: e-mails das contas (separados por vírgula) e segredo
+    # TOTP em base32. Sem os dois, ou sem WEB_ATIVA, telas e rotas respondem 404.
+    ADMIN_WEB_EMAILS: SecretStr | None = None
+    ADMIN_TOTP_SECRET: SecretStr | None = None
     ECO_ATIVO: bool = False
     ENQUETE_ATIVA: bool = False
     ROTEAMENTO_IA_ATIVO: bool = False

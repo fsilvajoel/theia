@@ -14,6 +14,9 @@ RUN pnpm build
 
 FROM base
 ENV NODE_ENV=production PORT=3000 HOSTNAME=0.0.0.0
+# O proxy.ts pergunta à API, em execução, quem pode abrir /admin.
+ARG API_INTERNA=http://api:8000
+ENV API_INTERNA=$API_INTERNA
 # Os arquivos ficam do root; o processo só lê.
 COPY --from=build /app/.next/standalone ./
 COPY --from=build /app/.next/static ./.next/static

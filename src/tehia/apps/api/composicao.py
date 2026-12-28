@@ -9,9 +9,11 @@ from starlette.routing import Route
 from tehia.adaptadores.banco.mensagens_recebidas import MensagensRecebidasRepositorio
 from tehia.adaptadores.banco.sessao import criar_engine, criar_engine_sincrono
 from tehia.adaptadores.configuracao.armazenamento import ArmazenamentoSql
+from tehia.adaptadores.configuracao.auditoria import AuditoriaAdminSql
 from tehia.adaptadores.configuracao.muse import MuseConfig, muse_config
+from tehia.adaptadores.configuracao.parametros import Ritmo
 from tehia.adaptadores.configuracao.settings import ConfiguracaoSettings
-from tehia.adaptadores.configuracao.web import web_config
+from tehia.adaptadores.configuracao.web import AdminConfig, admin_config, web_config
 from tehia.adaptadores.openrouter.estado import ArmazenamentoEstadoSql
 from tehia.adaptadores.procrastinate.fila import FilaProcrastinate
 from tehia.adaptadores.relogio.sistema import RelogioSistema
@@ -37,8 +39,9 @@ from .muse.guard import HostGuard, HostPolicy, RateLimiter, SqlUsageEvents
 from .muse.oauth import MuseOAuthProvider, create_oauth_routes
 from .muse.server import MuseTools, build_mcp_app
 from .pagina_ranking import RankingPage
-from .rotas.admin_ia import AdminIA
+from .rotas.admin_ia import AdminIA, consultar_catalogo_publico
 from .rotas.admin_ia import router as admin_ia_router
+from .rotas.admin_whatsapp import router as admin_whatsapp_router
 from .rotas.health import router as health_router
 from .rotas.pagamento import router as payment_router
 from .rotas.ranking import RankingReader
@@ -46,6 +49,8 @@ from .rotas.ranking import router as ranking_router
 from .rotas.webhook_evolution import router as webhook_router
 from .web.composicao import mount_web, web_dependencies
 from .web.contratos import WebDependencies
+from .web.rotas_admin import AdminWeb
+from .web.rotas_admin import router as admin_web_router
 from .web.rotas_cobranca import router as charge_router
 
 
@@ -58,6 +63,25 @@ def _ranking_reader(engine: AsyncEngine) -> RankingReader:
             return await service.ranking_by_token(token, agora_utc())
 
     return read
+
+
+def _default_pace(settings: Settings) -> Ritmo:
+    """O ritmo das variáveis de ambiente, em milissegundos."""
+    low, high = settings.typing_delay
+    return Ritmo(round(low * 1000), round(high * 1000))
+
+
+def _admin_web(settings: Settings, owners: AdminConfig) -> AdminWeb:
+    engine = criar_engine_sincrono(settings)
+    return AdminWeb(
+        config=owners,
+        armazenamento=ArmazenamentoSql(engine),
+        estado=ArmazenamentoEstadoSql(engine),
+        auditoria=AuditoriaAdminSql(engine),
+        ritmo_padrao=_default_pace(settings),
+        padroes=ConfiguracaoSettings(settings).get,
+        catalogo=consultar_catalogo_publico,
+    )
 
 
 @dataclass(frozen=True, slots=True)
@@ -157,6 +181,7 @@ def criar_app(
     admin_ia: AdminIA | None = None,
     muse: MuseDependencies | None = None,
     web: WebDependencies | None = None,
+    admin_web: AdminWeb | None = None,
 ) -> FastAPI:
     configuracoes = settings or Settings()
     if mensagens is None:
@@ -211,7 +236,9 @@ def criar_app(
             engine_sync = criar_engine_sincrono(configuracoes)
             admin_ia = AdminIA(ArmazenamentoSql(engine_sync), ArmazenamentoEstadoSql(engine_sync))
         app.state.admin_ia = admin_ia
+        app.state.ritmo_padrao = _default_pace(configuracoes)
         app.include_router(admin_ia_router)
+        app.include_router(admin_whatsapp_router)
 
     app.include_router(health_router)
     app.include_router(ranking_router)
@@ -237,6 +264,9 @@ def criar_app(
             engine = engine or criar_engine(configuracoes)
             web = web_dependencies(configuracoes, web_settings, engine)
         mount_web(app, configuracoes, web_settings, web)
+        if (owners := admin_config(configuracoes)) is not None:
+            app.state.admin_web = admin_web or _admin_web(configuracoes, owners)
+            app.include_router(admin_web_router)
 
     # Com credencial, os avisos valem mesmo com a flag desligada.
     charging = web.charging if web is not None else None

@@ -1,7 +1,7 @@
 import base64
 import random
 import time
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from datetime import UTC, datetime
 
 import httpx
@@ -33,7 +33,7 @@ class EvolutionCliente(CanalPort):
         settings: Settings,
         client: httpx.AsyncClient | None = None,
         transport: httpx.AsyncBaseTransport | None = None,
-        atraso: tuple[float, float] | None = None,
+        atraso: tuple[float, float] | Callable[[], tuple[float, float]] | None = None,
     ) -> None:
         self._atraso = atraso
         self._instance = settings.EVOLUTION_INSTANCE
@@ -50,9 +50,10 @@ class EvolutionCliente(CanalPort):
         self, rota: str, corpo: dict[str, object], limite: float = _TIMEOUT_TEXTO
     ) -> httpx.Response:
         """Envia com atraso sorteado: resposta instantânea em série derruba o número."""
-        if self._atraso is not None:
+        faixa = self._atraso() if callable(self._atraso) else self._atraso
+        if faixa is not None:
             # A Evolution mostra "digitando..." e só responde depois; o limite soma a espera.
-            espera = random.uniform(*self._atraso)  # noqa: S311 (ritmo, não é segredo)
+            espera = random.uniform(*faixa)  # noqa: S311 (ritmo, não é segredo)
             corpo = {**corpo, "delay": round(espera * 1000)}
             limite += espera
         return await self._client.post(
