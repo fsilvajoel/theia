@@ -13,14 +13,14 @@ import { shortDate } from "@/lib/desafio/datas";
 import { challengeName } from "@/lib/desafio/textos";
 import { destinationFor, redirectIfExpired } from "@/lib/sessao";
 
-import { Aviso, PANEL, PRIMARY_LINK, TEXT_LINK } from "./comum";
+import {
+  Aviso,
+  CLOSED_TEXTS,
+  PANEL,
+  PRIMARY_LINK,
+  TEXT_LINK,
+} from "./comum";
 import { asApiError } from "./use-consulta";
-
-const CLOSED_TEXTS: Readonly<Record<string, string>> = {
-  lotado: "Esse grupo já está completo. Que tal criar o seu?",
-  entrada_encerrada:
-    "A entrada desse desafio já fechou. Que tal criar o seu?",
-};
 
 async function currentUser(): Promise<Me | null> {
   try {

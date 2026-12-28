@@ -61,7 +61,12 @@ export function Convite({ url }: { url: string }) {
           </Button>
         ) : null}
       </div>
-      <p role="status" className="text-sm text-muted-foreground empty:hidden">
+      <p
+        role="status"
+        className={
+          copied === null ? "sr-only" : "text-sm text-muted-foreground"
+        }
+      >
         {copied === null
           ? ""
           : copied

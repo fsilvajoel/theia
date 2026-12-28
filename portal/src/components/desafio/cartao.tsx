@@ -5,7 +5,6 @@ import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { api } from "@/lib/api/cliente";
 import type { ChallengeCard, CompletionResult } from "@/lib/api/tipos";
-import { localDate } from "@/lib/desafio/datas";
 import { challengeName, markLabel } from "@/lib/desafio/textos";
 
 import { PANEL, TEXT_LINK, TOUCH, useAction } from "./comum";
@@ -38,12 +37,11 @@ export function Cartao({
     send: () => Promise<CompletionResult>,
   ) => Promise<CompletionResult>;
 }) {
-  const { busy, run, feedback } = useAction();
+  const { busy, run, feedback, festa } = useAction();
 
   function toggle(): void {
     const on = !card.marked_today;
-    // A lista não traz o dia do servidor: vale o do aparelho.
-    const day = localDate(new Date());
+    const day = card.today;
     void run(() =>
       onMark(on, () =>
         api<CompletionResult>(
@@ -86,6 +84,7 @@ export function Cartao({
         </Button>
       )}
       {feedback}
+      {festa}
     </article>
   );
 }
