@@ -11,7 +11,7 @@ def progress_messages(progress: CompletionProgress) -> list[Acao]:
     No jogo único (``progress.active``), só dias ativos e sequência.
     """
     if progress.active is not None:
-        return [_done_message(progress.active)]
+        return [_done_message(progress.active), *_streak_notes(progress.active)]
     messages: list[Acao] = [
         EnviarTexto(
             ChaveTexto("pontuacao.progresso"),
@@ -23,21 +23,51 @@ def progress_messages(progress: CompletionProgress) -> list[Acao]:
     return messages
 
 
-def active_message(active: ActiveProgress) -> EnviarTexto:
-    """Dias ativos e sequência, como na web."""
-    return EnviarTexto(
-        ChaveTexto(f"jogo_unico.{progress_variant(active.total, active.streak)}"),
-        variaveis={"dias": str(active.total), "sequencia": str(active.streak)},
-    )
+def active_messages(active: ActiveProgress) -> list[Acao]:
+    """Dias ativos, sequência e pontos de hoje, como na web."""
+    return [_summary_message(active), *_streak_notes(active)]
+
+
+def _summary_message(active: ActiveProgress) -> EnviarTexto:
+    key = progress_variant(active.total, active.streak)
+    if active.points:
+        key += "_pontos"
+    return _text(key, active)
 
 
 def _done_message(active: ActiveProgress) -> EnviarTexto:
     """Marco, confirmação do dia ou, numa conclusão antiga, o progresso atual."""
     if active.celebration is Celebration.MILESTONE:
-        return EnviarTexto(ChaveTexto("jogo_unico.marco"), variaveis={"dias": str(active.total)})
+        return _text("marco", active)
     if not active.streak:
-        return active_message(active)
+        return _summary_message(active)
+    return _text("feito_pontos" if active.points else "feito", active)
+
+
+def _streak_notes(active: ActiveProgress) -> list[Acao]:
+    """Avisos de coringa usado, resgate feito ou resgate disponível."""
+    notes: list[Acao] = []
+    if active.joker_held:
+        notes.append(_text("coringa", active))
+    if active.rescued:
+        notes.append(_text("resgate_feito", active))
+    if active.rescuable:
+        notes.append(
+            EnviarTexto(
+                ChaveTexto("jogo_unico.resgate_disponivel"),
+                variaveis={"dias": str(active.rescuable)},
+            )
+        )
+    return notes
+
+
+def _text(key: str, active: ActiveProgress) -> EnviarTexto:
+    """As variáveis que a frase não usa são ignoradas na renderização."""
     return EnviarTexto(
-        ChaveTexto("jogo_unico.feito"),
-        variaveis={"dias": str(active.total), "sequencia": str(active.streak)},
+        ChaveTexto(f"jogo_unico.{key}"),
+        variaveis={
+            "dias": str(active.total),
+            "sequencia": str(active.streak),
+            "pontos": str(active.points),
+        },
     )

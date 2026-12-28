@@ -21,6 +21,7 @@ from procrastinate import App
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession
 
+from tehia.adaptadores.banco.dias_ativos import SqlActiveDays
 from tehia.adaptadores.banco.eventos import EventosSQL
 from tehia.adaptadores.banco.unidade_trabalho import UnidadeTrabalho
 from tehia.modulos.conversa.app.infra.registro_execucao import RegistroExecucaoSQL
@@ -36,6 +37,7 @@ from tehia.modulos.usuarios.usuario.infra.modelo import UsuarioModelo
 from tehia.settings import Settings
 from tehia.shared.conversa.acoes import ChaveTexto, TipoEvento
 from tehia.shared.conversa.estado import DadosEstado
+from tehia.shared.dias_ativos import load_streak
 from tehia.shared.ids import UsuarioId
 from tehia.shared.portas.canal import CanalPort
 from tehia.shared.portas.eventos import EventoDominio, EventosPort
@@ -94,6 +96,28 @@ class EscopoCheckin:
     unidade_trabalho: UnidadeTrabalhoPort
     bateria: "PerguntaBateriaPort | None" = None
     meta: "PerguntaMetaPort | None" = None
+    streak_note: "StreakNotePort | None" = None
+
+
+class StreakNotePort(Protocol):
+    async def note(self, user_id: UsuarioId, day: date) -> str | None:
+        """Aviso de coringa usado ontem ou de resgate disponível."""
+        ...
+
+
+class SqlStreakNote(StreakNotePort):
+    def __init__(self, session: AsyncSession, texts: Textos) -> None:
+        self._days = SqlActiveDays(session)
+        self._texts = texts
+
+    async def note(self, user_id: UsuarioId, day: date) -> str | None:
+        active = (await self._days.days_by_user([user_id], date.min, day))[user_id]
+        streak = await load_streak(self._days, user_id, active, day)
+        if streak.rescuable:
+            return _texto(self._texts, "jogo_unico.resgate_disponivel", dias=str(streak.rescuable))
+        if streak.joker_held and day not in active:
+            return _texto(self._texts, "jogo_unico.coringa")
+        return None
 
 
 class PerguntaBateriaPort(Protocol):
@@ -199,6 +223,10 @@ class EnvioCheckin:
             # Lê antes de marcar: uma falha de leitura não pode gastar o check-in do dia.
             pendentes = await escopo.pendencias.para_depois(pessoa.id, dia, pessoa.fuso)
             texto = montar_texto(self.textos, pendentes)
+            if escopo.streak_note is not None:
+                aviso = await escopo.streak_note.note(pessoa.id, dia)
+                if aviso is not None:
+                    texto = f"{texto}\n{aviso}"
             chave = f"checkin:{pessoa.id}:{dia.isoformat()}"
             if not await escopo.registro.marcar(chave, agora):
                 return False
@@ -354,6 +382,7 @@ class EscoposCheckinSQL:
                 bateria=PerguntaBateriaSQL(
                     sessao, self._canal, self._textos, self._config, perguntas
                 ),
+                streak_note=SqlStreakNote(sessao, self._textos) if single_game else None,
                 meta=None
                 if single_game
                 else PerguntaMetaSQL(

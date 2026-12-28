@@ -1,10 +1,14 @@
-"""Sequência e marcos sobre os dias ativos. Sem I/O."""
+"""Marcos, comemoração e a leitura da sequência sobre os dias ativos."""
 
 from collections.abc import Set as AbstractSet
 from dataclasses import dataclass
-from datetime import date, timedelta
+from datetime import date
 from enum import StrEnum
 from typing import Final
+
+from tehia.shared.ids import UsuarioId
+from tehia.shared.portas.dias_ativos import ActiveDaysPort
+from tehia.shared.streak import Streak, streak_of
 
 MILESTONES: Final = (3, 7, 21)
 
@@ -13,27 +17,6 @@ class Celebration(StrEnum):
     NONE = "none"
     SHORT = "short"
     MILESTONE = "milestone"
-
-
-def current_streak(days: AbstractSet[date], today: date) -> int:
-    """Dias seguidos até hoje; um hoje ainda sem atividade não zera a sequência de ontem."""
-    day = today if today in days else today - timedelta(days=1)
-    streak = 0
-    while day in days:
-        streak += 1
-        day -= timedelta(days=1)
-    return streak
-
-
-def longest_streak(days: AbstractSet[date]) -> int:
-    """A maior quantidade de dias seguidos já alcançada."""
-    best = run = 0
-    previous: date | None = None
-    for day in sorted(days):
-        run = run + 1 if previous is not None and day - previous == timedelta(days=1) else 1
-        best = max(best, run)
-        previous = day
-    return best
 
 
 @dataclass(frozen=True, slots=True)
@@ -66,6 +49,12 @@ class ActiveProgress:
     total: int
     streak: int
     celebration: Celebration = Celebration.NONE
+    points: int = 0
+    """Pontos de hoje (pesos concluídos); só para a própria pessoa."""
+    joker_held: bool = False
+    rescued: bool = False
+    """A conclusão que gerou este progresso usou o resgate."""
+    rescuable: int = 0
 
 
 def progress_variant(total: int, streak: int) -> str:
@@ -73,3 +62,10 @@ def progress_variant(total: int, streak: int) -> str:
     if total == 0:
         return "progresso_sem_dias"
     return "progresso" if streak else "progresso_sem_sequencia"
+
+
+async def load_streak(
+    port: ActiveDaysPort, user_id: UsuarioId, days: frozenset[date], today: date
+) -> Streak:
+    """Sequência da pessoa; ``days`` são os dias ativos que quem chama já leu."""
+    return streak_of(days, await port.heavy_days(user_id, today), today)

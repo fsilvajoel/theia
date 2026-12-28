@@ -25,7 +25,7 @@ from tehia.modulos.pontuacao.infra.repositorio import (
     RepositorioDiasSqlAlchemy,
     RepositorioSequenciasSqlAlchemy,
 )
-from tehia.shared.dias_ativos import ActiveProgress, Celebration, current_streak, progress_variant
+from tehia.shared.dias_ativos import ActiveProgress, Celebration, load_streak, progress_variant
 from tehia.shared.portas.leitura_configuracao import LeituraConfiguracaoPort
 from tehia.shared.portas.relogio import RelogioPort
 from tehia.shared.resultado import Err
@@ -118,8 +118,10 @@ class SqlGamification(GamificationPort):
             ).execute(user.user_id, user.timezone)
             if self._single_game():
                 today = date.fromisoformat(dia_local(self._clock.agora(), user.timezone))
-                found = await SqlActiveDays(session).days_by_user([user.user_id], date.min, today)
-                return self._active_progress(found[user.user_id], today, summary.completed_today)
+                days = SqlActiveDays(session)
+                found = (await days.days_by_user([user.user_id], date.min, today))[user.user_id]
+                streak = await load_streak(days, user.user_id, found, today)
+                return self._active_progress(len(found), streak.current, summary.completed_today)
         if summary.completed_today == 0:
             key = "progresso_sem_atividade"
         elif summary.points_today >= summary.daily_goal:
@@ -136,10 +138,7 @@ class SqlGamification(GamificationPort):
             longest_streak=summary.longest_streak,
         )
 
-    def _active_progress(
-        self, days: frozenset[date], today: date, completed_today: int
-    ) -> ProgressOutput:
-        total, streak = len(days), current_streak(days, today)
+    def _active_progress(self, total: int, streak: int, completed_today: int) -> ProgressOutput:
         message = _render(
             self._texts,
             f"dias_{progress_variant(total, streak)}",

@@ -7,7 +7,7 @@ from uuid import uuid4
 import pytest
 from tests.fakes.bateria import FakeBateria
 from tests.fakes.captura import FakeAlteracaoPeso, FakeExtrator, FakeRepositorioTarefas
-from tests.fakes.challenges import FakeActiveDays, FakeChallengeRepository
+from tests.fakes.challenges import FakeActiveDays, FakeChallengeRepository, FakeSummaryPreference
 from tests.fakes.estado_conversa import FakeRepositorioEstado
 from tests.fakes.eventos import FakeEventos
 from tests.fakes.fake_canal import FakeCanal
@@ -74,6 +74,8 @@ FLUXOS_DE_PRODUCAO = {
     "concluir",
     "desafio",
     "progresso",
+    "resumo_desligar",
+    "resumo_ligar",
 }
 
 
@@ -128,6 +130,7 @@ class _Cenario:
         self.identidade._por_id[self.usuario.id] = self.usuario  # noqa: SLF001
         self.portas = Portas(
             muse=FakeMuseRepository(),
+            summary=FakeSummaryPreference(),
             challenges=ChallengeAccess(FakeChallengeRepository(), FakeActiveDays(), _lock_account),
             identidade=self.identidade,
             transcricao=_Transcricao(),

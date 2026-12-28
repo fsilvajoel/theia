@@ -93,6 +93,8 @@ PAUSAR: pausa os lembretes.
 VOLTAR: volta com os lembretes.
 FIZ: marca uma tarefa como feita.
 PROGRESSO: mostra seus dias ativos.
+PESO: muda o peso de uma tarefa.
+SEM RESUMO: desliga o resumo do fim do dia.
 AJUDA: mostra esta lista."""
 lista_com_desafio_jogo_unico = """Estes são os comandos:
 APAGAR: apaga os seus dados.
@@ -101,6 +103,8 @@ VOLTAR: volta com os lembretes.
 FIZ: marca uma tarefa como feita.
 PROGRESSO: mostra seus dias ativos.
 DESAFIO: mostra o seu desafio e marca o dia.
+PESO: muda o peso de uma tarefa.
+SEM RESUMO: desliga o resumo do fim do dia.
 AJUDA: mostra esta lista."""
 lista = """Estes são os comandos:
 APAGAR: apaga os seus dados.
@@ -127,7 +131,6 @@ cancelado = "Tudo bem, não marquei nada."
 indisponivel = "Não consegui marcar essa tarefa. Mande FIZ para ver a lista de novo."
 
 [comandos.peso]
-jogo_unico = "Por aqui não tem mais peso: o que vale é o dia em que você faz alguma coisa. Para marcar uma tarefa, mande FIZ."
 sem_tarefa = "Você não tem tarefa pendente agora."
 pergunta_tarefa = """Qual tarefa você quer ajustar?
 {resumo}
@@ -180,6 +183,22 @@ marco = "Você chegou a {dias} dias ativos! Que bom ter você por aqui."
 progresso = "Dias ativos: {dias}. Dias seguidos: {sequencia}. Cada passo conta."
 progresso_sem_sequencia = "Dias ativos: {dias}. Quando quiser, um passo já conta."
 progresso_sem_dias = "Você ainda não tem dias ativos, e tudo bem. Um passo já começa."
+feito_pontos = "Feito! Dias ativos: {dias}. Dias seguidos: {sequencia}. Pontos de hoje: {pontos}."
+progresso_pontos = "Dias ativos: {dias}. Dias seguidos: {sequencia}. Pontos de hoje: {pontos}."
+progresso_sem_sequencia_pontos = "Dias ativos: {dias}. Pontos de hoje: {pontos}."
+coringa = "Seu coringa da semana segurou a sequência ontem."
+resgate_feito = "Você usou o resgate: sua sequência voltou, com {sequencia} dias."
+resgate_disponivel = "Uma tarefa de peso 3 ou mais hoje traz seus {dias} dias de volta."
+
+# Resumo do fim do dia no jogo único.
+[resumo_dia]
+contou = "Hoje contou. Dias seguidos: {sequencia}."
+contou_pontos = "Hoje contou. Pontos: {pontos}. Dias seguidos: {sequencia}."
+turma = "{assunto}: a turma está em {total} de {meta} dias."
+saida = "Para não receber este resumo, mande SEM RESUMO."
+desligado = "Pronto, não mando mais o resumo do fim do dia. Para voltar, mande COM RESUMO."
+ligado = "Combinado. No fim do dia em que você fizer algo, mando um resumo curto."
+aviso_coringa = "Seu coringa da semana segurou a sequência ontem."
 
 [pontuacao.resumo]
 pontos_na_meta = "Hoje você fez {pontos} de {meta} pontos."
@@ -378,10 +397,10 @@ assunto_projeto = "Projeto"
 assunto_criacao = "Criação"
 dia = "Dia {dia} de {duracao}"
 grupo = "Grupo: {total} de {meta} dias"
-voce = "Você: {pontos} pontos"
-voce_um = "Você: {pontos} ponto"
-voce_posicao = "Você: {pontos} pontos, {posicao}º lugar"
-voce_um_posicao = "Você: {pontos} ponto, {posicao}º lugar"
+voce = "Você: {pontos} dias"
+voce_um = "Você: {pontos} dia"
+voce_posicao = "Você: {pontos} dias, {posicao}º lugar"
+voce_um_posicao = "Você: {pontos} dia, {posicao}º lugar"
 sala = "Bora junto por 25 minutos: {link}"
 oferta = """{resumo}
 Quer marcar hoje?{sala}"""

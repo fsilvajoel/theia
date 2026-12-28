@@ -36,6 +36,7 @@ from tehia.modulos.guildas.casos_de_uso.guilds import GuildService
 from tehia.settings import Settings
 from tehia.shared.credenciais import digest, generate_secret_token
 from tehia.shared.ids import UsuarioId
+from tehia.shared.peso_tarefa import PesoTarefa
 from tehia.shared.portas.dias_ativos import ActiveDaysPort
 
 BASE = "https://tehia.test"
@@ -94,9 +95,14 @@ class FakeAccess:
 @dataclass
 class FakeWebTasks(WebTasks):
     open: dict[UUID, tuple[UsuarioId, str]] = field(default_factory=dict)
+    weights: dict[UUID, PesoTarefa] = field(default_factory=dict)
 
     async def pending(self, user_id: UsuarioId) -> list[TaskItem]:
-        return [TaskItem(id=k, text=t) for k, (owner, t) in self.open.items() if owner == user_id]
+        return [
+            TaskItem(id=k, text=t, weight=self.weights.get(k, PesoTarefa.MEDIA))
+            for k, (owner, t) in self.open.items()
+            if owner == user_id
+        ]
 
     async def done_since(self, user_id: UsuarioId, since: datetime) -> list[TaskItem]:
         return []
@@ -104,10 +110,19 @@ class FakeWebTasks(WebTasks):
     async def pending_count(self, user_id: UsuarioId) -> int:
         return len(await self.pending(user_id))
 
-    async def create(self, user_id: UsuarioId, text: str, now: datetime) -> TaskItem:
+    async def create(
+        self, user_id: UsuarioId, text: str, now: datetime, weight: PesoTarefa = PesoTarefa.MEDIA
+    ) -> TaskItem:
         task_id = uuid4()
         self.open[task_id] = (user_id, text)
-        return TaskItem(id=task_id, text=text)
+        self.weights[task_id] = weight
+        return TaskItem(id=task_id, text=text, weight=weight)
+
+    async def set_weight(self, user_id: UsuarioId, task_id: UUID, weight: PesoTarefa) -> bool:
+        if self.open.get(task_id, (None, ""))[0] != user_id:
+            return False
+        self.weights[task_id] = weight
+        return True
 
     async def discard_pending(self, user_id: UsuarioId, task_id: UUID) -> bool:
         if self.open.get(task_id, (None, ""))[0] != user_id:
@@ -125,6 +140,12 @@ class FakeDays(ActiveDaysPort):
     ) -> dict[UsuarioId, frozenset[date]]:
         assert isinstance(user_ids, list)
         return {u: frozenset(self.days.get(u, set())) for u in user_ids}
+
+    async def heavy_days(self, user_id: UsuarioId, until: date) -> frozenset[date]:
+        return frozenset()
+
+    async def points_on(self, user_id: UsuarioId, day: date) -> int:
+        return 0
 
 
 class OrderedEmail(FakeEmail):
@@ -549,12 +570,23 @@ def test_tasks_flow(client: TestClient, world: World) -> None:
     task_id = created.json()["id"]
     assert client.get("/api/tarefas").json() == {"pending": [created.json()], "done_today": []}
     done = client.post(f"/api/tarefas/{task_id}/concluir", headers=JSON)
-    assert done.json() == {"celebration": "short", "active_days": 1, "streak": 1}
+    assert done.json() == {
+        "celebration": "short",
+        "active_days": 1,
+        "streak": 1,
+        "points_today": 0,
+        "joker_held": False,
+        "rescued": False,
+    }
     assert client.get("/api/progresso").json() == {
         "active_days": 1,
         "active_last_30": 1,
         "streak": 1,
         "active_today": True,
+        "points_today": 0,
+        "joker_held": False,
+        "joker_available": True,
+        "rescuable": 0,
     }
     for url in (f"/api/tarefas/{task_id}/descartar", "/api/tarefas/nao-e-uuid/concluir"):
         missing = client.post(url, headers=JSON)
@@ -619,3 +651,18 @@ def test_lost_entry_event_keeps_the_entry(
     assert client.get("/api/eu").status_code == 200
     assert "web.entry_event_lost" in [e["event"] for e in entries]
     assert KNOWN not in str(entries)
+
+
+def test_task_weight_is_chosen_and_changed_only_by_the_owner(
+    client: TestClient, world: World
+) -> None:
+    enter(client, world)
+    register(client)
+    created = client.post("/api/tarefas", json={"text": "relatório", "weight": 5}).json()
+    assert created["weight"] == 5
+    url = f"/api/tarefas/{created['id']}/peso"
+
+    assert client.post(url, json={"weight": 1}).status_code == 204
+    assert client.get("/api/tarefas").json()["pending"][0]["weight"] == 1
+    assert client.post(url, json={"weight": 2}).status_code == 422
+    assert client.post(f"/api/tarefas/{uuid4()}/peso", json={"weight": 1}).status_code == 404

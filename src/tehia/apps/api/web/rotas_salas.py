@@ -20,7 +20,7 @@ from tehia.modulos.salas.casos_de_uso.rooms import (
 )
 from tehia.modulos.salas.dominio.room import Answer, Mode, RoomId
 from tehia.shared.conversa.acoes import TipoEvento
-from tehia.shared.dias_ativos import celebration, current_streak
+from tehia.shared.dias_ativos import celebration, load_streak
 from tehia.shared.ids import UsuarioId
 from tehia.shared.portas.eventos import EventoDominio
 
@@ -148,12 +148,13 @@ async def answer_room(
         if result.status not in (AnswerStatus.SAVED, AnswerStatus.UNCHANGED):
             raise ApiError(409, result.status.value)
         after = (await work.days.days_by_user([user_id], date.min, today))[user_id]
+        streak = await load_streak(work.days, user_id, after, today)
     # Só o "Fiz" novo comemora: é a única resposta que guarda o dia.
     done = result.status is AnswerStatus.SAVED and answer is Answer.DONE
     return RoomAnswerOutput(
         celebration=celebration(len(before), len(after), did_something=done),
         active_days=len(after),
-        streak=current_streak(after, today),
+        streak=streak.current,
         mark_day=result.mark_day,
     )
 

@@ -7,11 +7,12 @@ from uuid import UUID
 
 import structlog
 from fastapi import FastAPI
-from sqlalchemy import func, select
+from sqlalchemy import func, select, update
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker
 
 from tehia.adaptadores.banco.dias_ativos import SqlActiveDays
 from tehia.adaptadores.banco.eventos import EventosSQL
+from tehia.adaptadores.banco.resumo import SqlSummaryPreference
 from tehia.adaptadores.configuracao.web import WebConfig, fixed_login
 from tehia.adaptadores.email.smtp import SmtpEmail
 from tehia.adaptadores.relogio.sistema import RelogioSistema
@@ -64,11 +65,11 @@ class SqlWebTasks(WebTasks):
 
     async def pending(self, user_id: UsuarioId) -> list[TaskItem]:
         tasks = await self._repository.listar_pendentes(user_id)
-        return [TaskItem(id=task.id, text=task.texto) for task in tasks]
+        return [TaskItem(id=task.id, text=task.texto, weight=task.peso) for task in tasks]
 
     async def done_since(self, user_id: UsuarioId, since: datetime) -> list[TaskItem]:
         found = await self._session.execute(
-            select(TarefaModelo.id, TarefaModelo.texto)
+            select(TarefaModelo.id, TarefaModelo.texto, TarefaModelo.peso)
             .where(
                 TarefaModelo.usuario_id == user_id,
                 TarefaModelo.status == StatusTarefa.FEITA.value,
@@ -76,7 +77,7 @@ class SqlWebTasks(WebTasks):
             )
             .order_by(TarefaModelo.concluida_em, TarefaModelo.id)
         )
-        return [TaskItem(id=row.id, text=row.texto) for row in found]
+        return [TaskItem(id=row.id, text=row.texto, weight=PesoTarefa(row.peso)) for row in found]
 
     async def pending_count(self, user_id: UsuarioId) -> int:
         # Trava própria até o commit: criações simultâneas não passam juntas pelo teto.
@@ -93,10 +94,25 @@ class SqlWebTasks(WebTasks):
         )
         return count or 0
 
-    async def create(self, user_id: UsuarioId, text: str, now: datetime) -> TaskItem:
-        new = NovaTarefa(texto=text, origem=Origem.WEB, peso=PesoTarefa.MEDIA, quando=None)
+    async def create(
+        self, user_id: UsuarioId, text: str, now: datetime, weight: PesoTarefa = PesoTarefa.MEDIA
+    ) -> TaskItem:
+        new = NovaTarefa(texto=text, origem=Origem.WEB, peso=weight, quando=None)
         (task,) = await self._repository.criar(user_id, [new], now)
-        return TaskItem(id=task.id, text=task.texto)
+        return TaskItem(id=task.id, text=task.texto, weight=task.peso)
+
+    async def set_weight(self, user_id: UsuarioId, task_id: UUID, weight: PesoTarefa) -> bool:
+        changed = await self._session.execute(
+            update(TarefaModelo)
+            .where(
+                TarefaModelo.id == task_id,
+                TarefaModelo.usuario_id == user_id,
+                TarefaModelo.status == StatusTarefa.PENDENTE.value,
+            )
+            .values(peso=int(weight))
+            .returning(TarefaModelo.id)
+        )
+        return changed.scalar_one_or_none() is not None
 
     async def discard_pending(self, user_id: UsuarioId, task_id: UUID) -> bool:
         return await self._repository.discard_pending(user_id, TarefaId(task_id))
@@ -141,6 +157,7 @@ def web_dependencies(settings: Settings, config: WebConfig, engine: AsyncEngine)
                 lock_account=lock_account,
                 lock_account_for_write=lock_account_for_write,
                 whatsapp=build_whatsapp_linking(session, config.secret),
+                summary=SqlSummaryPreference(session),
             )
 
     async def complete(user_id: UsuarioId, timezone: str, task_id: UUID) -> CompletionResult:
@@ -174,6 +191,7 @@ def web_dependencies(settings: Settings, config: WebConfig, engine: AsyncEngine)
         card_renderer=ChallengeCardRenderer(),
         card_site=settings.RETROSPECTIVA_SITE.strip() or None,
         charging=build_charging(settings, sessions, clock),
+        summary_enabled=settings.JOGO_UNICO_ATIVO and settings.FECHAMENTO_ATIVO,
     )
 
 

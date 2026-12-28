@@ -48,6 +48,8 @@ COMANDOS_PADRAO: Final[Mapping[str, str]] = MappingProxyType(
         "muse sair": "muse_sair",
         "desafio": "desafio",
         "desafios": "desafio",
+        "sem resumo": "resumo_desligar",
+        "com resumo": "resumo_ligar",
     }
 )
 
@@ -63,6 +65,8 @@ _CHAVE_DO_COMANDO: Final[Mapping[str, str]] = MappingProxyType(
         "muse": "muse_ativo",
         "desafio": "desafios_ativos",
         "progresso": "jogo_unico_ativo",
+        "resumo_desligar": "jogo_unico_ativo",
+        "resumo_ligar": "jogo_unico_ativo",
     }
 )
 _ESPACOS: Final = re.compile(r"\s+")

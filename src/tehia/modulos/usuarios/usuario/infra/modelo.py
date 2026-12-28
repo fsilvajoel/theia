@@ -1,7 +1,7 @@
 from datetime import datetime, time
 from uuid import UUID
 
-from sqlalchemy import CheckConstraint, DateTime, Text, Time, UniqueConstraint
+from sqlalchemy import Boolean, CheckConstraint, DateTime, Text, Time, UniqueConstraint, text
 from sqlalchemy.dialects.postgresql import UUID as PGUUID
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
@@ -30,5 +30,8 @@ class UsuarioModelo(Base):
     fuso: Mapped[str] = mapped_column(Text, nullable=False, default="America/Sao_Paulo")
     horario_checkin: Mapped[time | None] = mapped_column(Time, nullable=True)
     status: Mapped[str] = mapped_column(Text, nullable=False, default="novo")
+    resumo_noturno: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, server_default=text("true")
+    )
     consentiu_em: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     criado_em: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)

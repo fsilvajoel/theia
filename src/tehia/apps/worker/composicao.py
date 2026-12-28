@@ -19,6 +19,7 @@ from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker
 from tehia.adaptadores.banco.dias_ativos import SqlActiveDays
 from tehia.adaptadores.banco.eventos import EventosSQL
 from tehia.adaptadores.banco.mensagens_recebidas import MensagensRecebidasRepositorio
+from tehia.adaptadores.banco.resumo import SqlSummaryPreference
 from tehia.adaptadores.banco.sessao import criar_engine
 from tehia.adaptadores.banco.unidade_trabalho import UnidadeTrabalho
 from tehia.adaptadores.configuracao.muse import muse_config
@@ -51,8 +52,8 @@ from tehia.modulos.comandos.fluxos.ajuda import FluxoAjuda
 from tehia.modulos.comandos.fluxos.apagar import ApagarDadosUsuario, FluxoApagar
 from tehia.modulos.comandos.fluxos.ligar_whatsapp import FluxoLigarWhatsapp
 from tehia.modulos.comandos.fluxos.pausar import FluxoPausar
-from tehia.modulos.comandos.fluxos.peso import WeightRetiredFlow
 from tehia.modulos.comandos.fluxos.progresso import GoalAsProgressFlow, ProgressFlow
+from tehia.modulos.comandos.fluxos.resumo import summary_flows
 from tehia.modulos.comandos.fluxos.voltar import FluxoVoltar
 from tehia.modulos.conversa.app.etapa_ack import EtapaAck
 from tehia.modulos.conversa.app.etapa_comando import COMANDOS_PADRAO, EtapaComando
@@ -116,6 +117,7 @@ from tehia.shared.portas.mensagens import TIPO_VOTO, MensagensRecebidasPort
 from tehia.shared.portas.pausa import PausaPort
 from tehia.shared.portas.perguntas import PerguntasPort
 from tehia.shared.portas.relogio import RelogioPort
+from tehia.shared.portas.resumo import SummaryPreferencePort
 from tehia.shared.portas.transcricao import ErroTranscricao, TranscricaoPort
 from tehia.shared.portas.turmas import ReservarVaga
 from tehia.shared.portas.whatsapp_link import PhoneSideLinking
@@ -193,6 +195,7 @@ class Portas:
     challenges: ChallengeAccess | None = None
     linking: PhoneSideLinking | None = None
     active_days: ActiveDaysPort | None = None
+    summary: SummaryPreferencePort | None = None
 
 
 class _DetectorCriseAdaptado:
@@ -242,9 +245,7 @@ def registro_de_fluxos(portas: Portas) -> RegistroFluxos:
             FluxoVoltar(),
             FluxoApagar(portas.apagar_dados),
             FluxoAjuda(portas.config),
-            WeightRetiredFlow()
-            if single_game
-            else montar_fluxo_peso(portas.tarefas, portas.alteracao_peso),
+            montar_fluxo_peso(portas.tarefas, portas.alteracao_peso),
             build_done_flow(
                 portas.tarefas,
                 portas.lembretes,
@@ -252,7 +253,7 @@ def registro_de_fluxos(portas: Portas) -> RegistroFluxos:
                 portas.perguntas,
                 reminder_flow,
             ),
-            FluxoCaptura(portas.extrator, portas.tarefas, show_weight=not single_game),
+            FluxoCaptura(portas.extrator, portas.tarefas),
             reminder_flow,
             FluxoCutucada(portas.invites, portas.config, _render_with(portas.textos)),
             FluxoCard(
@@ -267,6 +268,7 @@ def registro_de_fluxos(portas: Portas) -> RegistroFluxos:
             if single_game
             else montar_fluxo_meta(portas.dias),
             ProgressFlow(portas.active_days),
+            *(summary_flows(portas.summary) if portas.summary else ()),
             *(
                 build_muse_flows(portas.muse, portas.muse_secret, single_game=single_game)
                 if portas.muse
@@ -496,6 +498,7 @@ def portas_da_sessao(sessao: AsyncSession, compartilhadas: Compartilhadas) -> Po
             single_game=compartilhadas.config.get("jogo_unico_ativo") == "true",
         ),
         active_days=SqlActiveDays(sessao),
+        summary=SqlSummaryPreference(sessao),
         invites=montar_invites(sessao),
         bateria=montar_bateria(sessao),
         cards=SqlCardRepository(sessao),
