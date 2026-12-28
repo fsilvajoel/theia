@@ -10,6 +10,7 @@ from typing import Final
 from tehia.shared.portas.email import EmailPort
 
 _TIMEOUT_SECONDS: Final = 10
+_IMPLICIT_TLS_PORT: Final = 465
 
 
 class EmailDeliveryError(RuntimeError):
@@ -50,8 +51,8 @@ class SmtpEmail(EmailPort):
             domain = parseaddr(self._sender)[1].rpartition("@")[2]
             message["Message-ID"] = make_msgid(domain=domain or "localhost")
             message.set_content(body)
-            with smtplib.SMTP(self._host, self._port, timeout=_TIMEOUT_SECONDS) as client:
-                if self._use_tls:
+            with self._connect() as client:
+                if self._use_tls and self._port != _IMPLICIT_TLS_PORT:
                     # Sem contexto, o ``starttls`` não confere o certificado.
                     client.starttls(context=ssl.create_default_context())
                 if self._username:
@@ -62,3 +63,12 @@ class SmtpEmail(EmailPort):
             kind = type(error).__name__
         # Fora do ``except``: o erro original não segue em ``__context__``.
         raise EmailDeliveryError(f"falha no envio do e-mail ({kind})")
+
+    def _connect(self) -> smtplib.SMTP:
+        # Na porta 465 o TLS começa na conexão; o ``starttls`` ali só daria tempo esgotado.
+        if self._use_tls and self._port == _IMPLICIT_TLS_PORT:
+            context = ssl.create_default_context()
+            return smtplib.SMTP_SSL(
+                self._host, self._port, timeout=_TIMEOUT_SECONDS, context=context
+            )
+        return smtplib.SMTP(self._host, self._port, timeout=_TIMEOUT_SECONDS)

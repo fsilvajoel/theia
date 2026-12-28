@@ -52,7 +52,13 @@ def _isolated_env(
     monkeypatch: pytest.MonkeyPatch, tmp_path_factory: pytest.TempPathFactory
 ) -> None:
     monkeypatch.chdir(tmp_path_factory.mktemp("no_env"))
-    for name in ("SMTP_HOST", "EMAIL_REMETENTE", "LOGIN_FIXO_EMAIL", "LOGIN_FIXO_SENHA"):
+    for name in (
+        "SMTP_HOST",
+        "EMAIL_REMETENTE",
+        "LOGIN_FIXO_EMAIL",
+        "LOGIN_FIXO_SENHA",
+        "LOGIN_CONTAS_TESTE",
+    ):
         monkeypatch.delenv(name, raising=False)
 
 
@@ -85,6 +91,18 @@ def test_without_both_values_smtp_is_still_required(partial: dict[str, object]) 
     with pytest.raises(ValidationError, match="SMTP_HOST") as error:
         _settings(partial)
     assert "senha-de-teste" not in str(error.value)
+
+
+def test_a_test_account_also_waives_smtp() -> None:
+    settings = _settings({"LOGIN_CONTAS_TESTE": "ana@example.com:senha-de-teste"})
+    assert settings.password_login_active
+    assert "senha-de-teste" not in repr(settings)
+
+
+def test_only_invalid_test_accounts_do_not_waive_smtp() -> None:
+    with pytest.raises(ValidationError, match="SMTP_HOST") as error:
+        _settings({"LOGIN_CONTAS_TESTE": "ana@example.com:curta"})
+    assert "curta" not in str(error.value)
 
 
 def _worker(settings: Settings) -> App:

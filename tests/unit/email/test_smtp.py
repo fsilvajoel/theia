@@ -162,3 +162,19 @@ async def test_failed_starttls_sends_nothing(server: Server) -> None:
     with pytest.raises(EmailDeliveryError):
         await _email(username="conta").send(RECIPIENT, SUBJECT, BODY)
     assert server.calls == ["connect", "starttls", "quit"]
+
+
+async def test_port_465_opens_tls_from_the_start(
+    server: Server, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def connect(host: str, port: int, timeout: float, context: ssl.SSLContext) -> FakeSMTP:
+        server.address, server.context = (host, port), context
+        server.step("connect_tls")
+        return FakeSMTP(server)
+
+    monkeypatch.setattr(smtplib, "SMTP_SSL", connect)
+    await SmtpEmail("smtp.teste", 465, SENDER).send(RECIPIENT, SUBJECT, BODY)
+
+    assert server.calls == ["connect_tls", "send", "quit"]
+    assert server.context is not None
+    assert server.context.verify_mode is ssl.CERT_REQUIRED

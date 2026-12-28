@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronRight, Lock, Sprout, type LucideIcon } from "lucide-react";
+import { ChevronRight, CircleHelp, Lock, Sprout, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
 
@@ -23,6 +23,9 @@ export default function Juntos(): ReactNode {
           </Shortcut>
           <Shortcut href="/espaco" icon={Lock} title="Meu espaço">
             Suas tarefas, só você vê.
+          </Shortcut>
+          <Shortcut href="/ajuda" icon={CircleHelp} title="O que dá para fazer">
+            Portal, WhatsApp e Muse, num lugar só.
           </Shortcut>
         </div>
       </div>

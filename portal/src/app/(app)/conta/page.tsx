@@ -44,6 +44,12 @@ export default function Conta(): ReactNode {
       <SignOut />
       <DeleteAll />
       <Link
+        href="/ajuda"
+        className={buttonVariants({ variant: "link", className: "self-center" })}
+      >
+        O que dá para fazer
+      </Link>
+      <Link
         href="/termo"
         className={buttonVariants({ variant: "link", className: "self-center" })}
       >

@@ -295,3 +295,24 @@ export interface LoginModes {
   email_link: boolean;
   password: boolean;
 }
+
+/** `GET /api/recursos`: o que está ligado nesta instalação. */
+export interface ProductFeatures {
+  /** Só dígitos; nulo sem número configurado. */
+  whatsapp_number: string | null;
+  muse_url: string | null;
+  challenges: boolean;
+  rooms: boolean;
+  retrospective: boolean;
+  whatsapp_linking: boolean;
+  web_notices: boolean;
+  single_game: boolean;
+  daily_goal: boolean;
+  evening_summary: boolean;
+  guilds: boolean;
+  cards: boolean;
+  nudge: boolean;
+  battery: boolean;
+  /** Desta conta. */
+  admin: boolean;
+}

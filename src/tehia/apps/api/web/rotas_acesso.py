@@ -30,7 +30,7 @@ from .seguranca import (
 
 router: Final = APIRouter(prefix="/api")
 password_router: Final = APIRouter(prefix="/api")
-"""Entrada provisória; só é montada com ``LOGIN_FIXO_EMAIL`` e ``LOGIN_FIXO_SENHA``."""
+"""Entrada por senha; só é montada com ``LOGIN_FIXO_*`` ou ``LOGIN_CONTAS_TESTE``."""
 
 _GLOBAL: Final = "global"
 
@@ -85,7 +85,7 @@ async def _reserve_link(context: WebContext, email: str) -> str | None:
 @router.get("/entrar/modo")
 async def login_modes(context: Context) -> LoginModes:
     return LoginModes(
-        email_link=context.email_link_enabled, password=context.fixed_login is not None
+        email_link=context.email_link_enabled, password=bool(context.password_accounts)
     )
 
 
@@ -157,8 +157,8 @@ def _matches(secret: str, typed: str, expected: str) -> bool:
 async def sign_in_with_password(
     body: PasswordLoginInput, request: Request, context: Context
 ) -> Response:
-    fixed = context.fixed_login
-    if fixed is None:
+    accounts = context.password_accounts
+    if not accounts:
         raise ApiError(404, "nao_encontrado")
     enforce_ip_limit(context.password_ip_limit, request, context)
     now = context.deps.clock.agora()
@@ -171,18 +171,21 @@ async def sign_in_with_password(
     if not reserve(context.password_total_limit, _GLOBAL, now):
         context.password_email_limit.refund(key)
         raise ApiError(429, "muitas_tentativas")
-    # ``&`` e não ``and``: as duas comparações sempre rodam.
-    right_email = _matches(secret, email, fixed.email)
-    right_password = _matches(
-        secret, body.password.get_secret_value(), fixed.password.get_secret_value()
-    )
-    if not (right_email & right_password):
+    typed = body.password.get_secret_value()
+    matched: str | None = None
+    # Todas as contas são comparadas, sempre as duas coisas: ``&`` e não ``and``, sem ``break``.
+    for account in accounts:
+        right_email = _matches(secret, email, account.email)
+        right_password = _matches(secret, typed, account.password.get_secret_value())
+        if right_email & right_password:
+            matched = account.email
+    if matched is None:
         raise ApiError(401, "credenciais_invalidas")
     context.password_email_limit.refund(key)
     context.password_total_limit.refund(_GLOBAL)
     previous = session_token(request, context)
     async with context.deps.scope() as work:
-        token = await work.access.sign_in(fixed.email, now)
+        token = await work.access.sign_in(matched, now)
         if previous:
             await work.access.sign_out(previous)
     await _record_entry(context, token)

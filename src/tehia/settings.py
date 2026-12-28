@@ -7,6 +7,7 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 _MUSE_SECRET_MIN_LENGTH = 32
 _WEB_SECRET_MIN_LENGTH = 32
 _LOCAL_HOSTS = frozenset({"localhost", "127.0.0.1"})
+_TEST_PASSWORD_MIN_LENGTH = 8
 
 
 def _is_safe_base_url(url: str) -> bool:
@@ -120,6 +121,9 @@ class Settings(BaseSettings):
     # WEB_ATIVA não exige SMTP.
     LOGIN_FIXO_EMAIL: SecretStr | None = None
     LOGIN_FIXO_SENHA: SecretStr | None = None
+    # Contas de teste com senha própria, além da de cima: ``email:senha`` separadas por vírgula
+    # (a senha não pode ter vírgula e precisa de 8 caracteres). Vazia: nenhuma.
+    LOGIN_CONTAS_TESTE: SecretStr | None = None
     # Desafios em grupo; exige WEB_ATIVA.
     DESAFIOS_ATIVOS: bool = False
     # Sessões de 25 minutos e aviso de sessão; exige DESAFIOS_ATIVOS.
@@ -153,6 +157,42 @@ class Settings(BaseSettings):
             and password is not None
             and password.get_secret_value()
         )
+
+    @property
+    def listed_test_accounts(self) -> list[str]:
+        """Itens preenchidos de ``LOGIN_CONTAS_TESTE``, válidos ou não."""
+        if self.LOGIN_CONTAS_TESTE is None:
+            return []
+        raw = self.LOGIN_CONTAS_TESTE.get_secret_value()
+        return [item.strip() for item in raw.split(",") if item.strip()]
+
+    @property
+    def test_accounts(self) -> tuple[tuple[str, SecretStr], ...]:
+        """Contas de teste válidas, com o e-mail em minúsculas.
+
+        Item inválido, e-mail repetido e o e-mail da entrada provisória ficam de fora: configuração
+        errada de teste não pode impedir a API e o worker (e o bot) de subir.
+        """
+        taken: set[str] = set()
+        if self.fixed_login_active and self.LOGIN_FIXO_EMAIL is not None:
+            taken.add(self.LOGIN_FIXO_EMAIL.get_secret_value().strip().lower())
+        accounts: list[tuple[str, SecretStr]] = []
+        for item in self.listed_test_accounts:
+            typed_email, _, password = item.partition(":")
+            email = typed_email.strip().lower()
+            local, _, domain = email.partition("@")
+            if not local or "." not in domain or "@" in domain or email in taken:
+                continue
+            if any(c.isspace() for c in email) or len(password) < _TEST_PASSWORD_MIN_LENGTH:
+                continue
+            taken.add(email)
+            accounts.append((email, SecretStr(password)))
+        return tuple(accounts)
+
+    @property
+    def password_login_active(self) -> bool:
+        """Há ao menos uma conta que entra por senha."""
+        return self.fixed_login_active or bool(self.test_accounts)
 
     @property
     def email_delivery_active(self) -> bool:
@@ -212,7 +252,7 @@ class Settings(BaseSettings):
         secret = self.WEB_SEGREDO.get_secret_value() if self.WEB_SEGREDO is not None else ""
         if len(secret) < _WEB_SECRET_MIN_LENGTH:
             raise ValueError("WEB_SEGREDO: obrigatório, com 32 caracteres ou mais")
-        if self.fixed_login_active:
+        if self.password_login_active:
             return self
         if not self.SMTP_HOST.strip():
             raise ValueError("SMTP_HOST: obrigatório com WEB_ATIVA=true")

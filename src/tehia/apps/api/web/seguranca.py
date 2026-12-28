@@ -13,12 +13,13 @@ from fastapi.responses import JSONResponse, Response
 from starlette.datastructures import Headers, MutableHeaders
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
-from tehia.adaptadores.configuracao.web import FixedLogin, WebConfig
+from tehia.adaptadores.configuracao.web import PasswordAccount, WebConfig
 from tehia.apps.api.limites import OriginLimiter, SlidingWindowLimiter
 from tehia.modulos.contas.dominio.access import SESSION_TTL, WebSession
 from tehia.modulos.conversa.textos.carregador import Textos
 
 from .contratos import WebDependencies
+from .features import ProductFeatures
 
 API_PREFIX: Final = "/api/"
 MAX_BODY_BYTES: Final = 64 * 1024
@@ -88,7 +89,9 @@ class WebContext:
     """Vazio: sem limite por IP."""
     email_link_enabled: bool = True
     """Há SMTP: a entrada por link no e-mail é oferecida."""
-    fixed_login: FixedLogin | None = None
+    password_accounts: tuple[PasswordAccount, ...] = ()
+    features: ProductFeatures = field(default_factory=ProductFeatures)
+    admin_emails: frozenset[str] = field(default=frozenset(), repr=False)
     login_ip_limit: SlidingWindowLimiter = field(default_factory=_ip_limiter)
     confirm_ip_limit: SlidingWindowLimiter = field(default_factory=_ip_limiter)
     """``confirmar`` não tem teto global: um script não pode trancar quem já tem o link."""

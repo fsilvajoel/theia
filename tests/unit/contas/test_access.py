@@ -46,6 +46,7 @@ def test_normalize_email(typed: str, expected: str | None) -> None:
         "/espaco",
         "/conta",
         "/jogo",
+        "/ajuda",
         "/desafios/novo",
         f"{UUID_PATH}/sala",
         UUID_PATH,
