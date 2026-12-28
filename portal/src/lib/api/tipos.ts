@@ -201,3 +201,17 @@ export interface LinkCode {
   whatsapp_url: string | null;
   expires_at: string;
 }
+
+/** Tamanho da imagem: stories (`alto`) ou conversa (`quadrado`). */
+export type CardFormat = "alto" | "quadrado";
+
+/** `GET /api/desafios/{id}/cartao`. */
+export interface ShareCardInfo {
+  available: boolean;
+  /** `AAAA-MM-DD`. */
+  available_from: string;
+  /** Mesma informação da imagem; nulo antes do prazo. */
+  text: string | null;
+  /** Meu apelido pode aparecer no cartão. */
+  authorized: boolean;
+}
