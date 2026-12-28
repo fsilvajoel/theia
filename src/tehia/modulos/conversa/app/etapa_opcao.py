@@ -17,11 +17,15 @@ from tehia.shared.conversa.acoes import (
 from tehia.shared.conversa.contexto import Contexto
 from tehia.shared.conversa.entrada import Entrada
 from tehia.shared.conversa.estado import ESPERA_NUMERO, EstadoConversa
+from tehia.shared.conversa.whatsapp_link import LINK_FLOW
 from tehia.shared.ids import PerguntaId
 from tehia.shared.portas.canal import MensagemRecebida, RespostaOpcao
 from tehia.shared.portas.perguntas import PerguntaAberta, PerguntasPort
 
 _MAX_OPCOES = 4
+# Nestes fluxos a primeira opção só vale com o "1" digitado pela própria pessoa: nunca pelo
+# rótulo, por mensagem encaminhada ou por voto de enquete.
+_TYPED_ONLY = frozenset({LINK_FLOW})
 
 
 def _normalizar(texto: str) -> str:
@@ -87,6 +91,9 @@ class EtapaOpcao:
             return _ignorada("ja_respondida")
         if pergunta.expira_em <= contexto.agora:
             return _ignorada("expirada")
+        # A pergunta vai só como texto: qualquer voto é de outra enquete.
+        if pergunta.fluxo in _TYPED_ONLY:
+            return _ignorada("enquete")
         indice = _indice_da_opcao(entrada.texto, pergunta.opcoes)
         if indice is None:
             return _ignorada("opcao_invalida")
@@ -108,6 +115,12 @@ class EtapaOpcao:
             return None
         indice = _indice_da_opcao(entrada.texto, pergunta.opcoes)
         if indice is None:
+            return None
+        if (
+            indice == 0
+            and pergunta.fluxo in _TYPED_ONLY
+            and (entrada.encaminhada or entrada.texto.strip() != "1")
+        ):
             return None
         return await self._responder(pergunta, indice, estado, contexto)
 

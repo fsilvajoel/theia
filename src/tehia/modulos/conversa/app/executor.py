@@ -215,9 +215,15 @@ class ExecutorEfeitos:
         elif isinstance(acao, Perguntar):
             texto = self._renderizar(acao.chave, acao.variaveis)
             opcoes = tuple(self._renderizar(opcao, acao.variaveis) for opcao in acao.opcoes)
-            pergunta = await self.canal.perguntar(
-                contexto.usuario.destino, str(acao.pergunta_id), texto, opcoes
-            )
+            if acao.text_only:
+                numbered = "\n".join(f"{i}. {o}" for i, o in enumerate(opcoes, start=1))
+                pergunta = await self.canal.enviar_texto(
+                    contexto.usuario.destino, f"{texto}\n{numbered}"
+                )
+            else:
+                pergunta = await self.canal.perguntar(
+                    contexto.usuario.destino, str(acao.pergunta_id), texto, opcoes
+                )
             if isinstance(pergunta, Err):
                 raise ErroEfeito(codigo=pergunta.erro.codigo, mensagem=pergunta.erro.mensagem)
         elif isinstance(acao, Agendar):

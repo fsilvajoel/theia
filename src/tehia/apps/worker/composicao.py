@@ -47,6 +47,7 @@ from tehia.modulos.cards.infra.repositorio import SqlCardRepository
 from tehia.modulos.cards.providers.repository import CardRepository
 from tehia.modulos.comandos.fluxos.ajuda import FluxoAjuda
 from tehia.modulos.comandos.fluxos.apagar import ApagarDadosUsuario, FluxoApagar
+from tehia.modulos.comandos.fluxos.ligar_whatsapp import FluxoLigarWhatsapp
 from tehia.modulos.comandos.fluxos.pausar import FluxoPausar
 from tehia.modulos.comandos.fluxos.voltar import FluxoVoltar
 from tehia.modulos.conversa.app.etapa_ack import EtapaAck
@@ -80,7 +81,6 @@ from tehia.modulos.guildas.providers.repository import GuildRepository
 from tehia.modulos.lembretes.fluxos.lembrete import FluxoLembrete
 from tehia.modulos.muse.infra.repository import SqlMuseRepository
 from tehia.modulos.muse.providers.repository import MuseRepository
-from tehia.modulos.perguntas.pergunta.infra.repositorio import PerguntasSQL
 from tehia.modulos.pontuacao.casos_de_uso.bateria import BateriaCasoDeUso
 from tehia.modulos.pontuacao.fluxos.bateria import FluxoBateria, FluxoConsentimentoBateria
 from tehia.modulos.pontuacao.fluxos.revogar_bateria import FluxoRevogarBateria
@@ -113,6 +113,7 @@ from tehia.shared.portas.perguntas import PerguntasPort
 from tehia.shared.portas.relogio import RelogioPort
 from tehia.shared.portas.transcricao import ErroTranscricao, TranscricaoPort
 from tehia.shared.portas.turmas import ReservarVaga
+from tehia.shared.portas.whatsapp_link import PhoneSideLinking
 from tehia.shared.resultado import Err, Ok, Resultado
 
 from .bateria import montar_bateria, registrar_apagamento_bateria
@@ -127,6 +128,7 @@ from .fechamento_sql import EscoposSQL, ParticipantesSQL
 from .guilds import GuildMessages, register_guild_messages
 from .guilds_sql import GuildMembersSQL, GuildScopesSQL
 from .invites import montar_invites
+from .link_turn import conversation_stores
 from .meta import montar_fluxo_meta
 from .muse import register_link_confirmation
 from .muse_commands import build_muse_flows
@@ -145,6 +147,7 @@ from .tarefas import (
     registrar_tarefas,
 )
 from .turmas import TURMA_ATUAL, montar_reservar_vaga
+from .whatsapp_link import build_whatsapp_linking
 
 
 @dataclass(frozen=True, slots=True)
@@ -181,6 +184,7 @@ class Portas:
     muse: MuseRepository | None = None
     muse_secret: str | None = field(default=None, repr=False)
     challenges: ChallengeAccess | None = None
+    linking: PhoneSideLinking | None = None
 
 
 class _DetectorCriseAdaptado:
@@ -255,6 +259,7 @@ def registro_de_fluxos(portas: Portas) -> RegistroFluxos:
                 if portas.challenges
                 else ()
             ),
+            *((FluxoLigarWhatsapp(portas.linking),) if portas.linking else ()),
         ],
         comandos=COMANDOS_PADRAO,
     )
@@ -436,19 +441,22 @@ class Compartilhadas:
     textos: Textos
     extrator: ExtrairTarefas
     muse_secret: str | None = field(default=None, repr=False)
+    link_secret: str | None = field(default=None, repr=False)
+    """``WEB_SEGREDO``; só com ``LIGAR_WHATSAPP_ATIVO``."""
 
 
 def portas_da_sessao(sessao: AsyncSession, compartilhadas: Compartilhadas) -> Portas:
     """Portas de um job: adaptadores SQL sobre a mesma sessão, commit da unidade de trabalho."""
     eventos = EventosSQL(sessao)
     tarefas = RepositorioTarefasSQL(sessao)
+    estados, perguntas = conversation_stores(sessao, compartilhadas.link_secret is not None)
     return Portas(
         identidade=IdentidadeSQL(sessao),
         transcricao=compartilhadas.transcricao,
-        repositorio_estado=RepositorioEstadoSQL(sessao),
+        repositorio_estado=estados,
         eventos=eventos,
         pausa=PausaSQL(sessao),
-        perguntas=PerguntasSQL(sessao),
+        perguntas=perguntas,
         canal=compartilhadas.canal,
         fila=compartilhadas.fila,
         registro=RegistroExecucaoSQL(sessao),
@@ -473,6 +481,11 @@ def portas_da_sessao(sessao: AsyncSession, compartilhadas: Compartilhadas) -> Po
         muse=SqlMuseRepository(sessao),
         muse_secret=compartilhadas.muse_secret,
         challenges=challenge_access(sessao),
+        linking=(
+            build_whatsapp_linking(sessao, compartilhadas.link_secret)
+            if compartilhadas.link_secret is not None
+            else None
+        ),
     )
 
 
@@ -550,7 +563,9 @@ def criar_compartilhadas(settings: Settings, relogio: RelogioPort | None = None)
         else TranscricaoIndisponivel()
     )
     muse = muse_config(settings)
+    web = web_config(settings)
     return Compartilhadas(
+        link_secret=web.secret if web is not None and settings.LIGAR_WHATSAPP_ATIVO else None,
         muse_secret=muse.secret if muse is not None else None,
         # 3 a 6 s antes de cada envio, contra banimento no canal não oficial.
         canal=EvolutionCliente(settings, atraso=(3.0, 6.0)),

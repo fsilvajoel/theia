@@ -57,6 +57,18 @@ opcao_cancelar = "Cancelar"
 concluido = "Pronto, apaguei os seus dados daqui. Se quiser voltar, é só me chamar."
 cancelado = "Tudo bem, não apaguei nada."
 
+[comandos.ligar_whatsapp]
+pergunta = "Este número vai ficar ligado a uma conta da web, e quem a usa verá suas tarefas. Só responda 1 se foi você que pediu o código na sua tela."
+opcao_ligar = "Ligar"
+opcao_nao = "Não"
+encaminhado = "Digite você mesmo o código que aparece na sua tela."
+confirme_na_web = "Certo. Agora confirme na tela de Conta, onde você pediu o código."
+nao_ligado = "Tudo bem, nada foi ligado."
+vencido = "Esse pedido não vale mais. Se quiser, gere um código novo na tela de Conta."
+codigo_invalido = "Esse código não vale. Gere um novo na tela de Conta e envie aqui."
+muitas_tentativas = "Foram muitas tentativas. Espere 15 minutos e gere um código novo na tela de Conta."
+ja_ligado = "Este número já está ligado a uma conta da web, então não dá para ligar a outra."
+
 [comandos.muse]
 codigo = """Seu código para ligar o Muse: {codigo}
 
