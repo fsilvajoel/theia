@@ -1,7 +1,11 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { ApiError } from "./api/erros";
-import { destinationFor, redirectIfExpired } from "./sessao";
+import {
+  currentSession,
+  destinationFor,
+  redirectIfExpired,
+} from "./sessao";
 
 describe("destinationFor", () => {
   it("manda para entrar e guarda a volta", () => {
@@ -49,5 +53,30 @@ describe("redirectIfExpired", () => {
     expect(redirectIfExpired(new ApiError(0, "sem_conexao"))).toBe(false);
     expect(redirectIfExpired(new Error("x"))).toBe(false);
     expect(replace).not.toHaveBeenCalled();
+  });
+});
+
+describe("currentSession", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  const me = { nickname: "ana", email: "a@b.co", registered: true };
+
+  it("devolve quem está dentro", async () => {
+    vi.stubGlobal("fetch", async () => new Response(JSON.stringify(me)));
+    await expect(currentSession()).resolves.toEqual(me);
+  });
+
+  it("sem sessão ou sem rede, segue como visitante", async () => {
+    vi.stubGlobal(
+      "fetch",
+      async () => new Response('{"code":"sem_sessao"}', { status: 401 }),
+    );
+    await expect(currentSession()).resolves.toBeNull();
+    vi.stubGlobal("fetch", async () => {
+      throw new TypeError("fetch failed");
+    });
+    await expect(currentSession()).resolves.toBeNull();
   });
 });
