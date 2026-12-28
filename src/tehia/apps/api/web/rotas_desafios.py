@@ -45,7 +45,7 @@ from .contratos import (
     RepeatInput,
     WebWork,
 )
-from .seguranca import ApiError, Context, Registered, WebContext, enforce_limit
+from .seguranca import ApiError, Context, Registered, WebContext, enforce_invite_limit
 
 router: Final = APIRouter(prefix="/api")
 
@@ -161,7 +161,7 @@ async def rotate_invite(challenge_id: str, session: Registered, context: Context
 @router.post("/convite/previa")
 async def preview(body: InviteInput, request: Request, context: Context) -> InvitePreview:
     """Pública: só assunto, duração, início e apelido de quem conduz."""
-    enforce_limit(context.invite_limit, request, context)
+    enforce_invite_limit(request, context)
     async with context.deps.scope() as work:
         found = await _participation(context, work).preview(body.token, context.deps.clock.agora())
     if found is None:
@@ -181,7 +181,7 @@ def _joined(status: JoinStatus, challenge_id: ChallengeId | None) -> IdOutput:
 async def join(
     body: InviteInput, request: Request, session: Registered, context: Context
 ) -> IdOutput:
-    enforce_limit(context.invite_limit, request, context)
+    enforce_invite_limit(request, context)
     now = context.deps.clock.agora()
     async with context.deps.scope() as work:
         await _lock(work, session.user_id)

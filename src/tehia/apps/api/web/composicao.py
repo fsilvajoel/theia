@@ -5,8 +5,9 @@ from contextlib import asynccontextmanager
 from datetime import datetime
 from uuid import UUID
 
+import structlog
 from fastapi import FastAPI
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker
 
 from tehia.adaptadores.banco.dias_ativos import SqlActiveDays
@@ -39,6 +40,8 @@ from . import rotas_acesso, rotas_conta, rotas_desafios, rotas_tarefas
 from .contratos import TaskItem, WebDependencies, WebTasks, WebWork
 from .seguranca import WebContext, install_security
 
+_log = structlog.get_logger(__name__)
+
 
 class SqlWebTasks(WebTasks):
     def __init__(self, session: AsyncSession) -> None:
@@ -60,6 +63,21 @@ class SqlWebTasks(WebTasks):
             .order_by(TarefaModelo.concluida_em, TarefaModelo.id)
         )
         return [TaskItem(id=row.id, text=row.texto) for row in found]
+
+    async def pending_count(self, user_id: UsuarioId) -> int:
+        # Trava própria até o commit: criações simultâneas não passam juntas pelo teto.
+        await self._session.execute(
+            select(func.pg_advisory_xact_lock(func.hashtextextended(f"web-tasks:{user_id}", 0)))
+        )
+        count = await self._session.scalar(
+            select(func.count())
+            .select_from(TarefaModelo)
+            .where(
+                TarefaModelo.usuario_id == user_id,
+                TarefaModelo.status == StatusTarefa.PENDENTE.value,
+            )
+        )
+        return count or 0
 
     async def create(self, user_id: UsuarioId, text: str, now: datetime) -> TaskItem:
         new = NovaTarefa(texto=text, origem=Origem.WEB, peso=PesoTarefa.MEDIA, quando=None)
@@ -87,6 +105,16 @@ def web_dependencies(settings: Settings, config: WebConfig, engine: AsyncEngine)
                 )
                 return found.scalar_one_or_none() is not None
 
+            async def lock_account_for_write(user_id: UsuarioId) -> bool:
+                # FOR NO KEY UPDATE: quem vai gravar na linha entra na fila já aqui;
+                # dois FOR SHARE seguidos de UPDATE se travariam um ao outro.
+                found = await session.execute(
+                    select(UsuarioModelo.id)
+                    .where(UsuarioModelo.id == user_id)
+                    .with_for_update(key_share=True)
+                )
+                return found.scalar_one_or_none() is not None
+
             yield WebWork(
                 access=AccessService(SqlAccessRepository(session), config.secret),
                 guilds=GuildService(SqlGuildRepository(session)),
@@ -95,6 +123,7 @@ def web_dependencies(settings: Settings, config: WebConfig, engine: AsyncEngine)
                 challenges=SqlChallengeRepository(session),
                 events=EventosSQL(session),
                 lock_account=lock_account,
+                lock_account_for_write=lock_account_for_write,
             )
 
     async def complete(user_id: UsuarioId, timezone: str, task_id: UUID) -> CompletionResult:
@@ -125,6 +154,9 @@ def web_dependencies(settings: Settings, config: WebConfig, engine: AsyncEngine)
 def mount_web(app: FastAPI, settings: Settings, config: WebConfig, deps: WebDependencies) -> None:
     context = WebContext(config, deps, Textos.carregar(), settings.WEB_CABECALHO_IP.strip())
     app.state.web = context
+    if context.secure and not context.ip_header:
+        # Publicado sem o cabeçalho da borda: só os tetos global e por e-mail valem.
+        _log.warning("web.ip_limit_disabled")
     install_security(app, context.base_url)
     for router in (rotas_acesso.router, rotas_conta.router, rotas_tarefas.router):
         app.include_router(router)

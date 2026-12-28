@@ -263,3 +263,27 @@ async def test_invite_attempts_are_limited_by_origin(world: World) -> None:
         for _ in range(31)
     ]
     assert statuses == [404] * 30 + [429]
+
+
+async def test_strange_text_never_breaks_the_server(world: World) -> None:
+    ana = await world.person("ana")
+    path = f"/api/desafios/{await create_challenge(ana)}"
+    lone = "\\ud800"  # surrogate solto, escapado no JSON
+    bodies = [
+        ("/api/desafios", f'{{"topic":"{lone}","duration":7,"starts_on":"2026-12-27"}}'),
+        ("/api/desafios", f'{{"topic":"leitura","duration":7,"starts_on":"{lone}"}}'),
+        ("/api/convite/previa", f'{{"token":"{lone}"}}'),
+        ("/api/convite/entrar", f'{{"token":"{lone}"}}'),
+        (f"{path}/marcar", f'{{"day":"{lone}"}}'),
+        (f"{path}/desmarcar", f'{{"day":"{lone}"}}'),
+        (f"{path}/remover", f'{{"nickname":"{lone}"}}'),
+        (f"{path}/repetir", f'{{"starts_on":"{lone}"}}'),
+    ]
+    for route, body in bodies:
+        response = await ana.client.post(
+            route, content=body, headers={"Content-Type": "application/json"}
+        )
+        assert response.status_code == 422, (route, response.text)
+    for token in ("", "\x00", "ç/../%00", "x" * 5000):
+        for route in ("/convite/previa", "/convite/entrar"):
+            assert (await ana.post(route, {"token": token})).status_code == 404

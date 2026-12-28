@@ -2,8 +2,8 @@
 
 from collections.abc import Mapping
 from dataclasses import dataclass, field
-from datetime import timedelta
-from ipaddress import ip_address
+from datetime import datetime, timedelta
+from ipaddress import IPv6Address, ip_address, ip_network
 from typing import Annotated, Final
 
 from fastapi import Depends, FastAPI, Request
@@ -14,24 +14,35 @@ from starlette.datastructures import Headers, MutableHeaders
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from tehia.adaptadores.configuracao.web import WebConfig
-from tehia.apps.api.limites import OriginLimiter
+from tehia.apps.api.limites import OriginLimiter, SlidingWindowLimiter
 from tehia.modulos.contas.dominio.access import SESSION_TTL, WebSession
 from tehia.modulos.conversa.textos.carregador import Textos
 
 from .contratos import WebDependencies
 
 API_PREFIX: Final = "/api/"
-ORIGIN_LIMIT: Final = 10
+MAX_BODY_BYTES: Final = 64 * 1024
+IP_LIMIT: Final = 10
 TOTAL_LIMIT: Final = 200
 LIMIT_WINDOW: Final = timedelta(minutes=15)
 INVITE_ORIGIN_LIMIT: Final = 30
 INVITE_TOTAL_LIMIT: Final = 600
+EMAIL_LIMIT: Final = 5
+EMAIL_WINDOW: Final = timedelta(hours=1)
 
 _SAFE_METHODS: Final = frozenset({"GET", "HEAD", "OPTIONS"})
 
 
-def _limiter() -> OriginLimiter:
-    return OriginLimiter(ORIGIN_LIMIT, TOTAL_LIMIT, LIMIT_WINDOW)
+def _ip_limiter() -> SlidingWindowLimiter:
+    return SlidingWindowLimiter(IP_LIMIT, LIMIT_WINDOW)
+
+
+def _total_limiter() -> SlidingWindowLimiter:
+    return SlidingWindowLimiter(TOTAL_LIMIT, LIMIT_WINDOW)
+
+
+def _email_limiter() -> SlidingWindowLimiter:
+    return SlidingWindowLimiter(EMAIL_LIMIT, EMAIL_WINDOW)
 
 
 def _invite_limiter() -> OriginLimiter:
@@ -47,8 +58,13 @@ class WebContext:
     texts: Textos
     ip_header: str
     """Vazio: sem limite por IP."""
-    login_limit: OriginLimiter = field(default_factory=_limiter)
-    confirm_limit: OriginLimiter = field(default_factory=_limiter)
+    login_ip_limit: SlidingWindowLimiter = field(default_factory=_ip_limiter)
+    confirm_ip_limit: SlidingWindowLimiter = field(default_factory=_ip_limiter)
+    """``confirmar`` não tem teto global: um script não pode trancar quem já tem o link."""
+    login_send_limit: SlidingWindowLimiter = field(default_factory=_total_limiter)
+    """Teto global de envios, com uma chave só."""
+    email_send_limit: SlidingWindowLimiter = field(default_factory=_email_limiter)
+    """Envios por e-mail, pelo HMAC dele."""
     invite_limit: OriginLimiter = field(default_factory=_invite_limiter)
     """Prévia e entrada pelo convite, juntas."""
 
@@ -118,7 +134,36 @@ class ApiGuard:
             await send(message)
 
         refusal = self._refusal(scope["method"], Headers(scope=scope))
+        if refusal is None and scope["method"] not in _SAFE_METHODS:
+            replay = await _bounded_body(receive)
+            if replay is None:
+                refusal = _error(413, "corpo_grande_demais")
+            else:
+                receive = replay
         await (refusal or self._app)(scope, receive, send_uncached)
+
+
+async def _bounded_body(receive: Receive) -> Receive | None:
+    """Lê o corpo até o teto e o devolve para ser lido de novo; ``None`` se passar.
+
+    Conta o que chega, sem confiar no ``Content-Length``.
+    """
+    body = bytearray()
+    more = True
+    while more:
+        message = await receive()
+        if message["type"] != "http.request":
+            break  # desconectou: quem lê depois recebe o mesmo aviso
+        body += message.get("body", b"")
+        if len(body) > MAX_BODY_BYTES:
+            return None
+        more = message.get("more_body", False)
+    pending: list[Message] = [{"type": "http.request", "body": bytes(body), "more_body": False}]
+
+    async def replay() -> Message:
+        return pending.pop() if pending else await receive()
+
+    return replay
 
 
 def install_security(app: FastAPI, origin: str) -> None:
@@ -142,7 +187,7 @@ def install_security(app: FastAPI, origin: str) -> None:
 
 
 def client_origin(request: Request, header: str) -> str | None:
-    """IP informado pela borda, só no cabeçalho configurado.
+    """IP informado pela borda, só no cabeçalho configurado; IPv6 vale pelo /64.
 
     Nunca ``X-Forwarded-For`` nem ``request.client``: atrás do portal eles são do proxy ou
     do próprio visitante.
@@ -150,14 +195,34 @@ def client_origin(request: Request, header: str) -> str | None:
     if not header:
         return None
     try:
-        return str(ip_address(request.headers.get(header, "").strip()))
+        address = ip_address(request.headers.get(header, "").strip())
     except ValueError:
         return None
+    if isinstance(address, IPv6Address):
+        if address.ipv4_mapped is not None:
+            return str(address.ipv4_mapped)
+        # Um assinante recebe um /64 inteiro: endereço por endereço não limita nada.
+        return str(ip_network((int(address), 64), strict=False))
+    return str(address)
 
 
-def enforce_limit(limiter: OriginLimiter, request: Request, context: WebContext) -> None:
+def reserve(limiter: SlidingWindowLimiter, key: str, now: datetime) -> bool:
+    """Marca se houver vaga; sem ``await`` no meio, dois pedidos não pegam a mesma."""
+    if not limiter.allows(key, now):
+        return False
+    limiter.hit(key, now)
+    return True
+
+
+def enforce_ip_limit(limiter: SlidingWindowLimiter, request: Request, context: WebContext) -> None:
     origin = client_origin(request, context.ip_header)
-    if not limiter.try_hit(origin, context.deps.clock.agora()):
+    if origin is not None and not reserve(limiter, origin, context.deps.clock.agora()):
+        raise ApiError(429, "muitas_tentativas")
+
+
+def enforce_invite_limit(request: Request, context: WebContext) -> None:
+    origin = client_origin(request, context.ip_header)
+    if not context.invite_limit.try_hit(origin, context.deps.clock.agora()):
         raise ApiError(429, "muitas_tentativas")
 
 
