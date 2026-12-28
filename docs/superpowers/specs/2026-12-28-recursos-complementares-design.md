@@ -28,7 +28,9 @@ Regra em uma frase: **fez algo, o dia conta; coisa pesada vale mais para você; 
 - Turma é o grupo que continua de um desafio para o outro (a cadeia de rodadas já existente).
   O nome para a pessoa é sempre "turma"; o módulo antigo `guildas` não é usado.
 - Ranking acumulado em dias marcados: três primeiros e a própria linha; quem está em zero não aparece.
-- Total do grupo só com 4 ou mais. O ranking não conta tarefa privada.
+- Entram no ranking só os participantes da rodada aberta na tela, somando essa rodada e as anteriores.
+  Aparece a partir da segunda rodada; no WhatsApp, só a linha da própria pessoa.
+- Total do grupo (por rodada) só com 4 ou mais. O ranking não conta tarefa privada.
 
 ## Regras que valem para tudo
 

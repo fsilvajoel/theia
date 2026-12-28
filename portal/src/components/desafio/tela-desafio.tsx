@@ -371,6 +371,13 @@ function Desafio({ id }: { id: string }) {
         </div>
         <div className={COLUMN}>
           <Placar rows={data.board} />
+          {data.turma && (
+            <Placar
+              id="turma"
+              title={`Turma · ${data.turma.rounds} rodadas`}
+              rows={data.turma.board}
+            />
+          )}
 
           <Feed
             items={data.feed}

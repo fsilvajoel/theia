@@ -28,7 +28,7 @@ Camadas sobre o jogo único ([desenho](../superpowers/specs/2026-12-28-recursos-
 | Etapa | O que entrega | Estado |
 |---|---|---|
 | 1 | Peso visível e editável, pontos do dia só para a própria pessoa, sequência com coringa e resgate, resumo do fim do dia (ligado por padrão; depende de `FECHAMENTO_ATIVO`) | Em PR |
-| 2 | Turma que continua entre desafios, com ranking | A fazer |
+| 2 | Turma que continua entre desafios, com ranking em dias somados | Em PR |
 
 Próximo passo registrado, ainda não feito: **meta diária**.
 
