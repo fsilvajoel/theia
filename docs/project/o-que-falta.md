@@ -9,8 +9,6 @@ Dá para fazer sem depender de ninguém.
 - **integracao-fluxos-principais-pg5433** (1–8): não há alvo `make integracao` nem `tests/integracao/conftest.py`. As 3 falhas atuais não foram investigadas.
 - **limpeza-datas-remanescentes** (1–6): várias migrações ainda têm `Create Date`. O levantamento não foi registrado no design.
 - **deploy-pipeline-producao** (2.1, 2.2, 2.3, 2.6, 3.1–3.4): faltam usuário não root e `uv` fixado na imagem, a correção de `opensspec/` no `.dockerignore`, `cap_drop`/`no-new-privileges` e o CI com gitleaks e `pip-audit`. Os caminhos `infra/deploy/` e `ci.yml` mudaram; ver "Obsoleto".
-- **deploy-compose-validacao-ci** (1–4): `verificar.yml` ainda não valida o Compose de produção (`docker-compose.prod.yml`) nem o de dev. Atualizar o caminho antes de implementar.
-- **monitor-checagens-operacionais** (1.1–1.7): faltam `MONITOR_LEMBRETES_URL` e `MONITOR_IA_URL` nas settings; não há check de lembretes/fila nem leitura de saldo do OpenRouter (`GET /api/v1/key`).
 - **configuracao-operacional-admin** (6.1–6.6, 7.1–7.3): não existem `ler_ritmo`, a rota `admin_whatsapp` nem o ritmo no cliente da Evolution.
 - **gerenciamento-configuracoes-operacionais** (1.1–3.5): nada implementado; não há MFA na API administrativa.
 - **clarificacao-conversacional-limitada** (1.2–4.1): nada implementado.

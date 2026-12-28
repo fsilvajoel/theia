@@ -14,11 +14,13 @@ from datetime import datetime
 from functools import partial
 
 from procrastinate import App
+from pydantic import SecretStr
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker
 
 from tehia.adaptadores.banco.dias_ativos import SqlActiveDays
 from tehia.adaptadores.banco.eventos import EventosSQL
 from tehia.adaptadores.banco.mensagens_recebidas import MensagensRecebidasRepositorio
+from tehia.adaptadores.banco.queue_health import QueueHealthSQL
 from tehia.adaptadores.banco.sessao import criar_engine
 from tehia.adaptadores.banco.unidade_trabalho import UnidadeTrabalho
 from tehia.adaptadores.configuracao.muse import muse_config
@@ -30,6 +32,7 @@ from tehia.adaptadores.evolution.cliente import EvolutionCliente
 from tehia.adaptadores.groq.cliente import GroqCliente
 from tehia.adaptadores.groq.transcricao import GroqTranscricao
 from tehia.adaptadores.monitor.healthchecks import HealthchecksWatchdog
+from tehia.adaptadores.openrouter.balance import OpenRouterKeyBalance
 from tehia.adaptadores.openrouter.cliente import OpenRouterCliente
 from tehia.adaptadores.openrouter.ia import OpenRouterIA
 from tehia.adaptadores.openrouter.montagem import criar_ia_openrouter
@@ -748,21 +751,31 @@ def criar_worker(
     charging = build_charging(settings, sessoes, partes.relogio)
     if charging is not None:
         register_charge_check(app, charging.service)
-    _register_watchdog(app, settings)
+    _register_watchdog(app, settings, engine)
     return app
 
 
-def _register_watchdog(app: App, settings: Settings) -> None:
+def _register_watchdog(app: App, settings: Settings, engine: AsyncEngine) -> None:
     """Sem URL do vigia não há tarefa nem chamada."""
     heartbeat, whatsapp = settings.HEARTBEAT_URL, settings.MONITOR_WHATSAPP_URL
-    if heartbeat is None and whatsapp is None:
+    reminders, ai = settings.MONITOR_LEMBRETES_URL, settings.MONITOR_IA_URL
+    if heartbeat is None and whatsapp is None and reminders is None and ai is None:
         return
+
+    def watchdog(url: SecretStr | None) -> HealthchecksWatchdog | None:
+        return HealthchecksWatchdog(url) if url is not None else None
+
+    key = settings.OPENROUTER_API_KEY
     register_monitor(
         app,
         OperationalSignals(
-            heartbeat=HealthchecksWatchdog(heartbeat) if heartbeat is not None else None,
-            whatsapp=HealthchecksWatchdog(whatsapp) if whatsapp is not None else None,
+            heartbeat=watchdog(heartbeat),
+            whatsapp=watchdog(whatsapp),
             channel=EvolutionCliente(settings) if whatsapp is not None else None,
+            reminders=watchdog(reminders),
+            queue=QueueHealthSQL(engine) if reminders is not None else None,
+            ai=watchdog(ai),
+            balance=OpenRouterKeyBalance(key) if ai is not None and key is not None else None,
         ),
     )
 

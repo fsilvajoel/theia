@@ -101,6 +101,7 @@ Tudo na `main`. "Flag" indica que o padrão do código é desligado. O valor em 
 ## Pendências técnicas e riscos
 
 - **Monitor externo e heartbeat:** código na `main` ([guia](../deploy/monitor-externo.md)), ainda não ativado: sem as variáveis e os checks, a queda do bot passa sem aviso.
+- **Checagens de fila e saldo de IA:** código pronto, também só ativa com `MONITOR_LEMBRETES_URL`, `MONITOR_IA_URL` e os checks.
 - **Backup:** não há nada no repositório (adiado pelo dono).
 - **Limpeza de 30 dias das mensagens guardadas na Evolution** (decisão 6): não há limpeza automática.
 - **Tarefa criada na web não gera lembrete:** decisão de produto em aberto.

@@ -1,4 +1,4 @@
-"""Sinais do worker ao vigia externo: heartbeat e sessão do WhatsApp."""
+"""Sinais do worker ao vigia externo: heartbeat, WhatsApp, fila e saldo de IA."""
 
 import logging
 
@@ -11,6 +11,7 @@ from structlog.testing import capture_logs
 
 from tehia.adaptadores.evolution.cliente import EvolutionCliente
 from tehia.adaptadores.monitor.healthchecks import HealthchecksWatchdog
+from tehia.adaptadores.openrouter.balance import OpenRouterKeyBalance
 from tehia.apps.worker.composicao import criar_worker
 from tehia.apps.worker.monitor import TASK_NAME, OperationalSignals, register_monitor
 from tehia.observabilidade.logs import silence_library_loggers
@@ -165,7 +166,9 @@ def test_registers_one_periodic_task_per_minute_without_piling_up() -> None:
     assert periodic.cron == "* * * * *"
 
 
-@pytest.mark.parametrize("variable", ["HEARTBEAT_URL", "MONITOR_WHATSAPP_URL"])
+@pytest.mark.parametrize(
+    "variable", ["HEARTBEAT_URL", "MONITOR_WHATSAPP_URL", "MONITOR_LEMBRETES_URL", "MONITOR_IA_URL"]
+)
 def test_worker_registers_the_task_when_a_url_is_set(
     variable: str, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -179,4 +182,109 @@ def test_worker_without_urls_does_not_register_the_task(monkeypatch: pytest.Monk
     # Variável vazia (como o Coolify cria) é ignorada.
     monkeypatch.setenv("HEARTBEAT_URL", "")
     monkeypatch.setenv("MONITOR_WHATSAPP_URL", "")
+    monkeypatch.setenv("MONITOR_LEMBRETES_URL", "")
+    monkeypatch.setenv("MONITOR_IA_URL", "")
     assert TASK_NAME not in criar_worker(_settings()).tasks
+
+
+class _Queue:
+    def __init__(self, healthy: bool | Exception) -> None:
+        self._healthy = healthy
+
+    async def is_healthy(self) -> bool:
+        if isinstance(self._healthy, Exception):
+            raise self._healthy
+        return self._healthy
+
+
+class _Balance:
+    def __init__(self, fraction: float | None | Exception) -> None:
+        self._fraction = fraction
+
+    async def remaining_fraction(self) -> float | None:
+        if isinstance(self._fraction, Exception):
+            raise self._fraction
+        return self._fraction
+
+
+@pytest.mark.parametrize(
+    ("healthy", "paths"),
+    [(True, ["/fila/"]), (False, ["/fila/fail"]), (RuntimeError("banco"), [])],
+)
+async def test_queue_signal(healthy: bool | Exception, paths: list[str]) -> None:
+    server = _Recorder()
+    await OperationalSignals(
+        reminders=_watchdog(server, "https://vigia.invalid/fila/"), queue=_Queue(healthy)
+    ).run()
+    assert server.paths == paths
+
+
+@pytest.mark.parametrize(
+    ("fraction", "paths"),
+    [
+        (0.9, ["/ia/"]),
+        (0.2, ["/ia/"]),
+        (0.1, ["/ia/fail"]),
+        (None, ["/ia/fail"]),
+        (RuntimeError("fora"), []),
+    ],
+)
+async def test_balance_signal(fraction: float | None | Exception, paths: list[str]) -> None:
+    server = _Recorder()
+    await OperationalSignals(
+        ai=_watchdog(server, "https://vigia.invalid/ia/"), balance=_Balance(fraction)
+    ).run()
+    assert server.paths == paths
+
+
+async def test_broken_reading_does_not_stop_the_other_checks() -> None:
+    server = _Recorder()
+    await OperationalSignals(
+        heartbeat=_watchdog(server),
+        reminders=_watchdog(server, "https://vigia.invalid/fila/"),
+        queue=_Queue(RuntimeError("banco")),
+        ai=_watchdog(server, "https://vigia.invalid/ia/"),
+        balance=_Balance(0.5),
+    ).run()
+    assert server.paths == ["/ping/token-muito-secreto", "/ia/"]
+
+
+@pytest.mark.parametrize(
+    ("data", "expected"),
+    [
+        ({"limit": 10, "limit_remaining": 1}, 0.1),
+        ({"limit": 10, "limit_remaining": 8}, 0.8),
+        ({"limit": 0, "limit_remaining": 0}, 0.0),
+        ({"limit": None, "limit_remaining": None}, None),
+    ],
+)
+async def test_openrouter_key_balance(
+    data: dict[str, float | None], expected: float | None
+) -> None:
+    requests: list[httpx.Request] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        requests.append(request)
+        return httpx.Response(200, json={"data": data})
+
+    balance = OpenRouterKeyBalance(SecretStr("chave-ia"), httpx.MockTransport(handler))
+    assert await balance.remaining_fraction() == expected
+    assert requests[0].url.path == "/api/v1/key"
+    assert requests[0].headers["authorization"] == "Bearer chave-ia"
+
+
+@pytest.mark.parametrize(
+    "response",
+    [
+        httpx.Response(401, json={}),
+        httpx.Response(200, json={"data": {}}),
+        httpx.Response(200, json={"data": {"limit": 10, "limit_remaining": None}}),
+        httpx.Response(200, text="não é json"),
+    ],
+)
+async def test_openrouter_key_balance_raises_when_it_cannot_measure(
+    response: httpx.Response,
+) -> None:
+    balance = OpenRouterKeyBalance(SecretStr("x"), httpx.MockTransport(lambda _: response))
+    with pytest.raises((httpx.HTTPError, ValueError)):
+        await balance.remaining_fraction()
