@@ -72,6 +72,7 @@ class ConfiguracaoSettings(LeituraConfiguracaoPort):
             "guildas_ativas": lambda: _booleano(settings.GUILDAS_ATIVAS),
             "guildas_bloqueio_dia8": lambda: _booleano(settings.GUILDAS_BLOQUEIO_DIA8),
             "muse_ativo": lambda: _booleano(settings.MUSE_ATIVO),
+            "ligar_whatsapp_ativo": lambda: _booleano(settings.LIGAR_WHATSAPP_ATIVO),
             "url_publica": lambda: _base_url(settings.URL_PUBLICA),
             "numero_tehia": lambda: _digits_or_none(settings.NUMERO_TEHIA),
             "numero_operador": lambda: _ou_nada(settings.NUMERO_OPERADOR),

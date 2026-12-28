@@ -12,6 +12,12 @@ from pydantic import AfterValidator, BaseModel, ConfigDict
 
 from tehia.apps.api.conclusao import CompletionResult
 from tehia.modulos.contas.dominio.access import WebSession
+from tehia.modulos.contas.dominio.whatsapp_link import (
+    ConfirmStatus,
+    IssueResult,
+    LinkState,
+    LinkView,
+)
 from tehia.modulos.desafios.providers.repository import ChallengeRepository
 from tehia.modulos.guildas.casos_de_uso.guilds import GuildService
 from tehia.modulos.salas.providers.repository import NoticeRepository, RoomRepository
@@ -40,6 +46,20 @@ class AccessPort(Protocol):
     ) -> None: ...
 
     async def email_of(self, user_id: UsuarioId) -> str | None: ...
+
+
+class WebWhatsapp(Protocol):
+    """O que as rotas usam do ``WhatsappLinking``."""
+
+    async def status(self, user_id: UsuarioId, now: datetime) -> LinkView: ...
+
+    async def issue(self, user_id: UsuarioId, now: datetime) -> IssueResult: ...
+
+    async def confirm(self, user_id: UsuarioId, now: datetime) -> ConfirmStatus: ...
+
+    async def cancel(self, user_id: UsuarioId) -> None: ...
+
+    async def unlink(self, user_id: UsuarioId) -> bool: ...
 
 
 class TaskItem(BaseModel):
@@ -81,6 +101,8 @@ class WebWork:
     """Segura o ``APAGAR`` até o commit; ``False`` se a conta já não existe."""
     lock_account_for_write: Callable[[UsuarioId], Awaitable[bool]]
     """Como ``lock_account``, para quem vai alterar a própria conta na transação."""
+    whatsapp: WebWhatsapp | None = None
+    """Não chame ``lock_account`` antes de ``confirm``: ele trava as duas contas na ordem."""
 
 
 WebScope = Callable[[], AbstractAsyncContextManager[WebWork]]
@@ -100,6 +122,10 @@ class WebDependencies:
     """Rotas de desafios; só são montadas com ``DESAFIOS_ATIVOS``."""
     room_router: APIRouter | None = None
     """Rotas de salas e avisos; só são montadas com ``SALAS_ATIVAS``."""
+    whatsapp_router: APIRouter | None = None
+    """Só montadas com ``LIGAR_WHATSAPP_ATIVO``."""
+    whatsapp_number: str | None = None
+    """Dígitos de ``NUMERO_TEHIA``, para o ``wa.me``."""
 
 
 def _encodable(value: str) -> str:
@@ -233,3 +259,25 @@ class UnsubscribeInput(_Input):
 
 class NoticeState(BaseModel):
     on: bool
+
+
+class PendingLinkOutput(BaseModel):
+    state: LinkState
+    expires_at: datetime
+    phone_suffix: str | None
+    merges_accounts: bool
+
+
+class WhatsappStatusOutput(BaseModel):
+    linked: bool
+    phone_suffix: str | None
+    pending: PendingLinkOutput | None
+
+
+class LinkCodeOutput(BaseModel):
+    code: str
+    message: str
+    """O texto a enviar: ``LIGAR <código>``."""
+    whatsapp_url: str | None
+    """``https://wa.me/...`` com o texto pronto; ``None`` sem ``NUMERO_TEHIA``."""
+    expires_at: datetime

@@ -54,6 +54,7 @@ services:
       - EMAIL_REMETENTE
       - DESAFIOS_ATIVOS
       - SALAS_ATIVAS
+      - LIGAR_WHATSAPP_ATIVO
     restart: unless-stopped
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=4)"]
@@ -130,6 +131,7 @@ services:
       - EMAIL_REMETENTE
       - DESAFIOS_ATIVOS
       - SALAS_ATIVAS
+      - LIGAR_WHATSAPP_ATIVO
       - DEMO_ATIVA
       - ESPACAMENTO_ENVIOS_SEGUNDOS
     restart: unless-stopped
