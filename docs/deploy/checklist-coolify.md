@@ -106,6 +106,7 @@ A lista completa repassada aos contêineres está em `docker-compose.prod.yml`; 
 | `CARDS_ATIVOS` / `CUTUCADA_ATIVA` | Não | `false` |
 | `BATERIA_ATIVA` / `BATERIA_ENCERRAMENTO` | Não | `false` / data `AAAA-MM-DD` (obrigatória se ativa) |
 | `ENQUETE_ATIVA` / `ROTEAMENTO_IA_ATIVO` / `ECO_ATIVO` / `DEMO_ATIVA` | Não | manter `false` |
+| `CONVERSA_IA_ATIVA` / `CONVERSA_IA_NUMEROS` / `CONVERSA_IA_LIMITE_DIARIO` | Não | `false`; ao ligar, informar os números liberados (começar pelo do dono). Sem número na lista, ninguém usa. Limite padrão: 60 por dia |
 | `ECO_DESTINO_TESTE` | Não | não definir em produção |
 | `CAPTURA_IA_LIMITE_DIARIO` | Não | 20 |
 | `ESPACAMENTO_ENVIOS_SEGUNDOS` | Não | 2 (só o `worker`) |

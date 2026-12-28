@@ -9,7 +9,6 @@ from uuid import UUID
 from tehia.shared.conversa.acoes import (
     Acao,
     Agendar,
-    Cancelar,
     ChaveTexto,
     EnviarTexto,
     RegistrarEvento,
@@ -20,6 +19,7 @@ from tehia.shared.conversa.entrada import Entrada, EventoProativo
 from tehia.shared.conversa.estado import DadosEstado
 from tehia.shared.conversa.maquina import FluxoPorPassos
 from tehia.shared.conversa.progresso import progress_messages
+from tehia.shared.conversa.reminders import MAX_RECOVERIES, cancel_future_reminders
 from tehia.shared.erros import Erro
 from tehia.shared.portas.canal import RespostaOpcao
 from tehia.shared.portas.leitura_configuracao import LeituraConfiguracaoPort
@@ -39,8 +39,6 @@ _LIMITE_EXPIRACAO: Final = timedelta(hours=2)
 _VALIDADE_PERGUNTA: Final = timedelta(hours=12)
 # Folga normal de fila; acima disso o toque é uma recuperação de atraso.
 _TOLERANCIA_ATRASO: Final = timedelta(minutes=5)
-# Quantas vezes um toque atrasado pode trocar de vaga (nova indisponibilidade).
-_RESERVAS_MAXIMAS: Final = 2
 _CHAVE_ESPACAMENTO: Final = "lembrete.espacamento_recuperacao_minutos"
 _INTERVALO_NORMAL_MINUTOS: Final = 30
 
@@ -124,19 +122,6 @@ def _escolha_opcao(entrada: RespostaOpcao) -> str | None:
         if candidato in {"1", "2", "3"}:
             return candidato
     return None
-
-
-def _cancelar_futuros(tarefa_id: UUID, toque: int) -> list[Cancelar]:
-    """Cancela todas as chaves que o fluxo pode ter pendentes para o próximo toque.
-
-    Os toques são encadeados, então nunca há job além de ``toque + 1``.
-    """
-    if toque >= TOQUES_MAXIMOS:
-        return []
-    base = f"lembrete.{tarefa_id}.{toque + 1}"
-    sufixos = ["", ".adiado"]
-    sufixos += [f".recuperado{n}" for n in range(1, _RESERVAS_MAXIMAS + 1)]
-    return [Cancelar(chave=base + sufixo) for sufixo in sufixos]
 
 
 class ConclusaoSemPontos:
@@ -326,7 +311,7 @@ class FluxoLembrete(FluxoPorPassos):
         espacamento = self._espacamento_recuperacao()
         if espacamento is None:
             return [RegistrarEvento(TipoEvento(_TIPO_RECUPERACAO_DESATIVADA), dados)]
-        if lido.reservas >= _RESERVAS_MAXIMAS:
+        if lido.reservas >= MAX_RECOVERIES:
             return [RegistrarEvento(TipoEvento(_TIPO_EXPIRADO), dados)]
         limite = lido.devido_em + _LIMITE_EXPIRACAO
         vaga = await self._tarefas.reservar_recuperacao(
@@ -375,7 +360,7 @@ class FluxoLembrete(FluxoPorPassos):
         tarefa_id = lembrete.tarefa_id
         toque = lembrete.toque
         agora = contexto.agora
-        cancelar = _cancelar_futuros(tarefa_id, toque)
+        cancelar = cancel_future_reminders(tarefa_id, toque)
         # Registra a resposta para zerar a sequência sem resposta
         await self._tarefas.registrar_resposta(contexto.usuario.id, tarefa_id, agora)
         if escolha == "1":

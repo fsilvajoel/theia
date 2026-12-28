@@ -18,17 +18,20 @@ from tests.integracao.conversa_conjunto.harness import Outcome, RoundTrips, run_
 
 pytestmark = pytest.mark.integracao
 
-DELIVERED_PHASE = 1
+DELIVERED_PHASE = 3
+
+
+def database_url() -> str:
+    return os.environ.get(
+        "TEHIA_TEST_DATABASE_URL", "postgresql+psycopg://tehia:tehia@localhost:5433/tehia"
+    )
 
 
 @pytest.fixture
 async def database() -> AsyncIterator[tuple[async_sessionmaker[AsyncSession], RoundTrips]]:
     engine = criar_engine(
         Settings(
-            DATABASE_URL=os.environ.get(
-                "TEHIA_TEST_DATABASE_URL",
-                "postgresql+psycopg://tehia:tehia@localhost:5433/tehia",
-            ),
+            DATABASE_URL=database_url(),
             EVOLUTION_API_KEY="x",
             WEBHOOK_APIKEY="x",
             CHAVE_MESTRA="x",
@@ -59,9 +62,21 @@ async def test_conversation_set(
     database: tuple[async_sessionmaker[AsyncSession], RoundTrips],
 ) -> None:
     sessions, trips = database
-    outcomes = [await run_case(case, sessions, trips) for case in CASES]
+    outcomes = [await run_case(case, sessions, trips, smart=case.phase == 3) for case in CASES]
     print(_report(outcomes))  # noqa: T201
     broken = [o.case.name for o in outcomes if o.failures and o.case.phase <= DELIVERED_PHASE]
     wrong = [o.case.name for o in outcomes if o.wrong_completion]
     assert not broken, _report(outcomes)
     assert not wrong, f"concluiu a tarefa errada: {wrong}"
+
+
+async def test_interpreter_on_does_not_change_what_code_already_understands(
+    database: tuple[async_sessionmaker[AsyncSession], RoundTrips],
+) -> None:
+    """Com a flag ligada e a IA sem nada a dizer, o conjunto se comporta igual."""
+    sessions, trips = database
+    outcomes = [
+        await run_case(case, sessions, trips, smart=True) for case in CASES if case.phase < 3
+    ]
+    broken = [o for o in outcomes if o.failures]
+    assert not broken, _report(outcomes)

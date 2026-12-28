@@ -7,6 +7,10 @@ audio_falhou = "Não consegui ouvir esse áudio agora. Pode mandar de novo ou es
 midia = "Ainda não consigo ver fotos, figurinhas nem arquivos. Pode me contar por texto ou áudio?"
 
 [conversa]
+data_passada = "Esse horário não dá: já passou ou está longe demais. Para quando fica?"
+fora_do_escopo = "Isso eu não faço, mas posso anotar para você."
+qual_delas = """Qual delas? Me diga o nome e o novo horário.
+{resumo}"""
 ack_agradecimento = "Por nada! Quando precisar, é só mandar."
 ack_lembrete = "Combinado. Quando terminar, é só mandar FIZ."
 deixado = "Tudo bem, deixei pra lá."
@@ -98,6 +102,7 @@ APAGAR: apaga os seus dados.
 PAUSAR: pausa os lembretes.
 VOLTAR: volta com os lembretes.
 LISTA: mostra as suas tarefas.
+DESFAZ: volta a última mudança.
 FIZ: marca uma tarefa como feita.
 PROGRESSO: mostra seus dias ativos.
 PESO: muda o peso de uma tarefa.
@@ -108,6 +113,7 @@ APAGAR: apaga os seus dados.
 PAUSAR: pausa os lembretes.
 VOLTAR: volta com os lembretes.
 LISTA: mostra as suas tarefas.
+DESFAZ: volta a última mudança.
 FIZ: marca uma tarefa como feita.
 PROGRESSO: mostra seus dias ativos.
 DESAFIO: mostra o seu desafio e marca o dia.
@@ -120,6 +126,7 @@ PAUSAR: pausa os lembretes.
 VOLTAR: volta com os lembretes.
 PESO: muda o peso de uma tarefa.
 LISTA: mostra as suas tarefas.
+DESFAZ: volta a última mudança.
 FIZ: marca uma tarefa como feita.
 AJUDA: mostra esta lista."""
 lista_com_desafio = """Estes são os comandos:
@@ -128,6 +135,7 @@ PAUSAR: pausa os lembretes.
 VOLTAR: volta com os lembretes.
 PESO: muda o peso de uma tarefa.
 LISTA: mostra as suas tarefas.
+DESFAZ: volta a última mudança.
 FIZ: marca uma tarefa como feita.
 DESAFIO: mostra o seu desafio e marca o dia.
 AJUDA: mostra esta lista."""
@@ -137,6 +145,22 @@ vazia = "Você não tem tarefas pendentes. Quando lembrar de algo, é só mandar
 resumo = """Suas tarefas:
 {resumo}
 Para marcar, responda FIZ e o número."""
+
+[comandos.desfazer]
+feito = """Desfiz:
+{resumo}"""
+nada = "Não há nada recente para desfazer."
+conclusao = "Você marcou uma tarefa como feita depois disso, e marcação eu ainda não desfaço. Não mexi em nada."
+
+[comandos.remover]
+pergunta = """Qual você quer tirar? Uma de cada vez.
+{resumo}
+Responda com o número, ou mande cancelar."""
+feito = "Tirei \"{tarefa}\" da sua lista. Se não era isso, mande DESFAZ."
+indisponivel = "Não consegui tirar essa tarefa. Mande LISTA para ver de novo."
+
+[comandos.remarcar]
+feito = "Remarquei \"{tarefa}\" para {quando}. Se não era isso, mande DESFAZ."
 
 [comandos.concluir]
 sem_tarefa = "Nada pendente por aqui agora. Quando surgir algo, é só mandar."
@@ -157,6 +181,10 @@ cancelado = "Tudo bem, não mudei nada."
 indisponivel = "Não consegui mudar essa tarefa. Mande PESO para ver a lista de novo."
 
 [captura]
+anotado = """Anotei:
+{resumo}
+Se não era isso, mande DESFAZ."""
+ja_salvo = "Já está anotado. Para ver a lista, mande LISTA."
 ia_fora = "Estou com dificuldade para entender agora. Mande LISTA para ver suas tarefas, ou tente de novo em instantes."
 limite = "Por hoje cheguei no meu limite de mensagens livres. LISTA e FIZ continuam funcionando."
 confirmar = """Entendi assim:
@@ -462,7 +490,7 @@ web = "Seus desafios estão aqui: {link}"
 mudou = "Essa opção não vale mais. Mande DESAFIO para ver de novo."
 
 [turmas]
-promovido = "Abriu uma vaga na turma e ela é sua. Quando quiser começar, é só me chamar por aqui."
+promovido = "Abriu uma vaga na turma e ela é sua. Para começar, me mande um oi e terminamos o seu cadastro."
 
 [web.email]
 assunto = "Seu link para entrar na Tehia"

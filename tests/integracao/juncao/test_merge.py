@@ -623,6 +623,7 @@ async def test_survivor_conversation_and_reminders_are_untouched(db: Database) -
     for table, column in (
         ("estado_conversa", "usuario_id"),
         ("perguntas", "usuario_id"),
+        ("acoes_desfazer", "usuario_id"),
         ("muse_link_codes", "user_id"),
         ("whatsapp_link_attempts", "user_id"),
     ):

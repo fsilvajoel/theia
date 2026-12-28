@@ -17,6 +17,7 @@ from tehia.shared.conversa.estado import EstadoConversa
 from tehia.shared.conversa.goal_command import parse_goal_command
 from tehia.shared.conversa.guilds import parse_guild_command
 from tehia.shared.conversa.nudge import is_send_for_me
+from tehia.shared.conversa.remove_command import parse_remove
 from tehia.shared.conversa.whatsapp_link import LINK_FLOW, parse_link_command
 from tehia.shared.portas.canal import MensagemRecebida
 
@@ -80,6 +81,10 @@ COMANDOS_PADRAO: Final[Mapping[str, str]] = MappingProxyType(
             "listar",
         ),
         **dict.fromkeys(
+            ("desfaz", "desfazer", "desfaca", "desfaz isso", "desfaz ai", "volta atras"),
+            "desfazer",
+        ),
+        **dict.fromkeys(
             (
                 "menu",
                 "comandos",
@@ -97,7 +102,8 @@ _VOLTAR: Final = "voltar"
 _CUTUCADA: Final = "cutucada"
 _CONCLUIR: Final = "concluir"
 # Fluxos que só fazem sentido para quem já se cadastrou.
-_AFTER_SIGNUP: Final = frozenset({"listar"})
+_AFTER_SIGNUP: Final = frozenset({"listar", "desfazer"})
+_REMOVE: Final = "remover"
 _GUILDA: Final = "guilda"
 # Comandos que só existem com a chave ligada: nome do fluxo -> chave.
 _CHAVE_DO_COMANDO: Final[Mapping[str, str]] = MappingProxyType(
@@ -171,6 +177,16 @@ class EtapaComando:
             if estado is not None and estado.fluxo == _CONCLUIR and not done.bare:
                 return None  # a escolha é da lista mostrada: o próprio fluxo responde
             nome = self.registro.comandos.get("fiz")
+        if (
+            nome is None
+            and registered
+            and not entrada.encaminhada
+            and self.registro.obter(_REMOVE) is not None
+            # Com uma lista a confirmar, "tira o pão" ajusta a lista, não o que já foi salvo.
+            and not (estado is not None and estado.fluxo == "captura" and "n" in estado.dados)
+            and parse_remove(entrada.texto)
+        ):
+            nome = _REMOVE
         if nome is None and is_send_for_me(entrada.texto):
             nome = _CUTUCADA
         if nome is None and parse_guild_command(entrada.texto) is not None:

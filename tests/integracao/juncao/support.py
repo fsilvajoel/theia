@@ -286,6 +286,8 @@ class Database:
             "INSERT INTO perguntas (id, usuario_id, fluxo, opcoes, criada_em, expira_em) "
             "VALUES (:id, :u, 'f', '[1, 2]', :now, :now)",
             "INSERT INTO acoes_executadas (chave) VALUES (:key)",
+            "INSERT INTO acoes_desfazer (usuario_id, entradas, criada_em, expira_em) "
+            "VALUES (:u, '[]', :now, :now)",
             "INSERT INTO agendamentos (chave, job_id) VALUES (:key, '1')",
             "INSERT INTO sequencias (usuario_id, atual, maior) VALUES (:u, 1, 1)",
             "INSERT INTO dias (usuario_id, dia_local, pontos) VALUES (:u, CAST(:day AS TEXT), 1)",

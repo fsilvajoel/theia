@@ -28,7 +28,7 @@ _GREETINGS: Final = frozenset(
     {"oi", "oie", "ola", "opa", "bom dia", "boa tarde", "boa noite", "e ai", "eai"}
 )
 _GREETING_TAILS: Final = ("", " tehia", " tudo bem", " tudo bom")
-_GIVE_UP: Final = frozenset(
+GIVE_UP: Final = frozenset(
     {
         "cancela",
         "cancelar",
@@ -44,28 +44,34 @@ _GIVE_UP: Final = frozenset(
     }
 )
 # Fluxos de que se sai falando; cadastro, apagar e ligar têm confirmação própria.
-_LEAVABLE: Final = frozenset({"captura", "concluir", "peso", "meta"})
+_LEAVABLE: Final = frozenset({"captura", "concluir", "remover", "peso", "meta"})
 # Estes já respondem a "cancelar" com o texto deles.
-_OWN_CANCEL: Final = frozenset({"concluir", "peso"})
+_OWN_CANCEL: Final = frozenset({"concluir", "remover", "peso"})
+_UNDO_FLOW: Final = "desfazer"
+# Logo depois de anotar, sem nada em aberto, estas desfazem (o fluxo confere se é recente).
+_CANCEL_LAST: Final = frozenset(
+    {"cancela", "cancelar", "cancela isso", "deixa pra la", "deixa para la", "esquece isso"}
+)
 _DONE_FLOW: Final = "concluir"
+_LIST_STEPS: Final = frozenset({"concluir", "remover"})
 _NEW_SUBJECT_WORDS: Final = 3
 _LEFT = ChaveTexto("conversa.deixado")
 _HELLO = ChaveTexto("captura.sem_tarefa")
 
 
-def _is_greeting(text: str) -> bool:
+def is_greeting(text: str) -> bool:
     plain = " ".join(fold(text.replace(",", " ")).split())
     return any(plain == g + tail for g in _GREETINGS for tail in _GREETING_TAILS)
 
 
-def _idle(state: EstadoConversa | None) -> bool:
+def is_idle(state: EstadoConversa | None) -> bool:
     """Nada esperando resposta: sem estado ou só à espera de uma primeira tarefa."""
     if state is None or state.dados.get(PASSIVE) is True:
         return True
     return state.fluxo == "captura" and "n" not in state.dados
 
 
-def _left_the_list(entrada: MensagemRecebida, state: EstadoConversa) -> bool:
+def left_the_list(entrada: MensagemRecebida, state: EstadoConversa) -> bool:
     """Com a lista na tela, a mensagem não escolhe item nenhum: é outro assunto."""
     if entrada.encaminhada:
         return True
@@ -98,13 +104,16 @@ class EtapaPapo:
             return None
         if contexto.usuario.status in ("novo", "em_cadastro"):
             return None
-        if _is_greeting(entrada.texto) and _idle(estado):
+        if is_greeting(entrada.texto) and is_idle(estado):
             return Decisao(etapa=self.nome, acoes=[EnviarTexto(_HELLO), LimparEstado()])
+        phrase = fold(entrada.texto)
+        undo = self.registro.obter(_UNDO_FLOW)
+        if phrase in _CANCEL_LAST and is_idle(estado) and undo is not None:
+            return await _iniciar(undo, entrada, contexto, self.nome, _UNDO_FLOW)
         if estado is None or estado.dados.get(PASSIVE) is True:
             return None
-        phrase = fold(entrada.texto)
         if (
-            phrase in _GIVE_UP
+            phrase in GIVE_UP
             and estado.fluxo in _LEAVABLE
             and not (phrase == "cancelar" and estado.fluxo in _OWN_CANCEL)
         ):
@@ -117,7 +126,7 @@ class EtapaPapo:
                 ],
             )
         # Vem depois dos comandos: aqui só chega o que não é comando.
-        if estado.fluxo == _DONE_FLOW and _left_the_list(entrada, estado):
+        if estado.fluxo in _LIST_STEPS and left_the_list(entrada, estado):
             name = self.config.get("fluxo_padrao") or "captura"
             flow = self.registro.obter(name)
             if flow is None:

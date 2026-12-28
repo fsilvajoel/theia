@@ -43,6 +43,28 @@ class AlteracaoPeso(Protocol):
         ...
 
 
+class EditableTasks(Protocol):
+    """O que o núcleo de ações precisa para remover, remarcar e desfazer."""
+
+    async def por_id(self, tarefa_id: TarefaId) -> Tarefa | None: ...
+
+    async def discard_pending(self, usuario_id: UsuarioId, tarefa_id: TarefaId) -> bool: ...
+
+    async def restore(self, user_id: UsuarioId, task_id: TarefaId) -> bool:
+        """Volta a pendente só a tarefa da pessoa que foi descartada."""
+        ...
+
+    async def set_due(
+        self, user_id: UsuarioId, task_id: TarefaId, due: datetime | None, touch: int | None
+    ) -> bool:
+        """Muda o horário de tarefa pendente e reinicia o registro dos toques em ``touch``."""
+        ...
+
+    async def reminder_touch(self, user_id: UsuarioId, task_id: TarefaId) -> int | None: ...
+
+    async def completed_after(self, user_id: UsuarioId, instant: datetime) -> bool: ...
+
+
 class ConclusaoTarefas(Protocol):
     async def concluir(
         self, usuario_id: UsuarioId, tarefa_id: TarefaId, agora: datetime

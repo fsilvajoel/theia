@@ -90,7 +90,7 @@ class DoneFlow(FluxoPorPassos):
         if command is not None and command.words:
             found = matching(command.words, [t.descricao for t in pendentes])
             if len(found) == 1:
-                return await self._conclude([pendentes[found[0]].id], contexto)
+                return await self.conclude([pendentes[found[0]].id], contexto)
             if found:  # mais de uma parecida: pergunta só entre elas
                 pendentes = [pendentes[i] for i in found]
         return Ok(self._ask_task(pack_tasks(pendentes, contexto.agora + _VALIDADE)))
@@ -115,9 +115,9 @@ class DoneFlow(FluxoPorPassos):
         if not indices:
             return Ok(self._ask_task(estado.dados))
         ids = [UUID(str(estado.dados[f"t{i}_id"])) for i in indices]
-        return await self._conclude(ids, contexto)
+        return await self.conclude(ids, contexto)
 
-    async def _conclude(
+    async def conclude(
         self, ids: Sequence[UUID], contexto: Contexto
     ) -> Resultado[list[Acao], list[Erro]]:
         progress: CompletionProgress | None = None

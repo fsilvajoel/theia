@@ -2,12 +2,24 @@ from datetime import datetime
 from uuid import UUID
 
 from sqlalchemy import CheckConstraint, DateTime, Index, SmallInteger, Text
+from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.dialects.postgresql import UUID as PGUUID
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
 
 class Base(DeclarativeBase):
     pass
+
+
+class UndoRecordModel(Base):
+    """Espelho da tabela ``acoes_desfazer`` (migração 0038): só ids e horários."""
+
+    __tablename__ = "acoes_desfazer"
+
+    usuario_id: Mapped[UUID] = mapped_column(PGUUID(as_uuid=True), primary_key=True)
+    entradas: Mapped[list[dict[str, str | int | None]]] = mapped_column(JSONB, nullable=False)
+    criada_em: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    expira_em: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
 
 
 class TarefaModelo(Base):

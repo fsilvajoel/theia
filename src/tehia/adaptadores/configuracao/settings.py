@@ -62,6 +62,9 @@ class ConfiguracaoSettings(LeituraConfiguracaoPort):
         self._settings = settings
         leitores: dict[str, Callable[[], str | None]] = {
             "roteamento_ia_ativo": lambda: _booleano(settings.ROTEAMENTO_IA_ATIVO),
+            "conversa_ia_ativa": lambda: _booleano(settings.CONVERSA_IA_ATIVA),
+            "conversa_ia_numeros": lambda: _ou_nada(settings.CONVERSA_IA_NUMEROS),
+            "conversa.ia_limite_diario": lambda: str(settings.CONVERSA_IA_LIMITE_DIARIO),
             "bateria_ativa": lambda: self._bateria_ativa(),
             "bateria_encerramento": lambda: _normaliza_data_encerramento(
                 settings.BATERIA_ENCERRAMENTO

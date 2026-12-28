@@ -17,6 +17,7 @@ from tehia.modulos.captura.tarefa.infra.modelo import TarefaModelo
 from tehia.modulos.captura.tarefa.providers.repositorio import (
     AlteracaoPeso,
     ConclusaoTarefas,
+    EditableTasks,
     RepositorioTarefas,
 )
 from tehia.shared.ids import UsuarioId
@@ -31,7 +32,7 @@ from tehia.shared.portas.lembretes import (
 
 
 class RepositorioTarefasSQL(
-    RepositorioTarefas, AlteracaoPeso, ConclusaoTarefas, LembretesTarefasPort
+    RepositorioTarefas, AlteracaoPeso, ConclusaoTarefas, LembretesTarefasPort, EditableTasks
 ):
     """Repositório de tarefas sobre uma ``AsyncSession``.
 
@@ -133,6 +134,55 @@ class RepositorioTarefasSQL(
             .returning(TarefaModelo.id)
         )
         return resultado.scalar_one_or_none() is not None
+
+    async def restore(self, user_id: UsuarioId, task_id: TarefaId) -> bool:
+        result = await self._sessao.execute(
+            update(TarefaModelo)
+            .where(
+                TarefaModelo.id == task_id,
+                TarefaModelo.usuario_id == user_id,
+                TarefaModelo.status == StatusTarefa.DESCARTADA.value,
+            )
+            .values(status=StatusTarefa.PENDENTE.value)
+            .returning(TarefaModelo.id)
+        )
+        return result.scalar_one_or_none() is not None
+
+    async def set_due(
+        self, user_id: UsuarioId, task_id: TarefaId, due: datetime | None, touch: int | None
+    ) -> bool:
+        result = await self._sessao.execute(
+            update(TarefaModelo)
+            .where(
+                TarefaModelo.id == task_id,
+                TarefaModelo.usuario_id == user_id,
+                TarefaModelo.status == StatusTarefa.PENDENTE.value,
+            )
+            .values(
+                quando=due,
+                lembrete_toque=touch,
+                lembrete_em=None,
+                lembrete_respondido_em=None,
+                lembrete_recuperacao_em=None,
+            )
+            .returning(TarefaModelo.id)
+        )
+        return result.scalar_one_or_none() is not None
+
+    async def reminder_touch(self, user_id: UsuarioId, task_id: TarefaId) -> int | None:
+        return await self._sessao.scalar(
+            select(TarefaModelo.lembrete_toque).where(
+                TarefaModelo.id == task_id, TarefaModelo.usuario_id == user_id
+            )
+        )
+
+    async def completed_after(self, user_id: UsuarioId, instant: datetime) -> bool:
+        found = await self._sessao.scalar(
+            select(TarefaModelo.id)
+            .where(TarefaModelo.usuario_id == user_id, TarefaModelo.concluida_em > instant)
+            .limit(1)
+        )
+        return found is not None
 
     async def alterar_peso(
         self, usuario_id: UsuarioId, tarefa_id: TarefaId, peso: PesoTarefa

@@ -17,7 +17,6 @@ from tehia.modulos.captura.tarefa.dominio.tarefa import NovaTarefa, Origem
 from tehia.modulos.captura.tarefa.providers.repositorio import RepositorioTarefas
 from tehia.shared.conversa.acoes import (
     Acao,
-    Agendar,
     ChaveTexto,
     EnviarTexto,
     LimparEstado,
@@ -27,10 +26,12 @@ from tehia.shared.conversa.contexto import Contexto
 from tehia.shared.conversa.entrada import Entrada
 from tehia.shared.conversa.estado import AWAITS_CONFIRMATION, DadosEstado, EstadoConversa
 from tehia.shared.conversa.maquina import FluxoPorPassos
+from tehia.shared.conversa.reminders import schedule_reminder
 from tehia.shared.erros import Erro
 from tehia.shared.ids import UsuarioId
 from tehia.shared.peso_tarefa import PesoTarefa
 from tehia.shared.portas.canal import MensagemRecebida, RespostaOpcao
+from tehia.shared.portas.task_actions import TaskActionsPort
 from tehia.shared.resultado import Err, Ok, Resultado
 
 
@@ -51,6 +52,8 @@ class ExtratorTarefas(Protocol):
 
 
 _CONFIRMAR = ChaveTexto("captura.confirmar")
+_NOTED = ChaveTexto("captura.anotado")
+_ALREADY_SAVED = ChaveTexto("captura.ja_salvo")
 _CONFIRMAR_ENCAMINHADA = ChaveTexto("captura.encaminhada.confirmar")
 _OPCAO_SALVAR = ChaveTexto("captura.opcao_salvar")
 _OPCAO_MUDAR = ChaveTexto("captura.opcao_mudar")
@@ -220,8 +223,14 @@ class FluxoCaptura(FluxoPorPassos):
         tarefas: RepositorioTarefas,
         *,
         show_weight: bool = True,
+        actions: TaskActionsPort | None = None,
     ) -> None:
-        """Sem ``show_weight`` (jogo único), o peso é gravado mas nunca mostrado."""
+        """Sem ``show_weight`` (jogo único), o peso é gravado mas nunca mostrado.
+
+        Com ``actions``, a tarefa da própria pessoa é salva direto, com "desfaz";
+        a encaminhada continua pedindo confirmação. Sem ele, tudo confirma.
+        """
+        self._actions = actions
         self._extrator = extrator
         self._tarefas = tarefas
         self._show_weight = show_weight
@@ -233,7 +242,25 @@ class FluxoCaptura(FluxoPorPassos):
             return Ok([EnviarTexto(_PEDIR_TEXTO), self.salvar("aguardando_texto", {})])
         return Ok(await self._extrair(entrada, contexto))
 
+    async def _follow_up(self, entrada: MensagemRecebida, contexto: Contexto) -> list[Acao] | None:
+        """ "sim" e "e leite" logo depois de anotar, sem IA."""
+        if self._actions is None or entrada.encaminhada:
+            return None
+        item = _appended(entrada)
+        confirms = _quer_salvar(entrada) or _normalizar_frase(entrada.texto) == "1"
+        if not (confirms or item) or not await self._actions.recent_creation(
+            contexto.usuario.id, contexto.agora
+        ):
+            return None
+        if item is None:
+            return [EnviarTexto(_ALREADY_SAVED), LimparEstado()]
+        origin = Origem.AUDIO if entrada.tipo == "audio" else Origem.TEXTO
+        return await self._salvar_tarefas([TarefaExtraida(item)], origin, contexto, direct=True)
+
     async def _extrair(self, entrada: MensagemRecebida, contexto: Contexto) -> list[Acao]:
+        followed = await self._follow_up(entrada, contexto)
+        if followed is not None:
+            return followed
         if entrada.encaminhada:
             # Encaminhada: "agora" do prompt é quando foi recebida, não o
             # processamento. Texto e áudio seguem com a referência padrão.
@@ -257,6 +284,8 @@ class FluxoCaptura(FluxoPorPassos):
             _log.info("captura.sem_tarefas")
             # Sem tarefa na mensagem (ex.: "oi"): convida a mandar e espera o texto.
             return [EnviarTexto(_SEM_TAREFA), self.salvar("aguardando_texto", {})]
+        if self._actions is not None and origem is not Origem.ENCAMINHADA:
+            return await self._salvar_tarefas(resultado.valor, origem, contexto, direct=True)
         return self._confirmar(resultado.valor, origem, contexto)
 
     async def _revisar(
@@ -506,26 +535,27 @@ class FluxoCaptura(FluxoPorPassos):
         return Ok([confirmacao_peso, *acoes_confirmacao])
 
     async def _salvar_tarefas(
-        self, tarefas: Sequence[TarefaExtraida], origem: Origem, contexto: Contexto
+        self,
+        tarefas: Sequence[TarefaExtraida],
+        origem: Origem,
+        contexto: Contexto,
+        *,
+        direct: bool = False,
     ) -> list[Acao]:
         novas = [NovaTarefa(t.descricao, origem, t.peso, t.quando) for t in tarefas]
         criadas = await self._tarefas.criar(contexto.usuario.id, novas, contexto.agora)
-        acoes: list[Acao] = [
-            Agendar(
-                chave=f"lembrete.{tarefa.id}.1",
-                quando=tarefa.quando,
-                fluxo="lembrete",
-                tipo="lembrete.toque",
-                dados={
-                    "tarefa_id": str(tarefa.id),
-                    "toque": 1,
-                    # Horário já passado na captura não é atraso a recuperar.
-                    "devido_em": max(tarefa.quando, contexto.agora).isoformat(),
-                },
+        if self._actions is not None:
+            await self._actions.record_created(
+                contexto.usuario.id, [t.id for t in criadas], contexto.agora
             )
+        acoes: list[Acao] = [
+            schedule_reminder(tarefa.id, tarefa.quando, contexto.agora)
             for tarefa in criadas
             if tarefa.quando is not None
         ]
+        if direct:
+            resumo = _resumo(tarefas, contexto.usuario.fuso, self._show_weight)
+            return [*acoes, EnviarTexto(_NOTED, {"resumo": resumo}), LimparEstado()]
         return [*acoes, EnviarTexto(_SALVO), LimparEstado()]
 
 

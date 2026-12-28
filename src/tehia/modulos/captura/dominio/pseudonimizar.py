@@ -14,6 +14,9 @@ from pathlib import Path
 from zoneinfo import ZoneInfo
 
 from tehia.modulos.captura.dominio.schema_extracao import TarefaExtraida
+from tehia.shared.pseudonimizar import pseudonimizar
+
+__all__ = ["VERSAO_PROMPT", "VERSAO_PROMPT_REVISAO", "pseudonimizar", "renderizar_prompt"]
 
 VERSAO_PROMPT = "v2"
 VERSAO_PROMPT_REVISAO = "rev-v1"
@@ -22,17 +25,6 @@ _PASTA_PROMPTS = Path(__file__).resolve().parent.parent / "prompts"
 _ARQUIVO_PROMPT = _PASTA_PROMPTS / "extrair_tarefas.md"
 _ARQUIVO_PROMPT_REVISAO = _PASTA_PROMPTS / "revisar_tarefas.md"
 _MARCADOR = re.compile(r"\{(agora_iso|fuso|pendentes|texto)\}")
-
-_EMAIL = re.compile(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+")
-_TELEFONE = re.compile(
-    r"(?<![\w-])(?:\+?55[\s-]?)?(?:\(\d{2}\)|\d{2})?[\s-]?9?\d{4}[\s-]?\d{4}(?![\w-])"
-)
-
-
-def pseudonimizar(texto: str) -> str:
-    """Troca e-mails por ``[EMAIL]`` e telefones por ``[TELEFONE]``."""
-    sem_email = _EMAIL.sub("[EMAIL]", texto)
-    return _TELEFONE.sub("[TELEFONE]", sem_email)
 
 
 def _lista_em_json(pendentes: Sequence[TarefaExtraida], fuso: str) -> str:

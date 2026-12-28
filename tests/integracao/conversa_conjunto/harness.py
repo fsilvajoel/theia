@@ -53,6 +53,8 @@ class Say:
     text: str
     ai: tuple[Task, ...] = ()
     forwarded: bool = False
+    plan: tuple[dict[str, object], ...] = ()
+    """Ações que a IA falsa devolve ao interpretador; vazio é "nada"."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -94,7 +96,7 @@ class Case:
     lacks: tuple[str, ...] = ()
     """Chaves de texto que a resposta ao último passo não pode trazer."""
     phase: int = 1
-    """1: tem de passar sem IA nova. 2 e 3: dependem das próximas fases."""
+    """1 e 2: sem IA nova. 3: com o interpretador ligado."""
     ai_down: bool = False
     no_ai_calls: bool = False
 
@@ -106,6 +108,7 @@ class ScriptedAI:
     answer: tuple[Task, ...] = ()
     down: bool = False
     calls: int = 0
+    plan: tuple[dict[str, object], ...] = ()
 
     def completar(
         self, prompt: str, schema: dict[str, object]
@@ -113,6 +116,8 @@ class ScriptedAI:
         self.calls += 1
         if self.down:
             return Err(ErroIA(codigo="timeout", mensagem="demorou"))
+        if "acoes" in json.dumps(schema):
+            return Ok({"acoes": list(self.plan) or [{"tipo": "nada"}]})
         tasks: list[object] = [
             {"descricao": t.text, "quando": t.when, "peso": t.weight} for t in self.answer
         ]
@@ -191,11 +196,17 @@ CONFUSED = (
 
 
 async def run_case(
-    case: Case, sessions: async_sessionmaker[AsyncSession], trips: RoundTrips
+    case: Case,
+    sessions: async_sessionmaker[AsyncSession],
+    trips: RoundTrips,
+    *,
+    smart: bool = False,
 ) -> Outcome:
     textos = Textos.carregar()
     clock = FakeRelogio(AGORA)
     config = FakeConfiguracao()
+    if smart:
+        config = FakeConfiguracao({"conversa_ia_ativa": "true", "conversa_ia_numeros": "*"})
     ai = ScriptedAI(down=case.ai_down)
     channel = OrderedChannel()
     worker = MotorPorSessao(
@@ -248,6 +259,7 @@ async def run_case(
             message_ids.append(message_id)
             sent_before, trips_before = len(channel.outbox), trips.total
             ai.answer = step.ai if isinstance(step, Say) else ()
+            ai.plan = step.plan if isinstance(step, Say) else ()
             entry: MensagemRecebida | EventoProativo
             if isinstance(step, Remind):
                 entry = EventoProativo(
