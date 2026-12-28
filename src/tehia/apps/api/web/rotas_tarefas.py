@@ -9,10 +9,18 @@ from fastapi import APIRouter, Response
 
 from tehia.apps.api.conclusao import CompletionStatus
 from tehia.modulos.contas.dominio.access import WebSession
-from tehia.shared.dias_ativos import celebration, current_streak
+from tehia.shared.dias_ativos import celebration, current_streak, longest_streak, milestones
 from tehia.shared.tempo import dia_local
 
-from .contratos import CompletionOutput, ProgressOutput, TaskInput, TaskItem, TaskList
+from .contratos import (
+    CompletionOutput,
+    GameOutput,
+    MilestoneOutput,
+    ProgressOutput,
+    TaskInput,
+    TaskItem,
+    TaskList,
+)
 from .seguranca import ApiError, Context, Registered, WebContext
 
 router: Final = APIRouter(prefix="/api")
@@ -20,6 +28,7 @@ router: Final = APIRouter(prefix="/api")
 MAX_TASK_TEXT: Final = 120
 MAX_PENDING_TASKS: Final = 200
 _RECENT_DAYS: Final = 30
+_HISTORY_DAYS: Final = 84
 
 
 def _today(context: WebContext, session: WebSession) -> date:
@@ -101,4 +110,27 @@ async def progress(session: Registered, context: Context) -> ProgressOutput:
         active_last_30=sum(day >= first_recent for day in days),
         streak=current_streak(days, today),
         active_today=today in days,
+    )
+
+
+@router.get("/jogo")
+async def game(session: Registered, context: Context) -> GameOutput:
+    today = _today(context, session)
+    days = await _active_days(context, session, today)
+    first_shown = today - timedelta(days=_HISTORY_DAYS - 1)
+    marks = milestones(days)
+    return GameOutput(
+        today=today,
+        active_days=len(days),
+        streak=current_streak(days, today),
+        active_today=today in days,
+        longest_streak=longest_streak(days),
+        milestones=[
+            MilestoneOutput(
+                days=mark.days, reached=mark.reached_on is not None, reached_on=mark.reached_on
+            )
+            for mark in marks
+        ],
+        next_milestone=next((mark.days for mark in marks if mark.reached_on is None), None),
+        history=sorted(day for day in days if day >= first_shown),
     )

@@ -5,7 +5,7 @@ import Link from "next/link";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Skeleton } from "@/components/ui/skeleton";
 
-import type { CompletionResult, HomeCard } from "@/lib/api/tipos";
+import type { HomeCard } from "@/lib/api/tipos";
 import { withCardMark } from "@/lib/desafio/juntos";
 import { canMarkToday } from "@/lib/desafio/periodo";
 import { challengeName } from "@/lib/desafio/textos";
@@ -14,12 +14,7 @@ import { Cartao } from "./cartao";
 import { Aviso, PRIMARY_LINK, TEXT_LINK } from "./comum";
 import { useConsulta } from "./use-consulta";
 
-export function DesafiosAtivos({
-  onProgress,
-}: {
-  /** Recebe o resultado de cada marcação ou desfazer. */
-  onProgress?: (result: CompletionResult) => void;
-}) {
+export function DesafiosAtivos() {
   const { data, error, reload, change } =
     useConsulta<HomeCard[]>("/desafios");
 
@@ -61,17 +56,15 @@ export function DesafiosAtivos({
                 <li key={card.id}>
                   <Cartao
                     card={card}
-                    onMark={async (on, send) => {
-                      const result = await change(
+                    onMark={(on, send) =>
+                      change(
                         {
                           apply: withCardMark(card.id, on),
                           revert: withCardMark(card.id, !on),
                         },
                         send,
-                      );
-                      onProgress?.(result);
-                      return result;
-                    }}
+                      )
+                    }
                   />
                 </li>
               ))}

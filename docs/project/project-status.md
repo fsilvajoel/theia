@@ -4,7 +4,7 @@ Fonte única do status. Os outros documentos apontam para cá. Atualizar a cada 
 
 ## Resumo
 
-- **Na `main` e em produção:** base do MVP (WhatsApp) o "Bora junto" nas três partes (PRs #43, #44 e #45) e as ondas 1 e 2 do "Juntos".
+- **Na `main` e em produção:** base do MVP (WhatsApp) o "Bora junto" nas três partes (PRs #43, #44 e #45) e as três ondas do "Juntos".
 - **Publicado:** API, worker, Evolution, Postgres e Redis. O deploy roda sozinho a cada push na `main`.
 - **Não publicado:** o portal web. A imagem é compilada, mas o contêiner só sobe com `COMPOSE_PROFILES=portal`.
 - **Desligado:** as flags do "Bora junto" (web, desafios, salas, ligar WhatsApp, retrospectiva e cobrança) e `JOGO_UNICO_ATIVO`.
@@ -17,7 +17,7 @@ O app gira em torno de gamificação e grupo. [Desenho](../superpowers/specs/202
 |---|---|---|
 | 1 | WhatsApp e Muse falam de dias ativos e sequência; pontos, meta, guildas e cards antigos saem de cena | Pronta, atrás de `JOGO_UNICO_ATIVO` (desligada) |
 | 2 | Tela inicial "Juntos": total e meta do grupo, pontos, quem está focando | Pronta no portal, que não está publicado |
-| 3 | Aba "Meu jogo": dias ativos, sequência, marcos e histórico | A fazer |
+| 3 | Aba "Meu jogo": dias ativos, sequência, marcos e histórico | Pronta no portal, que não está publicado |
 
 ## Bora junto
 
@@ -32,13 +32,13 @@ Guia de ativação: [bora-junto.md](../deploy/bora-junto.md).
 
 ### Telas do portal (sem endereço público ainda)
 
-`/conheca`, `/entrar`, `/cadastro`, `/`, `/espaco`, `/desafios/novo`, `/desafios/[id]`, `/desafios/[id]/sala`, `/convite/[token]`, `/conta`, `/avisos/desligar`, `/termo`.
+`/conheca`, `/entrar`, `/cadastro`, `/`, `/jogo`, `/espaco`, `/desafios/novo`, `/desafios/[id]`, `/desafios/[id]/sala`, `/convite/[token]`, `/conta`, `/avisos/desligar`, `/termo`.
 
-## Última verificação (Juntos, ondas 1 e 2)
+## Última verificação (Juntos, três ondas)
 
-- ruff, mypy e import-linter sem erros; 2.025 testes unitários e 411 de integração passando.
+- ruff, mypy e import-linter sem erros; 2.032 testes unitários e 418 de integração passando.
 - Portal: typecheck, lint, testes e build sem erros.
-- Navegador em 320 e 360 px. Sem conferir: toque em "Bora junto", comemoração depois da sessão e desktop.
+- Navegador em 320, 360 e 1280 px, com API falsa na onda 3. Sem conferir: aparelho físico e leitor de tela.
 - **Não testado:** Mercado Pago real, celular físico, Safari (Compartilhar), e-mail real, domínio com HTTPS e novidades no WhatsApp real.
 
 ## O que falta

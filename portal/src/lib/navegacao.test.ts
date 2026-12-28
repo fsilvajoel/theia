@@ -17,6 +17,11 @@ describe("navegacao", () => {
     expect(safeNext(`${path}/x`)).toBe("/");
   });
 
+  it("aceita Meu jogo como destino", () => {
+    expect(safeNext("/jogo")).toBe("/jogo");
+    expect(safeNext("/jogo/x")).toBe("/");
+  });
+
   it("guarda a tela atual ao pedir login", () => {
     expect(loginPath("/espaco")).toBe("/entrar?next=%2Fespaco");
   });

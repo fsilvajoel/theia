@@ -220,6 +220,26 @@ class ProgressOutput(BaseModel):
     active_today: bool
 
 
+class MilestoneOutput(BaseModel):
+    days: int
+    reached: bool
+    reached_on: date | None
+
+
+class GameOutput(BaseModel):
+    """Só dias e contagens da própria pessoa; nenhum texto de tarefa."""
+
+    today: date
+    active_days: int
+    streak: int
+    active_today: bool
+    longest_streak: int
+    milestones: list[MilestoneOutput]
+    next_milestone: int | None
+    history: list[date]
+    """Dias ativos da janela recente, hoje incluído, em ordem crescente."""
+
+
 class ChallengeInput(_Input):
     topic: InputText
     duration: int

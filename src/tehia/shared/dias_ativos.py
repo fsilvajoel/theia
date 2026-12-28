@@ -25,6 +25,33 @@ def current_streak(days: AbstractSet[date], today: date) -> int:
     return streak
 
 
+def longest_streak(days: AbstractSet[date]) -> int:
+    """A maior quantidade de dias seguidos já alcançada."""
+    best = run = 0
+    previous: date | None = None
+    for day in sorted(days):
+        run = run + 1 if previous is not None and day - previous == timedelta(days=1) else 1
+        best = max(best, run)
+        previous = day
+    return best
+
+
+@dataclass(frozen=True, slots=True)
+class Milestone:
+    days: int
+    reached_on: date | None
+    """Data do ``days``-ésimo dia ativo; ``None`` enquanto não alcançado."""
+
+
+def milestones(active: AbstractSet[date]) -> tuple[Milestone, ...]:
+    """Os marcos, em ordem, com a data em que o total de dias ativos alcançou cada um."""
+    ordered = sorted(active)
+    return tuple(
+        Milestone(count, ordered[count - 1] if len(ordered) >= count else None)
+        for count in MILESTONES
+    )
+
+
 def celebration(total_before: int, total_after: int, *, did_something: bool) -> Celebration:
     """Marco quando o total de dias ativos alcança um marco; curta se algo foi feito."""
     if any(total_before < milestone <= total_after for milestone in MILESTONES):
