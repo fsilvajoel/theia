@@ -10,6 +10,13 @@ describe("navegacao", () => {
     );
   });
 
+  it("aceita a sala de um desafio como destino", () => {
+    const path = "/desafios/0f8fad5b-d9cb-469f-a165-70867728950e/sala";
+    expect(safeNext(path)).toBe(path);
+    expect(safeNext("/desafios/abc/sala")).toBe("/");
+    expect(safeNext(`${path}/x`)).toBe("/");
+  });
+
   it("guarda a tela atual ao pedir login", () => {
     expect(loginPath("/espaco")).toBe("/entrar?next=%2Fespaco");
   });

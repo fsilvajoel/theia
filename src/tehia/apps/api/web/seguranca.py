@@ -29,6 +29,8 @@ INVITE_ORIGIN_LIMIT: Final = 30
 INVITE_TOTAL_LIMIT: Final = 600
 EMAIL_LIMIT: Final = 5
 EMAIL_WINDOW: Final = timedelta(hours=1)
+LINK_CODE_LIMIT: Final = 5
+LINK_CODE_WINDOW: Final = timedelta(hours=1)
 
 _SAFE_METHODS: Final = frozenset({"GET", "HEAD", "OPTIONS"})
 
@@ -43,6 +45,10 @@ def _total_limiter() -> SlidingWindowLimiter:
 
 def _email_limiter() -> SlidingWindowLimiter:
     return SlidingWindowLimiter(EMAIL_LIMIT, EMAIL_WINDOW)
+
+
+def _link_code_limiter() -> SlidingWindowLimiter:
+    return SlidingWindowLimiter(LINK_CODE_LIMIT, LINK_CODE_WINDOW)
 
 
 def _invite_limiter() -> OriginLimiter:
@@ -67,6 +73,8 @@ class WebContext:
     """Envios por e-mail, pelo HMAC dele."""
     invite_limit: OriginLimiter = field(default_factory=_invite_limiter)
     """Prévia e entrada pelo convite, juntas."""
+    link_code_limit: SlidingWindowLimiter = field(default_factory=_link_code_limiter)
+    """Códigos de ligação do WhatsApp, por conta."""
 
     @property
     def base_url(self) -> str:

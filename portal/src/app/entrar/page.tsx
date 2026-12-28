@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import {
   Suspense,
@@ -36,6 +37,12 @@ export default function Entrar(): ReactNode {
       <Suspense fallback={<p className="text-center">Carregando…</p>}>
         <LoginForm />
       </Suspense>
+      <Link
+        href="/conheca"
+        className="inline-flex min-h-11 items-center self-center rounded-lg px-3 text-sm text-muted-foreground underline underline-offset-4 outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring"
+      >
+        O que é a Tehia?
+      </Link>
     </TelaEntrada>
   );
 }

@@ -102,13 +102,18 @@ async def enter_room(
 
 @router.post("/salas/{session_id}/sair", status_code=204)
 async def leave_room(session_id: str, session: Registered, context: Context) -> Response:
-    """404 se a pessoa não está na sessão ou ela já terminou."""
+    """404 se a pessoa não está na sessão ou ela já terminou.
+
+    Quem sai gasta o aviso do dia: não recebe e-mail da sessão que acabou de deixar.
+    """
     wanted = RoomId(_uuid(session_id))
+    now = context.deps.clock.agora()
     async with context.deps.scope() as work:
         await _lock(work, session.user_id)
-        left = await RoomService(work.rooms).leave(
-            session.user_id, wanted, context.deps.clock.agora()
-        )
+        left = await RoomService(work.rooms).leave(session.user_id, wanted, now)
+        if left:
+            day = local_day(now, session.timezone)
+            await work.notices.claim(session.user_id, day, now)
     if not left:
         raise _not_found()
     return Response(status_code=204)

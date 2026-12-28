@@ -92,7 +92,8 @@ def _periodic(app: App) -> dict[str, str]:
 
 
 def test_com_a_flag_desligada_nao_ha_tarefa() -> None:
-    app = _worker(Settings.model_validate(_BASE_SETTINGS))
+    # Web e e-mail completos: só a flag das salas separa este caso do ligado.
+    app = _worker(Settings.model_validate(_BASE_SETTINGS | _ROOMS | {"SALAS_ATIVAS": False}))
     assert TASK_NAME not in app.tasks
     assert TASK_NAME not in _periodic(app)
 

@@ -15,7 +15,7 @@ export function Placar({ rows }: { rows: BoardRow[] }) {
         {visible.map((row) => (
           <li
             key={row.nickname}
-            className={`flex min-h-10 items-center gap-3 rounded-lg px-2 ${
+            className={`flex min-h-11 items-center gap-3 rounded-lg px-2 ${
               row.is_me ? "bg-secondary text-secondary-foreground" : ""
             }`}
           >

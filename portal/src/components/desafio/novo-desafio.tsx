@@ -6,6 +6,7 @@ import { useEffect, useState, type FormEvent } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { PAGE, PageHeader } from "@/components/ui/layout";
 import { useScreen } from "@/components/navegacao";
 import { api } from "@/lib/api/cliente";
 import type { ApiError } from "@/lib/api/erros";
@@ -14,7 +15,7 @@ import { createProblem, INVALID_START } from "@/lib/desafio/avisos";
 import { addDays } from "@/lib/desafio/datas";
 import { redirectIfExpired } from "@/lib/sessao";
 
-import { Aviso, PAGE, PRIMARY_LINK, TEXT_LINK, useToday } from "./comum";
+import { Aviso, PRIMARY_LINK, useToday } from "./comum";
 import { asApiError } from "./use-consulta";
 
 const TOPIC_OPTIONS: readonly { value: Topic; label: string }[] = [
@@ -72,10 +73,10 @@ export function NovoDesafio() {
 
   return (
     <main className={PAGE}>
-      <Link href="/" className={`${TEXT_LINK} self-start`}>
-        ← Início
-      </Link>
-      <h1 className="text-2xl">Novo desafio</h1>
+      <PageHeader
+        title="Novo desafio"
+        back={{ href: "/", label: "Início" }}
+      />
       <form onSubmit={submit} className="flex flex-col gap-6">
         <fieldset>
           <legend className="mb-2 font-medium">Assunto</legend>

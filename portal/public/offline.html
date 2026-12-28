@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Sem internet · Tehia</title>
+    <style>
+      :root { color-scheme: light dark; --bg: #f4ede1; --fg: #1f2a2a; --main: #1e6f6a; --on: #fff; }
+      @media (prefers-color-scheme: dark) {
+        :root { --bg: #0e2220; --fg: #f4ede1; --main: #7ec4bb; --on: #0b1f1d; }
+      }
+      body { margin: 0; min-height: 100dvh; display: flex; align-items: center; justify-content: center; background: var(--bg); color: var(--fg); font: 1rem/1.5 system-ui, sans-serif; }
+      main { max-width: 20rem; padding: 2rem 1.25rem; text-align: center; }
+      h1 { font-size: 1.75rem; margin: 1rem 0 0.5rem; }
+      button { min-height: 48px; width: 100%; border: 0; border-radius: 12px; background: var(--main); color: var(--on); font: 600 1rem system-ui, sans-serif; cursor: pointer; }
+      button:focus-visible { outline: 3px solid var(--main); outline-offset: 3px; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <!-- Um nó solto do fio: a ligação caiu. -->
+      <svg width="200" height="40" viewBox="0 0 200 40" aria-hidden="true">
+        <path d="M8 20H80M120 20h72" stroke="var(--main)" stroke-width="3" stroke-linecap="round" fill="none" />
+        <circle cx="12" cy="20" r="7" fill="var(--main)" />
+        <circle cx="46" cy="20" r="7" fill="var(--main)" />
+        <circle cx="100" cy="28" r="9" fill="#d9785b" />
+        <circle cx="154" cy="20" r="7" fill="var(--main)" />
+        <circle cx="188" cy="20" r="7" fill="var(--main)" />
+      </svg>
+      <h1>Sem internet</h1>
+      <p>Confira a conexão e tente de novo. Nada do que você já salvou se perde.</p>
+      <button type="button" onclick="location.reload()">Tentar de novo</button>
+    </main>
+    <script>
+      addEventListener("online", () => location.reload());
+    </script>
+  </body>
+</html>

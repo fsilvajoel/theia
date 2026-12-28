@@ -2,6 +2,9 @@
 
 import Link from "next/link";
 
+import { EmptyState } from "@/components/ui/empty-state";
+import { Skeleton } from "@/components/ui/skeleton";
+
 import type { ChallengeCard, CompletionResult } from "@/lib/api/tipos";
 import { canMarkToday } from "@/lib/desafio/periodo";
 import { challengeName } from "@/lib/desafio/textos";
@@ -46,14 +49,14 @@ export function DesafiosAtivos({
       {error ? <Aviso error={error} onRetry={() => void reload()} /> : null}
       {data === null ? (
         error ? null : (
-          <p className="text-muted-foreground">Carregando…</p>
+          <Skeleton rows={1} height="h-32" />
         )
       ) : (
         <>
           {active.length === 0 ? (
-            <p className="text-muted-foreground">
-              Escolha um assunto, chame sua turma e façam juntos.
-            </p>
+            <EmptyState>
+              <p>Escolha um assunto, chame sua turma e façam juntos.</p>
+            </EmptyState>
           ) : (
             <ul className="flex flex-col gap-3">
               {active.map((card) => (
@@ -83,13 +86,18 @@ export function DesafiosAtivos({
             <ul aria-label="Desafios encerrados">
               {finished.map((card) => (
                 <li key={card.id}>
-                  <Link href={`/desafios/${card.id}`} className={TEXT_LINK}>
-                    {challengeName(
-                      card.topic,
-                      card.owner_nickname,
-                      card.duration,
-                    )}{" "}
-                    · encerrado
+                  <Link
+                    href={`/desafios/${card.id}`}
+                    className={`${TEXT_LINK} max-w-full`}
+                  >
+                    <span className="min-w-0">
+                      {challengeName(
+                        card.topic,
+                        card.owner_nickname,
+                        card.duration,
+                      )}{" "}
+                      · encerrado
+                    </span>
                   </Link>
                 </li>
               ))}

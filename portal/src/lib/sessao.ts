@@ -15,6 +15,10 @@ export function destinationFor(
   if (currentPath === "/entrar" || currentPath === "/entrar/confirmar") {
     return null;
   }
+  // Desligar o aviso por e-mail não pede login.
+  if (currentPath === "/avisos/desligar") {
+    return null;
+  }
   if (me === null) {
     return loginPath(currentPath);
   }
@@ -22,6 +26,17 @@ export function destinationFor(
     return `/cadastro?next=${encodeURIComponent(safeNext(currentPath))}`;
   }
   return null;
+}
+
+/**
+ * Só o portão inicial usa: visitante que abre "/" vê a apresentação em vez de
+ * Entrar. `null` quando vale a regra comum.
+ */
+export function visitorLanding(
+  me: Me | null,
+  currentPath: string,
+): string | null {
+  return me === null && currentPath === "/" ? "/conheca" : null;
 }
 
 /**
