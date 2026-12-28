@@ -161,8 +161,8 @@ export function FinalQuestion({
           {marking.feedback}
         </section>
       ) : null}
-      {answering.festa}
-      {marking.festa}
+      {/* Uma comemoração só: "Marcar o dia" troca a do "Fiz". */}
+      {marked ? marking.festa : answering.festa}
     </>
   );
 }
