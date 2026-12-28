@@ -17,7 +17,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { api } from "@/lib/api/cliente";
 import { ApiError } from "@/lib/api/erros";
-import type { Me } from "@/lib/api/tipos";
+import type { Me, Registration } from "@/lib/api/tipos";
 import { nicknameError } from "@/lib/apelido";
 import { loginPath, safeNext } from "@/lib/navegacao";
 
@@ -69,7 +69,13 @@ function SignupForm(): ReactNode {
     try {
       await api<void>("/cadastro", {
         method: "POST",
-        body: { adult, terms, nickname },
+        body: {
+          adult,
+          terms,
+          nickname,
+          // O dia da pessoa vira à meia-noite dela.
+          timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+        } satisfies Registration,
       });
       if (here()) {
         window.location.replace(next);

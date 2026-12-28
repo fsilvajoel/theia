@@ -34,7 +34,9 @@ class AccessPort(Protocol):
 
     async def sign_out_everywhere(self, user_id: UsuarioId) -> None: ...
 
-    async def complete_registration(self, user_id: UsuarioId, now: datetime) -> None: ...
+    async def complete_registration(
+        self, user_id: UsuarioId, now: datetime, timezone: str | None = None
+    ) -> None: ...
 
     async def email_of(self, user_id: UsuarioId) -> str | None: ...
 
@@ -125,6 +127,8 @@ class RegistrationInput(_Input):
     adult: Literal[True]
     terms: Literal[True]
     nickname: InputText
+    timezone: str | None = None
+    """Nome IANA do navegador; desconhecido não é erro, só mantém o padrão."""
 
 
 class NicknameInput(_Input):

@@ -50,8 +50,13 @@ class AccessRepository(Protocol):
 
     async def find_email(self, user_id: UsuarioId) -> str | None: ...
 
-    async def complete_registration(self, user_id: UsuarioId, now: datetime) -> None:
-        """Grava ``consentiu_em`` (mantém o primeiro) e ativa a conta."""
+    async def complete_registration(
+        self, user_id: UsuarioId, now: datetime, timezone: str | None = None
+    ) -> None:
+        """Grava ``consentiu_em`` (mantém o primeiro) e ativa a conta.
+
+        ``timezone`` só vale no primeiro cadastro de uma conta ``web``; ``None`` mantém o fuso.
+        """
         ...
 
     async def delete_user_data(self, user_id: UsuarioId) -> None:

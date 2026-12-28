@@ -4,12 +4,14 @@ import re
 from dataclasses import dataclass
 from datetime import timedelta
 from typing import Final
+from zoneinfo import available_timezones
 
 from tehia.shared.ids import UsuarioId
 
 LOGIN_LINK_TTL: Final = timedelta(minutes=15)
 RESEND_INTERVAL: Final = timedelta(seconds=60)
 SESSION_TTL: Final = timedelta(days=30)
+MAX_TIMEZONE_LENGTH: Final = 64
 
 _EMAIL_MAX_LENGTH: Final = 254
 # Separadores de cabeçalho: ``a,b@x.com`` endereçaria duas caixas.
@@ -57,3 +59,13 @@ def safe_next_path(path: str | None) -> str:
     if path is None or _NEXT_PATH.fullmatch(path) is None:
         return "/"
     return path
+
+
+def known_timezone(name: str | None) -> str | None:
+    """O nome IANA, se o ``zoneinfo`` o conhece; ``None`` para qualquer outro."""
+    if name is None or len(name) > MAX_TIMEZONE_LENGTH:
+        return None
+    # ``localtime`` é o fuso do servidor e ``Factory`` marca "sem fuso".
+    if name in ("localtime", "Factory") or name not in available_timezones():
+        return None
+    return name
