@@ -18,6 +18,8 @@ AWAITS_CONFIRMATION: Final = "espera_confirmacao"
 # Chave em ``dados``: o estado só guarda o contexto de uma pergunta com opções; texto livre
 # segue o caminho normal, como se não houvesse estado.
 PASSIVE: Final = "estado_passivo"
+# Chave em ``dados``: a lista foi só consultada (LISTA), sem pergunta pendente.
+LISTED: Final = "so_listou"
 
 
 @dataclass(frozen=True, slots=True)

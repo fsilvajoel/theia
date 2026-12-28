@@ -46,6 +46,14 @@ class FakePerguntas(PerguntasPort):
                 mais_recente = pergunta
         return mais_recente
 
+    async def abertas(self, usuario_id: UsuarioId, agora: datetime) -> list[PerguntaAberta]:
+        abertas = [
+            p
+            for p in reversed(self._perguntas.values())
+            if p.usuario_id == usuario_id and p.respondida_em is None and p.expira_em > agora
+        ]
+        return sorted(abertas, key=lambda p: p.criada_em, reverse=True)[:10]
+
     async def marcar_respondida(
         self, pergunta_id: PerguntaId, indice: int, agora: datetime
     ) -> bool:

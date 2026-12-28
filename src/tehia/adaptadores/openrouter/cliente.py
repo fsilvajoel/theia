@@ -2,6 +2,8 @@ import httpx
 from pydantic import SecretStr
 
 URL_BASE = "https://openrouter.ai/api/v1"
+# Por modelo: a pessoa espera na conversa e o job segura o worker.
+TEMPO_POR_MODELO = httpx.Timeout(8.0, connect=3.0)
 
 
 class OpenRouterCliente:
@@ -15,7 +17,7 @@ class OpenRouterCliente:
         self._http = httpx.Client(
             base_url=URL_BASE,
             headers={"Authorization": f"Bearer {chave.get_secret_value()}"},
-            timeout=httpx.Timeout(20.0),
+            timeout=TEMPO_POR_MODELO,
             transport=transport,
         )
 

@@ -10,7 +10,7 @@ O ping do worker prova só que ele processa. Lembrete atrasado, fila parada, job
   - `lembretes-e-fila`: lembrete vencido há mais de 5 min, job `todo` vencido há mais de 5 min, job `doing` há mais de 10 min, ou job `failed` na última hora.
   - `whatsapp`: estado da instância diferente de `open` em 2 leituras seguidas.
   - `ia`: saldo do limite da chave do OpenRouter abaixo de 20%.
-- Novas variáveis opcionais `MONITOR_LEMBRETES_URL`, `MONITOR_WHATSAPP_URL` e `MONITOR_IA_URL`, repassadas ao `worker` nos dois Composes (dev e `infra/deploy/`, de `deploy-pipeline-producao`).
+- Novas variáveis opcionais `MONITOR_LEMBRETES_URL`, `MONITOR_WHATSAPP_URL` e `MONITOR_IA_URL`, repassadas ao `worker` nos dois Composes (dev e `docker-compose.prod.yml`).
 - Os limiares são iniciais; revisar após a primeira semana.
 
 ## Fora do escopo

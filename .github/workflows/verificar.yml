@@ -33,6 +33,9 @@ jobs:
       - name: Checkout do repositório
         uses: actions/checkout@v4
 
+      - name: Validar os Compose (valores fictícios)
+        run: ./scripts/validar_compose.sh
+
       - name: Instalar uv
         uses: astral-sh/setup-uv@v3
 
