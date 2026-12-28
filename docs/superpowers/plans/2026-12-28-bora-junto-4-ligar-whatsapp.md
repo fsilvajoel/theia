@@ -78,7 +78,7 @@ conta -> linha do código -> pessoa -> desafio.
 1. Ler o código pendente sem trava, para saber as duas contas.
 2. `usuarios` das duas, `FOR UPDATE`, na ordem do id (espera o APAGAR, as escritas da web, o card e o aceite do Muse).
 3. Linha de `whatsapp_link_codes` `FOR UPDATE`; reler e revalidar (estado, validade, mesmas contas).
-4. Travas consultivas `desafios:{id}` das duas (ordem do id), depois `guildas:{id}`.
+4. Trava consultiva `guildas:{id}` das duas (ordem do id). A de desafios não é preciso: quem a pega trava antes a conta.
 5. `desafios` envolvidos (participação, dono ou criador de qualquer uma) `FOR UPDATE ORDER BY id`; depois guildas e turmas por id; `sequencias` `FOR UPDATE`.
 
 No recebimento pelo WhatsApp, travar primeiro a linha de `usuarios` de quem enviou (`FOR KEY SHARE`), depois o código.
