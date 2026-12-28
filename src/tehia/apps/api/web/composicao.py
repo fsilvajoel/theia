@@ -11,6 +11,7 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker
 
 from tehia.adaptadores.banco.dias_ativos import SqlActiveDays
+from tehia.adaptadores.banco.eventos import EventosSQL
 from tehia.adaptadores.configuracao.web import WebConfig
 from tehia.adaptadores.email.smtp import SmtpEmail
 from tehia.adaptadores.relogio.sistema import RelogioSistema
@@ -27,6 +28,7 @@ from tehia.modulos.captura.tarefa.infra.repositorio import RepositorioTarefasSQL
 from tehia.modulos.contas.casos_de_uso.access import AccessService
 from tehia.modulos.contas.infra.repository import SqlAccessRepository
 from tehia.modulos.conversa.textos.carregador import Textos
+from tehia.modulos.desafios.infra.repository import SqlChallengeRepository
 from tehia.modulos.guildas.casos_de_uso.guilds import GuildService
 from tehia.modulos.guildas.infra.repository import SqlGuildRepository
 from tehia.modulos.usuarios.usuario.infra.modelo import UsuarioModelo
@@ -34,7 +36,7 @@ from tehia.settings import Settings
 from tehia.shared.ids import UsuarioId
 from tehia.shared.peso_tarefa import PesoTarefa
 
-from . import rotas_acesso, rotas_conta, rotas_tarefas
+from . import rotas_acesso, rotas_conta, rotas_desafios, rotas_tarefas
 from .contratos import TaskItem, WebDependencies, WebTasks, WebWork
 from .seguranca import WebContext, install_security
 
@@ -118,6 +120,8 @@ def web_dependencies(settings: Settings, config: WebConfig, engine: AsyncEngine)
                 guilds=GuildService(SqlGuildRepository(session)),
                 tasks=SqlWebTasks(session),
                 days=SqlActiveDays(session),
+                challenges=SqlChallengeRepository(session),
+                events=EventosSQL(session),
                 lock_account=lock_account,
                 lock_account_for_write=lock_account_for_write,
             )
@@ -143,6 +147,7 @@ def web_dependencies(settings: Settings, config: WebConfig, engine: AsyncEngine)
         clock=clock,
         complete_task=complete,
         delete_user=delete_user,
+        challenge_router=rotas_desafios.router,
     )
 
 

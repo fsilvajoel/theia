@@ -14,7 +14,7 @@ from starlette.datastructures import Headers, MutableHeaders
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from tehia.adaptadores.configuracao.web import WebConfig
-from tehia.apps.api.limites import SlidingWindowLimiter
+from tehia.apps.api.limites import OriginLimiter, SlidingWindowLimiter
 from tehia.modulos.contas.dominio.access import SESSION_TTL, WebSession
 from tehia.modulos.conversa.textos.carregador import Textos
 
@@ -25,6 +25,8 @@ MAX_BODY_BYTES: Final = 64 * 1024
 IP_LIMIT: Final = 10
 TOTAL_LIMIT: Final = 200
 LIMIT_WINDOW: Final = timedelta(minutes=15)
+INVITE_ORIGIN_LIMIT: Final = 30
+INVITE_TOTAL_LIMIT: Final = 600
 EMAIL_LIMIT: Final = 5
 EMAIL_WINDOW: Final = timedelta(hours=1)
 
@@ -43,6 +45,10 @@ def _email_limiter() -> SlidingWindowLimiter:
     return SlidingWindowLimiter(EMAIL_LIMIT, EMAIL_WINDOW)
 
 
+def _invite_limiter() -> OriginLimiter:
+    return OriginLimiter(INVITE_ORIGIN_LIMIT, INVITE_TOTAL_LIMIT, LIMIT_WINDOW)
+
+
 @dataclass(frozen=True, slots=True)
 class WebContext:
     """Estado da API web de uma aplicação."""
@@ -59,6 +65,8 @@ class WebContext:
     """Teto global de envios, com uma chave só."""
     email_send_limit: SlidingWindowLimiter = field(default_factory=_email_limiter)
     """Envios por e-mail, pelo HMAC dele."""
+    invite_limit: OriginLimiter = field(default_factory=_invite_limiter)
+    """Prévia e entrada pelo convite, juntas."""
 
     @property
     def base_url(self) -> str:
@@ -209,6 +217,12 @@ def reserve(limiter: SlidingWindowLimiter, key: str, now: datetime) -> bool:
 def enforce_ip_limit(limiter: SlidingWindowLimiter, request: Request, context: WebContext) -> None:
     origin = client_origin(request, context.ip_header)
     if origin is not None and not reserve(limiter, origin, context.deps.clock.agora()):
+        raise ApiError(429, "muitas_tentativas")
+
+
+def enforce_invite_limit(request: Request, context: WebContext) -> None:
+    origin = client_origin(request, context.ip_header)
+    if not context.invite_limit.try_hit(origin, context.deps.clock.agora()):
         raise ApiError(429, "muitas_tentativas")
 
 

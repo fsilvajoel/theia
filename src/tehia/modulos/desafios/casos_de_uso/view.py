@@ -40,6 +40,8 @@ class ChallengeCard:
     """Dia do desafio, de 1 a ``duration``; 0 antes do início."""
     phase: Phase
     marked_today: bool
+    today: date
+    """Dia local de quem lê."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -127,6 +129,7 @@ def _card(
     challenge: Challenge, rows: list[MemberRow], me: MemberRow, now: datetime
 ) -> ChallengeCard:
     today = local_day(now, challenge.timezone)
+    mine = local_day(now, me.timezone)
     day = 0
     if challenge.released and today >= challenge.starts_on:
         day = min((today - challenge.starts_on).days + 1, challenge.duration)
@@ -140,5 +143,6 @@ def _card(
         ),
         day=day,
         phase=challenge.phase(today),
-        marked_today=local_day(now, me.timezone) in me.marked,
+        marked_today=mine in me.marked,
+        today=mine,
     )

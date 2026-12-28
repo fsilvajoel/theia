@@ -12,10 +12,12 @@ from pydantic import AfterValidator, BaseModel, ConfigDict
 
 from tehia.apps.api.conclusao import CompletionResult
 from tehia.modulos.contas.dominio.access import WebSession
+from tehia.modulos.desafios.providers.repository import ChallengeRepository
 from tehia.modulos.guildas.casos_de_uso.guilds import GuildService
 from tehia.shared.ids import UsuarioId
 from tehia.shared.portas.dias_ativos import ActiveDaysPort
 from tehia.shared.portas.email import EmailPort
+from tehia.shared.portas.eventos import EventosPort
 from tehia.shared.portas.relogio import RelogioPort
 
 
@@ -68,6 +70,8 @@ class WebWork:
     guilds: GuildService
     tasks: WebTasks
     days: ActiveDaysPort
+    challenges: ChallengeRepository
+    events: EventosPort
     lock_account: Callable[[UsuarioId], Awaitable[bool]]
     """Segura o ``APAGAR`` até o commit; ``False`` se a conta já não existe."""
     lock_account_for_write: Callable[[UsuarioId], Awaitable[bool]]
@@ -157,3 +161,38 @@ class ProgressOutput(BaseModel):
     active_last_30: int
     streak: int
     active_today: bool
+
+
+class ChallengeInput(_Input):
+    topic: InputText
+    duration: int
+    starts_on: InputText
+
+
+class RepeatInput(_Input):
+    starts_on: InputText
+
+
+class InviteInput(_Input):
+    token: InputText
+
+
+class DayInput(_Input):
+    day: InputText
+
+
+class ReactionInput(_Input):
+    mark_id: UUID
+    on: bool
+
+
+class RemoveInput(_Input):
+    nickname: InputText
+
+
+class IdOutput(BaseModel):
+    id: UUID
+
+
+class InviteLink(BaseModel):
+    url: str
