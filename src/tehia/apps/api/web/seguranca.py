@@ -35,6 +35,8 @@ CARD_LIMIT: Final = 20
 CARD_WINDOW: Final = timedelta(minutes=15)
 CHARGE_LIMIT: Final = 5
 CHARGE_CHECK_LIMIT: Final = 30
+CHARGE_VIEW_LIMIT: Final = 120
+"""A tela consulta a cada 15 s."""
 
 _SAFE_METHODS: Final = frozenset({"GET", "HEAD", "OPTIONS"})
 
@@ -67,6 +69,10 @@ def _charge_check_limiter() -> SlidingWindowLimiter:
     return SlidingWindowLimiter(CHARGE_CHECK_LIMIT, LIMIT_WINDOW)
 
 
+def _charge_view_limiter() -> SlidingWindowLimiter:
+    return SlidingWindowLimiter(CHARGE_VIEW_LIMIT, LIMIT_WINDOW)
+
+
 def _invite_limiter() -> OriginLimiter:
     return OriginLimiter(INVITE_ORIGIN_LIMIT, INVITE_TOTAL_LIMIT, LIMIT_WINDOW)
 
@@ -97,6 +103,8 @@ class WebContext:
     """Pedidos de Pix, por conta."""
     charge_check_limit: SlidingWindowLimiter = field(default_factory=_charge_check_limiter)
     """Toques em "Já paguei", por conta."""
+    charge_view_limit: SlidingWindowLimiter = field(default_factory=_charge_view_limiter)
+    """Consultas do Pix, por conta."""
 
     @property
     def base_url(self) -> str:

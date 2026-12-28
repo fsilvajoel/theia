@@ -98,9 +98,14 @@ async def test_create_pix_sends_documented_request() -> None:
     [
         ({}, PaymentStatus.APPROVED),
         ({"status_detail": "partially_refunded"}, PaymentStatus.OTHER),
-        ({"transaction_amount_refunded": 1}, PaymentStatus.OTHER),
-        ({"status": "in_mediation"}, PaymentStatus.OTHER),
-        ({"status": "charged_back"}, PaymentStatus.OTHER),
+        ({"transaction_amount_refunded": 1}, PaymentStatus.DISPUTED),
+        (
+            {"status_detail": "partially_refunded", "transaction_amount_refunded": 1},
+            PaymentStatus.DISPUTED,
+        ),
+        ({"status": "rejected"}, PaymentStatus.CANCELLED),
+        ({"status": "in_mediation"}, PaymentStatus.DISPUTED),
+        ({"status": "charged_back"}, PaymentStatus.DISPUTED),
         ({"status": "novidade"}, PaymentStatus.OTHER),
         ({"status": "in_process"}, PaymentStatus.PENDING),
         ({"status": "cancelled"}, PaymentStatus.CANCELLED),
@@ -323,3 +328,10 @@ async def test_qr_code_has_no_data_prefix() -> None:
     payment = await _adapter(_reply(200, data)).fetch("123")
     assert payment is not None
     assert payment.qr_png_base64 == "cXI="
+
+
+async def test_rejection_carries_only_the_http_status() -> None:
+    with pytest.raises(PaymentRejected) as caught:
+        await _create(_adapter(_reply(422, {"message": "segredo"})))
+    assert caught.value.status == 422
+    assert "segredo" not in str(caught.value)

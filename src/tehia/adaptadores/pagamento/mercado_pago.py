@@ -38,6 +38,9 @@ _STATUSES: Final = {
     "pending": PaymentStatus.PENDING,
     "in_process": PaymentStatus.PENDING,
     "cancelled": PaymentStatus.CANCELLED,
+    "rejected": PaymentStatus.CANCELLED,
+    "charged_back": PaymentStatus.DISPUTED,
+    "in_mediation": PaymentStatus.DISPUTED,
     "refunded": PaymentStatus.REFUNDED,
 }
 
@@ -222,7 +225,7 @@ class MercadoPagoPayments(PaymentPort):
             return response
         # 401 e 403 são credencial nossa, e 409 é chave em uso: nada a ver com os dados.
         if status in (400, 404, 422):
-            raise PaymentRejected(f"provedor recusou o pedido (HTTP {status})")
+            raise PaymentRejected(f"provedor recusou o pedido (HTTP {status})", status=status)
         raise PaymentUnavailable(f"provedor indisponível (HTTP {status})")
 
 
@@ -286,10 +289,11 @@ def _status(data: dict[str, object]) -> PaymentStatus:
         raise PaymentUnavailable("resposta sem situação")
     if status != "approved":
         return _STATUSES.get(status, PaymentStatus.OTHER)
-    # A devolução parcial continua ``approved``: só vale o creditado e inteiro.
+    # A devolução parcial continua ``approved``; aprovado só vale o creditado e inteiro.
     refunded = data.get("transaction_amount_refunded")
-    untouched = refunded is None or _to_cents(refunded) == 0
-    if data.get("status_detail") == "accredited" and untouched:
+    if refunded is not None and _to_cents(refunded) > 0:
+        return PaymentStatus.DISPUTED
+    if data.get("status_detail") == "accredited":
         return PaymentStatus.APPROVED
     return PaymentStatus.OTHER
 

@@ -59,6 +59,7 @@ async def show_charge(
     challenge_id: str, request: Request, session: Registered, context: Context
 ) -> ChargeView:
     wanted = _challenge_id(challenge_id)
+    _limit(context.charge_view_limit, session.user_id, context)
     try:
         found = await _service(request).view(session.user_id, wanted)
     except (PaymentUnavailable, PaymentRejected):

@@ -91,6 +91,9 @@ def next_status(
     """
     if payment.status is PaymentStatus.REFUNDED:
         return None if charge.status is ChargeStatus.REFUNDED else ChargeStatus.REFUNDED
+    if payment.status is PaymentStatus.DISPUTED:
+        disputable = (ChargeStatus.OPEN, ChargeStatus.EXPIRED, ChargeStatus.PAID)
+        return ChargeStatus.MISMATCH if charge.status in disputable else None
     if payment.status is PaymentStatus.CANCELLED:
         return ChargeStatus.EXPIRED if charge.status is ChargeStatus.OPEN else None
     if payment.status is not PaymentStatus.APPROVED:

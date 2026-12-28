@@ -73,6 +73,18 @@ def _payment(
         (ChargeStatus.PAID, _payment(PaymentStatus.CANCELLED), True, True, None),
         (ChargeStatus.PAID, _payment(PaymentStatus.REFUNDED), True, True, ChargeStatus.REFUNDED),
         (ChargeStatus.REFUNDED, _payment(PaymentStatus.REFUNDED), True, True, None),
+        (ChargeStatus.OPEN, _payment(PaymentStatus.DISPUTED), True, False, ChargeStatus.MISMATCH),
+        (
+            ChargeStatus.EXPIRED,
+            _payment(PaymentStatus.DISPUTED),
+            True,
+            False,
+            ChargeStatus.MISMATCH,
+        ),
+        (ChargeStatus.PAID, _payment(PaymentStatus.DISPUTED), True, True, ChargeStatus.MISMATCH),
+        (ChargeStatus.MISMATCH, _payment(PaymentStatus.DISPUTED), True, True, None),
+        (ChargeStatus.TO_REFUND, _payment(PaymentStatus.DISPUTED), True, True, None),
+        (ChargeStatus.REFUNDED, _payment(PaymentStatus.DISPUTED), True, False, None),
     ],
 )
 def test_next_status(
