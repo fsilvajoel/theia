@@ -35,10 +35,10 @@ def test_sem_nenhuma_url_falha() -> None:
 
 
 def test_alembic_conecta_no_banco_de_database_url() -> None:
-    """Porta 1 recusa conexão: o erro prova que o env.py usou a variável, não o ini."""
+    """O driver inexistente faz o erro provar que o env.py usou a variável, não o ini."""
     ambiente = {
         **os.environ,
-        "DATABASE_URL": "postgresql+psycopg://tehia:tehia@127.0.0.1:1/banco_da_variavel",
+        "DATABASE_URL": "postgresql+driver_da_variavel://tehia:tehia@127.0.0.1:1/banco",
     }
     resultado = subprocess.run(  # noqa: S603
         [sys.executable, "-m", "alembic", "current"],
@@ -50,4 +50,5 @@ def test_alembic_conecta_no_banco_de_database_url() -> None:
         check=False,
     )
     assert resultado.returncode != 0
-    assert "port 1 failed" in resultado.stderr or "127.0.0.1" in resultado.stderr
+    # A saída só mostra o tipo do erro: o driver inexistente só existe na variável.
+    assert "NoSuchModuleError" in resultado.stdout

@@ -1,7 +1,15 @@
+# Rotação: no máximo 3 arquivos de 10 MB por serviço.
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: 10m
+    max-file: "3"
+
 services:
   api:
+    logging: *logging
     build: .
-    command: uvicorn tehia.apps.api.main:app --host 0.0.0.0 --port 8000
+    command: uvicorn tehia.apps.api.main:app --host 0.0.0.0 --port 8000 --no-access-log
     ports:
       - "8000:8000"
     depends_on:
@@ -74,6 +82,7 @@ services:
       retries: 3
 
   portal:
+    logging: *logging
     build:
       context: ./portal
       args:
@@ -90,6 +99,7 @@ services:
       retries: 3
 
   worker:
+    logging: *logging
     build: .
     command: procrastinate --app=tehia.apps.worker.app.app worker
     depends_on:
@@ -169,6 +179,7 @@ services:
       start_period: 30s
 
   migrar:
+    logging: *logging
     build: .
     command: alembic upgrade heads
     environment:
@@ -176,6 +187,7 @@ services:
     restart: "no"
 
   evolution:
+    logging: *logging
     image: evoapicloud/evolution-api:v2.3.8
     depends_on:
       evolution-db:
@@ -209,6 +221,7 @@ services:
   # Cria a instância (se faltar) e aponta o webhook para a API. É por instância porque o
   # webhook global da Evolution não envia o cabeçalho X-API-Key que a API exige.
   evolution-webhook:
+    logging: *logging
     build: .
     depends_on:
       evolution:
@@ -236,6 +249,7 @@ services:
     restart: "no"
 
   evolution-db:
+    logging: *logging
     image: postgres:16-alpine
     environment:
       POSTGRES_USER: evolution
@@ -251,6 +265,7 @@ services:
       retries: 6
 
   redis:
+    logging: *logging
     image: redis:7-alpine
     restart: unless-stopped
     healthcheck:

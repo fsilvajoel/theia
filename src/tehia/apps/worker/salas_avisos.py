@@ -25,7 +25,7 @@ async def deliver(notices: Sequence[OutgoingNotice], email: EmailPort) -> int:
             await email.send(notice.to, notice.subject, notice.body)
         except Exception as error:
             # Só o tipo: a mensagem do erro pode citar o e-mail ou o token.
-            structlog.get_logger().warning("salas.aviso_falhou", error=type(error).__name__)
+            structlog.get_logger().warning("salas.aviso_falhou", tipo=type(error).__name__)
         else:
             sent += 1
     return sent

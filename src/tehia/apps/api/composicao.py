@@ -21,7 +21,6 @@ from tehia.modulos.guildas.casos_de_uso.guilds import GuildRanking, GuildService
 from tehia.modulos.guildas.infra.repository import SqlGuildRepository
 from tehia.modulos.muse.infra.repository import sql_repository_scope
 from tehia.modulos.muse.providers.repository import MuseRepositoryScope
-from tehia.observabilidade.logs import redact_connector_query_in_access_log
 from tehia.settings import Settings
 from tehia.shared.portas.eventos import EventosPort
 from tehia.shared.portas.fila import FilaPort
@@ -145,7 +144,6 @@ def _mount_muse(
     for route in routes:
         route.app = HostGuard(route.app, policy)
         app.router.routes.append(route)
-    redact_connector_query_in_access_log()
     return server.session_manager.run
 
 
