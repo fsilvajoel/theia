@@ -13,6 +13,11 @@ const nextConfig: NextConfig = {
   },
   async headers() {
     return [
+      // O navegador sempre confere se o service worker mudou.
+      {
+        source: "/sw.js",
+        headers: [{ key: "Cache-Control", value: "no-cache" }],
+      },
       {
         source: "/:path*",
         headers: [

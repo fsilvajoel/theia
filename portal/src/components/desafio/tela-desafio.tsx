@@ -2,11 +2,27 @@
 
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
-import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type FormEvent,
+} from "react";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import {
+  COLUMN,
+  COLUMNS,
+  PAGE,
+  PAGE_WIDE,
+  PageHeader,
+} from "@/components/ui/layout";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Thread } from "@/components/ui/thread";
 import { useScreen } from "@/components/navegacao";
+import { RoomEntry } from "@/components/sala/room-entry";
 import { api } from "@/lib/api/cliente";
 import type { ApiError } from "@/lib/api/erros";
 import type {
@@ -16,7 +32,12 @@ import type {
 } from "@/lib/api/tipos";
 import { INVALID_START, NEXT_ROUND_GONE } from "@/lib/desafio/avisos";
 import { addDays } from "@/lib/desafio/datas";
-import { markedOn, myNickname, withClap, withMark } from "@/lib/desafio/marcacao";
+import {
+  markedOn,
+  myNickname,
+  withClap,
+  withMark,
+} from "@/lib/desafio/marcacao";
 import { canMarkToday } from "@/lib/desafio/periodo";
 import { nextRound } from "@/lib/desafio/rodada";
 import { challengeName, markLabel } from "@/lib/desafio/textos";
@@ -27,7 +48,6 @@ import {
   Aviso,
   BotaoMarcar,
   NaoEncontrado,
-  PAGE,
   PANEL,
   PRIMARY_LINK,
   TEXT_LINK,
@@ -46,27 +66,6 @@ type Change = ReturnType<typeof useConsulta<ChallengeView>>["change"];
 export function TelaDesafio() {
   const { id } = useParams<{ id: string }>();
   return <Desafio key={id} id={id} />;
-}
-
-/** Um nó por dia do calendário do desafio, ligados por um fio. */
-function Fio({ day, duration }: { day: number; duration: number }) {
-  return (
-    <div aria-hidden className="relative flex justify-between py-1">
-      <span className="absolute inset-x-1 top-1/2 h-px bg-border" />
-      {Array.from({ length: duration }, (_, index) => (
-        <span
-          key={index}
-          className={`relative size-2 rounded-full ${
-            index + 1 === day
-              ? "scale-150 bg-chart-2"
-              : index + 1 < day
-                ? "bg-primary"
-                : "bg-border"
-          }`}
-        />
-      ))}
-    </div>
-  );
 }
 
 function Total({ total, goal }: { total: number; goal: number | null }) {
@@ -302,7 +301,7 @@ function Desafio({ id }: { id: string }) {
         ) : error ? (
           <Aviso error={error} onRetry={() => void reload()} />
         ) : (
-          <p className="text-muted-foreground">Carregando…</p>
+          <Skeleton rows={3} height="h-24" />
         )}
       </main>
     );
@@ -335,90 +334,101 @@ function Desafio({ id }: { id: string }) {
   }
 
   return (
-    <main className={PAGE}>
-      <Link href="/" className={`${TEXT_LINK} self-start`}>
-        ← Início
-      </Link>
-      <header className="flex flex-col gap-2">
-        <h1 className="text-2xl leading-tight">
-          {challengeName(card.topic, card.owner_nickname, card.duration)}
-        </h1>
+    <main className={PAGE_WIDE}>
+      <PageHeader
+        title={challengeName(card.topic, card.owner_nickname, card.duration)}
+        back={{ href: "/", label: "Início" }}
+      >
         <p className="text-muted-foreground">{phaseText(card)}</p>
         {isRunning(card) ? (
-          <Fio day={card.day} duration={card.duration} />
+          <Thread day={card.day} duration={card.duration} />
         ) : null}
-      </header>
+      </PageHeader>
 
       {error ? <Aviso error={error} onRetry={() => void reload()} /> : null}
 
-      {card.phase === "encerrado" ? <Fim view={data} reload={reload} /> : null}
+      <div className={COLUMNS}>
+        <div className={COLUMN}>
+          {card.phase === "encerrado" ? (
+            <Fim view={data} reload={reload} />
+          ) : null}
 
-      {data.release_code !== null ? (
-        <p className={PANEL}>
-          Esse desafio vai até 10 pessoas e custa R$ 29,90. Combine o Pix com
-          quem convidou você para o teste e informe o código{" "}
-          <strong className="font-mono break-all">{data.release_code}</strong>.
-        </p>
-      ) : null}
+          {data.release_code !== null ? (
+            <p className={PANEL}>
+              Esse desafio vai até 10 pessoas e custa R$ 29,90. Combine o Pix
+              com quem convidou você para o teste e informe o código{" "}
+              <strong className="font-mono break-all">
+                {data.release_code}
+              </strong>
+              .
+            </p>
+          ) : null}
 
-      {card.phase !== "encerrado" && data.group_total !== null ? (
-        <Total total={data.group_total} goal={data.group_goal} />
-      ) : null}
+          {card.phase !== "encerrado" && data.group_total !== null ? (
+            <Total total={data.group_total} goal={data.group_goal} />
+          ) : null}
 
-      <Marcar view={data} change={change} />
+          <Marcar view={data} change={change} />
 
-      {data.is_owner && card.phase === "aguardando" ? (
-        <p className="text-sm text-muted-foreground">
-          O link de convite aparece aqui depois que o desafio for liberado.
-        </p>
-      ) : null}
-      {data.is_owner && linkOpen ? (
-        invite.url !== null ? (
-          <Convite url={invite.url} />
-        ) : invite.error ? (
-          <Aviso error={invite.error} onRetry={() => void invite.load()} />
-        ) : null
-      ) : null}
+          <RoomEntry challengeId={card.id} />
 
-      <Placar rows={data.board} />
+          {data.is_owner && card.phase === "aguardando" ? (
+            <p className="text-sm text-muted-foreground">
+              O link de convite aparece aqui depois que o desafio for liberado.
+            </p>
+          ) : null}
+          {data.is_owner && linkOpen ? (
+            invite.url !== null ? (
+              <Convite url={invite.url} />
+            ) : invite.error ? (
+              <Aviso error={invite.error} onRetry={() => void invite.load()} />
+            ) : null
+          ) : null}
+        </div>
+        <div className={COLUMN}>
+          <Placar rows={data.board} />
 
-      <Feed
-        items={data.feed}
-        topic={card.topic}
-        today={data.today}
-        me={me}
-        onClap={(markId, on) =>
-          change(
-            {
-              apply: (current) => withClap(current, markId, on),
-              revert: (current) => withClap(current, markId, !on),
-            },
-            () =>
-              api<void>(`${path}/reacoes`, {
-                method: "POST",
-                body: { mark_id: markId, on },
-              }),
-          )
-        }
-      />
+          <Feed
+            items={data.feed}
+            topic={card.topic}
+            today={data.today}
+            me={me}
+            onClap={(markId, on) =>
+              change(
+                {
+                  apply: (current) => withClap(current, markId, on),
+                  revert: (current) => withClap(current, markId, !on),
+                },
+                () =>
+                  api<void>(`${path}/reacoes`, {
+                    method: "POST",
+                    body: { mark_id: markId, on },
+                  }),
+              )
+            }
+          />
 
-      {data.is_owner ? (
-        <Conduzir
-          members={data.member_nicknames.filter((nickname) => nickname !== me)}
-          canRotate={linkOpen}
-          onRotate={rotate}
-          onRemove={remove}
-        />
-      ) : null}
+          {data.is_owner ? (
+            <Conduzir
+              members={data.member_nicknames.filter(
+                (nickname) => nickname !== me,
+              )}
+              canRotate={linkOpen}
+              onRotate={rotate}
+              onRemove={remove}
+            />
+          ) : null}
 
-      <div className="self-start">
-        <Confirmacao
-          label="Sair do desafio"
-          title="Sair do desafio?"
-          description="Seus pontos, marcações e palmas saem do grupo."
-          confirm="Sair"
-          onConfirm={leave}
-        />
+          <div className="self-start">
+            <Confirmacao
+              label="Sair do desafio"
+              title="Sair do desafio?"
+              description="Seus pontos, marcações e palmas saem do grupo."
+              confirm="Sair"
+              onConfirm={leave}
+            />
+          </div>
+        </div>
       </div>
     </main>
   );

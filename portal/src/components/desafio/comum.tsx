@@ -20,7 +20,6 @@ import { tapAllowed } from "@/lib/tarefas";
 
 import { asApiError } from "./use-consulta";
 
-export const PAGE = "mx-auto flex w-full max-w-md flex-col gap-4 px-4 py-6";
 export const TOUCH = "min-h-11 px-4 text-base";
 export const PANEL = "rounded-2xl bg-card p-4 ring-1 ring-border";
 export const TEXT_LINK =

@@ -5,6 +5,7 @@ import {
   currentSession,
   destinationFor,
   redirectIfExpired,
+  visitorLanding,
 } from "./sessao";
 
 describe("destinationFor", () => {
@@ -21,9 +22,40 @@ describe("destinationFor", () => {
     ).toBe("/cadastro?next=%2Fconvite%2F" + "a".repeat(43));
   });
 
+  it("o link de desligar o aviso é público", () => {
+    expect(destinationFor(null, "/avisos/desligar")).toBeNull();
+    expect(
+      destinationFor(
+        { nickname: null, email: "a@b.co", registered: false },
+        "/avisos/desligar",
+      ),
+    ).toBeNull();
+  });
+
   it("não redireciona quem está pronto", () => {
     expect(
       destinationFor(
+        { nickname: "ana", email: "a@b.co", registered: true },
+        "/",
+      ),
+    ).toBeNull();
+  });
+});
+
+describe("visitorLanding", () => {
+  it("sem sessão no início, mostra a apresentação", () => {
+    expect(visitorLanding(null, "/")).toBe("/conheca");
+  });
+
+  it("nas outras telas, não interfere", () => {
+    expect(visitorLanding(null, "/espaco")).toBeNull();
+    expect(visitorLanding(null, "/conta")).toBeNull();
+    expect(visitorLanding(null, "/entrar")).toBeNull();
+  });
+
+  it("quem tem sessão fica no início", () => {
+    expect(
+      visitorLanding(
         { nickname: "ana", email: "a@b.co", registered: true },
         "/",
       ),

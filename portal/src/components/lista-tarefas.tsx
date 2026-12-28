@@ -1,6 +1,5 @@
 "use client";
 
-import Image from "next/image";
 import Link from "next/link";
 import {
   useCallback,
@@ -15,7 +14,9 @@ import {
 import { Festa } from "@/components/festa";
 import { useScreen } from "@/components/navegacao";
 import { Button, buttonVariants } from "@/components/ui/button";
+import { EmptyState } from "@/components/ui/empty-state";
 import { Input } from "@/components/ui/input";
+import { Bones } from "@/components/ui/skeleton";
 import { api } from "@/lib/api/cliente";
 import { ApiError } from "@/lib/api/erros";
 import type { CompletionResult, Task, TaskList } from "@/lib/api/tipos";
@@ -157,12 +158,10 @@ export function ListaTarefas({ limit, onCompleted }: Props): ReactNode {
         {full ? "Para fazer" : "Suas tarefas"}
       </h2>
 
-      <p
-        role="status"
-        className={loading ? "text-muted-foreground" : "sr-only"}
-      >
+      <p role="status" className="sr-only">
         {loading ? "Carregando…" : announcement}
       </p>
+      {loading && <Bones rows={full ? 3 : 2} />}
 
       <Festa
         kind={party?.celebration ?? "none"}
@@ -195,14 +194,7 @@ export function ListaTarefas({ limit, onCompleted }: Props): ReactNode {
     return (
       <>
       {shown.length === 0 ? (
-        <div className="flex flex-col items-center gap-3 rounded-2xl border border-dashed border-muted-foreground/50 p-6 text-center">
-          <Image
-            src="/tehia-acolhendo.svg"
-            alt=""
-            width={96}
-            height={96}
-            className="size-24"
-          />
+        <EmptyState image>
           <p>Nada por aqui. Que tal uma coisa pequena?</p>
           {!full && (
             <Link
@@ -212,7 +204,7 @@ export function ListaTarefas({ limit, onCompleted }: Props): ReactNode {
               Anotar no Meu espaço
             </Link>
           )}
-        </div>
+        </EmptyState>
       ) : (
         <ul className="flex flex-col gap-2">
           {shown.map((task, index) => {
@@ -222,8 +214,8 @@ export function ListaTarefas({ limit, onCompleted }: Props): ReactNode {
                 key={task.id}
                 className="flex flex-col gap-2 rounded-2xl bg-card p-3 ring-1 ring-foreground/10"
               >
-                <div className="flex items-center gap-3">
-                  <p className="min-w-0 flex-1 text-base wrap-anywhere">
+                <div className="flex flex-wrap items-center justify-end gap-2">
+                  <p className="min-w-40 flex-1 text-base wrap-anywhere">
                     {task.text}
                   </p>
                   <Button
@@ -268,7 +260,10 @@ export function ListaTarefas({ limit, onCompleted }: Props): ReactNode {
       {!full && pending.length > 0 && (
         <Link
           href="/espaco"
-          className={buttonVariants({ variant: "link", className: "self-start px-0" })}
+          className={buttonVariants({
+            variant: "link",
+            className: "self-start px-0",
+          })}
         >
           Ver tudo no Meu espaço
         </Link>

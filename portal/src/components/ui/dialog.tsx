@@ -19,7 +19,7 @@ function DialogClose(props: DialogPrimitive.Close.Props) {
 function DialogContent({ className, ...props }: DialogPrimitive.Popup.Props) {
   return (
     <DialogPrimitive.Portal>
-      <DialogPrimitive.Backdrop className="fixed inset-0 z-50 bg-foreground/40 data-open:animate-in data-open:fade-in-0 motion-reduce:animate-none" />
+      <DialogPrimitive.Backdrop className="fixed inset-0 z-50 bg-black/50 data-open:animate-in data-open:fade-in-0 motion-reduce:animate-none" />
       <DialogPrimitive.Popup
         data-slot="dialog-content"
         className={cn(

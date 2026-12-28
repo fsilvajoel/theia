@@ -8,7 +8,7 @@ export function Progresso({ progress }: { progress: Progress }): ReactNode {
   return (
     <section
       aria-label="Seu progresso"
-      className="flex items-center justify-between gap-4 rounded-2xl bg-primary p-5 text-primary-foreground"
+      className="flex items-center justify-between gap-4 rounded-3xl bg-primary p-5 text-primary-foreground"
     >
       <p className="flex items-center gap-3">
         <span className="font-heading text-6xl leading-none tabular-nums">
