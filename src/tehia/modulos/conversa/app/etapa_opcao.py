@@ -95,14 +95,16 @@ class EtapaOpcao:
     async def _texto(
         self, entrada: MensagemRecebida, estado: EstadoConversa | None, contexto: Contexto
     ) -> Decisao | None:
+        pergunta = await self.perguntas.aberta_mais_recente(contexto.usuario.id, contexto.agora)
+        if pergunta is None:
+            return None
+        # O dígito responde à pergunta mais recente; no empate, vale o fluxo que espera número.
         if (
             estado is not None
             and estado.dados.get(ESPERA_NUMERO) is True
             and entrada.texto.strip().isdigit()
+            and pergunta.criada_em <= estado.atualizado_em
         ):
-            return None
-        pergunta = await self.perguntas.aberta_mais_recente(contexto.usuario.id, contexto.agora)
-        if pergunta is None:
             return None
         indice = _indice_da_opcao(entrada.texto, pergunta.opcoes)
         if indice is None:

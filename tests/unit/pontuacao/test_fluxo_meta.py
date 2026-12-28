@@ -232,6 +232,41 @@ async def test_sugestao_historico_nao_cai_na_pergunta() -> None:
     assert salvar2.dados.get(ESPERA_NUMERO) is True
 
 
+@pytest.mark.parametrize(("texto", "esperada"), [("7", 7), ("quero 12 pontos", 12)])
+async def test_sugestao_numero_grava_o_numero(texto: str, esperada: int) -> None:
+    repositorio, fluxo = _cenario()
+    _com_historico(repositorio, 8)
+    inicio = await fluxo.iniciar(_msg("meta"), _contexto())
+    assert isinstance(inicio, Ok)
+    [salvar] = [a for a in inicio.valor if isinstance(a, SalvarEstado)]
+    assert salvar.dados.get(ESPERA_NUMERO) is True
+
+    resultado = await fluxo.tratar(_msg(texto), _estado(salvar), _contexto())
+
+    assert isinstance(resultado, Ok)
+    assert _chaves_enviar(resultado.valor) == ["checkin.meta.confirmacao"]
+    assert repositorio.dias[(USUARIO, HOJE)].meta == esperada
+
+
+async def test_sugestao_um_e_numero_e_sim_depois_grava_o_minimo() -> None:
+    """Na sugestão "1" é um ponto, não "sim"; o "sim" seguinte grava 3, não a sugestão."""
+    repositorio, fluxo = _cenario()
+    _com_historico(repositorio, 8)
+    inicio = await fluxo.iniciar(_msg("meta"), _contexto())
+    assert isinstance(inicio, Ok)
+    [salvar] = [a for a in inicio.valor if isinstance(a, SalvarEstado)]
+
+    minimo = await fluxo.tratar(_msg("1"), _estado(salvar), _contexto())
+    assert isinstance(minimo, Ok)
+    assert _chaves_enviar(minimo.valor) == ["checkin.meta.minimo"]
+    [salvar2] = [a for a in minimo.valor if isinstance(a, SalvarEstado)]
+
+    resultado = await fluxo.tratar(_msg("sim"), _estado(salvar2), _contexto())
+
+    assert isinstance(resultado, Ok)
+    assert repositorio.dias[(USUARIO, HOJE)].meta == 3
+
+
 async def test_dia_ja_fechado_responde_pulou() -> None:
     """Se o dia já fechou (caso de uso devolve None), responde pulou."""
     repositorio, fluxo = _cenario()

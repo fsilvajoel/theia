@@ -459,7 +459,7 @@ async def test_checkin_meta_com_bateria_envia_sugestao_calibrada() -> None:
     [salvamento] = estado.salvamentos
     assert salvamento[0] == usuario
     assert salvamento[1] == "meta"
-    assert salvamento[2] == "pergunta"
+    assert salvamento[2] == "minimo"
     assert salvamento[3].get(ESPERA_NUMERO) is True
 
 
