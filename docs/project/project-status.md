@@ -4,8 +4,8 @@ Fonte única do status. Os outros documentos apontam para cá. Atualizar a cada 
 
 ## Resumo
 
-- **No ar:** WhatsApp (cadastro, captura, comandos, lembretes, conversa fases 0 e 1), jogo (dias ativos, peso, coringa e resgate, turma com ranking), portal com desafios e salas, conector do Muse ligado, deploy automático e logs sem dado pessoal. Banco na migração `0037_resumo_noturno`.
-- **Construído:** 74% do escopo listado abaixo. **Em uso:** 38%.
+- **No ar:** WhatsApp (cadastro, captura, comandos, lembretes, conversa fases 0 e 1), jogo (dias ativos, peso, coringa e resgate, turma com ranking), portal com desafios e salas, conector do Muse ligado, com listar e criar tarefas (sem teste real), deploy automático e logs sem dado pessoal. Banco na migração `0039_meta_diaria`.
+- **Construído:** 79% do escopo listado abaixo. **Em uso:** 41%.
 - **Portal:** https://tehia.fsilvajoel.com.br
 - **Entrada:** conta do dono por e-mail e senha definidos no Coolify. O SMTP está preenchido; o envio real do link ainda não foi confirmado.
 - **Ligado em produção:** `JOGO_UNICO_ATIVO`, `WEB_ATIVA`, `DESAFIOS_ATIVOS`, `SALAS_ATIVAS`, `MUSE_ATIVO`.
@@ -17,11 +17,11 @@ Cada item pesa o mesmo. **No ar:** em produção e ligado. **Desligado:** códig
 | Área | Itens | No ar | Desligado | Parcial | A fazer | Construído |
 |---|---|---|---|---|---|---|
 | Canal WhatsApp | 7 | 6 | 0 | 0 | 1 | 86% |
-| Jogo e gamificação | 8 | 3 | 4 | 0 | 1 | 88% |
+| Jogo e gamificação | 8 | 3 | 5 | 0 | 0 | 100% |
 | Portal web | 8 | 2 | 5 | 1 | 0 | 94% |
 | Canal Muse | 2 | 1 | 0 | 1 | 0 | 75% |
 | Operação e privacidade | 9 | 2 | 1 | 2 | 4 | 44% |
-| **Total** | **34** | **13** | **10** | **4** | **7** | **74%** |
+| **Total** | **34** | **14** | **11** | **4** | **5** | **79%** |
 
 | Recurso | Situação | Falta |
 |---|---|---|
@@ -52,8 +52,8 @@ Cada item pesa o mesmo. **No ar:** em produção e ligado. **Desligado:** códig
 | Retrospectiva em cartão | Desligado | `RETROSPECTIVA_ATIVA` |
 | Cobrança por Pix | Desligado | Conta no Mercado Pago e um Pix real |
 | **Muse** | | |
-| Conector (OAuth e ferramentas) | Parcial | Fluxo completo testado localmente com o cliente do SDK; falta liberar o Muse no Cloudflare e o teste real |
-| Criar e listar tarefas pelo Muse | No ar | Teste real; criar exige conectar de novo quem já autorizou |
+| Conector (OAuth e ferramentas) | Parcial | Fluxo completo testado localmente com o cliente do SDK; falta o teste real; o Cloudflare pode estar barrando (não confirmado) |
+| Criar e listar tarefas pelo Muse | No ar | Teste real a partir do Muse; criar exige conectar de novo quem já autorizou |
 | **Operação e privacidade** | | |
 | Deploy automático | No ar | — |
 | Logs sem dado pessoal | No ar | Inspecionar uma amostra |
@@ -109,12 +109,14 @@ Guia de ativação: [bora-junto.md](../deploy/bora-junto.md).
 
 `/conheca`, `/entrar`, `/cadastro`, `/`, `/jogo`, `/espaco`, `/desafios/novo`, `/desafios/[id]`, `/desafios/[id]/sala`, `/convite/[token]`, `/conta`, `/avisos/desligar`, `/termo`.
 
-## Última verificação (integração de 63, 57 e 64)
+## Últimas verificações
 
-- ruff format, mypy e import-linter (6 contratos) sem erros; 2.292 testes sem marca de integração e 463 de integração passando.
+- PR 66 (Muse: listar e criar tarefas): `make verificar` e integração completa passaram localmente. Não testado no Muse real.
+- PR 67 (meta diária, desligada): `make verificar` e integração completa sem falhas; lint, tipos, testes e build do portal; navegador sem interface, 360 px, sem quebra nas telas conferidas.
+- Integração de 63, 57 e 64: ruff format, mypy e import-linter (6 contratos) sem erros; 2.292 testes sem marca de integração e 463 de integração passando.
 - Portal: lint, testes e build sem erros.
 - Produção: contêineres saudáveis, sem erro nos logs logo após a subida; `/health`, `/`, `/entrar` e os metadados do Muse respondendo 200.
-- **Não testado:** Mercado Pago real, celular físico, Safari (Compartilhar), e-mail real, telas de turma e peso, e novidades no WhatsApp real.
+- **Não testado:** Mercado Pago real, celular físico, Safari (Compartilhar), e-mail real, telas de turma e peso, novidades no WhatsApp real, Muse real (listar e criar tarefas) e meta diária no WhatsApp real.
 
 ## O que falta
 
