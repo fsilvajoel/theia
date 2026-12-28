@@ -43,7 +43,7 @@ class ConfiguracaoTabela(ConfiguracaoPort):
         try:
             lido = self._armazenamento.ler(chave)
         except Exception:  # noqa: BLE001 - qualquer falha do banco cai no cache/ambiente
-            _log.warning("configuracao.leitura_falhou", chave=chave)
+            _log.warning("configuracao.leitura_falhou", parametro=chave)
             return self._ou_ambiente(chave, em_cache[0] if em_cache else None)
         valor = lido.valor if lido is not None else None
         self._cache[chave] = (valor, agora)

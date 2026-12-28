@@ -9,7 +9,7 @@ configuração e textos) são criados uma vez por processo.
 import asyncio
 from collections.abc import Coroutine, Mapping, Sequence
 from contextvars import ContextVar
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import datetime
 from functools import partial
 
@@ -161,6 +161,7 @@ from .tarefas import (
     registrar_tarefa_proativa,
     registrar_tarefas,
 )
+from .transcription_events import recording_transcription
 from .turmas import TURMA_ATUAL, montar_reservar_vaga
 from .web_notices import NoticeSweep, SqlWebNoticeStore, register_web_notices
 from .whatsapp_link import build_whatsapp_linking
@@ -561,8 +562,12 @@ class MotorPorSessao:
         audio: bytes | None = None,
         origem: Origem | None = None,
     ) -> Resultado[None, list[Erro]]:
-        async with self.sessoes() as sessao:
-            portas = portas_da_sessao(sessao, self.compartilhadas)
+        shared = self.compartilhadas
+        async with (
+            recording_transcription(self.sessoes, shared.transcricao, shared.relogio) as recorder,
+            self.sessoes() as sessao,
+        ):
+            portas = portas_da_sessao(sessao, replace(shared, transcricao=recorder))
             if isinstance(entrada, MensagemRecebida) and entrada.tipo == TIPO_VOTO:
                 voto = await resolver_voto(portas, entrada)
                 if voto is None:
