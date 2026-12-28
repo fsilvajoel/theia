@@ -1,36 +1,31 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Portal da Tehia
 
-## Getting Started
+Next.js. As telas chamam `/api/*` na mesma origem, e o Next repassa para a API (FastAPI).
 
-First, run the development server:
+## Desenvolvimento
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+pnpm install --frozen-lockfile
+pnpm dev        # http://localhost:3000
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Antes de enviar (o job `portal` do CI roda os mesmos): `pnpm lint && pnpm typecheck && pnpm test && pnpm build`.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## `API_INTERNA`: fixada no build
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+Endereço da API visto pelo servidor do portal. Padrão: `http://localhost:8000`.
 
-## Learn More
+**O destino do repasse é gravado no `next build`** (`.next/routes-manifest.json` e
+`server.js`). Definir a variável só na hora de subir não muda nada: para outro endereço,
+gere outro build (em Docker, passe como `ARG` no estágio de build).
 
-To learn more about Next.js, take a look at the following resources:
+```bash
+API_INTERNA=http://api:8000 pnpm build
+```
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Produção (`output: "standalone"`)
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+```bash
+cp -r public .next/standalone/ && cp -r .next/static .next/standalone/.next/
+node .next/standalone/server.js   # PORT e HOSTNAME valem na hora de subir
+```
