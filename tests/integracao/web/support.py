@@ -26,7 +26,7 @@ from tests.fakes.fake_mensagens import FakeMensagensRecebidas
 from tests.fakes.fake_relogio import FakeRelogio
 
 URL: Final = os.environ.get(
-    "TEHIA_TEST_DATABASE_URL", "postgresql+psycopg://tehia:tehia@localhost:5460/tehia"
+    "TEHIA_TEST_DATABASE_URL", "postgresql+psycopg://tehia:tehia@localhost:5433/tehia"
 )
 BASE: Final = "https://tehia.test"
 # Meio-dia em São Paulo.
