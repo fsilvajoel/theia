@@ -1,7 +1,6 @@
 """Monta a IA da OpenRouter com cadeia editável em banco e estado por modelo."""
 
-from sqlalchemy import create_engine
-
+from tehia.adaptadores.banco.sessao import criar_engine_sincrono
 from tehia.adaptadores.configuracao.adaptador import ConfiguracaoTabela
 from tehia.adaptadores.configuracao.armazenamento import ArmazenamentoSql
 from tehia.adaptadores.openrouter.cadeia import ler_cadeia
@@ -13,7 +12,7 @@ from tehia.settings import Settings
 
 def criar_ia_openrouter(settings: Settings, cliente: OpenRouterCliente) -> OpenRouterIA:
     """Cadeia lida da tabela ``configuracao_operacional`` (cache de 45 s), padrão se falhar."""
-    engine = create_engine(settings.DATABASE_URL, pool_pre_ping=True, hide_parameters=True)
+    engine = criar_engine_sincrono(settings)
     config = ConfiguracaoTabela(settings, ArmazenamentoSql(engine))
     return OpenRouterIA(
         cliente,

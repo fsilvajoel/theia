@@ -159,6 +159,8 @@ services:
       - MERCADO_PAGO_URL_AVISO
       - DEMO_ATIVA
       - ESPACAMENTO_ENVIOS_SEGUNDOS
+      - ATRASO_DIGITACAO_MIN_SEGUNDOS
+      - ATRASO_DIGITACAO_MAX_SEGUNDOS
     restart: unless-stopped
     healthcheck:
       # Heartbeat do worker no banco (leve, sem importar a app); o `procrastinate healthchecks` estourava 5 s.

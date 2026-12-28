@@ -52,7 +52,7 @@ Informe o checkout da `main` com `REPO=<caminho>` (o padrão do script, fora do 
 
 ## O que esperar na tela
 
-- Cada mensagem do bot leva de 3 a 6 segundos ("digitando..."), contra banimento. Conte com isso no tempo da fala.
+- Cada mensagem do bot mostra "digitando..." por 1 a 2 segundos, contra banimento, além do tempo de processamento. Conte com isso no tempo da fala.
 - As opções chegam como lista numerada; responda com o número.
 - O lembrete disparado usa uma tarefa de exemplo, não a que foi anotada na hora.
 - Emoji ou "ok" sozinho recebem uma resposta curta de confirmação (PR #15).
