@@ -165,7 +165,7 @@ Só contagens, sem apelido, e-mail ou id:
    - Só a ligação: `LIGAR_WHATSAPP_ATIVO=false`. Quem já ligou continua ligado, mas não consegue desligar o número pela tela enquanto a flag estiver desligada.
    - Só os desafios: `DESAFIOS_ATIVOS=false` **e** `SALAS_ATIVAS=false`.
    - Só o cartão: `RETROSPECTIVA_ATIVA=false`. As rotas do cartão respondem 404 e a tela esconde a função.
-   - Só a cobrança: `COBRANCA_ATIVA=false`. Pare de criar Pix; o aviso e a conferência das cobranças abertas seguem enquanto a credencial estiver cadastrada. Desligar a flag não cancela cobrança aberta.
+   - Só a cobrança: `COBRANCA_ATIVA=false`. Para de criar Pix; o aviso e a conferência das cobranças abertas seguem enquanto a credencial estiver cadastrada. Desligar a flag não cancela cobrança aberta.
    - Ordem: `COBRANCA_ATIVA`, `RETROSPECTIVA_ATIVA`, depois as demais, sempre na ordem contrária da seção 6.
 2. Para tirar as telas, apagar `COMPOSE_PROFILES` e refazer o deploy; conferir que o contêiner `portal` parou.
 3. Para voltar a um `IMAGE_TAG` anterior à imagem `theia-portal`, desligar antes o perfil: essa versão do portal não existe.
@@ -183,7 +183,7 @@ Teste antes de ligar, no ambiente de teste:
 
 - [ ] Um desafio de teste já encerrado, com duas contas. Antes do prazo (2 dias depois do último dia), a rota responde 409 `ainda_nao`.
 - [ ] Depois do prazo: o cartão sai nos dois formatos, e a tela mostra a prévia, o botão de compartilhar e "Baixar imagem".
-- [ ] Apelido só aparece com autorização. Pontos vêm desligados.
+- [ ] Apelido de outra pessoa só aparece com autorização dela. O próprio apelido e os próprios dias vêm desligados.
 - [ ] Desligar a autorização e conferir que o cartão novo não mostra mais o apelido.
 - [ ] Conta de fora do desafio recebe 404.
 - [ ] Limite de 20 cartões a cada 15 minutos por conta, com 429 no excedente.
