@@ -23,33 +23,17 @@ from tehia.shared.resultado import Ok, Resultado
 from tests.integracao.web.support import TODAY as WEB_TODAY
 from tests.integracao.web.support import Person, World
 
-from .support import NOW, add_challenge, add_person, open_engine
+from .support import NOW, TIMEOUT, add_challenge, add_person, open_engine, wait_blocked
 
 pytestmark = pytest.mark.integracao
 
 SECRET: Final = "s" * 32
-TIMEOUT: Final = 15.0
 
 
 @pytest.fixture
 async def engine() -> AsyncIterator[AsyncEngine]:
     async with open_engine() as created:
         yield created
-
-
-async def _wait_blocked[T](engine: AsyncEngine, count: int, task: asyncio.Task[T]) -> None:
-    """Espera ``count`` conexões paradas em trava, sem que ``task`` tenha passado direto."""
-    query = text(
-        "SELECT count(*) FROM pg_stat_activity "
-        "WHERE datname = current_database() AND wait_event_type = 'Lock'"
-    )
-    async with asyncio.timeout(TIMEOUT):
-        while True:
-            assert not task.done(), f"não esperou a trava: {task.result()!r}"
-            async with engine.connect() as connection:
-                if (await connection.execute(query)).scalar_one() >= count:
-                    return
-            await asyncio.sleep(0.02)
 
 
 def _participation(session: AsyncSession) -> Participation:
@@ -81,7 +65,7 @@ async def test_last_seat_goes_to_one_person(engine: AsyncEngine) -> None:
             challenge_id,
         )
         second = asyncio.create_task(late_join())
-        await _wait_blocked(engine, 1, second)
+        await wait_blocked(engine, 1, second)
         await first.commit()
 
     assert await asyncio.wait_for(second, TIMEOUT) == (JoinStatus.FULL, challenge_id)
@@ -107,9 +91,9 @@ async def test_crossed_account_deletions_do_not_deadlock(engine: AsyncEngine) ->
         # Segura toda escrita em participações: cada exclusão para já com o que travou.
         await gate.execute(text("LOCK TABLE participacoes IN EXCLUSIVE MODE"))
         erase_ana = asyncio.create_task(erase(ana))
-        await _wait_blocked(engine, 1, erase_ana)
+        await wait_blocked(engine, 1, erase_ana)
         erase_leo = asyncio.create_task(erase(leo))
-        await _wait_blocked(engine, 2, erase_leo)
+        await wait_blocked(engine, 2, erase_leo)
         await gate.rollback()
 
     results = await asyncio.wait_for(
@@ -147,9 +131,9 @@ async def test_creation_arriving_during_deletion_leaves_no_orphan(world: World) 
         # A exclusão para nas tarefas, depois de já ter passado pelos desafios.
         await gate.execute(text("LOCK TABLE tarefas IN ACCESS EXCLUSIVE MODE"))
         deletion = _delete(person)
-        await _wait_blocked(world.engine, 1, deletion)
+        await wait_blocked(world.engine, 1, deletion)
         creation = _create(person)
-        await _wait_blocked(world.engine, 2, creation)
+        await wait_blocked(world.engine, 2, creation)
         await gate.rollback()
 
     assert (await asyncio.wait_for(deletion, TIMEOUT)).status_code == 204
@@ -163,9 +147,9 @@ async def test_deletion_arriving_during_creation_leaves_no_orphan(world: World) 
         # A criação para com o desafio gravado e ainda sem a participação.
         await gate.execute(text("LOCK TABLE participacoes IN EXCLUSIVE MODE"))
         creation = _create(person)
-        await _wait_blocked(world.engine, 1, creation)
+        await wait_blocked(world.engine, 1, creation)
         deletion = _delete(person)
-        await _wait_blocked(world.engine, 2, deletion)
+        await wait_blocked(world.engine, 2, deletion)
         await gate.rollback()
 
     assert (await asyncio.wait_for(creation, TIMEOUT)).status_code == 201

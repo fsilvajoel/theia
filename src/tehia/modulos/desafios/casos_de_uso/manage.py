@@ -91,6 +91,8 @@ class ManageChallenges:
         self, user_id: UsuarioId, challenge_id: ChallengeId, nickname: str, now: datetime
     ) -> bool:
         """O dono remove outra pessoa e o link é trocado."""
+        # Mesma ordem de travas de ``leave_challenge``, que vem a seguir.
+        await self._repository.lock_with_previous(challenge_id)
         challenge = await self._repository.get(challenge_id, lock=True)
         if challenge is None or challenge.owner_id != user_id:
             return False

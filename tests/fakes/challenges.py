@@ -63,6 +63,12 @@ class FakeChallengeRepository(ChallengeRepository):
         key = (challenge_id, user_id, day)
         return next((m for m in self.marks if (m.challenge_id, m.user_id, m.day) == key), None)
 
+    async def read_snapshot(self) -> None:
+        return None
+
+    async def lock_with_previous(self, challenge_id: ChallengeId) -> None:
+        return None
+
     async def lock_user(self, user_id: UsuarioId) -> None:
         return None
 
@@ -117,7 +123,7 @@ class FakeChallengeRepository(ChallengeRepository):
             if item.challenge.next_id == challenge_id:
                 item.challenge = replace(item.challenge, next_id=None)
 
-    async def of_user(self, user_id: UsuarioId, *, lock: bool = False) -> list[Challenge]:
+    async def of_user(self, user_id: UsuarioId) -> list[Challenge]:
         return [
             item.challenge
             for challenge_id, item in self.stored.items()

@@ -1,5 +1,6 @@
 """Engine, pessoas e desafios gravados direto no Postgres, com limpeza do que foi confirmado."""
 
+import asyncio
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from datetime import UTC, date, datetime
@@ -18,6 +19,7 @@ ZONE: Final = "America/Sao_Paulo"
 # Meio-dia em São Paulo.
 NOW: Final = datetime(2026, 12, 27, 15, tzinfo=UTC)
 TODAY: Final = date(2026, 12, 27)
+TIMEOUT: Final = 15.0
 
 _CHANNEL: Final = "teste_sql_desafio"
 _OWNERS: Final = f"SELECT id FROM usuarios WHERE canal = '{_CHANNEL}'"  # noqa: S608
@@ -39,6 +41,21 @@ async def open_engine() -> AsyncIterator[AsyncEngine]:
             for statement in _CLEANUP:
                 await connection.execute(text(statement))
         await engine.dispose()
+
+
+async def wait_blocked[T](engine: AsyncEngine, count: int, task: asyncio.Task[T]) -> None:
+    """Espera ``count`` conexões paradas em trava, sem que ``task`` tenha passado direto."""
+    query = text(
+        "SELECT count(*) FROM pg_stat_activity "
+        "WHERE datname = current_database() AND wait_event_type = 'Lock'"
+    )
+    async with asyncio.timeout(TIMEOUT):
+        while True:
+            assert not task.done(), f"não esperou a trava: {task.result()!r}"
+            async with engine.connect() as connection:
+                if (await connection.execute(query)).scalar_one() >= count:
+                    return
+            await asyncio.sleep(0.02)
 
 
 async def add_person(session: AsyncSession) -> UsuarioId:

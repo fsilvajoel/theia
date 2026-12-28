@@ -105,6 +105,21 @@ class SqlChallengeRepository(ChallengeRepository):
         row = result.mappings().one_or_none()
         return None if row is None else _challenge(row)
 
+    async def read_snapshot(self) -> None:
+        """``REPEATABLE READ``, só nesta transação."""
+        await self._session.execute(
+            text("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY")
+        )
+
+    async def lock_with_previous(self, challenge_id: ChallengeId) -> None:
+        """``FOR UPDATE`` no desafio e em quem aponta para ele."""
+        await self._session.execute(
+            text(
+                "SELECT id FROM desafios WHERE id = :id OR proximo_id = :id ORDER BY id FOR UPDATE"
+            ),
+            {"id": challenge_id},
+        )
+
     async def lock_user(self, user_id: UsuarioId) -> None:
         """Trava consultiva por pessoa."""
         await self._session.execute(
@@ -185,14 +200,13 @@ class SqlChallengeRepository(ChallengeRepository):
             text("DELETE FROM desafios WHERE id = :id"), {"id": challenge_id}
         )
 
-    async def of_user(self, user_id: UsuarioId, *, lock: bool = False) -> list[Challenge]:
-        """Desafios da pessoa; com ``lock``, ``FOR UPDATE`` na ordem do id (sem impasse)."""
-        order = "d.id FOR UPDATE OF d" if lock else "p.entrou_em, d.id"
+    async def of_user(self, user_id: UsuarioId) -> list[Challenge]:
+        """Desafios da pessoa, na ordem de entrada."""
         result = await self._session.execute(
             text(
                 f"SELECT {_COLUMNS} FROM desafios d "  # noqa: S608
                 "JOIN participacoes p ON p.desafio_id = d.id "
-                f"WHERE p.usuario_id = :user ORDER BY {order}"
+                "WHERE p.usuario_id = :user ORDER BY p.entrou_em, d.id"
             ),
             {"user": user_id},
         )
