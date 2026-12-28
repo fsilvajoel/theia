@@ -26,7 +26,7 @@ async def test_double_tap_scores_once_with_weight_three(world: World) -> None:
     points = "SELECT pontos FROM pontos_eventos WHERE tarefa_id = :t"
     assert await world.column(points, t=task) == [3]
     done = (await ana.get("/tarefas")).json()
-    assert done == {"pending": [], "done_today": [{"id": task, "text": "regar"}]}
+    assert done == {"pending": [], "done_today": [{"id": task, "text": "regar", "weight": 3}]}
 
 
 async def test_discard_only_pending(world: World) -> None:
@@ -53,7 +53,14 @@ async def test_midnight_in_sao_paulo_starts_another_day(world: World) -> None:
 
     world.clock.definir(datetime(2026, 12, 28, 2, 30, tzinfo=UTC))  # 23h30 do dia 27
     before = (await ana.done(first)).json()
-    assert before == {"celebration": "short", "active_days": 1, "streak": 1}
+    assert before == {
+        "celebration": "short",
+        "active_days": 1,
+        "streak": 1,
+        "points_today": 3,
+        "joker_held": False,
+        "rescued": False,
+    }
     assert len((await ana.get("/tarefas")).json()["done_today"]) == 1
 
     world.clock.definir(datetime(2026, 12, 28, 3, 30, tzinfo=UTC))  # 0h30 do dia 28
@@ -64,15 +71,30 @@ async def test_midnight_in_sao_paulo_starts_another_day(world: World) -> None:
         "active_last_30": 1,
         "streak": 1,
         "active_today": False,
+        "points_today": 0,
+        "joker_held": False,
+        "joker_available": True,
+        "rescuable": 0,
     }
     after = (await ana.done(second)).json()
-    assert after == {"celebration": "short", "active_days": 2, "streak": 2}
+    assert after == {
+        "celebration": "short",
+        "active_days": 2,
+        "streak": 2,
+        "points_today": 3,
+        "joker_held": False,
+        "rescued": False,
+    }
     assert [item["id"] for item in (await ana.get("/tarefas")).json()["done_today"]] == [second]
 
     world.advance(days=2)
     assert (await ana.get("/progresso")).json() == {
         "active_days": 2,
         "active_last_30": 2,
-        "streak": 0,
+        "streak": 2,
         "active_today": False,
+        "points_today": 0,
+        "joker_held": True,
+        "joker_available": False,
+        "rescuable": 0,
     }

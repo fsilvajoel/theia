@@ -1,6 +1,6 @@
 """Job de fechamento: corte no fuso, idempotência, falhas e texto do resumo."""
 
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Sequence
 from contextlib import asynccontextmanager
 from dataclasses import dataclass, field
 from datetime import UTC, date, datetime, timedelta
@@ -14,12 +14,14 @@ from tests.fakes.fake_relogio import FakeRelogio
 from tests.fakes.fechamento import FakeDias, FakeSequencias
 from tests.fakes.pontos import FakePontuacao
 
+from tehia.apps.worker.daily_summary import SummaryData
 from tehia.apps.worker.fechamento import (
     CalendarioDesafioFixo,
     EscopoFechamento,
     FechamentoNoturno,
     Participante,
     RelatorioFechamento,
+    SingleGameSummaryPort,
     dia_a_fechar,
     montar_resumo,
 )
@@ -28,6 +30,7 @@ from tehia.modulos.pontuacao.casos_de_uso.fechar_dia import FecharDiaCasoDeUso
 from tehia.shared.ids import UsuarioId
 from tehia.shared.portas.canal import ErroCanal, ReciboEnvio
 from tehia.shared.resultado import Err, Resultado
+from tehia.shared.streak import Streak
 
 FUSO = "America/Sao_Paulo"
 # 23h55 de 04/01/2027 em São Paulo (UTC-3).
@@ -63,6 +66,7 @@ class Mundo:
     eventos: FakeEventos = field(default_factory=FakeEventos)
     canal: FakeCanal = field(default_factory=FakeCanal)
     quebrados: set[UsuarioId] = field(default_factory=set)
+    resumo: SingleGameSummaryPort | None = None
 
     async def listar_ativos(self) -> list[Participante]:
         return self.pessoas
@@ -95,6 +99,7 @@ class Mundo:
                 pendencias=self,
                 eventos=self.eventos,
                 unidade_trabalho=UnidadeFalsa(),
+                single_game=self.resumo,
             )
 
         return FechamentoNoturno(
@@ -269,3 +274,37 @@ async def test_single_game_closes_the_day_without_sending_the_points_summary() -
     assert report == RelatorioFechamento()
     assert mundo.canal.mensagens_enviadas == []
     assert (pessoa.id, DIA) in mundo.dias.dias
+
+
+class FakeSummary(SingleGameSummaryPort):
+    def __init__(self, *, on: bool = True, did_something: bool = True) -> None:
+        self.on = on
+        self.did_something = did_something
+
+    async def enabled(self, user_id: UsuarioId) -> bool:
+        return self.on
+
+    async def data(
+        self, user_id: UsuarioId, day: date, now: datetime, pending: Sequence[str]
+    ) -> SummaryData:
+        active = frozenset({day}) if self.did_something else frozenset()
+        return SummaryData(day, active, Streak(current=1), 3, pending, None)
+
+
+@pytest.mark.parametrize(
+    ("summary", "sent"),
+    [
+        (FakeSummary(), 1),
+        (FakeSummary(on=False), 0),
+        (FakeSummary(did_something=False), 0),
+    ],
+)
+async def test_single_game_summary_respects_opt_out_and_idle_days(
+    summary: FakeSummary, sent: int
+) -> None:
+    world = Mundo(resumo=summary)
+    world.pessoa()
+    job = world.job(CORTE, single_game="true")
+
+    assert (await job.executar()).enviados == sent
+    assert (await job.executar()).enviados == 0

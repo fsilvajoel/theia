@@ -41,6 +41,10 @@ async def test_account_without_activity(world: World) -> None:
         "milestones": _EMPTY_MILESTONES,
         "next_milestone": 3,
         "history": [],
+        "points_today": 0,
+        "joker_held": False,
+        "joker_available": True,
+        "rescuable": 0,
     }
 
 
@@ -63,6 +67,10 @@ async def test_broken_streak_milestones_and_history_window(world: World) -> None
         ],
         "next_milestone": 21,
         "history": [_days_ago(offset) for offset in (83, 12, 11, 10, 9, 8, 1, 0)],
+        "points_today": 0,
+        "joker_held": False,
+        "joker_available": False,
+        "rescuable": 0,
     }
     progress = (await ana.get("/progresso")).json()
     for key in ("active_days", "streak", "active_today"):
@@ -113,12 +121,13 @@ async def test_today_follows_the_timezone_of_who_reads(world: World) -> None:
     here = (await ana.get("/jogo")).json()
     there = (await leo.get("/jogo")).json()
     assert (here["today"], here["streak"]) == ("2026-12-27", 1)
-    assert (there["today"], there["streak"]) == ("2026-12-28", 0)
+    assert (there["today"], there["streak"]) == ("2026-12-28", 1)
 
-    # 0h30 do dia 28 em São Paulo: ontem sem atividade quebra a sequência.
+    # 0h30 do dia 28 em São Paulo: ontem sem atividade, o coringa da semana segura.
     world.clock.definir(datetime(2026, 12, 28, 3, 30, tzinfo=UTC))
     later = (await ana.get("/jogo")).json()
-    assert (later["today"], later["streak"], later["longest_streak"]) == ("2026-12-28", 0, 1)
+    assert (later["today"], later["streak"], later["longest_streak"]) == ("2026-12-28", 1, 1)
+    assert later["joker_held"] is True
     assert date.fromisoformat(later["history"][-1]) == TODAY - timedelta(days=1)
 
 

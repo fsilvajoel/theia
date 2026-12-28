@@ -27,6 +27,7 @@ import type {
   WebNoticeState,
 } from "@/lib/api/tipos";
 import { dueFrom, dueLabel, timeHint } from "@/lib/horario";
+import { pointsText, rhythmNotes, WEIGHTS, type Weight } from "@/lib/ritmo";
 import { redirectIfExpired } from "@/lib/sessao";
 import {
   add,
@@ -36,6 +37,7 @@ import {
   forgetSaving,
   keepMilestone,
   load,
+  reweigh,
   start,
   succeed,
   tapAllowed,
@@ -54,6 +56,8 @@ export function ListaTarefas(): ReactNode {
   const [loadError, setLoadError] = useState(false);
   const [party, setParty] = useState<Party | null>(null);
   const [announcement, setAnnouncement] = useState("");
+  /** Pontos e avisos da última conclusão. */
+  const [rhythm, setRhythm] = useState<string[]>([]);
   const listRef = useRef<HTMLDivElement>(null);
   const titleRef = useRef<HTMLHeadingElement>(null);
   /** Posição da linha que sumiu enquanto tinha o foco. */
@@ -85,6 +89,7 @@ export function ListaTarefas(): ReactNode {
     return () => {
       update(forgetSaving);
       setParty(null);
+      setRhythm([]);
       setAnnouncement("");
     };
   }, [fetchList, update]);
@@ -117,6 +122,8 @@ export function ListaTarefas(): ReactNode {
           return;
         }
         setParty((current) => celebrate(current, result));
+        const points = pointsText(result.points_today ?? 0);
+        setRhythm([...(points ? [points] : []), ...rhythmNotes(result)]);
       } else {
         await api<void>(`${path}/descartar`, { method: "POST" });
         if (!here()) {
@@ -144,6 +151,23 @@ export function ListaTarefas(): ReactNode {
     }
   }
 
+  async function weigh(task: Task, weight: Weight): Promise<void> {
+    const here = screen();
+    try {
+      await api<void>(`/tarefas/${task.id}/peso`, {
+        method: "POST",
+        body: { weight },
+      });
+      if (here()) {
+        update((current) => reweigh(current, task.id, weight));
+      }
+    } catch (error) {
+      if (!here() || redirectIfExpired(error)) return;
+      setAnnouncement("Não deu para mudar o peso.");
+      fetchList();
+    }
+  }
+
   const pending = board ? visible(board) : [];
   const loading = board === null && !loadError;
 
@@ -166,6 +190,12 @@ export function ListaTarefas(): ReactNode {
         kind={party?.celebration ?? "none"}
         activeDays={party?.active_days ?? 0}
       />
+
+      <div role="status" className="flex flex-col gap-1 text-sm">
+        {rhythm.map((note) => (
+          <p key={note}>{note}</p>
+        ))}
+      </div>
 
       {board === null ? (
         loadError && (
@@ -208,6 +238,11 @@ export function ListaTarefas(): ReactNode {
                     {task.text}
                     {task.due && <Due due={task.due} />}
                   </p>
+                  <WeightSelect
+                    label={`Peso de ${task.text}`}
+                    value={task.weight ?? 3}
+                    onChange={(weight) => void weigh(task, weight)}
+                  />
                   <Button
                     data-done
                     onClick={() => tap(task, "done", index)}
@@ -265,6 +300,31 @@ export function ListaTarefas(): ReactNode {
   }
 }
 
+function WeightSelect({
+  label,
+  value,
+  onChange,
+}: {
+  label: string;
+  value: Weight;
+  onChange: (weight: Weight) => void;
+}): ReactNode {
+  return (
+    <select
+      aria-label={label}
+      value={value}
+      onChange={(event) => onChange(Number(event.target.value) as Weight)}
+      className="min-h-11 rounded-lg border border-input bg-card px-2 text-sm"
+    >
+      {WEIGHTS.map((weight) => (
+        <option key={weight.value} value={weight.value}>
+          {weight.label} ({weight.value})
+        </option>
+      ))}
+    </select>
+  );
+}
+
 function Due({ due }: { due: string }): ReactNode {
   const { text, state } = dueLabel(due, new Date());
   return (
@@ -307,6 +367,7 @@ function NewTask({
   const [time, setTime] = useState("");
   const [hint, setHint] = useState<"link" | "turn-on" | null>(null);
   const [text, setText] = useState("");
+  const [weight, setWeight] = useState<Weight>(3);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<CreateError | null>(null);
 
@@ -325,11 +386,16 @@ function NewTask({
     try {
       const task = await api<Task>("/tarefas", {
         method: "POST",
-        body: { text: value, due: notices ? dueFrom(time, new Date()) : undefined },
+        body: {
+          text: value,
+          weight,
+          due: notices ? dueFrom(time, new Date()) : undefined,
+        },
       });
       if (here()) {
         onCreated(task);
         setText("");
+        setWeight(3);
         setTime("");
         setHint(task.due && notices ? timeHint(notices) : null);
         setSending(false);
@@ -365,6 +431,14 @@ function NewTask({
         >
           Anotar
         </Button>
+      </div>
+      <div className="flex items-center gap-2 text-sm text-muted-foreground">
+        Peso
+        <WeightSelect
+          label="Peso da nova tarefa"
+          value={weight}
+          onChange={setWeight}
+        />
       </div>
       {notices && (
         <label className="flex items-center gap-2 text-sm text-muted-foreground">

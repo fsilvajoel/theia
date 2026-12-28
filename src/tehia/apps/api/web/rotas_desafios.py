@@ -33,7 +33,7 @@ from tehia.modulos.desafios.casos_de_uso.view import (
 from tehia.modulos.desafios.dominio.challenge import ChallengeId, Phase, Topic, local_day
 from tehia.modulos.salas.casos_de_uso.rooms import RoomPerson, RoomService
 from tehia.shared.conversa.acoes import TipoEvento
-from tehia.shared.dias_ativos import celebration, current_streak
+from tehia.shared.dias_ativos import celebration, load_streak
 from tehia.shared.erros import Erro
 from tehia.shared.ids import UsuarioId
 from tehia.shared.portas.eventos import EventoDominio
@@ -261,10 +261,14 @@ async def _change_mark(
             if challenge is not None:
                 topic = {"assunto": challenge.topic.value}
                 await _record(work, "desafio.marcado", user_id, now, topic)
+        streak = await load_streak(work.days, user_id, after, today)
+        points = await work.days.points_on(user_id, today)
     return CompletionOutput(
         celebration=celebration(len(before), len(after), did_something=on and done),
         active_days=len(after),
-        streak=current_streak(after, today),
+        streak=streak.current,
+        points_today=points,
+        joker_held=on and done and streak.joker_held and today not in before,
     )
 
 

@@ -407,7 +407,7 @@ function Desafio({ id }: { id: string }) {
             <Confirmacao
               label="Sair do desafio"
               title="Sair do desafio?"
-              description="Seus pontos, marcações e palmas saem do grupo."
+              description="Seus dias marcados e palmas saem do grupo."
               confirm="Sair"
               onConfirm={leave}
             />

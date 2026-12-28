@@ -172,6 +172,12 @@ class _PausingDays(ActiveDaysPort):
         await self.resume.wait()
         return await self._inner.days_by_user(user_ids, since, until)
 
+    async def heavy_days(self, user_id: UsuarioId, until: date) -> frozenset[date]:
+        return await self._inner.heavy_days(user_id, until)
+
+    async def points_on(self, user_id: UsuarioId, day: date) -> int:
+        return await self._inner.points_on(user_id, day)
+
 
 async def test_removal_that_arrives_during_deletion_finds_nobody(engine: AsyncEngine) -> None:
     scene = await _scene(engine)

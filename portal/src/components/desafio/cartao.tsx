@@ -88,7 +88,7 @@ export function Cartao({
       ) : null}
       {isRunning(card) || canMarkToday(card) ? (
         <p className="text-sm">
-          Seus pontos: <strong className="tabular-nums">{card.points}</strong>
+          Seus dias: <strong className="tabular-nums">{card.points}</strong>
         </p>
       ) : null}
       {card.focusing?.length ? (

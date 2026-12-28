@@ -16,6 +16,7 @@ from tehia.modulos.desafios.providers.repository import (
 )
 from tehia.shared.ids import UsuarioId
 from tehia.shared.portas.dias_ativos import ActiveDaysPort
+from tehia.shared.portas.resumo import SummaryPreferencePort
 
 
 @dataclass(frozen=True, slots=True)
@@ -228,3 +229,23 @@ class FakeActiveDays(ActiveDaysPort):
             user_id: frozenset(d for d in self.days.get(user_id, set()) if since <= d <= until)
             for user_id in user_ids
         }
+
+    async def heavy_days(self, user_id: UsuarioId, until: date) -> frozenset[date]:
+        return frozenset()
+
+    async def points_on(self, user_id: UsuarioId, day: date) -> int:
+        return 0
+
+
+class FakeSummaryPreference(SummaryPreferencePort):
+    def __init__(self) -> None:
+        self.off: set[UsuarioId] = set()
+
+    async def summary_enabled(self, user_id: UsuarioId) -> bool:
+        return user_id not in self.off
+
+    async def set_summary(self, user_id: UsuarioId, on: bool) -> None:
+        if on:
+            self.off.discard(user_id)
+        else:
+            self.off.add(user_id)

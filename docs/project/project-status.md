@@ -25,6 +25,17 @@ O app gira em torno de gamificação e grupo. [Desenho](../superpowers/specs/202
 | 2 | Tela inicial "Juntos": total e meta do grupo, pontos, quem está focando | Publicada no portal |
 | 3 | Aba "Meu jogo": dias ativos, sequência, marcos e histórico | Publicada no portal |
 
+## Recursos complementares
+
+Camadas sobre o jogo único ([desenho](../superpowers/specs/2026-12-28-recursos-complementares-design.md)). Valem com `JOGO_UNICO_ATIVO`.
+
+| Etapa | O que entrega | Estado |
+|---|---|---|
+| 1 | Peso visível e editável, pontos do dia só para a própria pessoa, sequência com coringa e resgate, resumo do fim do dia (ligado por padrão; depende de `FECHAMENTO_ATIVO`) | Em PR |
+| 2 | Turma que continua entre desafios, com ranking | A fazer |
+
+Próximo passo registrado, ainda não feito: **meta diária**.
+
 ## Bora junto
 
 Desafios em grupo. A web é o centro; WhatsApp e Muse são canais. Tarefa privada não vale ponto, mas vale como dia ativo, e nunca é exposta. Assuntos públicos: estudos, leitura, idiomas, projeto pessoal e criação.

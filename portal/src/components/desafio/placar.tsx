@@ -29,7 +29,7 @@ export function Placar({ rows }: { rows: BoardRow[] }) {
             <span className="font-heading text-lg tabular-nums">
               {row.points}
               <span className="sr-only">
-                {row.points === 1 ? " ponto" : " pontos"}
+                {row.points === 1 ? " dia" : " dias"}
               </span>
             </span>
           </li>

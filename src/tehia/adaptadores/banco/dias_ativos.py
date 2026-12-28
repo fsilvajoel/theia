@@ -8,6 +8,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from tehia.shared.ids import UsuarioId
 from tehia.shared.portas.dias_ativos import ActiveDaysPort
+from tehia.shared.sequencia import PESO_MINIMO_RESGATE
 
 # ``pontos_eventos.dia_local`` é texto AAAA-MM-DD (compara como texto, usando o índice);
 # ``marcacoes.dia`` e ``dias_guardados.dia`` são DATE. O UNION conta cada dia uma vez.
@@ -25,6 +26,19 @@ _ACTIVE_DAYS = text(
       FROM dias_guardados
      WHERE usuario_id = ANY(:users) AND dia BETWEEN :since AND :until
     """
+)
+
+
+_HEAVY_DAYS = text(
+    """
+    SELECT DISTINCT CAST(dia_local AS date) AS dia
+      FROM pontos_eventos
+     WHERE usuario_id = :user AND pontos >= :minimum AND dia_local <= :until
+    """
+)
+_POINTS_ON = text(
+    "SELECT COALESCE(SUM(pontos), 0) FROM pontos_eventos "
+    "WHERE usuario_id = :user AND dia_local = :day"
 )
 
 
@@ -53,3 +67,14 @@ class SqlActiveDays(ActiveDaysPort):
             for row in result.mappings():
                 days[UsuarioId(row["usuario_id"])].add(row["dia"])
         return {user_id: frozenset(found) for user_id, found in days.items()}
+
+    async def heavy_days(self, user_id: UsuarioId, until: date) -> frozenset[date]:
+        result = await self._session.execute(
+            _HEAVY_DAYS,
+            {"user": user_id, "minimum": PESO_MINIMO_RESGATE, "until": until.isoformat()},
+        )
+        return frozenset(row["dia"] for row in result.mappings())
+
+    async def points_on(self, user_id: UsuarioId, day: date) -> int:
+        result = await self._session.execute(_POINTS_ON, {"user": user_id, "day": day.isoformat()})
+        return int(result.scalar_one())

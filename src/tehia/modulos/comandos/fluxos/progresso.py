@@ -1,4 +1,4 @@
-"""Jogo único: PROGRESSO e META mostram dias ativos e sequência, a mesma conta da web."""
+"""Jogo único: PROGRESSO e META mostram dias ativos, sequência e pontos, como na web."""
 
 from collections.abc import Mapping
 from datetime import date
@@ -9,8 +9,8 @@ from tehia.shared.conversa.contexto import Contexto
 from tehia.shared.conversa.entrada import Entrada
 from tehia.shared.conversa.estado import EstadoConversa
 from tehia.shared.conversa.maquina import FluxoPorPassos
-from tehia.shared.conversa.progresso import active_message
-from tehia.shared.dias_ativos import ActiveProgress, current_streak
+from tehia.shared.conversa.progresso import active_messages
+from tehia.shared.dias_ativos import ActiveProgress, load_streak
 from tehia.shared.erros import Erro
 from tehia.shared.portas.dias_ativos import ActiveDaysPort
 from tehia.shared.resultado import Ok, Resultado
@@ -34,7 +34,15 @@ class ProgressFlow(FluxoPorPassos):
         today = date.fromisoformat(dia_local(contexto.agora, contexto.usuario.fuso))
         found = await self._active_days.days_by_user([contexto.usuario.id], date.min, today)
         days = found[contexto.usuario.id]
-        return Ok([active_message(ActiveProgress(len(days), current_streak(days, today)))])
+        streak = await load_streak(self._active_days, contexto.usuario.id, days, today)
+        progress = ActiveProgress(
+            total=len(days),
+            streak=streak.current,
+            points=await self._active_days.points_on(contexto.usuario.id, today),
+            joker_held=streak.joker_held and today not in days,
+            rescuable=streak.rescuable,
+        )
+        return Ok(active_messages(progress))
 
 
 class GoalAsProgressFlow(ProgressFlow):

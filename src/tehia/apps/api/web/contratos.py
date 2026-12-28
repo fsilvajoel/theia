@@ -25,11 +25,13 @@ from tehia.modulos.guildas.casos_de_uso.guilds import GuildService
 from tehia.modulos.salas.casos_de_uso.rooms import RoomPerson
 from tehia.modulos.salas.providers.repository import NoticeRepository, RoomRepository
 from tehia.shared.ids import UsuarioId
+from tehia.shared.peso_tarefa import PesoTarefa
 from tehia.shared.portas.challenge_card import ChallengeCardRendererPort
 from tehia.shared.portas.dias_ativos import ActiveDaysPort
 from tehia.shared.portas.email import EmailPort
 from tehia.shared.portas.eventos import EventosPort
 from tehia.shared.portas.relogio import RelogioPort
+from tehia.shared.portas.resumo import SummaryPreferencePort
 
 
 class AccessPort(Protocol):
@@ -73,6 +75,7 @@ class WebWhatsapp(Protocol):
 class TaskItem(BaseModel):
     id: UUID
     text: str
+    weight: PesoTarefa = PesoTarefa.MEDIA
     due: datetime | None = None
     """Só preenchido com ``AVISOS_WEB_ATIVOS``."""
 
@@ -89,8 +92,17 @@ class WebTasks(Protocol):
         ...
 
     async def create(
-        self, user_id: UsuarioId, text: str, now: datetime, due: datetime | None = None
+        self,
+        user_id: UsuarioId,
+        text: str,
+        now: datetime,
+        due: datetime | None = None,
+        weight: PesoTarefa = PesoTarefa.MEDIA,
     ) -> TaskItem: ...
+
+    async def set_weight(self, user_id: UsuarioId, task_id: UUID, weight: PesoTarefa) -> bool:
+        """``False`` se a tarefa não é da pessoa ou não está pendente."""
+        ...
 
     async def discard_pending(self, user_id: UsuarioId, task_id: UUID) -> bool:
         """``False`` se a tarefa não é da pessoa ou não está pendente."""
@@ -127,6 +139,7 @@ class WebWork:
     """Como ``lock_account``, para quem vai alterar a própria conta na transação."""
     whatsapp: WebWhatsapp | None = None
     """Não chame ``lock_account`` antes de ``confirm``: ele trava as duas contas na ordem."""
+    summary: SummaryPreferencePort | None = None
     notice_switch: WebNoticeSwitch | None = None
 
 
@@ -161,6 +174,8 @@ class WebDependencies:
     """``RETROSPECTIVA_SITE``: texto do rodapé do cartão."""
     charging: Charging | None = None
     """``None`` sem as credenciais do provedor."""
+    summary_enabled: bool = False
+    """Há resumo a desligar: jogo único com o fechamento ligado."""
     web_notice_router: APIRouter | None = None
     """Só montada com ``AVISOS_WEB_ATIVOS``."""
     task_times: bool = False
@@ -232,6 +247,11 @@ class DeleteInput(_Input):
 class TaskInput(_Input):
     text: InputText
     due: AwareDatetime | None = None
+    weight: PesoTarefa = PesoTarefa.MEDIA
+
+
+class WeightInput(_Input):
+    weight: PesoTarefa
 
 
 class WebNoticeState(BaseModel):
@@ -243,6 +263,16 @@ class Me(BaseModel):
     nickname: str | None
     email: str
     registered: bool
+
+
+class SummaryState(BaseModel):
+    """``on``: a pessoa recebe o resumo do fim do dia."""
+
+    on: bool
+
+
+class SummaryInput(_Input):
+    on: bool
 
 
 class TaskList(BaseModel):
@@ -260,6 +290,10 @@ class CompletionOutput(BaseModel):
     celebration: str
     active_days: int
     streak: int
+    points_today: int = 0
+    """Só para a própria pessoa, como os demais campos abaixo."""
+    joker_held: bool = False
+    rescued: bool = False
 
 
 class ProgressOutput(BaseModel):
@@ -267,6 +301,11 @@ class ProgressOutput(BaseModel):
     active_last_30: int
     streak: int
     active_today: bool
+    points_today: int = 0
+    joker_held: bool = False
+    joker_available: bool = True
+    rescuable: int = 0
+    """Dias que uma tarefa de peso 3 ou mais traz de volta hoje."""
 
 
 class MilestoneOutput(BaseModel):
@@ -287,6 +326,10 @@ class GameOutput(BaseModel):
     next_milestone: int | None
     history: list[date]
     """Dias ativos da janela recente, hoje incluído, em ordem crescente."""
+    points_today: int = 0
+    joker_held: bool = False
+    joker_available: bool = True
+    rescuable: int = 0
 
 
 class ChallengeInput(_Input):
