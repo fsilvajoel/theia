@@ -8,6 +8,8 @@ São duas peças, porque nenhuma enxerga tudo sozinha:
 |---|---|---|---|
 | Healthchecks.io, check `worker` | fora de casa; o worker envia o ping | worker parado, servidor, luz ou internet fora, fila travada, banco fora | não |
 | Healthchecks.io, check `whatsapp` | idem | sessão do WhatsApp diferente de `open` em 2 leituras, ou silêncio | não |
+| Healthchecks.io, check `lembretes-e-fila` | idem | job (inclusive lembrete) vencido há mais de 5 min, em execução há mais de 10 min ou com falha na última hora, ou silêncio | não |
+| Healthchecks.io, check `ia` | idem | menos de 20% do limite da chave do OpenRouter, chave sem limite, ou silêncio | não |
 | `scripts/external_monitor.py` | outra máquina | API, nginx ou proxy não respondem em `/health` | só o `/health` público |
 
 Os dois canais alertam uma vez na queda e uma vez na volta.
@@ -15,7 +17,7 @@ Os dois canais alertam uma vez na queda e uma vez na volta.
 ## O que o vigia não enxerga
 
 - Se a mensagem chegou no celular. Sessão que diz `open` mas não entrega passa em branco: o teste com o telefone de teste continua.
-- Lembrete atrasado ou job com falha, com o worker vivo, e saldo de IA (mudança `monitor-checagens-operacionais`, ainda por fazer).
+- Lembrete descartado pela própria regra de atraso: o job termina com sucesso e não conta como atrasado.
 - `/health` não testa o banco. Banco fora aparece pelo silêncio do `worker`, não pelo script.
 - Outras rotas públicas, portal, disco e memória.
 - O próprio script: se a máquina dele desligar, a queda só da API passa sem aviso. Se ela estiver na mesma casa do servidor, sem internet ela não envia; quem cobre é o Healthchecks.io.
@@ -23,9 +25,9 @@ Os dois canais alertam uma vez na queda e uma vez na volta.
 ## 1. Healthchecks.io (worker e WhatsApp)
 
 1. Criar a conta (plano grátis). Em *Integrations*, adicionar **Telegram** (é o bot do próprio serviço) e manter o e-mail.
-2. Criar os checks `worker` e `whatsapp`: *Period* 1 minuto, *Grace* 4 minutos (alerta após 5 min sem ping).
-3. No Coolify, gravar como segredo `HEARTBEAT_URL` (URL do check `worker`) e `MONITOR_WHATSAPP_URL` (URL do `whatsapp`). Sem `/fail` no fim: o worker acrescenta.
-4. Fazer o redeploy e conferir que os dois checks ficam verdes em até 2 minutos.
+2. Criar os checks `worker`, `whatsapp`, `lembretes-e-fila` e `ia`: *Period* 1 minuto, *Grace* 4 minutos (alerta após 5 min sem ping).
+3. No Coolify, gravar como segredo `HEARTBEAT_URL` (URL do check `worker`) e `MONITOR_WHATSAPP_URL` (URL do `whatsapp`), `MONITOR_LEMBRETES_URL` (URL do `lembretes-e-fila`) e `MONITOR_IA_URL` (URL do `ia`; exige `OPENROUTER_API_KEY`). Sem `/fail` no fim: o worker acrescenta.
+4. Fazer o redeploy e conferir que os quatro checks ficam verdes em até 2 minutos.
 
 ## 2. Bot do Telegram (para o script)
 
@@ -86,4 +88,6 @@ Fazer em horário sem uso: os passos 2 e 3 param o bot de verdade.
 |---|---|
 | `worker` | Coolify: contêiner `worker` e o banco; o servidor responde? |
 | `whatsapp` | contêiner `evolution`; estado da instância ([guia](checklist-coolify.md), seção 2.6) |
+| `lembretes-e-fila` | log do `worker` e tabela `procrastinate_jobs` (jobs `failed`, `doing` ou `todo` antigos) |
+| `ia` | limite e saldo da chave no painel do OpenRouter |
 | API não responde | contêiner `api`, proxy do Coolify e nginx |
