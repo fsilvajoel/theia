@@ -134,7 +134,12 @@ function Room({ id }: { id: string }): ReactNode {
   if (data === null) {
     return (
       <main className={PAGE}>
-        {header}
+        {/* Sem sala (flag desligada ou desafio alheio), o nome dela não aparece. */}
+        {error?.status === 404 ? (
+          <PageHeader title="Sessão" back={{ href: "/", label: "Início" }} />
+        ) : (
+          header
+        )}
         {error?.status === 404 ? (
           <div className="flex flex-col items-start gap-2">
             <p>Essa sessão não está disponível.</p>
@@ -200,7 +205,7 @@ function Room({ id }: { id: string }): ReactNode {
         challengeId={id}
         pending={pending}
         reload={reload}
-        takeFocus={wasIn}
+        takeFocus={wasIn && !amIn}
       />
 
       {running && !room?.am_in ? (
