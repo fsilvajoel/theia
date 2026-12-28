@@ -27,6 +27,7 @@ from starlette.responses import HTMLResponse, Response
 from starlette.routing import Route, request_response
 
 from tehia.adaptadores.configuracao.muse import MuseConfig
+from tehia.apps.api.limites import OriginLimiter
 from tehia.modulos.conversa.textos.carregador import Textos
 from tehia.modulos.muse.dominio import credentials
 from tehia.modulos.muse.providers.repository import (
@@ -43,7 +44,6 @@ from .oauth import (
     AUTHORIZATION_PAGE_PATH,
     MAX_CLIENT_NAME,
     MuseOAuthProvider,
-    OriginLimiter,
     public_origin,
 )
 

@@ -12,6 +12,7 @@ from tehia.adaptadores.banco.sessao import criar_engine
 from tehia.adaptadores.configuracao.armazenamento import ArmazenamentoSql
 from tehia.adaptadores.configuracao.muse import MuseConfig, muse_config
 from tehia.adaptadores.configuracao.settings import ConfiguracaoSettings
+from tehia.adaptadores.configuracao.web import web_config
 from tehia.adaptadores.openrouter.estado import ArmazenamentoEstadoSql
 from tehia.adaptadores.procrastinate.fila import FilaProcrastinate
 from tehia.adaptadores.relogio.sistema import RelogioSistema
@@ -41,6 +42,8 @@ from .rotas.health import router as health_router
 from .rotas.ranking import RankingReader
 from .rotas.ranking import router as ranking_router
 from .rotas.webhook_evolution import router as webhook_router
+from .web.composicao import mount_web, web_dependencies
+from .web.contratos import WebDependencies
 
 
 def _ranking_reader(engine: AsyncEngine) -> RankingReader:
@@ -110,6 +113,7 @@ def criar_app(
     ranking: RankingReader | None = None,
     admin_ia: AdminIA | None = None,
     muse: MuseDependencies | None = None,
+    web: WebDependencies | None = None,
 ) -> FastAPI:
     configuracoes = settings or Settings()
     if mensagens is None:
@@ -165,5 +169,11 @@ def criar_app(
             engine = engine or criar_engine(configuracoes)
             muse = _muse_dependencies(configuracoes, engine)
         muse_lifespan = _mount_muse(app, connector, muse, fila_entrada)
+
+    if configuracoes.WEB_ATIVA and (web_settings := web_config(configuracoes)) is not None:
+        if web is None:
+            engine = engine or criar_engine(configuracoes)
+            web = web_dependencies(configuracoes, web_settings, engine)
+        mount_web(app, configuracoes, web_settings, web)
 
     return app
