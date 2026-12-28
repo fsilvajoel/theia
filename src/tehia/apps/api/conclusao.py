@@ -17,6 +17,7 @@ from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession
 
 from tehia.apps.worker.pontos import montar_reminder_completion
 from tehia.modulos.captura.tarefa.dominio.tarefa import StatusTarefa, TarefaId
+from tehia.modulos.captura.tarefa.infra.modelo import TarefaModelo
 from tehia.modulos.captura.tarefa.infra.repositorio import RepositorioTarefasSQL
 from tehia.modulos.lembretes.fluxos.lembrete import FluxoLembrete
 from tehia.modulos.perguntas.pergunta.infra.repositorio import RepositorioPerguntasSQL
@@ -67,6 +68,13 @@ async def complete_task(
         )
         if locked.scalar_one_or_none() is None:
             return _NOT_FOUND
+        # Trava a tarefa antes de ler o status: no toque duplo, o segundo espera o primeiro
+        # e já a encontra feita, em vez de os dois se darem por autores da conclusão.
+        await session.execute(
+            select(TarefaModelo.id)
+            .where(TarefaModelo.id == task_id, TarefaModelo.usuario_id == user_id)
+            .with_for_update(key_share=True)
+        )
         tasks = RepositorioTarefasSQL(session)
         task = await tasks.por_id(TarefaId(task_id))
         if task is None or task.usuario_id != user_id or task.status is StatusTarefa.DESCARTADA:

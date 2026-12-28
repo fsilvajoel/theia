@@ -4,11 +4,11 @@ from collections.abc import Awaitable, Callable
 from contextlib import AbstractAsyncContextManager
 from dataclasses import dataclass
 from datetime import datetime
-from typing import Literal, Protocol
+from typing import Annotated, Literal, Protocol
 from uuid import UUID
 
 from fastapi import APIRouter
-from pydantic import BaseModel, ConfigDict
+from pydantic import AfterValidator, BaseModel, ConfigDict
 
 from tehia.apps.api.conclusao import CompletionResult
 from tehia.modulos.contas.dominio.access import WebSession
@@ -49,6 +49,10 @@ class WebTasks(Protocol):
 
     async def done_since(self, user_id: UsuarioId, since: datetime) -> list[TaskItem]: ...
 
+    async def pending_count(self, user_id: UsuarioId) -> int:
+        """Quantas estão pendentes; segura outras criações da pessoa até o commit."""
+        ...
+
     async def create(self, user_id: UsuarioId, text: str, now: datetime) -> TaskItem: ...
 
     async def discard_pending(self, user_id: UsuarioId, task_id: UUID) -> bool:
@@ -66,6 +70,8 @@ class WebWork:
     days: ActiveDaysPort
     lock_account: Callable[[UsuarioId], Awaitable[bool]]
     """Segura o ``APAGAR`` até o commit; ``False`` se a conta já não existe."""
+    lock_account_for_write: Callable[[UsuarioId], Awaitable[bool]]
+    """Como ``lock_account``, para quem vai alterar a própria conta na transação."""
 
 
 WebScope = Callable[[], AbstractAsyncContextManager[WebWork]]
@@ -85,27 +91,40 @@ class WebDependencies:
     """Rotas de desafios; só são montadas com ``DESAFIOS_ATIVOS``."""
 
 
+def _encodable(value: str) -> str:
+    """Recusa surrogate solto (U+D800 a U+DFFF): o JSON aceita, o UTF-8 não."""
+    try:
+        value.encode()
+    except UnicodeEncodeError:
+        raise ValueError("texto_invalido") from None
+    return value
+
+
+InputText = Annotated[str, AfterValidator(_encodable)]
+"""Todo texto que chega de fora."""
+
+
 class _Input(BaseModel):
     model_config = ConfigDict(extra="forbid", hide_input_in_errors=True)
 
 
 class LoginInput(_Input):
-    email: str
-    next: str | None = None
+    email: InputText
+    next: InputText | None = None
 
 
 class ConfirmInput(_Input):
-    token: str
+    token: InputText
 
 
 class RegistrationInput(_Input):
     adult: Literal[True]
     terms: Literal[True]
-    nickname: str
+    nickname: InputText
 
 
 class NicknameInput(_Input):
-    nickname: str
+    nickname: InputText
 
 
 class DeleteInput(_Input):
@@ -113,7 +132,7 @@ class DeleteInput(_Input):
 
 
 class TaskInput(_Input):
-    text: str
+    text: InputText
 
 
 class Me(BaseModel):

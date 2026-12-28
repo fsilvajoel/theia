@@ -8,6 +8,7 @@ from fastapi import APIRouter, BackgroundTasks, Request, Response
 
 from tehia.modulos.contas.dominio.access import normalize_email, safe_next_path
 from tehia.modulos.conversa.textos.carregador import Textos
+from tehia.shared.credenciais import digest
 from tehia.shared.portas.email import EmailPort
 from tehia.shared.resultado import Err
 
@@ -18,12 +19,15 @@ from .seguranca import (
     Session,
     WebContext,
     clear_session_cookie,
-    enforce_limit,
+    enforce_ip_limit,
+    reserve,
     session_token,
     set_session_cookie,
 )
 
 router: Final = APIRouter(prefix="/api")
+
+_GLOBAL: Final = "global"
 
 _log = structlog.get_logger(__name__)
 
@@ -48,17 +52,41 @@ def _link(context: WebContext, token: str, destination: str) -> str:
     return f"{context.base_url}/entrar/confirmar#token={token}&next={quote(destination)}"
 
 
+async def _reserve_link(context: WebContext, email: str) -> str | None:
+    """Token a enviar, ou ``None`` quando não há o que enviar.
+
+    Só o que vira envio conta nos tetos global e por e-mail.
+    """
+    now = context.deps.clock.agora()
+    key = digest(context.config.secret, email)
+    # Teto do e-mail estourado: resposta neutra, sem tocar no link que já foi.
+    if not reserve(context.email_send_limit, key, now):
+        return None
+    if not reserve(context.login_send_limit, _GLOBAL, now):
+        context.email_send_limit.refund(key)
+        # Antes de gravar: um link novo sem envio mataria o anterior.
+        raise ApiError(429, "muitas_tentativas")
+    token: str | None = None
+    try:
+        async with context.deps.scope() as work:
+            token = await work.access.request_link(email, now)
+    finally:
+        if token is None:
+            context.email_send_limit.refund(key)
+            context.login_send_limit.refund(_GLOBAL)
+    return token
+
+
 @router.post("/entrar", status_code=202)
 async def request_link(
     body: LoginInput, request: Request, context: Context, background: BackgroundTasks
 ) -> Response:
-    enforce_limit(context.login_limit, request, context)
+    enforce_ip_limit(context.login_ip_limit, request, context)
     email = normalize_email(body.email)
     if email is None:
         raise ApiError(422, "email_invalido")
     destination = safe_next_path(body.next)
-    async with context.deps.scope() as work:
-        token = await work.access.request_link(email, context.deps.clock.agora())
+    token = await _reserve_link(context, email)
     # Fora do escopo: o link já está gravado quando o e-mail sai.
     if token is not None:
         background.add_task(
@@ -73,7 +101,7 @@ async def request_link(
 
 @router.post("/entrar/confirmar", status_code=204)
 async def confirm(body: ConfirmInput, request: Request, context: Context) -> Response:
-    enforce_limit(context.confirm_limit, request, context)
+    enforce_ip_limit(context.confirm_ip_limit, request, context)
     previous = session_token(request, context)
     async with context.deps.scope() as work:
         token = await work.access.confirm(body.token, context.deps.clock.agora())

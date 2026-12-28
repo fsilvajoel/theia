@@ -1,5 +1,6 @@
 """A própria conta: consultar, cadastrar, trocar o apelido e apagar."""
 
+from collections.abc import Awaitable, Callable
 from typing import Final
 
 from fastapi import APIRouter, Response
@@ -20,11 +21,14 @@ from .seguranca import (
 router: Final = APIRouter(prefix="/api")
 
 
+async def _require(lock: Callable[[UsuarioId], Awaitable[bool]], user_id: UsuarioId) -> None:
+    if not await lock(user_id):
+        raise ApiError(401, "nao_autenticado")
+
+
 async def _save_nickname(
     work: WebWork, context: WebContext, user_id: UsuarioId, nickname: str
 ) -> None:
-    if not await work.lock_account(user_id):
-        raise ApiError(401, "nao_autenticado")
     result = await work.guilds.change_nickname(user_id, nickname, context.deps.clock.agora())
     if result.status is NicknameStatus.INVALID:
         raise ApiError(422, "apelido_invalido")
@@ -45,6 +49,8 @@ async def me(session: Session, context: Context) -> Me:
 @router.post("/cadastro", status_code=204)
 async def register(body: RegistrationInput, session: Session, context: Context) -> Response:
     async with context.deps.scope() as work:
+        # O aceite grava em ``usuarios``: a trava já nasce de escrita.
+        await _require(work.lock_account_for_write, session.user_id)
         await _save_nickname(work, context, session.user_id, body.nickname)
         await work.access.complete_registration(session.user_id, context.deps.clock.agora())
     return Response(status_code=204)
@@ -53,6 +59,7 @@ async def register(body: RegistrationInput, session: Session, context: Context) 
 @router.patch("/eu", status_code=204)
 async def change_nickname(body: NicknameInput, session: Registered, context: Context) -> Response:
     async with context.deps.scope() as work:
+        await _require(work.lock_account, session.user_id)
         await _save_nickname(work, context, session.user_id, body.nickname)
     return Response(status_code=204)
 
