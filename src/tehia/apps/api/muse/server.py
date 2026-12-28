@@ -1,4 +1,4 @@
-"""Servidor MCP do conector do Muse: as quatro ferramentas sobre ``GamificationPort``.
+"""Servidor MCP do conector do Muse: ferramentas sobre ``GamificationPort`` e ``ChallengePort``.
 
 Usa o ``Server`` de baixo nível do SDK para que argumentos, erros e logs fiquem sob controle
 do projeto. A pessoa vem só do token; nenhuma ferramenta aceita identificação ou texto livre.
@@ -35,14 +35,19 @@ from tehia.shared.portas.eventos import EventosPort
 from tehia.shared.portas.relogio import RelogioPort
 
 from .contracts import (
+    MARK_CHALLENGE,
     NEXT_ACTION,
     RECORD_COMPLETION,
+    SHOW_CHALLENGES,
     SHOW_GUILD,
     SHOW_PROGRESS,
-    TOOLS,
+    ChallengePort,
+    ChallengesOutput,
     CompletionOutput,
+    DayChoice,
     GamificationPort,
     GuildsOutput,
+    MarkChallengeOutput,
     MuseUser,
     NextActionOutput,
     ProgressOutput,
@@ -81,7 +86,19 @@ class _CompletionArguments(_NoArguments):
     task_id: UUID
 
 
-_Output = ProgressOutput | NextActionOutput | CompletionOutput | GuildsOutput
+class _MarkArguments(_NoArguments):
+    challenge_id: UUID | None = None
+    day: DayChoice = "hoje"
+
+
+_Output = (
+    ProgressOutput
+    | NextActionOutput
+    | CompletionOutput
+    | GuildsOutput
+    | ChallengesOutput
+    | MarkChallengeOutput
+)
 
 
 @dataclass(frozen=True, slots=True)
@@ -110,19 +127,31 @@ async def _guilds(port: GamificationPort, user: MuseUser, _: _NoArguments) -> _O
     return await port.show_guilds(user)
 
 
-_BINDINGS: Final = {
-    binding.spec.name: binding
-    for binding in (
-        _Binding(SHOW_PROGRESS, _NoArguments, ProgressOutput, _progress),
-        _Binding(NEXT_ACTION, _NoArguments, NextActionOutput, _next_action),
-        _Binding(RECORD_COMPLETION, _CompletionArguments, CompletionOutput, _completion),
-        _Binding(SHOW_GUILD, _NoArguments, GuildsOutput, _guilds),
+def _challenge_bindings(challenges: ChallengePort) -> tuple[_Binding, ...]:
+    async def show(_: GamificationPort, user: MuseUser, __: _NoArguments) -> _Output:
+        return await challenges.show_challenges(user)
+
+    async def mark(_: GamificationPort, user: MuseUser, arguments: _NoArguments) -> _Output:
+        if not isinstance(arguments, _MarkArguments):
+            raise TypeError("argumentos de outra ferramenta")
+        return await challenges.mark_challenge(user, arguments.challenge_id, arguments.day)
+
+    return (
+        _Binding(SHOW_CHALLENGES, _NoArguments, ChallengesOutput, show),
+        _Binding(MARK_CHALLENGE, _MarkArguments, MarkChallengeOutput, mark),
     )
-}
 
 
-def _describe(spec: ToolSpec) -> Tool:
-    binding = _BINDINGS[spec.name]
+_BINDINGS: Final = (
+    _Binding(SHOW_PROGRESS, _NoArguments, ProgressOutput, _progress),
+    _Binding(NEXT_ACTION, _NoArguments, NextActionOutput, _next_action),
+    _Binding(RECORD_COMPLETION, _CompletionArguments, CompletionOutput, _completion),
+    _Binding(SHOW_GUILD, _NoArguments, GuildsOutput, _guilds),
+)
+
+
+def _describe(binding: _Binding) -> Tool:
+    spec = binding.spec
     return Tool(
         name=spec.name,
         title=spec.title,
@@ -166,17 +195,21 @@ class MuseTools:
         events: EventosPort,
         clock: RelogioPort,
         limiter: RateLimiter,
+        challenges: ChallengePort | None = None,
     ) -> None:
         self._gamification = gamification
         self._authority = authority
         self._events = events
         self._clock = clock
         self._limiter = limiter
+        # Sem a porta de desafios, as ferramentas deles não existem.
+        extra = () if challenges is None else _challenge_bindings(challenges)
+        self._bindings = {binding.spec.name: binding for binding in _BINDINGS + extra}
 
     async def list_tools(
         self, _ctx: ServerRequestContext[None, object], _params: PaginatedRequestParams | None
     ) -> ListToolsResult:
-        return ListToolsResult(tools=[_describe(spec) for spec in TOOLS])
+        return ListToolsResult(tools=[_describe(binding) for binding in self._bindings.values()])
 
     async def call_tool(
         self, _ctx: ServerRequestContext[None, object], params: CallToolRequestParams
@@ -187,7 +220,7 @@ class MuseTools:
         # O limite vem antes de tudo: a chamada recusada não lê nem grava nada.
         if not self._limiter.allow(access.token):
             return _error(RATE_LIMITED_MESSAGE)
-        binding = _BINDINGS.get(params.name)
+        binding = self._bindings.get(params.name)
         if binding is None:
             return _error(UNKNOWN_TOOL_MESSAGE)
         try:

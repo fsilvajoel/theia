@@ -22,6 +22,8 @@ REFRESH_TOKEN_TTL: Final = timedelta(days=30)
 
 # Muda quando o texto do aceite mudar; fica gravada no vínculo.
 CONSENT_VERSION: Final = "2026-12-27"
+# Texto que também cita os desafios; só com ``DESAFIOS_ATIVOS``.
+CONSENT_VERSION_CHALLENGES: Final = "2026-12-28"
 
 
 def normalize_link_code(typed: str) -> str | None:

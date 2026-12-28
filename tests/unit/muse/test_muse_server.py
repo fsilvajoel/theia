@@ -18,10 +18,15 @@ from tests.fakes.muse import FakeMuseRepository, fake_repository_scope
 from tehia.adaptadores.configuracao.muse import MuseConfig
 from tehia.apps.api.composicao import MuseDependencies, criar_app
 from tehia.apps.api.muse.contracts import (
+    ChallengePort,
+    ChallengesOutput,
     CompletionOutput,
+    DayChoice,
     GamificationPort,
     GuildsOutput,
     GuildsStatus,
+    MarkChallengeOutput,
+    MarkChallengeStatus,
     MuseUser,
     NextActionOutput,
     ProgressOutput,
@@ -32,6 +37,7 @@ from tehia.apps.api.muse.server import (
     FORBIDDEN_MESSAGE,
     INVALID_ARGUMENTS_MESSAGE,
     RATE_LIMITED_MESSAGE,
+    UNKNOWN_TOOL_MESSAGE,
     MuseTools,
     build_mcp_app,
 )
@@ -125,12 +131,26 @@ class Harness:
         return result
 
 
+@dataclass
+class FakeChallenges(ChallengePort):
+    marked: list[tuple[UsuarioId, UUID | None, DayChoice]] = field(default_factory=list)
+
+    async def show_challenges(self, user: MuseUser) -> ChallengesOutput:
+        return ChallengesOutput(message="Desafios.")
+
+    async def mark_challenge(
+        self, user: MuseUser, challenge_id: UUID | None, day: DayChoice
+    ) -> MarkChallengeOutput:
+        self.marked.append((user.user_id, challenge_id, day))
+        return MarkChallengeOutput(message="Marcado.", status=MarkChallengeStatus.MARKED)
+
+
 @asynccontextmanager
-async def running() -> AsyncIterator[Harness]:
+async def running(challenges: ChallengePort | None = None) -> AsyncIterator[Harness]:
     gamification = FakeGamification()
     events = FakeEventos()
     authority = FakeAuthority()
-    tools = MuseTools(gamification, authority, events, FakeRelogio(NOW), RateLimiter())
+    tools = MuseTools(gamification, authority, events, FakeRelogio(NOW), RateLimiter(), challenges)
     server, app = build_mcp_app(CONFIG, tools, authority)
     async with (
         server.session_manager.run(),
@@ -183,6 +203,41 @@ async def test_lists_the_four_tools_with_annotations_and_closed_schemas() -> Non
         assert tool["annotations"]["destructiveHint"] is False
         assert tool["annotations"]["idempotentHint"] is True
         assert list(tool["inputSchema"].get("properties", {})) == (["task_id"] if writes else [])
+
+
+async def test_without_the_challenge_port_the_tools_do_not_exist() -> None:
+    async with running() as harness:
+        result = await harness.call("marcar_desafio")
+
+        assert _texts(result) == [UNKNOWN_TOOL_MESSAGE]
+
+
+async def test_challenge_tools_take_only_day_and_challenge() -> None:
+    challenges = FakeChallenges()
+    challenge_id = uuid4()
+    async with running(challenges) as harness:
+        tools = (await harness.rpc("tools/list")).json()["result"]["tools"]
+        await harness.call("ver_desafios")
+        await harness.call("marcar_desafio")
+        await harness.call("marcar_desafio", {"challenge_id": str(challenge_id), "day": "ontem"})
+        bad = [
+            await harness.call("marcar_desafio", {"day": "2026-12-20"}),
+            await harness.call("marcar_desafio", {"text": "x"}),
+            await harness.call("ver_desafios", {"user_id": str(uuid4())}),
+        ]
+        refused = await harness.call("marcar_desafio", token=READ_ACCESS)
+        events = harness.events.registrados
+
+    assert [tool["name"] for tool in tools][4:] == ["ver_desafios", "marcar_desafio"]
+    assert all(tool["inputSchema"]["additionalProperties"] is False for tool in tools)
+    assert list(tools[5]["inputSchema"]["properties"]) == ["challenge_id", "day"]
+    assert challenges.marked == [
+        (USER.user_id, None, "hoje"),
+        (USER.user_id, challenge_id, "ontem"),
+    ]
+    assert [_texts(result) for result in bad] == [[INVALID_ARGUMENTS_MESSAGE]] * 3
+    assert _texts(refused) == [FORBIDDEN_MESSAGE]
+    assert str(challenge_id) not in repr(events)
 
 
 async def test_each_tool_returns_structured_output_and_message() -> None:
