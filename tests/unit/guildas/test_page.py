@@ -22,13 +22,14 @@ async def _reader(token: str) -> GuildRanking | None:
     return GuildRanking(guild, [RankingEntry("ana", 5, 5.6), RankingEntry("<bia>", 1, 1.0)])
 
 
-def _client(enabled: bool) -> TestClient:
+def _client(enabled: bool, single_game: bool = False) -> TestClient:
     settings = Settings(
         DATABASE_URL="postgresql+psycopg://x:x@localhost/x",
         EVOLUTION_API_KEY="x",
         WEBHOOK_APIKEY="x",
         CHAVE_MESTRA="x",
         GUILDAS_ATIVAS=enabled,
+        JOGO_UNICO_ATIVO=single_game,
     )
     return TestClient(criar_app(settings, FakeFila(), FakeMensagensRecebidas(), _reader))
 
@@ -49,4 +50,10 @@ def test_neutral_not_found(enabled: bool, token: str) -> None:
     response = _client(enabled).get(f"/g/{token}")
     assert response.status_code == 404
     assert "Página não encontrada" in response.text
+    assert "Firmes" not in response.text
+
+
+def test_single_game_hides_the_page() -> None:
+    response = _client(True, single_game=True).get(f"/g/{TOKEN}")
+    assert response.status_code == 404
     assert "Firmes" not in response.text

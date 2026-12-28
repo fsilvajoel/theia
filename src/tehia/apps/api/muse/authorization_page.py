@@ -101,8 +101,10 @@ class _AuthorizationPage:
         queue: FilaPort,
         texts: Textos,
         challenges: bool,
+        single_game: bool,
     ) -> None:
         self._challenges = challenges
+        self._single_game = single_game
         self._config = config
         self._provider = provider
         self._repository = repository
@@ -164,6 +166,13 @@ class _AuthorizationPage:
         if self._challenges:
             item_keys = (*item_keys[:-1], "item_guilda_e_mais", "item_desafios")
             write_key = "pode_marcar_com_desafios"
+        if self._single_game:
+            # Sem guildas; o que vai são dias ativos, não pontos.
+            item_keys = (
+                ("item_progresso_dias", "item_tarefas", "item_desafios")
+                if self._challenges
+                else ("item_progresso_dias", "item_tarefas_final")
+            )
         items = "".join(f"<li>{self._text(key)}</li>" for key in item_keys)
         can_write = (
             f"<p>{self._text(write_key)}</p>" if credentials.SCOPE_WRITE in pending.scopes else ""
@@ -334,9 +343,12 @@ def create_authorization_page_routes(
     texts: Textos,
     *,
     challenges: bool = False,
+    single_game: bool = False,
 ) -> list[Route]:
     """``GET`` mostra e ``POST`` decide, em ``/muse/autorizar``."""
-    page = _AuthorizationPage(config, provider, repository, clock, queue, texts, challenges)
+    page = _AuthorizationPage(
+        config, provider, repository, clock, queue, texts, challenges, single_game
+    )
     decide = RequestBodyLimitMiddleware(request_response(page.decide), _MAX_BODY_BYTES)
     return [
         Route(AUTHORIZATION_PAGE_PATH, endpoint=page.show, methods=["GET"]),

@@ -6,12 +6,14 @@ tarefa só aparecem nos campos de dados, nunca dentro de ``message``. As ferrame
 só existem com ``DESAFIOS_ATIVOS``.
 """
 
+from collections.abc import Mapping
 from dataclasses import dataclass
 from enum import StrEnum
-from typing import Final, Literal, Protocol
+from types import MappingProxyType
+from typing import ClassVar, Final, Literal, Protocol
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, SerializerFunctionWrapHandler, model_serializer
 
 from tehia.modulos.muse.dominio.credentials import SCOPE_READ, SCOPE_WRITE
 from tehia.shared.ids import UsuarioId
@@ -92,6 +94,28 @@ MARK_CHALLENGE: Final = ToolSpec(
 )
 CHALLENGE_TOOLS: Final = (SHOW_CHALLENGES, MARK_CHALLENGE)
 
+# Um jogo só: o que muda nas descrições, para o modelo não falar de pontos nem meta.
+_SINGLE_GAME_DESCRIPTIONS: Final[Mapping[str, str]] = MappingProxyType(
+    {
+        SHOW_PROGRESS.name: (
+            "Mostra na Tehia os dias ativos, os dias seguidos e quantas atividades foram "
+            "concluídas hoje. Só leitura."
+        ),
+        RECORD_COMPLETION.name: (
+            "Marca como feita uma tarefa da Tehia, pelo identificador devolvido por "
+            "proxima_acao, e o dia passa a contar como ativo. Use só quando a pessoa disser "
+            "que terminou. Repetir não conta de novo."
+        ),
+    }
+)
+
+
+def tool_description(spec: ToolSpec, *, single_game: bool) -> str:
+    if not single_game:
+        return spec.description
+    return _SINGLE_GAME_DESCRIPTIONS.get(spec.name, spec.description)
+
+
 DayChoice = Literal["hoje", "ontem"]
 
 
@@ -100,13 +124,30 @@ class _Output(BaseModel):
 
     message: str
 
+    _OMITTED_WHEN_NONE: ClassVar[tuple[str, ...]] = ()
+    """Campos do jogo único: com a flag desligada, a resposta fica como sempre foi."""
+
+    @model_serializer(mode="wrap")
+    def _omit_absent(self, handler: SerializerFunctionWrapHandler) -> dict[str, object]:
+        data: dict[str, object] = handler(self)
+        return {
+            key: value
+            for key, value in data.items()
+            if value is not None or key not in self._OMITTED_WHEN_NONE
+        }
+
 
 class ProgressOutput(_Output):
-    points_today: int
-    daily_goal: int
+    _OMITTED_WHEN_NONE: ClassVar[tuple[str, ...]] = ("active_days",)
+
+    points_today: int | None
+    """``None`` no jogo único, como ``daily_goal`` e ``longest_streak``."""
+    daily_goal: int | None
     completed_today: int
     current_streak: int
-    longest_streak: int
+    """No jogo único, os dias seguidos da web."""
+    longest_streak: int | None
+    active_days: int | None = None
 
 
 class TaskOutput(BaseModel):
@@ -114,7 +155,7 @@ class TaskOutput(BaseModel):
 
     task_id: UUID
     text: str
-    points: int
+    points: int | None
 
 
 class NextActionOutput(_Output):
@@ -122,10 +163,14 @@ class NextActionOutput(_Output):
 
 
 class CompletionOutput(_Output):
+    _OMITTED_WHEN_NONE: ClassVar[tuple[str, ...]] = ("active_days", "current_streak")
+
     completed: bool
     """Verdadeiro também quando a tarefa já estava feita."""
     points_today: int | None = None
     daily_goal: int | None = None
+    active_days: int | None = None
+    current_streak: int | None = None
 
 
 class GuildOutput(BaseModel):

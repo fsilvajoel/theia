@@ -120,7 +120,9 @@ async def challenge_env(monkeypatch: pytest.MonkeyPatch) -> AsyncIterator[Env]:
 
 
 @asynccontextmanager
-async def environment(monkeypatch: pytest.MonkeyPatch, *, challenges: bool) -> AsyncIterator[Env]:
+async def environment(
+    monkeypatch: pytest.MonkeyPatch, *, challenges: bool, single_game: bool = False
+) -> AsyncIterator[Env]:
     monkeypatch.setattr("tehia.apps.api.muse.authorization_page.GLOBAL_ERROR_LIMIT", GLOBAL_LIMIT)
     config = MuseConfig(BASE, SECRET, frozenset({REDIRECT}), client_id="fixo")
     repo = FakeMuseRepository()
@@ -132,7 +134,14 @@ async def environment(monkeypatch: pytest.MonkeyPatch, *, challenges: bool) -> A
     provider = MuseOAuthProvider(config, scope, clock)
     app = Starlette(
         routes=create_authorization_page_routes(
-            config, provider, scope, clock, queue, Textos.carregar(), challenges=challenges
+            config,
+            provider,
+            scope,
+            clock,
+            queue,
+            Textos.carregar(),
+            challenges=challenges,
+            single_game=single_game,
         )
     )
     transport = httpx.ASGITransport(app=app)
@@ -375,3 +384,15 @@ async def test_confirmation_job_sends_the_warning_only_to_existing_users() -> No
     ((destination, text),) = channel.mensagens_enviadas
     assert destination == "destino-teste"
     assert "MUSE SAIR" in text
+
+
+@pytest.mark.parametrize("challenges", [False, True])
+async def test_single_game_page_says_active_days_without_guilds(
+    monkeypatch: pytest.MonkeyPatch, challenges: bool
+) -> None:
+    async with environment(monkeypatch, challenges=challenges, single_game=True) as built:
+        page = (await built.show(await built.open_request())).text
+
+    assert "dias ativos e sequência" in page
+    assert "guildas" not in page.lower()
+    assert "meta e sequência" not in page
