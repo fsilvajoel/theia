@@ -17,6 +17,7 @@ from tehia.adaptadores.email.smtp import SmtpEmail
 from tehia.adaptadores.relogio.sistema import RelogioSistema
 from tehia.apps.api.conclusao import CompletionResult, complete_task
 from tehia.apps.worker.exclusao import montar_apagar_dados
+from tehia.apps.worker.whatsapp_link import build_whatsapp_linking
 from tehia.modulos.captura.tarefa.dominio.tarefa import (
     NovaTarefa,
     Origem,
@@ -38,7 +39,14 @@ from tehia.settings import Settings
 from tehia.shared.ids import UsuarioId
 from tehia.shared.peso_tarefa import PesoTarefa
 
-from . import rotas_acesso, rotas_conta, rotas_desafios, rotas_salas, rotas_tarefas
+from . import (
+    rotas_acesso,
+    rotas_conta,
+    rotas_desafios,
+    rotas_salas,
+    rotas_tarefas,
+    rotas_whatsapp,
+)
 from .contratos import TaskItem, WebDependencies, WebTasks, WebWork
 from .seguranca import WebContext, install_security
 
@@ -128,6 +136,7 @@ def web_dependencies(settings: Settings, config: WebConfig, engine: AsyncEngine)
                 events=EventosSQL(session),
                 lock_account=lock_account,
                 lock_account_for_write=lock_account_for_write,
+                whatsapp=build_whatsapp_linking(session, config.secret),
             )
 
     async def complete(user_id: UsuarioId, timezone: str, task_id: UUID) -> CompletionResult:
@@ -153,6 +162,8 @@ def web_dependencies(settings: Settings, config: WebConfig, engine: AsyncEngine)
         delete_user=delete_user,
         challenge_router=rotas_desafios.router,
         room_router=rotas_salas.router,
+        whatsapp_router=rotas_whatsapp.router,
+        whatsapp_number="".join(c for c in settings.NUMERO_TEHIA if c.isdigit()) or None,
     )
 
 
@@ -169,3 +180,5 @@ def mount_web(app: FastAPI, settings: Settings, config: WebConfig, deps: WebDepe
         app.include_router(deps.challenge_router)
     if settings.SALAS_ATIVAS and deps.room_router is not None:
         app.include_router(deps.room_router)
+    if settings.LIGAR_WHATSAPP_ATIVO and deps.whatsapp_router is not None:
+        app.include_router(deps.whatsapp_router)

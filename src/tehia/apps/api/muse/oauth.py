@@ -317,7 +317,13 @@ class MuseOAuthProvider(
 
     async def user_for_token(self, token: str) -> MuseUser | None:
         grant = await self._access_grant(token)
-        return None if grant is None else MuseUser(grant.user_id, grant.timezone)
+        if grant is None:
+            return None
+        return MuseUser(
+            grant.user_id,
+            grant.timezone,
+            credentials.covers_challenges(grant.consent_version),
+        )
 
     async def revoke_token(self, token: AccessToken | RefreshToken) -> None:
         async with self._repository() as repository:

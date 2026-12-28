@@ -232,6 +232,7 @@ class FakeMuseRepository(MuseRepository):
             scopes=token.scopes,
             resource=link.resource,
             expires_at=token.expires_at,
+            consent_version=link.consent_version,
         )
 
     def _drop_link(self, link_id: UUID) -> None:
