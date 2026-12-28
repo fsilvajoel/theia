@@ -6,6 +6,11 @@ export const CLOSED_TEXTS: Readonly<Record<string, string>> = {
     "A entrada desse desafio já fechou. Que tal criar o seu?",
 };
 
+const REPEAT_TEXTS: Readonly<Record<string, string>> = {
+  nao_encerrado: "Espere o desafio terminar para repetir.",
+  ja_repetido: "A próxima rodada desse desafio já foi criada.",
+};
+
 export const INVALID_START =
   "Escolha uma data de início entre hoje e os próximos 30 dias.";
 
@@ -18,7 +23,10 @@ export type StatusTexts = Readonly<Partial<Record<number, string>>>;
 export function errorText(error: ApiError, texts: StatusTexts = {}): string {
   if (error.code === "sem_conexao") return "Sem conexão agora.";
   if (error.code === "dia_invalido") return "Esse dia já não pode ser marcado.";
-  const known = CLOSED_TEXTS[error.code] ?? texts[error.status];
+  const known =
+    CLOSED_TEXTS[error.code] ??
+    REPEAT_TEXTS[error.code] ??
+    texts[error.status];
   if (known) return known;
   if (error.status === 404) return "Isso não está mais disponível.";
   if (error.status === 429) return "Muitos toques seguidos. Espere um pouco.";
@@ -30,6 +38,7 @@ export function canRetry(error: ApiError): boolean {
   return (
     error.code !== "dia_invalido" &&
     !(error.code in CLOSED_TEXTS) &&
+    !(error.code in REPEAT_TEXTS) &&
     error.status !== 404 &&
     error.status !== 422
   );
