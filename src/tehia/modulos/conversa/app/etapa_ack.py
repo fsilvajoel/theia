@@ -8,7 +8,12 @@ from tehia.modulos.conversa.app.etapas import Decisao
 from tehia.shared.conversa.acoes import ChaveTexto, EnviarTexto, RegistrarEvento, TipoEvento
 from tehia.shared.conversa.contexto import Contexto
 from tehia.shared.conversa.entrada import Entrada
-from tehia.shared.conversa.estado import AWAITS_CONFIRMATION, ESPERA_NUMERO, EstadoConversa
+from tehia.shared.conversa.estado import (
+    AWAITS_CONFIRMATION,
+    ESPERA_NUMERO,
+    PASSIVE,
+    EstadoConversa,
+)
 from tehia.shared.portas.canal import MensagemRecebida
 from tehia.shared.portas.perguntas import PerguntasPort
 
@@ -89,7 +94,7 @@ class EtapaAck:
         if pergunta is not None:
             opcoes = "\n".join(f"{i}. {o}" for i, o in enumerate(pergunta.opcoes, start=1))
             return _decisao("a", _PENDENTE, {"opcoes": opcoes})
-        if estado is not None:
+        if estado is not None and estado.dados.get(PASSIVE) is not True:
             return None  # fluxo ativo espera texto livre: ele mesmo responde
         if _afirmativa(texto):
             return _decisao("b", _AFIRMATIVO)

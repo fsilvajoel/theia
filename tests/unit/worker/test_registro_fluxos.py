@@ -7,6 +7,7 @@ from uuid import uuid4
 import pytest
 from tests.fakes.bateria import FakeBateria
 from tests.fakes.captura import FakeAlteracaoPeso, FakeExtrator, FakeRepositorioTarefas
+from tests.fakes.challenges import FakeActiveDays, FakeChallengeRepository
 from tests.fakes.estado_conversa import FakeRepositorioEstado
 from tests.fakes.eventos import FakeEventos
 from tests.fakes.fake_canal import FakeCanal
@@ -35,6 +36,7 @@ from tehia.modulos.captura.dominio.schema_extracao import TarefaExtraida
 from tehia.modulos.captura.tarefa.dominio.tarefa import NovaTarefa, Origem, StatusTarefa
 from tehia.modulos.conversa.textos.carregador import Textos
 from tehia.modulos.cutucada.casos_de_uso.invites import InviteService
+from tehia.modulos.desafios.fluxos.challenge_flow import ChallengeAccess
 from tehia.modulos.guildas.casos_de_uso.guilds import GuildService
 from tehia.modulos.lembretes.fluxos.lembrete import ConclusaoSemPontos
 from tehia.modulos.pontuacao.casos_de_uso.bateria import BateriaCasoDeUso
@@ -70,6 +72,7 @@ FLUXOS_DE_PRODUCAO = {
     "muse",
     "muse_sair",
     "concluir",
+    "desafio",
 }
 
 
@@ -92,6 +95,10 @@ async def _concluir(
 
 async def _apagar(usuario_id: UsuarioId) -> Resultado[None, list[Erro]]:
     return Ok(None)
+
+
+async def _lock_account(user_id: UsuarioId) -> bool:
+    return True
 
 
 def _settings() -> Settings:
@@ -120,6 +127,7 @@ class _Cenario:
         self.identidade._por_id[self.usuario.id] = self.usuario  # noqa: SLF001
         self.portas = Portas(
             muse=FakeMuseRepository(),
+            challenges=ChallengeAccess(FakeChallengeRepository(), FakeActiveDays(), _lock_account),
             identidade=self.identidade,
             transcricao=_Transcricao(),
             repositorio_estado=FakeRepositorioEstado(),

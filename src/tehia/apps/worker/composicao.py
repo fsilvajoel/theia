@@ -69,6 +69,7 @@ from tehia.modulos.conversa.estado.providers.repositorio import RepositorioEstad
 from tehia.modulos.conversa.textos.carregador import Textos
 from tehia.modulos.crise.deteccao.dominio.detector import DetectorCrise
 from tehia.modulos.cutucada.fluxos.cutucada import FluxoCutucada, RenderText
+from tehia.modulos.desafios.fluxos.challenge_flow import ChallengeAccess, FluxoDesafio
 from tehia.modulos.guildas.casos_de_uso.guilds import GuildService
 from tehia.modulos.guildas.fluxos.guild import FluxoGuilda
 from tehia.modulos.guildas.infra.repository import SqlGuildRepository
@@ -114,6 +115,7 @@ from tehia.shared.resultado import Err, Ok, Resultado
 from .bateria import montar_bateria, registrar_apagamento_bateria
 from .cards import DayCards, InviteShareLink, register_cards
 from .cards_sql import CardScopesSQL, EnrolledSQL
+from .challenges import challenge_access
 from .checkin import ConvidadosSQL, EnvioCheckin, EscoposCheckinSQL, registrar_checkin
 from .concluir import build_done_flow
 from .exclusao import montar_apagar_dados
@@ -174,6 +176,7 @@ class Portas:
     dias: RepositorioDias
     muse: MuseRepository | None = None
     muse_secret: str | None = field(default=None, repr=False)
+    challenges: ChallengeAccess | None = None
 
 
 class _DetectorCriseAdaptado:
@@ -243,6 +246,11 @@ def registro_de_fluxos(portas: Portas) -> RegistroFluxos:
             FluxoRevogarBateria(portas.bateria),
             montar_fluxo_meta(portas.dias),
             *(build_muse_flows(portas.muse, portas.muse_secret) if portas.muse else ()),
+            *(
+                (FluxoDesafio(portas.challenges, portas.config, _render_with(portas.textos)),)
+                if portas.challenges
+                else ()
+            ),
         ],
         comandos=COMANDOS_PADRAO,
     )
@@ -460,6 +468,7 @@ def portas_da_sessao(sessao: AsyncSession, compartilhadas: Compartilhadas) -> Po
         dias=RepositorioDiasSqlAlchemy(sessao),
         muse=SqlMuseRepository(sessao),
         muse_secret=compartilhadas.muse_secret,
+        challenges=challenge_access(sessao),
     )
 
 
