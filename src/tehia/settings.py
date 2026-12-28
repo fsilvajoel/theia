@@ -70,6 +70,10 @@ class Settings(BaseSettings):
     # Expõe /docs, /redoc e /openapi.json. Desligado por padrão: ligar só em desenvolvimento.
     DOCS_ATIVOS: bool = False
     ESPACAMENTO_ENVIOS_SEGUNDOS: float = Field(default=2.0)
+    # "Digitando..." antes de cada envio do worker (o canal não é oficial: zerar arrisca
+    # bloqueio do número). Sorteado entre o mínimo e o máximo.
+    ATRASO_DIGITACAO_MIN_SEGUNDOS: float = Field(default=1.0, ge=0, le=30)
+    ATRASO_DIGITACAO_MAX_SEGUNDOS: float = Field(default=2.0, ge=0, le=30)
     # Conector do Muse. Desligado: as demais variáveis MUSE_* são ignoradas.
     MUSE_ATIVO: bool = False
     MUSE_URL_BASE: str = ""
@@ -111,6 +115,11 @@ class Settings(BaseSettings):
     MERCADO_PAGO_URL_AVISO: str = ""
 
     @property
+    def typing_delay(self) -> tuple[float, float]:
+        """Faixa, em segundos, do atraso de digitação."""
+        return (self.ATRASO_DIGITACAO_MIN_SEGUNDOS, self.ATRASO_DIGITACAO_MAX_SEGUNDOS)
+
+    @property
     def fixed_login_active(self) -> bool:
         """E-mail e senha da entrada provisória preenchidos."""
         email, password = self.LOGIN_FIXO_EMAIL, self.LOGIN_FIXO_SENHA
@@ -125,6 +134,12 @@ class Settings(BaseSettings):
     def email_delivery_active(self) -> bool:
         """Há SMTP e remetente para enviar e-mail."""
         return bool(self.SMTP_HOST.strip() and self.EMAIL_REMETENTE.strip())
+
+    @model_validator(mode="after")
+    def _check_typing_delay(self) -> Self:
+        if self.ATRASO_DIGITACAO_MIN_SEGUNDOS > self.ATRASO_DIGITACAO_MAX_SEGUNDOS:
+            raise ValueError("ATRASO_DIGITACAO_MIN_SEGUNDOS: maior que o máximo")
+        return self
 
     @model_validator(mode="after")
     def _check_charging(self) -> Self:

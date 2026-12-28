@@ -106,6 +106,7 @@ A lista completa repassada aos contêineres está em `docker-compose.prod.yml`; 
 | `ECO_DESTINO_TESTE` | Não | não definir em produção |
 | `CAPTURA_IA_LIMITE_DIARIO` | Não | 20 |
 | `ESPACAMENTO_ENVIOS_SEGUNDOS` | Não | 2 (só o `worker`) |
+| `ATRASO_DIGITACAO_MIN_SEGUNDOS` / `ATRASO_DIGITACAO_MAX_SEGUNDOS` | Não | 1 e 2 (só o `worker`); "digitando..." antes de cada envio |
 | `EVOLUTION_URL` / `EVOLUTION_INSTANCE` / `EVOLUTION_AUDIO_MAX_BYTES` | Não | não definir (serviço interno, `tehia`, 16 MiB) |
 | `FORWARDED_ALLOW_IPS` | Não | redes privadas; nunca `*` |
 | `ADMIN_API_TOKEN` | Não | liga `/admin/ia/*` (ver [admin-ia.md](admin-ia.md)) |

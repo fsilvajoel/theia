@@ -590,8 +590,8 @@ def criar_compartilhadas(settings: Settings, relogio: RelogioPort | None = None)
     return Compartilhadas(
         link_secret=web.secret if web is not None and settings.LIGAR_WHATSAPP_ATIVO else None,
         muse_secret=muse.secret if muse is not None else None,
-        # 3 a 6 s antes de cada envio, contra banimento no canal não oficial.
-        canal=EvolutionCliente(settings, atraso=(3.0, 6.0)),
+        # "Digitando..." curto antes de cada envio, contra banimento no canal não oficial.
+        canal=EvolutionCliente(settings, atraso=settings.typing_delay),
         fila=FilaProcrastinate(settings),
         transcricao=transcricao,
         ia=ia,
