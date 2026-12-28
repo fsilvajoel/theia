@@ -60,7 +60,7 @@ A entrada das pessoas é por link no e-mail. Antes do SMTP, só a conta da entra
 
 - [ ] Contratar um provedor de e-mail transacional e verificar o domínio do remetente.
 - [ ] Publicar no DNS o **SPF** e o **DKIM** que o provedor indicar (DMARC recomendado).
-- [ ] `SMTP_HOST`, `SMTP_PORTA` (587), `SMTP_USUARIO`, `SMTP_SENHA`, `EMAIL_REMETENTE`. A conexão usa **STARTTLS** (`SMTP_TLS=true`); a porta 465 (TLS implícito) não funciona.
+- [ ] `SMTP_HOST`, `SMTP_PORTA` (587), `SMTP_USUARIO`, `SMTP_SENHA`, `EMAIL_REMETENTE`. Com `SMTP_TLS=true`, a porta 587 usa STARTTLS e a 465 abre já em TLS.
 - [ ] Desligar no provedor o rastreamento de cliques: ele reescreve o link de entrada.
 
 ### 3.1. Entrada provisória (uma conta, sem SMTP)
@@ -83,6 +83,10 @@ DELETE FROM sessoes_web WHERE usuario_id IN (
 ```
 
 Trocar só a senha também não encerra sessões.
+
+### 3.2. Contas de teste
+
+`LOGIN_CONTAS_TESTE` (vazia por padrão) cria entradas extras por senha, no formato `email:senha` separadas por vírgula. Vale para elas o mesmo que para a entrada provisória: dispensam SMTP e têm o mesmo limite de tentativas. Passo a passo: [teste com várias pessoas](teste-com-varias-pessoas.md).
 
 ## 4. IP real (obrigatório)
 
@@ -147,6 +151,7 @@ Tudo desligado por padrão. Cadastrar uma vez no Coolify; o Compose repassa a `a
 | `WEB_SEGREDO` | gerado pelo Coolify (`SERVICE_PASSWORD_64_WEB`); não cadastrar. Trocar invalida os links de convite e de entrada já enviados e as sessões |
 | `SMTP_*`, `EMAIL_REMETENTE` | seção 3 |
 | `LOGIN_FIXO_EMAIL`, `LOGIN_FIXO_SENHA` | opcional; entrada provisória de uma conta (seção 3.1) |
+| `LOGIN_CONTAS_TESTE` | opcional; contas de teste por senha (seção 3.2) |
 
 Com `WEB_ATIVA=true` e faltando URL, segredo, `SMTP_HOST` ou `EMAIL_REMETENTE` (os dois últimos dispensados pela seção 3.1), `api` e `worker` não sobem. O mesmo vale para uma flag ligada sem a que ela exige, e para `COBRANCA_ATIVA` sem as três `MERCADO_PAGO_*`: **o bot do WhatsApp cai junto**. Por isso, ligue uma por vez nesta ordem e desligue sempre na ordem contrária. `GUILDAS_ATIVAS` continua `false`.
 

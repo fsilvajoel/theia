@@ -37,9 +37,7 @@ async def test_password_accounts_play_together_and_stay_private(world: World) ->
             people.append(Person(client, email, nickname, user_id))  # type: ignore[arg-type]
         ana, bia, caio = people
 
-        created = await ana.post(
-            "/desafios", {"topic": "leitura", "duration": 7, "starts_on": DAY}
-        )
+        created = await ana.post("/desafios", {"topic": "leitura", "duration": 7, "starts_on": DAY})
         assert created.status_code == 201, created.text
         challenge = f"/desafios/{created.json()['id']}"
         token = await invite_token(ana, created.json()["id"])
