@@ -152,10 +152,10 @@ Não apaga Auth, Storage nem outros schemas.
 
 ### 4.1. RLS
 
-A migração `0033_rls` liga RLS, sem políticas e sem `FORCE`, em todas as tabelas do schema `public` (inclusive as da fila e a `alembic_version`) e põe a view em `security_invoker`. Aplicação, worker e Alembic usam o dono das tabelas, que não é afetado; outro papel não lê linha alguma.
+A migração `0036_rls` liga RLS, sem políticas e sem `FORCE`, em todas as tabelas do schema `public` (inclusive as da fila e a `alembic_version`) e põe a view em `security_invoker`. Aplicação, worker e Alembic usam o dono das tabelas, que não é afetado; outro papel não lê linha alguma.
 
 - [ ] 🧑 Antes do merge: conferir, no SQL Editor, que o dono das tabelas é o usuário da `DATABASE_URL` (`select tableowner, count(*) from pg_tables where schemaname='public' group by 1;`). Se houver outro dono, não publicar. Postgres 15 ou mais.
-- [ ] 🧑 Depois do deploy: `/health`, mensagem de teste e `alembic current` com `0033_rls`.
+- [ ] 🧑 Depois do deploy: `/health`, mensagem de teste e `alembic current` com `0036_rls`.
 - O `migrar` roda com a versão antiga ainda no ar; se não conseguir a trava em 30 s ele falha sem aplicar nada. Nesse caso, parar o `worker` e repetir o deploy.
 - Tabela nova precisa de `ENABLE ROW LEVEL SECURITY` na própria migração (o teste `test_rls.py` cobra).
 - Reverter: rodar o SQL abaixo como dono, ou `alembic downgrade` para a revisão anterior (desfaz também a tabela de pendências). Voltar só a imagem não desfaz o RLS e o `migrar` antigo falha por não conhecer a revisão.

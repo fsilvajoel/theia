@@ -5,15 +5,15 @@ papéis não leem nem gravam linha. A view roda com os direitos de quem consulta
 contornaria o RLS. Depende do ramo do Procrastinate para as tabelas da fila já existirem.
 Tabela criada depois daqui liga o próprio RLS na sua migração.
 
-Revision ID: 0033_rls
-Revises: 0032_apagamentos_canal
+Revision ID: 0036_rls
+Revises: 0035_apagamentos_canal
 Create Date: 2026-12-28
 """
 
 from alembic import op
 
-revision = "0033_rls"
-down_revision = "0032_apagamentos_canal"
+revision = "0036_rls"
+down_revision = "0035_apagamentos_canal"
 branch_labels = None
 depends_on = "procrastinate_0043"
 
