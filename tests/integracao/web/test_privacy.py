@@ -42,6 +42,7 @@ VIEW_KEYS = {
     "release_code",
     "next_id",
     "today",
+    "turma",
 }
 
 
