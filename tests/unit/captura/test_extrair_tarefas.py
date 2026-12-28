@@ -1,6 +1,6 @@
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta, timezone
 from uuid import uuid4
 
 from tests.fakes.eventos import FakeEventos
@@ -13,6 +13,7 @@ from tehia.modulos.captura.casos_de_uso.extrair_tarefas import (
     LIMITE_PADRAO,
     ExtrairTarefas,
 )
+from tehia.modulos.captura.dominio.schema_extracao import TarefaExtraida
 from tehia.shared.ids import UsuarioId
 from tehia.shared.portas.ia import CODIGO_IA_INDISPONIVEL, ErroIA, IAPort
 from tehia.shared.resultado import Err, Ok, Resultado
@@ -167,3 +168,59 @@ async def test_ia_indisponivel_da_composicao_usa_o_codigo_da_porta() -> None:
     r = IAIndisponivel().completar("x", {})
     assert isinstance(r, Err)
     assert r.erro.codigo == CODIGO_IA_INDISPONIVEL
+
+
+PENDENTES = (
+    TarefaExtraida("Ir ao dentista", datetime(2026, 12, 15, 12, 0, tzinfo=UTC), 3),
+    TarefaExtraida("Comprar pão"),
+)
+
+
+async def test_com_pendentes_usa_o_prompt_de_revisao_e_registra_rev_v1() -> None:
+    caso, ia, eventos = montar([Ok(VALIDO)])
+    r = await caso.executar(USUARIO, "dentista às 10:30", pendentes=PENDENTES)
+    assert isinstance(r, Ok)
+    assert ia.prompts[0].startswith("[revisar_tarefas rev-v1]")
+    assert "Ir ao dentista" in ia.prompts[0]
+    assert "dentista às 10:30" in ia.prompts[0]
+    assert eventos.registrados[0].dados["prompt"] == "rev-v1"
+
+
+async def test_sem_pendentes_registra_v1() -> None:
+    caso, ia, eventos = montar([Ok(VALIDO)])
+    await caso.executar(USUARIO, "x")
+    assert ia.prompts[0].startswith("[extrair_tarefas v1]")
+    assert eventos.registrados[0].dados["prompt"] == "v1"
+
+
+async def test_limite_na_revisao_registra_rev_v1() -> None:
+    caso, ia, eventos = montar([Ok(VALIDO)], {CHAVE_LIMITE_DIARIO: "0"})
+    r = await caso.executar(USUARIO, "x", pendentes=PENDENTES)
+    assert isinstance(r, Err)
+    assert r.erro.codigo == "captura.limite_diario"
+    assert ia.prompts == []
+    assert eventos.registrados[0].dados["prompt"] == "rev-v1"
+
+
+PARCIAL: dict[str, object] = {
+    "tarefas": [
+        {"descricao": "Ir ao dentista", "quando": "amanhã", "peso": 3},
+        {"descricao": "Comprar pão", "quando": None, "peso": 1},
+    ]
+}
+
+
+async def test_revisao_com_item_invalido_nao_perde_item_em_silencio() -> None:
+    caso, ia, _ = montar([Ok(PARCIAL), Ok(PARCIAL)])
+    r = await caso.executar(USUARIO, "dentista às 10:30", pendentes=PENDENTES)
+    assert isinstance(r, Err)
+    assert r.erro.codigo == "captura.extracao_invalida"
+    assert len(ia.prompts) == 2
+
+
+async def test_captura_nova_continua_aceitando_os_itens_validos() -> None:
+    caso, ia, _ = montar([Ok(PARCIAL)])
+    r = await caso.executar(USUARIO, "x")
+    assert isinstance(r, Ok)
+    assert [t.descricao for t in r.valor] == ["Comprar pão"]
+    assert len(ia.prompts) == 1

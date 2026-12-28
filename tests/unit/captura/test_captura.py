@@ -40,7 +40,11 @@ class ExtratorFake:
         self.chamadas: list[tuple[UsuarioId, str]] = []
 
     async def executar(
-        self, usuario_id: UsuarioId, texto: str, agora: datetime | None = None
+        self,
+        usuario_id: UsuarioId,
+        texto: str,
+        agora: datetime | None = None,
+        pendentes: Sequence[TarefaExtraida] = (),
     ) -> Resultado[list[TarefaExtraida], Erro]:
         self.chamadas.append((usuario_id, texto))
         return self._resultado
@@ -288,12 +292,12 @@ async def test_chave_do_agendamento_e_unica_por_tarefa() -> None:
 
 
 @pytest.mark.asyncio
-async def test_mudar_volta_a_pedir_o_texto_sem_salvar() -> None:
+async def test_mudar_pergunta_o_ajuste_sem_salvar() -> None:
     fluxo, extrator, repo = _fluxo()
     _, estado = await _confirmacao(fluxo)
     acoes = _acoes(await fluxo.tratar(_msg("2"), estado, _contexto()))
     assert repo.criadas == []
-    assert _chaves(acoes) == ["captura.pedir_texto"]
+    assert _chaves(acoes) == ["captura.o_que_mudar"]
     assert _salvo(acoes).passo == "aguardando_texto"
     assert LimparEstado() not in acoes
     assert len(extrator.chamadas) == 1

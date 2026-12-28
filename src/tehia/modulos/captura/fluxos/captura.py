@@ -30,10 +30,18 @@ from tehia.shared.resultado import Err, Ok, Resultado
 
 
 class ExtratorTarefas(Protocol):
-    """Porta de extração (satisfeita por ``ExtrairTarefas``)."""
+    """Porta de extração (satisfeita por ``ExtrairTarefas``).
+
+    Com ``pendentes``, o retorno é a lista completa revisada; vazia significa
+    que não há nada a aplicar.
+    """
 
     async def executar(
-        self, usuario_id: UsuarioId, texto: str, agora: datetime | None = None
+        self,
+        usuario_id: UsuarioId,
+        texto: str,
+        agora: datetime | None = None,
+        pendentes: Sequence[TarefaExtraida] = (),
     ) -> Resultado[list[TarefaExtraida], Erro]: ...
 
 
@@ -46,6 +54,8 @@ _OPCAO_DESCARTAR = ChaveTexto("captura.opcao_descartar")
 _NAO_ENTENDI = ChaveTexto("captura.nao_entendi")
 _PEDIR_TEXTO = ChaveTexto("captura.pedir_texto")
 _SEM_TAREFA = ChaveTexto("captura.sem_tarefa")
+_O_QUE_MUDAR = ChaveTexto("captura.o_que_mudar")
+_NAO_AJUSTEI = ChaveTexto("captura.nao_ajustei")
 _SALVO = ChaveTexto("captura.salvo")
 _DESCARTADO = ChaveTexto("captura.descartado")
 _EXPIRADA = ChaveTexto("captura.expirada")
@@ -106,10 +116,18 @@ def _quer_salvar(entrada: Entrada) -> bool:
     )
 
 
+def _resposta_curta(entrada: MensagemRecebida) -> bool:
+    """Confirmação ou número solto: tratado só por código."""
+    return _quer_salvar(entrada) or _normalizar_frase(entrada.texto).isdigit()
+
+
 def _mudou_de_assunto(entrada: Entrada, estado: EstadoConversa) -> bool:
     """Texto que claramente não é a escolha esperada: áudio, encaminhada, frase
-    de 3 palavras ou mais, ou a segunda resposta inválida seguida."""
+    de 3 palavras ou mais, ou a segunda resposta inválida seguida. Confirmação
+    ("sim") e número solto nunca contam: não vão à IA."""
     if not isinstance(entrada, MensagemRecebida) or not entrada.texto.strip():
+        return False
+    if _resposta_curta(entrada):
         return False
     if entrada.tipo == "audio" or entrada.encaminhada:
         return True
@@ -139,6 +157,9 @@ def _rotulo_peso(peso: int) -> str:
 
 class FluxoCaptura(FluxoPorPassos):
     """Texto livre (ou áudio já transcrito) vira tarefas, com confirmação.
+
+    Com uma lista aguardando confirmação, a correção é aplicada sobre ela e
+    só é salva depois de nova confirmação.
 
     O texto original nunca é guardado: o estado leva só as descrições
     extraídas (até 120 caracteres cada), o peso e o momento.
@@ -188,24 +209,74 @@ class FluxoCaptura(FluxoPorPassos):
             return [EnviarTexto(_SEM_TAREFA), self.salvar("aguardando_texto", {})]
         return self._confirmar(resultado.valor, origem, contexto)
 
-    def _confirmar(
-        self, tarefas: Sequence[TarefaExtraida], origem: Origem, contexto: Contexto
+    async def _revisar(
+        self,
+        entrada: MensagemRecebida,
+        tarefas: Sequence[TarefaExtraida],
+        origem: Origem,
+        expira_em: datetime,
+        contexto: Contexto,
     ) -> list[Acao]:
-        expira_em = contexto.agora + _VALIDADE
+        """Aplica a mensagem sobre a lista pendente, que nunca é apagada aqui."""
+        referencia: datetime | None = None
+        if entrada.encaminhada:
+            referencia = _instante_recebimento(entrada.recebida_em, contexto.agora)
+        resultado = await self._extrator.executar(
+            contexto.usuario.id, entrada.texto, referencia, pendentes=tarefas
+        )
+        if isinstance(resultado, Err) or not resultado.valor:
+            codigo = resultado.erro.codigo if isinstance(resultado, Err) else "vazia"
+            _log.warning("captura.revisao_nao_aplicada", codigo=codigo)
+            # Mesma lista e mesmo prazo: falha não renova a confirmação.
+            repetida = self._confirmar(tarefas, origem, contexto, expira_em)
+            return [EnviarTexto(_NAO_AJUSTEI), *repetida]
+        if entrada.encaminhada:
+            origem = Origem.ENCAMINHADA
+        return self._confirmar(resultado.valor, origem, contexto)
+
+    def _confirmar(
+        self,
+        tarefas: Sequence[TarefaExtraida],
+        origem: Origem,
+        contexto: Contexto,
+        expira_em: datetime | None = None,
+    ) -> list[Acao]:
+        if expira_em is None:
+            expira_em = contexto.agora + _VALIDADE
         resumo = _resumo(tarefas, contexto.usuario.fuso)
         # Encaminhada sempre confirma, mesmo com uma só tarefa (como as demais).
         chave = _CONFIRMAR_ENCAMINHADA if origem is Origem.ENCAMINHADA else _CONFIRMAR
         opcoes = (_OPCAO_SALVAR, _OPCAO_MUDAR, _OPCAO_MUDAR_PESO, _OPCAO_DESCARTAR)
-        pergunta = self.perguntar(chave, opcoes, contexto, _VALIDADE)
+        pergunta = self.perguntar(chave, opcoes, contexto, expira_em - contexto.agora)
         com_resumo = replace(pergunta, variaveis={"resumo": resumo})
         return [com_resumo, self.salvar("confirmacao", _empacotar(tarefas, origem, expira_em))]
 
     async def _passo_aguardando_texto(
         self, entrada: Entrada, estado: EstadoConversa, contexto: Contexto
     ) -> Resultado[list[Acao], list[Erro]]:
-        if not isinstance(entrada, MensagemRecebida):
-            return Ok([EnviarTexto(_PEDIR_TEXTO), self.salvar("aguardando_texto", {})])
-        return Ok(await self._extrair(entrada, contexto))
+        pacote = _desempacotar(estado.dados)
+        if pacote is None:
+            # Sem lista pendente: o texto é uma captura nova.
+            if not isinstance(entrada, MensagemRecebida):
+                return Ok([EnviarTexto(_PEDIR_TEXTO), self.salvar("aguardando_texto", {})])
+            return Ok(await self._extrair(entrada, contexto))
+        # Opção, número ou "sim": responde como na confirmação, sem IA.
+        if isinstance(entrada, RespostaOpcao) or (
+            isinstance(entrada, MensagemRecebida) and _resposta_curta(entrada)
+        ):
+            return await self._passo_confirmacao(entrada, estado, contexto)
+        tarefas, origem, expira_em = pacote
+        if contexto.agora >= expira_em:
+            return Ok([EnviarTexto(_EXPIRADA), LimparEstado()])
+        if not isinstance(entrada, MensagemRecebida) or not entrada.texto.strip():
+            return Ok(self._pedir_ajuste(tarefas, origem, expira_em))
+        return Ok(await self._revisar(entrada, tarefas, origem, expira_em, contexto))
+
+    def _pedir_ajuste(
+        self, tarefas: Sequence[TarefaExtraida], origem: Origem, expira_em: datetime
+    ) -> list[Acao]:
+        dados = _empacotar(tarefas, origem, expira_em)
+        return [EnviarTexto(_O_QUE_MUDAR), self.salvar("aguardando_texto", dados)]
 
     async def _passo_confirmacao(
         self, entrada: Entrada, estado: EstadoConversa, contexto: Contexto
@@ -220,13 +291,13 @@ class FluxoCaptura(FluxoPorPassos):
         if escolha == "1" or (escolha is None and _quer_salvar(entrada)):
             return Ok(await self._salvar_tarefas(tarefas, origem, contexto))
         if escolha == "2":
-            return Ok([EnviarTexto(_PEDIR_TEXTO), self.salvar("aguardando_texto", {})])
+            return Ok(self._pedir_ajuste(tarefas, origem, expira_em))
         if escolha == "3":
             return Ok([EnviarTexto(_DESCARTADO), LimparEstado()])
         if escolha == "4":
             return Ok(self._iniciar_mudar_peso(tarefas, origem, expira_em, contexto))
         if _mudou_de_assunto(entrada, estado) and isinstance(entrada, MensagemRecebida):
-            return Ok(await self._extrair(entrada, contexto))
+            return Ok(await self._revisar(entrada, tarefas, origem, expira_em, contexto))
         return Ok(_contar_invalida(self._confirmar(tarefas, origem, contexto), estado))
 
     def _iniciar_mudar_peso(
@@ -278,7 +349,7 @@ class FluxoCaptura(FluxoPorPassos):
         indice = int(escolha) - 1 if escolha is not None else -1
         if not (0 <= indice < len(tarefas)):
             if _mudou_de_assunto(entrada, estado) and isinstance(entrada, MensagemRecebida):
-                return Ok(await self._extrair(entrada, contexto))
+                return Ok(await self._revisar(entrada, tarefas, origem, expira_em, contexto))
             repetida = self._iniciar_mudar_peso(tarefas, origem, expira_em, contexto)
             return Ok(_contar_invalida(repetida, estado))
         # Pergunta o novo peso para a tarefa selecionada
@@ -312,7 +383,7 @@ class FluxoCaptura(FluxoPorPassos):
         escolha = _escolha(entrada)
         if escolha not in ("1", "2", "3"):
             if _mudou_de_assunto(entrada, estado) and isinstance(entrada, MensagemRecebida):
-                return Ok(await self._extrair(entrada, contexto))
+                return Ok(await self._revisar(entrada, tarefas, origem, expira_em, contexto))
             # Repete a pergunta do novo peso
             tarefa = tarefas[indice_tarefa]
             pergunta = self.perguntar(
