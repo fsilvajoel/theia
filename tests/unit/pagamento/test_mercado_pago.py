@@ -294,3 +294,32 @@ def test_notice_with_unreadable_body_uses_request_id() -> None:
 def test_bad_signature(signature: str | None) -> None:
     headers = {} if signature is None else {"x-signature": signature}
     assert _adapter(_reply(500)).read_notice(headers, {"data.id": "1"}, b"{}") is None
+
+
+@pytest.mark.parametrize(("document", "kind"), [("00000000000", "CPF"), ("AA000000AAAA00", "CNPJ")])
+async def test_document_type_by_length(document: str, kind: str) -> None:
+    seen: list[httpx.Request] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen.append(request)
+        return httpx.Response(201, json=_data(status="pending"))
+
+    await _adapter(handler).create_pix(
+        reference="ref-1",
+        amount_cents=2990,
+        description="Desafio",
+        payer_email=EMAIL,
+        payer_document=document,
+        expires_at=EXPIRES,
+    )
+
+    identification = json.loads(seen[0].content)["payer"]["identification"]
+    assert identification == {"type": kind, "number": document}
+
+
+async def test_qr_code_has_no_data_prefix() -> None:
+    transaction = {"qr_code_base64": "data:image/png;base64,cXI="}
+    data = _data(point_of_interaction={"transaction_data": transaction})
+    payment = await _adapter(_reply(200, data)).fetch("123")
+    assert payment is not None
+    assert payment.qr_png_base64 == "cXI="

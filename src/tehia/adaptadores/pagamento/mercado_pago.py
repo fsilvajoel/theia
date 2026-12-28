@@ -31,7 +31,7 @@ _PAYMENT_ID: Final = re.compile(r"[0-9]{1,32}")
 _REFERENCE: Final = re.compile(r"[A-Za-z0-9_-]{1,64}")
 _KEY: Final = re.compile(r"[!-~]{1,128}")
 _CPF: Final = re.compile(r"[0-9]{11}")
-_CNPJ: Final = re.compile(r"[0-9A-Z]{12}[0-9]{2}")
+_CNPJ: Final = re.compile(r"[0-9A-Z]{14}")  # o formato novo tem letras
 _TIMESTAMP: Final = re.compile(r"[0-9]{1,20}")
 _DIGEST: Final = re.compile(r"[0-9a-f]{64}")
 _STATUSES: Final = {
@@ -317,5 +317,7 @@ def _payment(value: object) -> PixPayment:
         amount_cents=_to_cents(data.get("transaction_amount")),
         currency=currency,
         copy_paste=copy_paste if isinstance(copy_paste, str) and copy_paste else None,
-        qr_png_base64=qr_png if isinstance(qr_png, str) and qr_png else None,
+        qr_png_base64=qr_png.removeprefix("data:image/png;base64,")
+        if isinstance(qr_png, str) and qr_png
+        else None,
     )
