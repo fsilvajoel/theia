@@ -262,7 +262,8 @@ async def test_group_of_three_has_no_total(world: World) -> None:
     made = await group(world, "ana", "leo", "bia")
     await _complete_secret(made.members[0])
     world.advance(days=1)
-    assert (await _view(made.members[1], made.challenge_id))["group_total"] is None
+    view = await _view(made.members[1], made.challenge_id)
+    assert (view["group_total"], view["group_goal"]) == (None, None)
 
 
 async def test_events_carry_no_content(world: World) -> None:

@@ -185,18 +185,21 @@ async def test_last_person_leaving_deletes_the_challenge() -> None:
 async def test_goal_follows_the_group_until_third_day_and_then_freezes() -> None:
     scenario = Scenario()
     ana = scenario.person("ana")
-    challenge = await scenario.create(ana)
+    await scenario.create(ana)  # usa o grátis, de 4 vagas
+    challenge = await scenario.release((await scenario.create(ana)).id)
     leo = await scenario.enter(challenge.id, "leo")
-    assert (await scenario.details(ana, challenge.id, at_day(3))).group_goal == 9
+    for name in ("mia", "bia"):
+        await scenario.enter(challenge.id, name)
+    assert (await scenario.details(ana, challenge.id, at_day(3))).group_goal == 17
     await scenario.enter(challenge.id, "rui", now=at_day(3))
-    assert (await scenario.details(ana, challenge.id, at_day(3))).group_goal == 13
+    assert (await scenario.details(ana, challenge.id, at_day(3))).group_goal == 21
     assert (await scenario.stored(challenge.id)).goal is None
 
-    assert (await scenario.details(ana, challenge.id, at_day(4))).group_goal == 13
+    assert (await scenario.details(ana, challenge.id, at_day(4))).group_goal == 21
     await scenario.participation.leave(leo, challenge.id, at_day(5))
 
-    assert (await scenario.stored(challenge.id)).goal == 13
-    assert (await scenario.details(ana, challenge.id, at_day(5))).group_goal == 13
+    assert (await scenario.stored(challenge.id)).goal == 21
+    assert (await scenario.details(ana, challenge.id, at_day(5))).group_goal == 21
 
 
 @pytest.mark.parametrize("by_owner", [False, True])

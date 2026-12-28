@@ -105,6 +105,7 @@ class ViewChallenges:
         goal = challenge.goal
         if goal is None:
             goal = group_goal(len(members), challenge.duration)
+        total = group_total(challenge, members)
         release_code = None
         if is_owner and not challenge.released:
             release_code = await self._repository.release_code(challenge_id)
@@ -114,8 +115,9 @@ class ViewChallenges:
             points=len(mine.marked),
             can_mark_yesterday=yesterday not in me.marked
             and can_mark(challenge, yesterday, mine.today, mine.joined_on),
-            group_total=group_total(challenge, members),
-            group_goal=goal,
+            group_total=total,
+            # A meta diz quantas pessoas há: sem total visível, também não sai.
+            group_goal=None if total is None else goal,
             board=leaderboard(members, user_id),
             feed=await self._repository.feed(challenge_id, user_id, FEED_LIMIT),
             member_nicknames=[row.nickname for row in rows] if is_owner else [],
