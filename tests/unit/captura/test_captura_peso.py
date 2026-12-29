@@ -1,96 +1,31 @@
 """Testes para a funcionalidade de mudança de peso na captura de tarefas."""
 
-from collections.abc import Sequence
-from datetime import UTC, datetime, timedelta
 from typing import Literal
-from uuid import uuid4
 
 import pytest
+from tests.fakes.captura import FakeExtrator, FakeRepositorioTarefas
+from tests.unit.captura.support import (
+    AGORA,
+    AMANHA,
+    actions_of,
+    build_context,
+    build_state,
+    saved_state,
+    sent_keys,
+    two_tasks,
+)
 
 from tehia.modulos.captura.dominio.schema_extracao import TarefaExtraida
 from tehia.modulos.captura.fluxos.captura import FluxoCaptura
-from tehia.modulos.captura.tarefa.dominio.tarefa import (
-    NovaTarefa,
-    StatusTarefa,
-    Tarefa,
-    TarefaId,
-)
 from tehia.shared.conversa.acoes import (
     Acao,
     EnviarTexto,
     Perguntar,
-    SalvarEstado,
 )
-from tehia.shared.conversa.contexto import Contexto, UsuarioContexto
-from tehia.shared.conversa.estado import DadosEstado, EstadoConversa
+from tehia.shared.conversa.estado import EstadoConversa
 from tehia.shared.erros import Erro
-from tehia.shared.ids import UsuarioId
 from tehia.shared.portas.canal import MensagemRecebida, RespostaOpcao
 from tehia.shared.resultado import Err, Ok, Resultado
-
-AGORA = datetime(2026, 12, 12, 12, 0, tzinfo=UTC)
-USUARIO_ID = UsuarioId(uuid4())
-AMANHA = datetime.fromisoformat("2026-12-13T09:00:00-03:00")
-
-
-class ExtratorFake:
-    def __init__(self, resultado: Resultado[list[TarefaExtraida], Erro]) -> None:
-        self._resultado = resultado
-        self.chamadas: list[tuple[UsuarioId, str]] = []
-
-    async def executar(
-        self,
-        usuario_id: UsuarioId,
-        texto: str,
-        agora: datetime | None = None,
-        pendentes: Sequence[TarefaExtraida] = (),
-    ) -> Resultado[list[TarefaExtraida], Erro]:
-        self.chamadas.append((usuario_id, texto))
-        return self._resultado
-
-
-class RepositorioFake:
-    def __init__(self) -> None:
-        self.criadas: list[tuple[UsuarioId, list[NovaTarefa], datetime]] = []
-
-    async def criar(
-        self, usuario_id: UsuarioId, tarefas: Sequence[NovaTarefa], agora: datetime
-    ) -> list[Tarefa]:
-        self.criadas.append((usuario_id, list(tarefas), agora))
-        return [
-            Tarefa(
-                id=TarefaId(uuid4()),
-                usuario_id=usuario_id,
-                texto=t.texto,
-                origem=t.origem,
-                status=StatusTarefa.PENDENTE,
-                peso=t.peso,
-                quando=t.quando,
-                criada_em=agora,
-            )
-            for t in tarefas
-        ]
-
-    async def por_id(self, tarefa_id: TarefaId) -> Tarefa | None:
-        return None
-
-    async def listar_pendentes(self, usuario_id: UsuarioId) -> list[Tarefa]:
-        return []
-
-    async def marcar_status(
-        self, usuario_id: UsuarioId, tarefa_id: TarefaId, status: StatusTarefa
-    ) -> bool:
-        return False
-
-    async def discard_pending(self, usuario_id: UsuarioId, tarefa_id: TarefaId) -> bool:
-        return False
-
-
-def _tarefas_duas() -> list[TarefaExtraida]:
-    return [
-        TarefaExtraida(descricao="Ligar para o dentista", quando=AMANHA, peso=3),
-        TarefaExtraida(descricao="Comprar pão", quando=None, peso=1),
-    ]
 
 
 def _tarefa_uma() -> list[TarefaExtraida]:
@@ -99,26 +34,15 @@ def _tarefa_uma() -> list[TarefaExtraida]:
 
 def _fluxo(
     tarefas: list[TarefaExtraida] | None = None, erro: bool = False
-) -> tuple[FluxoCaptura, ExtratorFake, RepositorioFake]:
+) -> tuple[FluxoCaptura, FakeExtrator, FakeRepositorioTarefas]:
     resultado: Resultado[list[TarefaExtraida], Erro] = (
         Err(Erro("captura.ia_falhou", "falhou"))
         if erro
-        else Ok(tarefas if tarefas is not None else _tarefas_duas())
+        else Ok(tarefas if tarefas is not None else two_tasks())
     )
-    extrator = ExtratorFake(resultado)
-    repo = RepositorioFake()
+    extrator = FakeExtrator(resultado)
+    repo = FakeRepositorioTarefas()
     return FluxoCaptura(extrator, repo), extrator, repo
-
-
-def _contexto(agora: datetime = AGORA) -> Contexto:
-    return Contexto(
-        usuario=UsuarioContexto(
-            id=USUARIO_ID, status="ativo", fuso="America/Sao_Paulo", destino="destino-de-teste"
-        ),
-        agora=agora,
-        id_entrada="m1",
-        flags={},
-    )
 
 
 def _msg(texto: str) -> MensagemRecebida:
@@ -137,26 +61,6 @@ def _resposta(opcao_id: str, texto: str = "") -> RespostaOpcao:
     return RespostaOpcao(opcao_id=opcao_id, texto=texto)
 
 
-def _estado(passo: str, dados: DadosEstado) -> EstadoConversa:
-    return EstadoConversa(
-        usuario_id=USUARIO_ID,
-        fluxo="captura",
-        passo=passo,
-        dados=dados,
-        atualizado_em=AGORA,
-        expira_em=AGORA + timedelta(hours=24),
-    )
-
-
-def _acoes(r: Resultado[list[Acao], list[Erro]]) -> list[Acao]:
-    assert isinstance(r, Ok)
-    return list(r.valor)
-
-
-def _chaves(lista: list[Acao]) -> list[str]:
-    return [a.chave for a in lista if isinstance(a, EnviarTexto)]
-
-
 def _textos(lista: list[Acao]) -> list[EnviarTexto]:
     return [a for a in lista if isinstance(a, EnviarTexto)]
 
@@ -165,18 +69,12 @@ def _perguntas(lista: list[Acao]) -> list[Perguntar]:
     return [a for a in lista if isinstance(a, Perguntar)]
 
 
-def _salvo(lista: list[Acao]) -> SalvarEstado:
-    encontrados = [a for a in lista if isinstance(a, SalvarEstado)]
-    assert len(encontrados) == 1
-    return encontrados[0]
-
-
 async def _confirmacao(
     fluxo: FluxoCaptura, tarefas: list[TarefaExtraida] | None = None
 ) -> tuple[list[Acao], EstadoConversa]:
-    acoes = _acoes(await fluxo.iniciar(_msg("texto qualquer"), _contexto()))
-    salvo = _salvo(acoes)
-    return acoes, _estado(salvo.passo, salvo.dados)
+    acoes = actions_of(await fluxo.iniciar(_msg("texto qualquer"), build_context()))
+    salvo = saved_state(acoes)
+    return acoes, build_state(salvo.passo, salvo.dados)
 
 
 @pytest.mark.asyncio
@@ -207,7 +105,7 @@ async def test_opcao_4_muda_peso_uma_tarefa_pula_para_escolha_peso() -> None:
     _, estado = await _confirmacao(fluxo, _tarefa_uma())
 
     # Escolhe opção 4 (Mudar peso)
-    acoes = _acoes(await fluxo.tratar(_msg("4"), estado, _contexto()))
+    acoes = actions_of(await fluxo.tratar(_msg("4"), estado, build_context()))
 
     # Deve perguntar o novo peso
     perguntas = _perguntas(acoes)
@@ -219,18 +117,18 @@ async def test_opcao_4_muda_peso_uma_tarefa_pula_para_escolha_peso() -> None:
         "captura.peso.opcao_media",
         "captura.peso.opcao_critica",
     )
-    assert _salvo(acoes).passo == "mudar_peso_valor"
+    assert saved_state(acoes).passo == "mudar_peso_valor"
     assert repo.criadas == []
 
 
 @pytest.mark.asyncio
 async def test_opcao_4_muda_peso_multiplas_tarefas_pergunta_qual_tarefa() -> None:
     """Com múltiplas tarefas, opção 4 envia texto com lista numerada das tarefas."""
-    fluxo, _, repo = _fluxo(_tarefas_duas())
-    _, estado = await _confirmacao(fluxo, _tarefas_duas())
+    fluxo, _, repo = _fluxo(two_tasks())
+    _, estado = await _confirmacao(fluxo, two_tasks())
 
     # Escolhe opção 4 (Mudar peso)
-    acoes = _acoes(await fluxo.tratar(_msg("4"), estado, _contexto()))
+    acoes = actions_of(await fluxo.tratar(_msg("4"), estado, build_context()))
 
     # Deve enviar texto com a lista das tarefas
     textos = _textos(acoes)
@@ -240,49 +138,38 @@ async def test_opcao_4_muda_peso_multiplas_tarefas_pergunta_qual_tarefa() -> Non
     assert "Comprar pão" in textos[0].variaveis["resumo"]
     assert "(média)" in textos[0].variaveis["resumo"]
     assert "(leve)" in textos[0].variaveis["resumo"]
-    assert _salvo(acoes).passo == "mudar_peso_tarefa"
+    assert saved_state(acoes).passo == "mudar_peso_tarefa"
     assert repo.criadas == []
 
 
 @pytest.mark.asyncio
-async def test_mudar_peso_tarefa_invalida_repete_pergunta() -> None:
-    """Número de tarefa inválido repete a lista sem salvar."""
-    fluxo, _, repo = _fluxo(_tarefas_duas())
-    _, estado = await _confirmacao(fluxo, _tarefas_duas())
-
-    # Opção 4
-    acoes = _acoes(await fluxo.tratar(_msg("4"), estado, _contexto()))
-    estado_tarefa = _estado(_salvo(acoes).passo, _salvo(acoes).dados)
-
-    # Resposta inválida (número fora do intervalo)
-    acoes = _acoes(await fluxo.tratar(_msg("5"), estado_tarefa, _contexto()))
-
-    # Deve repetir a lista das tarefas (EnviarTexto)
-    textos = _textos(acoes)
-    assert len(textos) == 1
-    assert textos[0].chave == "captura.peso.pergunta_tarefa"
-    assert _salvo(acoes).passo == "mudar_peso_tarefa"
-    assert repo.criadas == []
-
-
-@pytest.mark.asyncio
-async def test_mudar_peso_valor_invalido_repete_pergunta() -> None:
-    """Opção de peso inválida repete a pergunta sem salvar."""
-    fluxo, _, repo = _fluxo(_tarefa_uma())
-    _, estado = await _confirmacao(fluxo, _tarefa_uma())
+@pytest.mark.parametrize(
+    ("tarefas", "resposta", "passo", "pergunta"),
+    [
+        pytest.param(
+            two_tasks(), "5", "mudar_peso_tarefa", "captura.peso.pergunta_tarefa", id="tarefa"
+        ),
+        pytest.param(
+            _tarefa_uma(), "4", "mudar_peso_valor", "captura.peso.pergunta_novo_peso", id="valor"
+        ),
+    ],
+)
+async def test_mudar_peso_resposta_invalida_repete_pergunta(
+    tarefas: list[TarefaExtraida], resposta: str, passo: str, pergunta: str
+) -> None:
+    """Número de tarefa ou de peso fora das opções repete a pergunta sem salvar."""
+    fluxo, _, repo = _fluxo(tarefas)
+    _, estado = await _confirmacao(fluxo, tarefas)
 
     # Opção 4 -> muda peso
-    acoes = _acoes(await fluxo.tratar(_msg("4"), estado, _contexto()))
-    estado_peso = _estado(_salvo(acoes).passo, _salvo(acoes).dados)
+    acoes = actions_of(await fluxo.tratar(_msg("4"), estado, build_context()))
+    estado_peso = build_state(saved_state(acoes).passo, saved_state(acoes).dados)
 
-    # Resposta inválida (não é 1, 2 ou 3)
-    acoes = _acoes(await fluxo.tratar(_msg("4"), estado_peso, _contexto()))
+    acoes = actions_of(await fluxo.tratar(_msg(resposta), estado_peso, build_context()))
 
-    # Deve repetir a pergunta do peso
-    perguntas = _perguntas(acoes)
-    assert len(perguntas) == 1
-    assert perguntas[0].chave == "captura.peso.pergunta_novo_peso"
-    assert _salvo(acoes).passo == "mudar_peso_valor"
+    repetidas = [a.chave for a in acoes if isinstance(a, EnviarTexto | Perguntar)]
+    assert repetidas == [pergunta]
+    assert saved_state(acoes).passo == passo
     assert repo.criadas == []
 
 
@@ -303,23 +190,23 @@ async def test_mudar_peso_salva_com_novo_peso_e_volta_confirmacao(
     _, estado = await _confirmacao(fluxo, _tarefa_uma())
 
     # Opção 4 -> muda peso
-    acoes = _acoes(await fluxo.tratar(_msg("4"), estado, _contexto()))
-    estado_peso = _estado(_salvo(acoes).passo, _salvo(acoes).dados)
+    acoes = actions_of(await fluxo.tratar(_msg("4"), estado, build_context()))
+    estado_peso = build_state(saved_state(acoes).passo, saved_state(acoes).dados)
 
     # Escolhe o novo peso
-    acoes = _acoes(await fluxo.tratar(_msg(escolha_peso), estado_peso, _contexto()))
+    acoes = actions_of(await fluxo.tratar(_msg(escolha_peso), estado_peso, build_context()))
 
     # Deve mostrar confirmação do peso alterado e voltar à confirmação
-    assert _chaves(acoes)[0] == "captura.peso.confirmado"
-    assert peso_label in _chaves(acoes)[0] or peso_label in str(acoes[0])
+    assert sent_keys(acoes)[0] == "captura.peso.confirmado"
+    assert peso_label in sent_keys(acoes)[0] or peso_label in str(acoes[0])
 
     # Verifica que voltou para confirmação
-    salvo = _salvo(acoes)
+    salvo = saved_state(acoes)
     assert salvo.passo == "confirmacao"
 
     # Confirma salvando (opção 1)
-    estado_confirmacao = _estado(salvo.passo, salvo.dados)
-    acoes = _acoes(await fluxo.tratar(_msg("1"), estado_confirmacao, _contexto()))
+    estado_confirmacao = build_state(salvo.passo, salvo.dados)
+    acoes = actions_of(await fluxo.tratar(_msg("1"), estado_confirmacao, build_context()))
 
     # Verifica que a tarefa foi salva com o novo peso
     assert len(repo.criadas) == 1
@@ -331,27 +218,27 @@ async def test_mudar_peso_salva_com_novo_peso_e_volta_confirmacao(
 @pytest.mark.asyncio
 async def test_mudar_peso_multiplas_tarefas_fluxo_completo() -> None:
     """Fluxo completo: escolhe tarefa 2, muda para crítica, volta e salva."""
-    fluxo, _, repo = _fluxo(_tarefas_duas())
-    _, estado = await _confirmacao(fluxo, _tarefas_duas())
+    fluxo, _, repo = _fluxo(two_tasks())
+    _, estado = await _confirmacao(fluxo, two_tasks())
 
     # Opção 4 (Mudar peso)
-    acoes = _acoes(await fluxo.tratar(_msg("4"), estado, _contexto()))
-    estado_tarefa = _estado(_salvo(acoes).passo, _salvo(acoes).dados)
+    acoes = actions_of(await fluxo.tratar(_msg("4"), estado, build_context()))
+    estado_tarefa = build_state(saved_state(acoes).passo, saved_state(acoes).dados)
 
     # Escolhe tarefa 2 (Comprar pão)
-    acoes = _acoes(await fluxo.tratar(_msg("2"), estado_tarefa, _contexto()))
-    estado_peso = _estado(_salvo(acoes).passo, _salvo(acoes).dados)
+    acoes = actions_of(await fluxo.tratar(_msg("2"), estado_tarefa, build_context()))
+    estado_peso = build_state(saved_state(acoes).passo, saved_state(acoes).dados)
 
     # Escolhe peso crítica (3)
-    acoes = _acoes(await fluxo.tratar(_msg("3"), estado_peso, _contexto()))
+    acoes = actions_of(await fluxo.tratar(_msg("3"), estado_peso, build_context()))
 
     # Volta para confirmação
-    salvo = _salvo(acoes)
+    salvo = saved_state(acoes)
     assert salvo.passo == "confirmacao"
 
     # Confirma salvando
-    estado_confirmacao = _estado(salvo.passo, salvo.dados)
-    acoes = _acoes(await fluxo.tratar(_msg("1"), estado_confirmacao, _contexto()))
+    estado_confirmacao = build_state(salvo.passo, salvo.dados)
+    acoes = actions_of(await fluxo.tratar(_msg("1"), estado_confirmacao, build_context()))
 
     # Verifica que ambas as tarefas foram salvas com pesos corretos
     assert len(repo.criadas) == 1
@@ -366,8 +253,8 @@ async def test_mudar_peso_multiplas_tarefas_fluxo_completo() -> None:
 async def test_frase_nova_no_passo_de_peso_vira_nova_captura() -> None:
     fluxo, extrator, repo = _fluxo(_tarefa_uma())
     _, estado = await _confirmacao(fluxo, _tarefa_uma())
-    acoes = _acoes(await fluxo.tratar(_msg("4"), estado, _contexto()))
-    estado_peso = _estado(_salvo(acoes).passo, _salvo(acoes).dados)
-    await fluxo.tratar(_msg("marcar dentista para sexta"), estado_peso, _contexto())
+    acoes = actions_of(await fluxo.tratar(_msg("4"), estado, build_context()))
+    estado_peso = build_state(saved_state(acoes).passo, saved_state(acoes).dados)
+    await fluxo.tratar(_msg("marcar dentista para sexta"), estado_peso, build_context())
     assert extrator.chamadas[-1][1] == "marcar dentista para sexta"
     assert repo.criadas == []

@@ -234,8 +234,6 @@ def _client(
     base: str = BASE,
     active: bool = True,
     ip_header: str = "",
-    challenges: bool = False,
-    router: APIRouter | None = None,
 ) -> TestClient:
     settings = Settings(
         DATABASE_URL="postgresql+psycopg://localhost:5432/tehia",
@@ -248,13 +246,12 @@ def _client(
         SMTP_HOST="localhost",
         EMAIL_REMETENTE="tehia@exemplo.com",
         WEB_CABECALHO_IP=ip_header,
-        DESAFIOS_ATIVOS=challenges,
     )
     app = composicao.criar_app(
         settings=settings,
         fila=FakeFila(),
         mensagens=FakeMensagensRecebidas(),
-        web=world.dependencies(router),
+        web=world.dependencies(),
     )
     return TestClient(app, base_url=base, headers={"Origin": base})
 
@@ -598,20 +595,6 @@ def test_tasks_flow(client: TestClient, world: World) -> None:
         assert (missing.status_code, missing.json()) == (404, {"code": "tarefa_nao_encontrada"})
     other = client.post("/api/tarefas", json={"text": "outra"}).json()["id"]
     assert client.post(f"/api/tarefas/{other}/descartar", headers=JSON).status_code == 204
-
-
-@pytest.mark.parametrize(("enabled", "status"), [(False, 404), (True, 200)])
-def test_challenge_router_follows_flag(
-    monkeypatch: pytest.MonkeyPatch, world: World, enabled: bool, status: int
-) -> None:
-    router = APIRouter()
-
-    @router.get("/api/desafios")
-    async def listing() -> list[str]:
-        return []
-
-    with _client(monkeypatch, world, challenges=enabled, router=router) as test_client:
-        assert test_client.get("/api/desafios").status_code == status
 
 
 @pytest.mark.parametrize(

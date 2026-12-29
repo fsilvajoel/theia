@@ -5,7 +5,8 @@ from datetime import UTC, datetime, timedelta
 from uuid import uuid4
 
 import pytest
-from tests.unit.captura.test_captura import RepositorioFake
+from tests.fakes.captura import FakeRepositorioTarefas
+from tests.unit.captura.support import actions_of, sent_keys
 
 from tehia.modulos.captura.dominio.schema_extracao import TarefaExtraida
 from tehia.modulos.captura.fluxos.captura import FluxoCaptura
@@ -13,7 +14,6 @@ from tehia.modulos.captura.tarefa.dominio.tarefa import Origem
 from tehia.modulos.conversa.textos import Textos
 from tehia.shared.conversa.acoes import (
     Acao,
-    EnviarTexto,
     LimparEstado,
     Perguntar,
     SalvarEstado,
@@ -79,11 +79,6 @@ def _msg(texto: str, encaminhada: bool = False, tipo: str = "texto") -> Mensagem
     )
 
 
-def _acoes(resultado: Resultado[list[Acao], list[Erro]]) -> list[Acao]:
-    assert isinstance(resultado, Ok)
-    return list(resultado.valor)
-
-
 def _estado(acoes: list[Acao]) -> EstadoConversa:
     (salvo,) = [a for a in acoes if isinstance(a, SalvarEstado)]
     return EstadoConversa(
@@ -96,10 +91,6 @@ def _estado(acoes: list[Acao]) -> EstadoConversa:
     )
 
 
-def _chaves(acoes: list[Acao]) -> list[str]:
-    return [a.chave for a in acoes if isinstance(a, EnviarTexto)]
-
-
 def _pergunta(acoes: list[Acao]) -> Perguntar:
     (pergunta,) = [a for a in acoes if isinstance(a, Perguntar)]
     return pergunta
@@ -108,17 +99,17 @@ def _pergunta(acoes: list[Acao]) -> Perguntar:
 class Conversa:
     def __init__(self, revisao: Revisao | None = None, encaminhada: bool = False) -> None:
         self.extrator = ExtratorFake(revisao if revisao is not None else Ok(list(REVISADAS)))
-        self.repo = RepositorioFake()
+        self.repo = FakeRepositorioTarefas()
         self.fluxo = FluxoCaptura(self.extrator, self.repo)
         self.encaminhada = encaminhada
         self.estado: EstadoConversa
 
     async def iniciar(self) -> None:
         entrada = _msg("lista do dia", self.encaminhada)
-        self.estado = _estado(_acoes(await self.fluxo.iniciar(entrada, _contexto())))
+        self.estado = _estado(actions_of(await self.fluxo.iniciar(entrada, _contexto())))
 
     async def enviar(self, entrada: Entrada, agora: datetime = DEPOIS) -> list[Acao]:
-        acoes = _acoes(await self.fluxo.tratar(entrada, self.estado, _contexto(agora)))
+        acoes = actions_of(await self.fluxo.tratar(entrada, self.estado, _contexto(agora)))
         if any(isinstance(a, SalvarEstado) for a in acoes):
             self.estado = _estado(acoes)
         return acoes
@@ -175,7 +166,7 @@ async def test_falha_ou_vazio_preserva_a_lista_e_o_prazo(revisao: Revisao, camin
     for passo in CAMINHOS[caminho]:
         await conversa.enviar(_msg(passo))
     acoes = await conversa.enviar(_msg("muda alguma coisa aí"))
-    assert _chaves(acoes) == ["captura.nao_ajustei"]
+    assert sent_keys(acoes) == ["captura.nao_ajustei"]
     assert LimparEstado() not in acoes
     assert _pergunta(acoes).chave == "captura.confirmar"
     assert _pergunta(acoes).expira_em == AGORA + timedelta(hours=12)
@@ -188,7 +179,7 @@ async def test_falha_ou_vazio_preserva_a_lista_e_o_prazo(revisao: Revisao, camin
 async def test_mudar_guarda_a_lista_e_pergunta_o_que_mudar() -> None:
     conversa = await _conversa()
     acoes = await conversa.enviar(_msg("2"))
-    assert _chaves(acoes) == ["captura.o_que_mudar"]
+    assert sent_keys(acoes) == ["captura.o_que_mudar"]
     assert conversa.estado.passo == "aguardando_texto"
     assert conversa.estado.dados["n"] == 2
     for chave in ("captura.o_que_mudar", "captura.nao_ajustei"):
@@ -229,7 +220,7 @@ async def test_mensagem_vazia_depois_de_mudar_repete_a_pergunta_com_a_lista() ->
     conversa = await _conversa()
     await conversa.enviar(_msg("2"))
     acoes = await conversa.enviar(_msg("  "))
-    assert _chaves(acoes) == ["captura.o_que_mudar"]
+    assert sent_keys(acoes) == ["captura.o_que_mudar"]
     assert conversa.estado.dados["n"] == 2
     assert len(conversa.extrator.chamadas) == 1
 
@@ -239,7 +230,7 @@ async def test_ajuste_depois_de_mudar_respeita_a_expiracao() -> None:
     conversa = await _conversa()
     await conversa.enviar(_msg("2"))
     acoes = await conversa.enviar(_msg("sem pão"), AGORA + timedelta(hours=12))
-    assert _chaves(acoes) == ["captura.expirada"]
+    assert sent_keys(acoes) == ["captura.expirada"]
     assert LimparEstado() in acoes
     assert len(conversa.extrator.chamadas) == 1
 

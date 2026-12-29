@@ -1,38 +1,34 @@
 """Fiação real: ``EtapaOpcao`` entrega a resposta (número ou voto) ao ``FluxoLembrete``."""
 
-from datetime import UTC, datetime, timedelta
-from uuid import UUID, uuid4
+from datetime import datetime, timedelta
+from uuid import uuid4
 
 import pytest
 from tests.fakes.perguntas import FakePerguntas
 from tests.fakes.porta_lembrete import PortaFake
+from tests.unit.lembretes.support import (
+    AGORA,
+    TAREFA_ID,
+    USUARIO_ID,
+    build_context,
+    build_message,
+    build_option,
+    has_state_change,
+)
 
 from tehia.modulos.conversa.app.etapa_opcao import EtapaOpcao
 from tehia.modulos.conversa.app.registro import RegistroFluxos
 from tehia.modulos.lembretes.fluxos.lembrete import FluxoLembrete
 from tehia.shared.conversa.acoes import (
-    Acao,
     Agendar,
-    LimparEstado,
     RegistrarEvento,
-    SalvarEstado,
 )
-from tehia.shared.conversa.contexto import Contexto, UsuarioContexto
-from tehia.shared.conversa.entrada import EventoProativo
-from tehia.shared.conversa.estado import DadosEstado
-from tehia.shared.erros import Erro
-from tehia.shared.ids import PerguntaId, UsuarioId
-from tehia.shared.portas.canal import MensagemRecebida, RespostaOpcao
+from tehia.shared.ids import PerguntaId
 from tehia.shared.portas.leitura_configuracao import LeituraConfiguracaoPort
 from tehia.shared.portas.lembretes import (
     LembreteAtivo,
 )
 from tehia.shared.portas.perguntas import PerguntaAberta
-from tehia.shared.resultado import Ok, Resultado
-
-AGORA = datetime(2026, 12, 12, 12, 0, tzinfo=UTC)
-USUARIO_ID = UsuarioId(uuid4())
-TAREFA_ID = UUID("11111111-1111-1111-1111-111111111111")
 
 
 class _ConfigFake(LeituraConfiguracaoPort):
@@ -45,66 +41,6 @@ class _ConfigFake(LeituraConfiguracaoPort):
         if chave == "lembrete.intervalo_reduzido_minutos" and self._intervalo_reduzido is not None:
             return str(self._intervalo_reduzido)
         return None
-
-
-def _contexto(agora: datetime = AGORA) -> Contexto:
-    return Contexto(
-        usuario=UsuarioContexto(
-            id=USUARIO_ID,
-            status="ativo",
-            fuso="America/Sao_Paulo",
-            destino="destino-de-teste",
-        ),
-        agora=agora,
-        id_entrada="e1",
-        flags={},
-    )
-
-
-def _evento(
-    tipo: str = "lembrete.toque",
-    dados: DadosEstado | None = None,
-) -> EventoProativo:
-    return EventoProativo(
-        id_evento="ev1",
-        usuario_id=USUARIO_ID,
-        fluxo="lembrete",
-        tipo=tipo,
-        dados=dados if dados is not None else {},
-        disparado_em=AGORA,
-    )
-
-
-def _dados_toque(toque: int = 1, devido_em: str | None = None) -> DadosEstado:
-    dados: dict[str, str | int | bool | None] = {"tarefa_id": str(TAREFA_ID), "toque": toque}
-    if devido_em is not None:
-        dados["devido_em"] = devido_em
-    return dados
-
-
-def _msg(texto: str) -> MensagemRecebida:
-    return MensagemRecebida(
-        canal="whatsapp",
-        id_externo="m1",
-        remetente="destino-de-teste",
-        tipo="texto",
-        texto=texto,
-        encaminhada=False,
-        recebida_em=AGORA.isoformat(),
-    )
-
-
-def _opcao(opcao_id: str, texto: str = "qualquer") -> RespostaOpcao:
-    return RespostaOpcao(opcao_id=opcao_id, texto=texto)
-
-
-def _acoes(resultado: Resultado[list[Acao], list[Erro]]) -> list[Acao]:
-    assert isinstance(resultado, Ok)
-    return list(resultado.valor)
-
-
-def _tem_salvar_ou_limpar(acoes: list[Acao]) -> bool:
-    return any(isinstance(a, SalvarEstado | LimparEstado) for a in acoes)
 
 
 def _registro_com_fluxo(fluxo: FluxoLembrete) -> RegistroFluxos:
@@ -154,8 +90,8 @@ async def test_etapa_opcao_entrega_a_resposta_ao_fluxo_de_lembrete(
     _criar_pergunta(perguntas, pergunta_id, AGORA, AGORA + timedelta(hours=12))
     etapa = EtapaOpcao(registro=_registro_com_fluxo(fluxo), perguntas=perguntas)
 
-    entrada = _opcao(str(pergunta_id), rotulo) if por_voto else _msg(numero)
-    decisao = await etapa.aplicar(entrada, None, _contexto())
+    entrada = build_option(str(pergunta_id), rotulo) if por_voto else build_message(numero)
+    decisao = await etapa.aplicar(entrada, None, build_context())
 
     assert decisao is not None
     assert decisao.etapa == "opcao"
@@ -169,4 +105,4 @@ async def test_etapa_opcao_entrega_a_resposta_ao_fluxo_de_lembrete(
         assert agendados[0].dados["toque"] == 2
     else:
         assert agendados == []
-    assert not _tem_salvar_ou_limpar(decisao.acoes)
+    assert not has_state_change(decisao.acoes)

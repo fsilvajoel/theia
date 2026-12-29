@@ -1,6 +1,7 @@
 """Cartão da retrospectiva pela web, sobre Postgres."""
 
 from collections.abc import AsyncIterator
+from dataclasses import replace
 from datetime import timedelta
 from io import BytesIO
 from urllib.parse import unquote
@@ -106,9 +107,14 @@ async def test_card_never_carries_task_data(cards: World, spy: SpyRenderer) -> N
     assert image.headers["cache-control"] == "no-store"
     assert Image.open(BytesIO(image.content)).size == (1080, 1080)
     (content,) = spy.seen
+    # O apelido tem sufixo sorteado, que pode conter "37" por acaso: confere os apelidos
+    # por igualdade e procura os marcadores em todo o resto.
+    assert content.nicknames == (ana.nickname, leo.nickname)
+    drawn = repr(replace(content, nicknames=()))
+    written = text.replace(ana.nickname, "").replace(leo.nickname, "")
     for hidden in ("marcador", "07:45", "37", "paginas"):
-        assert hidden not in repr(content)
-        assert hidden not in text.replace(ana.nickname, "").replace(leo.nickname, "")
+        assert hidden not in drawn
+        assert hidden not in written
 
 
 async def test_image_carries_the_text_of_what_it_draws(cards: World) -> None:

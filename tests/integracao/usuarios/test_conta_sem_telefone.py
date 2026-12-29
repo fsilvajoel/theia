@@ -1,10 +1,11 @@
 """Conta sem telefone fica fora das listagens do worker; com telefone, entra."""
 
 import os
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Callable, Sequence
 from dataclasses import dataclass
 from datetime import UTC, date, datetime, time
-from typing import Final
+from functools import partial
+from typing import Final, Protocol
 from uuid import uuid4
 
 import pytest
@@ -25,6 +26,15 @@ pytestmark = pytest.mark.integracao
 
 NOW: Final = datetime(2026, 12, 27, 12, tzinfo=UTC)
 CLASS_ID: Final = TurmaId(901)
+
+
+class _Person(Protocol):
+    @property
+    def id(self) -> UsuarioId: ...
+
+
+class _Listing(Protocol):
+    async def listar_ativos(self) -> Sequence[_Person]: ...
 
 
 @dataclass(frozen=True)
@@ -109,26 +119,19 @@ async def accounts() -> AsyncIterator[Accounts]:
     await engine.dispose()
 
 
-async def test_day_closing_skips_account_without_phone(accounts: Accounts) -> None:
-    listed = {p.id for p in await ParticipantesSQL(accounts.engine).listar_ativos()}
-    assert accounts.phone in listed
-    assert accounts.web not in listed
-
-
-async def test_checkin_skips_account_without_phone(accounts: Accounts) -> None:
-    listed = {p.id for p in await ConvidadosSQL(accounts.engine).listar_ativos()}
-    assert accounts.phone in listed
-    assert accounts.web not in listed
-
-
-async def test_guild_listing_skips_account_without_phone(accounts: Accounts) -> None:
-    listed = {p.id for p in await GuildMembersSQL(accounts.engine).listar_ativos()}
-    assert accounts.phone in listed
-    assert accounts.web not in listed
-
-
-async def test_card_listing_skips_account_without_phone(accounts: Accounts) -> None:
-    listed = {p.id for p in await EnrolledSQL(accounts.engine, CLASS_ID).listar_ativos()}
+@pytest.mark.parametrize(
+    "repository",
+    [
+        pytest.param(ParticipantesSQL, id="day-closing"),
+        pytest.param(ConvidadosSQL, id="checkin"),
+        pytest.param(GuildMembersSQL, id="guild"),
+        pytest.param(partial(EnrolledSQL, class_id=CLASS_ID), id="card"),
+    ],
+)
+async def test_listing_skips_account_without_phone(
+    accounts: Accounts, repository: Callable[[AsyncEngine], _Listing]
+) -> None:
+    listed = {p.id for p in await repository(accounts.engine).listar_ativos()}
     assert accounts.phone in listed
     assert accounts.web not in listed
 

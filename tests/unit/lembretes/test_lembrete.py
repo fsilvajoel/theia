@@ -1,10 +1,22 @@
 """Testes unitários do fluxo de lembrete: toque com Fiz / Adiar 15 min / Hoje não."""
 
-from datetime import UTC, datetime, timedelta
-from uuid import UUID, uuid4
+from datetime import timedelta
+from uuid import UUID
 
 import pytest
 from tests.fakes.porta_lembrete import PortaFake
+from tests.unit.lembretes.support import (
+    AGORA,
+    TAREFA_ID,
+    USUARIO_ID,
+    actions_of,
+    build_context,
+    build_event,
+    build_message,
+    build_option,
+    has_state_change,
+    reminder_data,
+)
 
 from tehia.modulos.conversa.textos.carregador import Textos
 from tehia.modulos.lembretes.fluxos.lembrete import FluxoLembrete, calcular_proximo_toque
@@ -14,27 +26,16 @@ from tehia.shared.conversa.acoes import (
     Cancelar,
     ChaveTexto,
     EnviarTexto,
-    LimparEstado,
     Perguntar,
     RegistrarEvento,
-    SalvarEstado,
     TipoEvento,
 )
-from tehia.shared.conversa.contexto import Contexto, UsuarioContexto
-from tehia.shared.conversa.entrada import EventoProativo
 from tehia.shared.conversa.estado import DadosEstado
-from tehia.shared.erros import Erro
-from tehia.shared.ids import UsuarioId
-from tehia.shared.portas.canal import MensagemRecebida, RespostaOpcao
 from tehia.shared.portas.leitura_configuracao import LeituraConfiguracaoPort
 from tehia.shared.portas.lembretes import (
     LembreteAtivo,
 )
-from tehia.shared.resultado import Ok, Resultado
-
-AGORA = datetime(2026, 12, 12, 12, 0, tzinfo=UTC)
-USUARIO_ID = UsuarioId(uuid4())
-TAREFA_ID = UUID("11111111-1111-1111-1111-111111111111")
+from tehia.shared.resultado import Ok
 
 
 class _ConfigFake(LeituraConfiguracaoPort):
@@ -51,80 +52,20 @@ class _ConfigFake(LeituraConfiguracaoPort):
         return None
 
 
-def _contexto(agora: datetime = AGORA) -> Contexto:
-    return Contexto(
-        usuario=UsuarioContexto(
-            id=USUARIO_ID,
-            status="ativo",
-            fuso="America/Sao_Paulo",
-            destino="destino-de-teste",
-        ),
-        agora=agora,
-        id_entrada="e1",
-        flags={},
-    )
-
-
-def _evento(
-    tipo: str = "lembrete.toque",
-    dados: DadosEstado | None = None,
-) -> EventoProativo:
-    return EventoProativo(
-        id_evento="ev1",
-        usuario_id=USUARIO_ID,
-        fluxo="lembrete",
-        tipo=tipo,
-        dados=dados if dados is not None else {},
-        disparado_em=AGORA,
-    )
-
-
-def _dados_toque(toque: int = 1, devido_em: str | None = None) -> DadosEstado:
-    dados: dict[str, str | int | bool | None] = {"tarefa_id": str(TAREFA_ID), "toque": toque}
-    if devido_em is not None:
-        dados["devido_em"] = devido_em
-    return dados
-
-
-def _msg(texto: str) -> MensagemRecebida:
-    return MensagemRecebida(
-        canal="whatsapp",
-        id_externo="m1",
-        remetente="destino-de-teste",
-        tipo="texto",
-        texto=texto,
-        encaminhada=False,
-        recebida_em=AGORA.isoformat(),
-    )
-
-
-def _opcao(opcao_id: str, texto: str = "qualquer") -> RespostaOpcao:
-    return RespostaOpcao(opcao_id=opcao_id, texto=texto)
-
-
-def _acoes(resultado: Resultado[list[Acao], list[Erro]]) -> list[Acao]:
-    assert isinstance(resultado, Ok)
-    return list(resultado.valor)
-
-
 def _somente_registrar_evento(
     tipo: str, dados: dict[str, str | int | bool] | None = None
 ) -> list[Acao]:
     return [RegistrarEvento(TipoEvento(tipo), dados or {})]
 
 
-def _tem_salvar_ou_limpar(acoes: list[Acao]) -> bool:
-    return any(isinstance(a, SalvarEstado | LimparEstado) for a in acoes)
-
-
 @pytest.mark.asyncio
 async def test_toque_1_pergunta_envia_e_agenda_toque_2_em_30_min() -> None:
     porta = PortaFake()
     fluxo = FluxoLembrete(porta, _ConfigFake())
-    acoes = _acoes(
+    acoes = actions_of(
         await fluxo.iniciar(
-            _evento(dados=_dados_toque(toque=1, devido_em=AGORA.isoformat())),
-            _contexto(),
+            build_event(dados=reminder_data(toque=1, devido_em=AGORA.isoformat())),
+            build_context(),
         )
     )
     perguntas = [a for a in acoes if isinstance(a, Perguntar)]
@@ -153,21 +94,21 @@ async def test_toque_1_pergunta_envia_e_agenda_toque_2_em_30_min() -> None:
         "devido_em": (AGORA + timedelta(minutes=30)).isoformat(),
     }
     assert porta.registros == [(USUARIO_ID, TAREFA_ID, 1, AGORA)]
-    assert not _tem_salvar_ou_limpar(acoes)
+    assert not has_state_change(acoes)
 
 
 @pytest.mark.asyncio
 async def test_toque_3_nao_agenda_proximo_toque() -> None:
     porta = PortaFake()
     fluxo = FluxoLembrete(porta, _ConfigFake())
-    acoes = _acoes(
+    acoes = actions_of(
         await fluxo.iniciar(
-            _evento(dados=_dados_toque(toque=3, devido_em=AGORA.isoformat())), _contexto()
+            build_event(dados=reminder_data(toque=3, devido_em=AGORA.isoformat())), build_context()
         )
     )
     assert any(isinstance(a, Perguntar) for a in acoes)
     assert not any(isinstance(a, Agendar) for a in acoes)
-    assert not _tem_salvar_ou_limpar(acoes)
+    assert not has_state_change(acoes)
 
 
 @pytest.mark.asyncio
@@ -175,42 +116,42 @@ async def test_toque_recusado_registra_descartado() -> None:
     porta = PortaFake()
     porta.descartados.add(TAREFA_ID)
     fluxo = FluxoLembrete(porta, _ConfigFake())
-    acoes = _acoes(await fluxo.iniciar(_evento(dados=_dados_toque()), _contexto()))
+    acoes = actions_of(await fluxo.iniciar(build_event(dados=reminder_data()), build_context()))
     assert acoes == _somente_registrar_evento("lembrete.descartado", {"toque": 1})
     assert porta.registros == [(USUARIO_ID, TAREFA_ID, 1, AGORA)]
-    assert not _tem_salvar_ou_limpar(acoes)
+    assert not has_state_change(acoes)
 
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize(
     ("tipo", "dados"),
     [
-        ("outro.tipo", _dados_toque()),
-        ("lembrete.toque", {**_dados_toque(), "tarefa_id": "não-é-uuid"}),
-        ("lembrete.toque", {**_dados_toque(), "toque": 0}),
-        ("lembrete.toque", {**_dados_toque(), "toque": 4}),
-        ("lembrete.toque", {**_dados_toque(), "toque": "1"}),
-        ("lembrete.toque", {**_dados_toque(), "devido_em": 123}),
+        ("outro.tipo", reminder_data()),
+        ("lembrete.toque", {**reminder_data(), "tarefa_id": "não-é-uuid"}),
+        ("lembrete.toque", {**reminder_data(), "toque": 0}),
+        ("lembrete.toque", {**reminder_data(), "toque": 4}),
+        ("lembrete.toque", {**reminder_data(), "toque": "1"}),
+        ("lembrete.toque", {**reminder_data(), "devido_em": 123}),
         ("lembrete.toque", {"toque": 1}),
     ],
 )
 async def test_dados_invalidos_registra_invalido(tipo: str, dados: DadosEstado) -> None:
     porta = PortaFake()
     fluxo = FluxoLembrete(porta, _ConfigFake())
-    acoes = _acoes(await fluxo.iniciar(_evento(tipo=tipo, dados=dados), _contexto()))
+    acoes = actions_of(await fluxo.iniciar(build_event(tipo=tipo, dados=dados), build_context()))
     assert acoes == _somente_registrar_evento("lembrete.invalido")
     assert porta.registros == []
-    assert not _tem_salvar_ou_limpar(acoes)
+    assert not has_state_change(acoes)
 
 
 @pytest.mark.asyncio
 async def test_mensagem_recebida_sem_estado_retorna_vazio() -> None:
     porta = PortaFake()
     fluxo = FluxoLembrete(porta, _ConfigFake())
-    resultado = await fluxo.iniciar(_msg("oi"), _contexto())
+    resultado = await fluxo.iniciar(build_message("oi"), build_context())
     assert isinstance(resultado, Ok)
     assert resultado.valor == []
-    assert not _tem_salvar_ou_limpar(resultado.valor)
+    assert not has_state_change(resultado.valor)
 
 
 @pytest.mark.asyncio
@@ -218,18 +159,18 @@ async def test_opcao_fora_de_um_dois_tres_retorna_vazio() -> None:
     porta = PortaFake()
     porta.recente = LembreteAtivo(tarefa_id=TAREFA_ID, toque=1)
     fluxo = FluxoLembrete(porta, _ConfigFake())
-    acoes = _acoes(await fluxo.iniciar(_opcao("9"), _contexto()))
+    acoes = actions_of(await fluxo.iniciar(build_option("9"), build_context()))
     assert acoes == []
-    assert not _tem_salvar_ou_limpar(acoes)
+    assert not has_state_change(acoes)
 
 
 @pytest.mark.asyncio
 async def test_resposta_sem_lembrete_recente_avisa_nada_pendente() -> None:
     porta = PortaFake()
     fluxo = FluxoLembrete(porta, _ConfigFake())
-    acoes = _acoes(await fluxo.iniciar(_opcao("1"), _contexto()))
+    acoes = actions_of(await fluxo.iniciar(build_option("1"), build_context()))
     assert acoes == [EnviarTexto(ChaveTexto("lembrete.nada_pendente"))]
-    assert not _tem_salvar_ou_limpar(acoes)
+    assert not has_state_change(acoes)
 
 
 @pytest.mark.asyncio
@@ -237,7 +178,7 @@ async def test_fiz_toque_1_conclui_cancela_toque_2_e_confirma() -> None:
     porta = PortaFake()
     porta.recente = LembreteAtivo(tarefa_id=TAREFA_ID, toque=1)
     fluxo = FluxoLembrete(porta, _ConfigFake())
-    acoes = _acoes(await fluxo.iniciar(_opcao("1"), _contexto()))
+    acoes = actions_of(await fluxo.iniciar(build_option("1"), build_context()))
     assert porta.concluidas == [(USUARIO_ID, TAREFA_ID, AGORA)]
     cancelados = [a for a in acoes if isinstance(a, Cancelar)]
     assert [c.chave for c in cancelados] == [
@@ -252,7 +193,7 @@ async def test_fiz_toque_1_conclui_cancela_toque_2_e_confirma() -> None:
         RegistrarEvento(TipoEvento("lembrete.respondido"), {"resposta": "fiz", "toque": 1})
     ]
     assert not any(isinstance(a, Agendar) for a in acoes)
-    assert not _tem_salvar_ou_limpar(acoes)
+    assert not has_state_change(acoes)
 
 
 @pytest.mark.asyncio
@@ -260,7 +201,7 @@ async def test_adiar_toque_1_cancela_agenda_adiado_e_confirma() -> None:
     porta = PortaFake()
     porta.recente = LembreteAtivo(tarefa_id=TAREFA_ID, toque=1)
     fluxo = FluxoLembrete(porta, _ConfigFake())
-    acoes = _acoes(await fluxo.iniciar(_opcao("2"), _contexto()))
+    acoes = actions_of(await fluxo.iniciar(build_option("2"), build_context()))
     cancelados = [a for a in acoes if isinstance(a, Cancelar)]
     assert [c.chave for c in cancelados] == [
         f"lembrete.{TAREFA_ID}.2",
@@ -284,7 +225,7 @@ async def test_adiar_toque_1_cancela_agenda_adiado_e_confirma() -> None:
     assert eventos == [
         RegistrarEvento(TipoEvento("lembrete.respondido"), {"resposta": "adiar", "toque": 1})
     ]
-    assert not _tem_salvar_ou_limpar(acoes)
+    assert not has_state_change(acoes)
 
 
 @pytest.mark.asyncio
@@ -292,7 +233,7 @@ async def test_adiar_toque_3_nao_agenda_nem_cancela() -> None:
     porta = PortaFake()
     porta.recente = LembreteAtivo(tarefa_id=TAREFA_ID, toque=3)
     fluxo = FluxoLembrete(porta, _ConfigFake())
-    acoes = _acoes(await fluxo.iniciar(_opcao("2"), _contexto()))
+    acoes = actions_of(await fluxo.iniciar(build_option("2"), build_context()))
     assert not any(isinstance(a, Cancelar) for a in acoes)
     assert not any(isinstance(a, Agendar) for a in acoes)
     assert EnviarTexto(ChaveTexto("lembrete.sem_mais_toques")) in acoes
@@ -300,7 +241,7 @@ async def test_adiar_toque_3_nao_agenda_nem_cancela() -> None:
     assert eventos == [
         RegistrarEvento(TipoEvento("lembrete.respondido"), {"resposta": "adiar", "toque": 3})
     ]
-    assert not _tem_salvar_ou_limpar(acoes)
+    assert not has_state_change(acoes)
 
 
 @pytest.mark.asyncio
@@ -308,7 +249,7 @@ async def test_hoje_nao_encerra_cancela_e_confirma() -> None:
     porta = PortaFake()
     porta.recente = LembreteAtivo(tarefa_id=TAREFA_ID, toque=2)
     fluxo = FluxoLembrete(porta, _ConfigFake())
-    acoes = _acoes(await fluxo.iniciar(_opcao("3"), _contexto()))
+    acoes = actions_of(await fluxo.iniciar(build_option("3"), build_context()))
     assert porta.encerradas == [(USUARIO_ID, TAREFA_ID)]
     cancelados = [a for a in acoes if isinstance(a, Cancelar)]
     assert [c.chave for c in cancelados] == [
@@ -322,7 +263,7 @@ async def test_hoje_nao_encerra_cancela_e_confirma() -> None:
     assert eventos == [
         RegistrarEvento(TipoEvento("lembrete.respondido"), {"resposta": "hoje_nao", "toque": 2})
     ]
-    assert not _tem_salvar_ou_limpar(acoes)
+    assert not has_state_change(acoes)
 
 
 def test_todas_as_chaves_de_texto_renderizam() -> None:
@@ -383,10 +324,10 @@ async def test_dois_sem_resposta_usa_intervalo_reduzido() -> None:
     porta.recente = LembreteAtivo(tarefa_id=TAREFA_ID, toque=1)
     # Config com intervalo reduzido de 60 min
     fluxo = FluxoLembrete(porta, _ConfigFake(intervalo_reduzido=60))
-    acoes = _acoes(
+    acoes = actions_of(
         await fluxo.iniciar(
-            _evento(dados=_dados_toque(toque=1, devido_em=AGORA.isoformat())),
-            _contexto(),
+            build_event(dados=reminder_data(toque=1, devido_em=AGORA.isoformat())),
+            build_context(),
         )
     )
     agendados = [a for a in acoes if isinstance(a, Agendar)]
