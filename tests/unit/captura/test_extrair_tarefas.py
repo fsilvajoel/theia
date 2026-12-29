@@ -186,11 +186,11 @@ async def test_com_pendentes_usa_o_prompt_de_revisao_e_registra_rev_v1() -> None
     assert eventos.registrados[0].dados["prompt"] == "rev-v1"
 
 
-async def test_sem_pendentes_registra_v2() -> None:
+async def test_sem_pendentes_registra_v3() -> None:
     caso, ia, eventos = montar([Ok(VALIDO)])
     await caso.executar(USUARIO, "x")
-    assert ia.prompts[0].startswith("[extrair_tarefas v2]")
-    assert eventos.registrados[0].dados["prompt"] == "v2"
+    assert ia.prompts[0].startswith("[extrair_tarefas v3]")
+    assert eventos.registrados[0].dados["prompt"] == "v3"
 
 
 async def test_limite_na_revisao_registra_rev_v1() -> None:
