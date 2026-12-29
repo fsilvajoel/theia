@@ -1,10 +1,17 @@
 from datetime import datetime
 
 from sqlalchemy import text
-from sqlalchemy.ext.asyncio import AsyncEngine
+from sqlalchemy.ext.asyncio import AsyncConnection, AsyncEngine
 
 from tehia.shared.portas.canal import MensagemRecebida
 from tehia.shared.portas.mensagens import MensagensRecebidasPort
+
+
+async def purge_expired_pending(connection: AsyncConnection) -> None:
+    """Apaga a mensagem pendente com mais de 24 h; o commit é de quem chama."""
+    await connection.execute(
+        text("DELETE FROM mensagens_pendentes WHERE recebida_em < NOW() - INTERVAL '24 hours'")
+    )
 
 
 class MensagensRecebidasRepositorio(MensagensRecebidasPort):
@@ -18,12 +25,7 @@ class MensagensRecebidasRepositorio(MensagensRecebidasPort):
                     "DELETE FROM mensagens_recebidas WHERE recebida_em < NOW() - INTERVAL '7 days'"
                 )
             )
-            await conexao.execute(
-                text(
-                    "DELETE FROM mensagens_pendentes "
-                    "WHERE recebida_em < NOW() - INTERVAL '24 hours'"
-                )
-            )
+            await purge_expired_pending(conexao)
             inserida = await conexao.execute(
                 text(
                     """

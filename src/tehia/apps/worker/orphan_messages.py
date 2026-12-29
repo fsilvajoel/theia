@@ -7,7 +7,8 @@ enfileira com as mesmas chaves do webhook. Job falho ou cancelado conta como
 job: reprocessar o que já começou poderia repetir efeitos.
 
 Depende de o worker guardar os jobs terminados (``delete_jobs="never"``, o
-padrão do Procrastinate): a pendente de job falho continua na tabela.
+padrão do Procrastinate): a pendente de job falho continua na tabela. Eles só
+saem dias depois, quando a pendente já venceu (``queue_cleanup``).
 """
 
 from collections.abc import Sequence
