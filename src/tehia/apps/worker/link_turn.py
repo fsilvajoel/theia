@@ -80,20 +80,32 @@ class _Questions(PerguntasPort):
         return await self._inner.marcar_respondida(pergunta_id, indice, agora)
 
 
-class _CachedQuestions(PerguntasPort):
+class CachedQuestions(PerguntasPort):
     """Lê as perguntas abertas uma vez por job: cada ida ao banco custa caro.
 
-    Qualquer escrita esquece a leitura.
+    Qualquer escrita esquece a leitura. A leitura adiantada (``prime``) vale até a
+    primeira escrita ou o commit do job.
     """
 
     def __init__(self, inner: PerguntasPort) -> None:
         self._inner = inner
         self._open: dict[tuple[UsuarioId, datetime], list[PerguntaAberta]] = {}
+        self._primed: dict[tuple[UsuarioId, datetime], list[PerguntaAberta]] = {}
+
+    def prime(self, usuario_id: UsuarioId, agora: datetime, opened: list[PerguntaAberta]) -> None:
+        self._primed[(usuario_id, agora)] = opened
+
+    def forget_primed(self) -> None:
+        """Descarta o adiantado ainda não usado."""
+        self._primed.clear()
 
     async def abertas(self, usuario_id: UsuarioId, agora: datetime) -> list[PerguntaAberta]:
         key = (usuario_id, agora)
         if key not in self._open:
-            self._open[key] = await self._inner.abertas(usuario_id, agora)
+            primed = self._primed.pop(key, None)
+            self._open[key] = (
+                primed if primed is not None else await self._inner.abertas(usuario_id, agora)
+            )
         return self._open[key]
 
     async def aberta_mais_recente(
@@ -109,6 +121,7 @@ class _CachedQuestions(PerguntasPort):
         agora: datetime,
     ) -> None:
         self._open.clear()
+        self._primed.clear()
         await self._inner.registrar(usuario_id, pergunta, opcoes_renderizadas, agora)
 
     async def por_id(self, pergunta_id: PerguntaId) -> PerguntaAberta | None:
@@ -118,13 +131,14 @@ class _CachedQuestions(PerguntasPort):
         self, pergunta_id: PerguntaId, indice: int, agora: datetime
     ) -> bool:
         self._open.clear()
+        self._primed.clear()
         return await self._inner.marcar_respondida(pergunta_id, indice, agora)
 
 
 def conversation_stores(
     session: AsyncSession, linking_on: bool
-) -> tuple[RepositorioEstado, PerguntasPort]:
+) -> tuple[RepositorioEstado, CachedQuestions]:
     """Estado e perguntas do job; sem a ligação do WhatsApp, os de sempre."""
     if not linking_on:
-        return RepositorioEstadoSQL(session), _CachedQuestions(PerguntasSQL(session))
-    return _States(session), _CachedQuestions(_Questions(session))
+        return RepositorioEstadoSQL(session), CachedQuestions(PerguntasSQL(session))
+    return _States(session), CachedQuestions(_Questions(session))

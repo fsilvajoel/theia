@@ -1,3 +1,4 @@
+import asyncio
 import time
 from collections.abc import Callable
 
@@ -10,6 +11,7 @@ from tehia.shared.portas.configuracao import ConfiguracaoPort
 _log = structlog.get_logger()
 
 TTL_PADRAO_SEGUNDOS = 45.0
+_MARGEM_SEGUNDOS = 10.0
 
 
 class ConfiguracaoTabela(ConfiguracaoPort):
@@ -41,13 +43,37 @@ class ConfiguracaoTabela(ConfiguracaoPort):
         if self._armazenamento is None:
             return self._ou_ambiente(chave, None)
         try:
-            lido = self._armazenamento.ler(chave)
+            valor = self._ler(chave, self._armazenamento)
         except Exception:  # noqa: BLE001 - qualquer falha do banco cai no cache/ambiente
             _log.warning("configuracao.leitura_falhou", parametro=chave)
             return self._ou_ambiente(chave, em_cache[0] if em_cache else None)
-        valor = lido.valor if lido is not None else None
-        self._cache[chave] = (valor, agora)
         return self._ou_ambiente(chave, valor)
+
+    async def atualizar_vencidas(self) -> None:
+        """Relê numa thread o que venceu ou está por vencer: o ``get`` do job não trava o laço.
+
+        Chave nunca lida ainda é lida pelo próprio ``get``, uma vez por processo.
+        """
+        limite = self._ttl - min(_MARGEM_SEGUNDOS, self._ttl / 4)
+        agora = self._relogio()
+        vencidas = [c for c, (_, lido) in list(self._cache.items()) if agora - lido >= limite]
+        if vencidas and self._armazenamento is not None:
+            await asyncio.to_thread(self._reler, vencidas, self._armazenamento)
+
+    def _reler(self, chaves: list[str], armazenamento: ArmazenamentoConfiguracao) -> None:
+        for chave in chaves:
+            try:
+                self._ler(chave, armazenamento)
+            except Exception:  # noqa: BLE001 - fica o cache; o ``get`` decide a reserva
+                _log.warning("configuracao.leitura_falhou", parametro=chave)
+                return
+
+    def _ler(self, chave: str, armazenamento: ArmazenamentoConfiguracao) -> str | None:
+        lido_em = self._relogio()
+        lido = armazenamento.ler(chave)
+        valor = lido.valor if lido is not None else None
+        self._cache[chave] = (valor, lido_em)
+        return valor
 
     def _ou_ambiente(self, chave: str, valor: str | None) -> str | None:
         if valor is not None:

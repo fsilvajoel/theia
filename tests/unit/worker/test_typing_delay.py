@@ -1,7 +1,9 @@
 """Atraso de digitação das respostas do WhatsApp: padrão curto e configurável."""
 
+import json
 from collections.abc import Callable
 
+import httpx
 import pytest
 from pydantic import ValidationError
 
@@ -9,6 +11,7 @@ from tehia.adaptadores.configuracao.armazenamento import ArmazenamentoSql
 from tehia.adaptadores.evolution.cliente import EvolutionCliente
 from tehia.apps.worker import composicao
 from tehia.settings import Settings
+from tehia.shared.timings import collect_timings
 
 
 def _settings(**changes: float) -> Settings:
@@ -59,3 +62,46 @@ def test_worker_channel_uses_the_configured_delay(monkeypatch: pytest.MonkeyPatc
     )
 
     assert [delay() for delay in received] == [(0.8, 1.2)]
+
+
+async def _sent_delay_ms(delay: tuple[float, float], spent: float | None) -> int:
+    """Envia um texto com ``spent`` segundos já gastos no job e devolve o ``delay`` pedido."""
+    sent: list[int] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        sent.append(json.loads(request.content)["delay"])
+        return httpx.Response(201, json={})
+
+    channel = EvolutionCliente(
+        _settings(),
+        client=httpx.AsyncClient(transport=httpx.MockTransport(handler), base_url="http://evo"),
+        atraso=delay,
+    )
+    if spent is None:
+        await channel.enviar_texto("5511999990000", "oi")
+    else:
+        now = [100.0]
+        with collect_timings(clock=lambda: now[0]):
+            now[0] += spent
+            await channel.enviar_texto("5511999990000", "oi")
+    return sent[0]
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("delay", "spent", "expected"),
+    [
+        ((2.0, 2.0), 0.0, 2000),
+        ((2.0, 2.0), 0.7, 1300),
+        ((2.0, 2.0), 5.0, 500),
+        # Fora de um job (rotinas) a espera sai inteira.
+        ((2.0, 2.0), None, 2000),
+        # Ritmo configurado abaixo do mínimo nunca é aumentado.
+        ((0.2, 0.2), 5.0, 200),
+        ((0.0, 0.0), 5.0, 0),
+    ],
+)
+async def test_typing_delay_discounts_the_time_already_spent(
+    delay: tuple[float, float], spent: float | None, expected: int
+) -> None:
+    assert await _sent_delay_ms(delay, spent) == expected

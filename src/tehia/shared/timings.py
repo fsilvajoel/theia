@@ -36,6 +36,12 @@ def collect_timings(clock: Callable[[], float] = time.monotonic) -> Iterator[Tim
         _CURRENT.reset(token)
 
 
+def elapsed_seconds() -> float | None:
+    """Segundos já gastos no job atual; ``None`` fora de um job."""
+    timings = _CURRENT.get()
+    return None if timings is None else timings.clock() - timings.started
+
+
 def mark_decided() -> None:
     """Fim da decisão: a resposta vai começar a sair. Só a primeira marca vale."""
     timings = _CURRENT.get()
