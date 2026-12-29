@@ -25,6 +25,7 @@ from tests.fakes.invites import FakeInviteRepository
 from tests.fakes.muse import FakeMuseRepository
 from tests.fakes.pausa import FakePausa
 from tests.fakes.perguntas import FakePerguntas
+from tests.fakes.portas_worker import portas_fake
 from tests.fakes.registro_execucao import FakeRegistroExecucao
 from tests.fakes.turmas import reservar_vaga_livre
 
@@ -46,7 +47,8 @@ from tehia.modulos.pontuacao.casos_de_uso.bateria import BateriaCasoDeUso
 from tehia.modulos.pontuacao.dominio.bateria import Bateria, ConsentimentoBateria
 from tehia.modulos.pontuacao.fluxos.bateria import pergunta_bateria
 from tehia.settings import Settings
-from tehia.shared.conversa.contexto import UsuarioContexto
+from tehia.shared.conversa.acoes import EnviarTexto
+from tehia.shared.conversa.contexto import Contexto, UsuarioContexto
 from tehia.shared.conversa.entrada import EventoProativo
 from tehia.shared.erros import Erro
 from tehia.shared.ids import UsuarioId
@@ -359,3 +361,29 @@ async def test_link_de_guilda_passa_pelo_cadastro_e_entra_ao_terminar() -> None:
 
     assert c.usuario.id in guilds.members[guild.id]
     assert c.extrator.chamadas == []
+
+
+async def test_onboarding_sends_the_terms_link_from_the_configured_portal() -> None:
+    portas, _, _, _ = portas_fake()
+    portas = replace(portas, config=FakeConfiguracao({"web_url_base": "https://tehia.example"}))
+    flow = registro_de_fluxos(portas).obter("onboarding")
+    assert flow is not None
+    context = Contexto(
+        usuario=UsuarioContexto(UsuarioId(uuid4()), "novo", "America/Sao_Paulo", FONE),
+        agora=AGORA,
+        id_entrada="m1",
+        flags={},
+    )
+    message = MensagemRecebida(
+        canal="evolution",
+        id_externo="m1",
+        remetente=FONE,
+        tipo="texto",
+        texto="oi",
+        encaminhada=False,
+        recebida_em="",
+    )
+    result = await flow.iniciar(message, context)
+    assert isinstance(result, Ok)
+    links = [a.variaveis.get("link") for a in result.valor if isinstance(a, EnviarTexto)]
+    assert "https://tehia.example/termo" in links

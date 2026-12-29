@@ -37,6 +37,7 @@ JoinGuildAfterSignup = Callable[[str, Contexto], Awaitable[list[Acao]]]
 
 _AVISO = ChaveTexto("onboarding.aviso_prototipo")
 _PERGUNTA = ChaveTexto("onboarding.pergunta_consentimento")
+_TERMS_LINK = ChaveTexto("onboarding.link_termo")
 _ACEITO = ChaveTexto("onboarding.opcao_aceito")
 _NAO_ACEITO = ChaveTexto("onboarding.opcao_nao_aceito")
 _ENCERRADO = ChaveTexto("onboarding.encerrado_sem_consentimento")
@@ -69,6 +70,9 @@ async def _ignore_guild(code: str, context: Contexto) -> list[Acao]:
 class FluxoOnboarding(FluxoPorPassos):
     """Primeiro contato: aviso de protótipo, consentimento, nome e check-in.
 
+    Com o endereço do portal configurado, todo pedido de aceite é precedido do link do termo
+    (em mensagem à parte: no título de enquete o link não é clicável).
+
     Antes do aceite só existe a linha do número (criada pela identidade). No aceite são
     gravados o momento e a versão do termo e a vaga na turma é reservada
     (ou a pessoa vai para a fila, ou fica para o dia seguinte) e, se ela chegou
@@ -91,12 +95,14 @@ class FluxoOnboarding(FluxoPorPassos):
         record_consent: RecordConsent,
         record_invite: RecordInviteEntry = _ignore_invite,
         join_guild: JoinGuildAfterSignup = _ignore_guild,
+        web_url_base: str | None = None,
     ) -> None:
         self._concluir = concluir
         self._reservar_vaga = reservar_vaga
         self._record_consent = record_consent
         self._record_invite = record_invite
         self._join_guild = join_guild
+        self._terms_url = None if web_url_base is None else f"{web_url_base}/termo"
 
     async def iniciar(
         self, entrada: Entrada, contexto: Contexto
@@ -105,7 +111,11 @@ class FluxoOnboarding(FluxoPorPassos):
         return Ok([EnviarTexto(_AVISO), *self._pedir_consentimento(contexto, codes)])
 
     def _pedir_consentimento(self, contexto: Contexto, codes: dict[str, str]) -> list[Acao]:
+        link: list[Acao] = []
+        if self._terms_url is not None:
+            link = [EnviarTexto(_TERMS_LINK, {"link": self._terms_url})]
         return [
+            *link,
             self.perguntar(_PERGUNTA, (_ACEITO, _NAO_ACEITO), contexto, _VALIDADE_PERGUNTA),
             self.salvar("consentimento", {**codes}),
         ]
