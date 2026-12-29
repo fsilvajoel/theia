@@ -7,3 +7,8 @@ __pycache__/
 
 # Archify (diagramas e análises geradas)
 .archify/
+
+# Cobertura
+.coverage
+.coverage.*
+coverage.json

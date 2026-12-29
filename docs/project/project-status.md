@@ -163,7 +163,6 @@ Depende do dono (decisão, cadastro ou teste):
 - **Limpeza da fila:** de hora em hora saem os jobs concluídos ou cancelados há mais de 7 dias e os falhos ou abortados há mais de 30 (`clean_old_jobs`); pendentes e em execução nunca.
 - **Contêineres sem root:** API, worker, migração, webhook da Evolution (`evolution-webhook`) e portal. `evolution`, `evolution-db` e `redis` seguem como vêm da imagem oficial; a `evolution` roda como root e tem volume gravado como root, então trocar o usuário pede migrar o volume.
 - **Dependências com aviso:** Starlette 0.46 (presa pelo FastAPI 0.115) é a principal, e os avisos alcançam o OAuth do Muse; a atualização sai em PR próprio, ainda não feito. O workflow `seguranca` roda gitleaks, `pip-audit` e `pnpm audit`, e as exceções justificadas estão em `scripts/auditar_dependencias.sh`. Atualizar para FastAPI ≥ 0.133 pede ajustar testes (o cliente de teste vira `httpx2`).
-- **Cobertura e testes:** `scripts/checar_cobertura.py` imprime 0,0% em todas as camadas; `pytest -n` falha na coleta por causa dos ids aleatórios.
 - **Termo e privacidade:** [rascunho](../legal/termo-de-uso.md) sem revisão jurídica.
 - **WhatsApp não oficial** (banimento derruba o canal) e **servidor em casa** (queda de luz ou internet; lembretes são recuperados até 2 h).
 

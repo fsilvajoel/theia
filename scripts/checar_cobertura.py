@@ -12,6 +12,8 @@ import sys
 from typing import TypedDict, cast
 
 # Prefixo do caminho (relativo à raiz do projeto) -> piso mínimo de cobertura (%).
+# "/infra/" não é prefixo: vale para qualquer arquivo com esse diretório no caminho
+# e tem precedência sobre a camada que o contém.
 # Valores de partida = baseline ~3 pp, a recalibrar após a limpeza de testes.
 LIMITES: dict[str, int] = {
     "src/tehia/shared/": 90,
@@ -39,6 +41,8 @@ def ler_json(caminho: str) -> dict[str, object]:
 def prefixo_da_camada(caminho_arquivo: str) -> str | None:
     """Retorna o prefixo de camada do caminho do arquivo, ou None."""
     normalizado = caminho_arquivo.removeprefix("./").removeprefix("/")
+    if "/infra/" in normalizado:
+        return "/infra/"
     for prefixo in LIMITES:
         if normalizado.startswith(prefixo):
             return prefixo
@@ -62,7 +66,7 @@ def totais_por_camada(
         if not isinstance(resumo, dict):
             continue
         statements = resumo.get("num_statements", 0)
-        executadas = resumo.get("num_executed", 0)
+        executadas = resumo.get("covered_lines", 0)
         if not isinstance(statements, int) or isinstance(statements, bool):
             statements = 0
         if not isinstance(executadas, int) or isinstance(executadas, bool):
