@@ -1,6 +1,16 @@
 """Conversas inventadas, com estado inicial, mensagens e resultado esperado."""
 
 from tests.integracao.conversa_conjunto.harness import Case, Media, Remind, Say, Task, Vote
+from tests.integracao.conversa_conjunto.phrases import (
+    CHALLENGE_REQUESTS,
+    CLEAR_ALL_REQUESTS,
+    COMPLAINTS,
+    HELP_REQUESTS,
+    LIST_REQUESTS,
+    PAUSE_REQUESTS,
+    PROGRESS_REQUESTS,
+    TASKS,
+)
 
 _DENTIST = "Ligar pro dentista"
 _BREAD = "Comprar pão"
@@ -80,6 +90,65 @@ def _reminded(
 
 
 _OPEN_LIST = (Say("fiz"),)
+
+
+def _request(
+    group: str,
+    text: str,
+    keys: tuple[str, ...] = (),
+    contains: tuple[str, ...] = (),
+    lacks: tuple[str, ...] = (),
+    flags: tuple[str, ...] = (),
+) -> Case:
+    """Frase do Anexo B resolvida por código: não mexe nas tarefas nem chama a IA."""
+    return Case(
+        f"anexo_b: {text}",
+        group,
+        _say(text),
+        _TWO,
+        keys=keys,
+        contains=contains,
+        lacks=lacks,
+        flags=flags,
+        no_ai_calls=True,
+    )
+
+
+_ANNEX_B: tuple[Case, ...] = (
+    *(_request("anexo_b_listar", t, contains=_TWO) for t in LIST_REQUESTS),
+    *(_request("anexo_b_ajuda", t, contains=("APAGAR", "DESFAZ")) for t in HELP_REQUESTS),
+    *(
+        _request("anexo_b_pontos", t, contains=("dias ativos",), flags=("jogo_unico_ativo",))
+        for t in PROGRESS_REQUESTS
+    ),
+    *(
+        _request("anexo_b_desafio", t, contains=("desafio",), flags=("desafios_ativos",))
+        for t in CHALLENGE_REQUESTS
+    ),
+    *(_request("anexo_b_parar", t, keys=("comandos.pausar.confirmacao",)) for t in PAUSE_REQUESTS),
+    *(
+        _request(
+            "anexo_b_apagar_tudo",
+            t,
+            keys=("conversa.limpar_tudo",),
+            lacks=("comandos.apagar.pergunta",),
+        )
+        for t in CLEAR_ALL_REQUESTS
+    ),
+    *(_request("anexo_b_reclamacao", t, keys=("conversa.reclamacao",)) for t in COMPLAINTS),
+    # Tarefa de verdade: tem de chegar à extração e ser anotada.
+    *(
+        Case(
+            f"anexo_b: {t}",
+            "anexo_b_tarefa",
+            (Say(t, _ai(t)),),
+            _TWO,
+            created=(t,),
+            keys=("captura.anotado",),
+        )
+        for t in TASKS
+    ),
+)
 
 CASES: tuple[Case, ...] = (
     # --- concluir -------------------------------------------------------------
@@ -463,7 +532,7 @@ CASES: tuple[Case, ...] = (
         "apelido_inexistente_segue_sem_ia",
         "interpretar",
         (_plan("some com aquilo", tipo="remover", tarefas=["T9"]),),
-        keys=("captura.sem_tarefa",),
+        keys=("captura.nao_achei",),
     ),
     Case(
         "tira_da_lista_a_confirmar",
@@ -506,4 +575,287 @@ CASES: tuple[Case, ...] = (
         no_ai_calls=True,
     ),
     Case("foto", "falha", (Media(),), keys=("geral.midia",), no_ai_calls=True),
+    # --- pedidos livres (C1) ----------------------------------------------------
+    _list("pedido_mostra_todos_os_itens", "Mostra todos os itens da lista"),
+    _list("pedido_liste_todas", "Quero que você liste todas as minhas tarefas"),
+    Case(
+        "pedido_comandos",
+        "ajuda",
+        _say("Me diga seus comandos"),
+        _TWO,
+        contains=("APAGAR", "DESFAZ"),
+        no_ai_calls=True,
+    ),
+    Case(
+        "pedido_encaminhado_nao_lista",
+        "seguranca",
+        (Say("mostra minha lista", forwarded=True),),
+        _TWO,
+        keys=("captura.sem_tarefa",),
+    ),
+    # --- acréscimo que não é tarefa (C7) ----------------------------------------
+    Case(
+        "e_os_outros_depois_de_anotar_lista",
+        "desvio",
+        (Say("comprar pão hoje", _ai(_BREAD)), Say("e os outros?")),
+        created=(_BREAD,),
+        contains=(_BREAD,),
+    ),
+    Case(
+        "e_outros_depois_de_anotar_nao_cria",
+        "desvio",
+        (Say("comprar pão hoje", _ai(_BREAD)), Say("e outros?")),
+        created=(_BREAD,),
+        keys=("captura.nao_achei",),
+    ),
+    Case(
+        "mais_tarefas_depois_de_anotar_nao_cria",
+        "desvio",
+        (Say("comprar pão hoje", _ai(_BREAD)), Say("mais tarefas")),
+        created=(_BREAD,),
+        keys=("captura.nao_achei",),
+    ),
+    Case(
+        "e_leite_com_interrogacao_nao_cria",
+        "desvio",
+        (Say("comprar pão hoje", _ai(_BREAD)), Say("e leite?")),
+        created=(_BREAD,),
+        keys=("captura.nao_achei",),
+    ),
+    # --- desistir depois de "fiz" (C7) ------------------------------------------
+    Case(
+        "fiz_e_nao_deixa_pra_la",
+        "desvio",
+        (Say("fiz"), Say("não")),
+        _TWO,
+        keys=("conversa.deixado",),
+        no_ai_calls=True,
+    ),
+    Case(
+        "fiz_e_nenhuma_deixa_pra_la",
+        "desvio",
+        (Say("fiz"), Say("nenhuma")),
+        _TWO,
+        keys=("conversa.deixado",),
+        no_ai_calls=True,
+    ),
+    Case(
+        "fiz_e_nao_quero_deixa_pra_la",
+        "desvio",
+        (Say("fiz"), Say("não quero")),
+        _TWO,
+        keys=("conversa.deixado",),
+        no_ai_calls=True,
+    ),
+    # --- parar, limpar e reclamar (C6) ------------------------------------------
+    Case(
+        "pedido_de_parar_pausa",
+        "desvio",
+        _say("para de me mandar mensagem"),
+        _TWO,
+        keys=("comandos.pausar.confirmacao",),
+        no_ai_calls=True,
+    ),
+    Case(
+        "apaga_tudo_nao_apaga",
+        "seguranca",
+        _say("apaga tudo"),
+        _TWO,
+        keys=("conversa.limpar_tudo",),
+        lacks=("comandos.apagar.confirmacao",),
+        no_ai_calls=True,
+    ),
+    Case(
+        "limpa_a_lista_nao_apaga",
+        "seguranca",
+        _say("limpa a lista"),
+        _TWO,
+        keys=("conversa.limpar_tudo",),
+        no_ai_calls=True,
+    ),
+    Case(
+        "nao_era_isso_nao_desfaz_sozinho",
+        "seguranca",
+        (Say("comprar pão hoje", _ai(_BREAD)), Say("não era isso")),
+        created=(_BREAD,),
+        keys=("conversa.reclamacao",),
+    ),
+    Case(
+        "parar_de_fumar_e_tarefa",
+        "desvio",
+        (Say("parar de fumar", _ai("Parar de fumar")),),
+        created=("Parar de fumar",),
+        lacks=("comandos.pausar.confirmacao",),
+    ),
+    # --- concluir e remover com outras palavras (C9) ----------------------------
+    Case(
+        "apaga_a_tarefa_do_dentista",
+        "mudar",
+        _say("apaga a tarefa do dentista"),
+        _TWO,
+        removed=(_DENTIST,),
+        keys=("comandos.remover.feito",),
+        no_ai_calls=True,
+        phase=2,
+    ),
+    Case(
+        "lista_e_remove_a_2",
+        "mudar",
+        (Say("lista"), Say("remove a 2")),
+        _TWO,
+        removed=(_BREAD,),
+        keys=("comandos.remover.feito",),
+        no_ai_calls=True,
+        phase=2,
+    ),
+    Case(
+        "fiz_e_tira_a_tarefa_1",
+        "mudar",
+        (Say("fiz"), Say("tira a tarefa 1")),
+        _TWO,
+        removed=(_DENTIST,),
+        keys=("comandos.remover.feito",),
+        no_ai_calls=True,
+        phase=2,
+    ),
+    Case(
+        "remove_a_2_sem_lista_pergunta",
+        "mudar",
+        _say("remove a 2"),
+        _TWO,
+        keys=("comandos.remover.pergunta",),
+        no_ai_calls=True,
+        phase=2,
+    ),
+    Case(
+        "remove_a_2_sem_lista_e_responde",
+        "mudar",
+        (Say("remove a 2"), Say("2")),
+        _TWO,
+        removed=(_BREAD,),
+        keys=("comandos.remover.feito",),
+        no_ai_calls=True,
+        phase=2,
+    ),
+    Case(
+        "remove_numero_fora_da_lista_pergunta",
+        "mudar",
+        (Say("lista"), Say("remove a 9")),
+        _TWO,
+        keys=("comandos.remover.pergunta",),
+        no_ai_calls=True,
+        phase=2,
+    ),
+    _done("marca_o_pao_como_feito", "marca o pão como feito", (_BREAD,)),
+    _done("risca_o_dentista", "risca o dentista", (_DENTIST,)),
+    _done("pao_feito", "pão feito", (_BREAD,)),
+    _done("comprei_o_pao", "comprei o pão", (_BREAD,)),
+    _done(
+        "paguei_a_luz_na_lista",
+        "paguei a luz",
+        ("Pagar a luz",),
+        ("Pagar a luz", _BREAD),
+        before=(Say("lista"),),
+    ),
+    Case(
+        "paguei_duas_parecidas",
+        "concluir",
+        _say("paguei a conta"),
+        ("Pagar conta de luz", "Pagar conta de água"),
+        keys=("comandos.concluir.pergunta",),
+        no_ai_calls=True,
+    ),
+    Case(
+        "comprei_sem_tarefa_igual_nao_conclui",
+        "concluir",
+        (Say("comprei o leite", _ai("Comprar leite")),),
+        _TWO,
+        created=("Comprar leite",),
+        keys=("captura.anotado",),
+    ),
+    Case(
+        "terminei_tudo_so_mostra",
+        "concluir",
+        _say("terminei tudo"),
+        _TWO,
+        contains=_TWO,
+        no_ai_calls=True,
+    ),
+    Case(
+        "terminei_tudo_na_lista_nao_marca",
+        "concluir",
+        (Say("fiz"), Say("terminei tudo")),
+        _TWO,
+        contains=_TWO,
+        no_ai_calls=True,
+    ),
+    Case(
+        "comprei_encaminhado_nao_conclui",
+        "seguranca",
+        (Say("comprei o pão", forwarded=True),),
+        _TWO,
+        keys=("captura.sem_tarefa",),
+    ),
+    # Remarcar sem a IA de conversa (C10). A IA falsa "extrairia" a tarefa duplicada.
+    Case(
+        "muda_o_dentista_avisa",
+        "remarcar",
+        (Say("muda o dentista pra sexta", _ai("Mudar dentista")),),
+        _TWO,
+        keys=("conversa.remarcar",),
+        contains=("TIRA dentista",),
+    ),
+    Case(
+        "adia_o_pao_depois_da_lista",
+        "remarcar",
+        (Say("lista"), Say("adia o pão pra amanhã", _ai("Adiar pão"))),
+        _TWO,
+        keys=("conversa.remarcar",),
+        contains=("TIRA pão",),
+    ),
+    Case(
+        "tira_depois_do_aviso",
+        "remarcar",
+        (Say("fiz"), Say("remarca o dentista", _ai("Remarcar dentista")), Say("TIRA dentista")),
+        _TWO,
+        removed=(_DENTIST,),
+        keys=("comandos.remover.feito",),
+    ),
+    Case(
+        "adia_depois_do_lembrete_avisa",
+        "remarcar",
+        (Remind(_BREAD), Say("adia o pão pra amanhã", _ai("Adiar pão"))),
+        _TWO,
+        keys=("conversa.remarcar",),
+    ),
+    Case(
+        "muda_sem_pendente_igual_anota",
+        "remarcar",
+        (Say("muda a senha do banco", _ai("Mudar a senha do banco")),),
+        _TWO,
+        created=("Mudar a senha do banco",),
+        keys=("captura.anotado",),
+    ),
+    Case(
+        "passar_no_mercado_anota",
+        "remarcar",
+        (Say("passar no mercado", _ai("Passar no mercado")),),
+        ("Comprar no mercado",),
+        created=("Passar no mercado",),
+        keys=("captura.anotado",),
+    ),
+    _smart(
+        "ia_remarca_antes_do_aviso",
+        "ia",
+        (
+            _plan(
+                "muda o dentista pra sexta",
+                tipo="remarcar",
+                tarefas=["T1"],
+                quando="2026-12-18T09:00:00-03:00",
+            ),
+        ),
+        keys=("comandos.remarcar.feito",),
+    ),
+    *_ANNEX_B,
 )

@@ -6,7 +6,7 @@ from uuid import UUID
 import pytest
 
 from tehia.shared.conversa.reminders import cancel_future_reminders
-from tehia.shared.conversa.remove_command import parse_remove
+from tehia.shared.conversa.remove_command import parse_remove, parse_remove_numbers
 from tehia.shared.conversa.when import format_delay, format_when
 
 NOW = datetime(2026, 12, 12, 12, 0, tzinfo=UTC)  # sábado, 9h em São Paulo
@@ -22,10 +22,39 @@ ZONE = "America/Sao_Paulo"
         ("apaga tudo", ()),
         ("apagar", ()),
         ("preciso tirar o passaporte", ()),
+        ("apaga a tarefa do dentista", ("dentista",)),
+        ("tira o item pão da lista", ("pao",)),
+        ("risca o pão da lista", ("pao",)),
+        # Sem "da lista", riscar é concluir (ver parse_done).
+        ("risca o pão", ()),
+        ("riscar o fósforo", ()),
+        ("apaga a tarefa", ("tarefa",)),
+        ("remove a 2", ()),
     ],
 )
 def test_parse_remove(text: str, words: tuple[str, ...]) -> None:
     assert parse_remove(text) == words
+
+
+@pytest.mark.parametrize(
+    ("text", "numbers"),
+    [
+        ("remove a 2", (2,)),
+        ("Tira o 1.", (1,)),
+        ("apaga a tarefa 3", (3,)),
+        ("exclui o item 2 da lista", (2,)),
+        ("risca a 2 da lista", (2,)),
+        ("risca a 2", ()),
+        ("tira a segunda", (2,)),
+        ("apaga 1 e 3", (1, 3)),
+        ("tirar 2", ()),
+        ("tira 2 fotos", ()),
+        ("apaga tudo", ()),
+        ("2", ()),
+    ],
+)
+def test_parse_remove_numbers(text: str, numbers: tuple[int, ...]) -> None:
+    assert parse_remove_numbers(text) == numbers
 
 
 @pytest.mark.parametrize(

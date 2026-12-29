@@ -150,3 +150,61 @@ def test_ajuda_cita_os_quatro_comandos() -> None:
     corpo = renderizado.valor
     for comando in ("APAGAR", "PAUSAR", "VOLTAR", "AJUDA"):
         assert comando in corpo
+
+
+_CHAVES_DA_AJUDA = (
+    "comandos.ajuda.lista",
+    "comandos.ajuda.lista_com_desafio",
+    "comandos.ajuda.lista_jogo_unico",
+    "comandos.ajuda.lista_com_desafio_jogo_unico",
+)
+
+
+@pytest.mark.parametrize("chave", _CHAVES_DA_AJUDA)
+def test_ajuda_comeca_ensinando_a_anotar(chave: str) -> None:
+    corpo = _corpo_da_ajuda(chave)
+    primeira = corpo.split("\n")[0]
+    assert primeira == "Para anotar, é só escrever: ligar pro dentista amanhã às 10h."
+
+
+@pytest.mark.parametrize("chave", _CHAVES_DA_AJUDA)
+def test_ajuda_mostra_lista_antes_de_apagar(chave: str) -> None:
+    corpo = _corpo_da_ajuda(chave)
+    assert corpo.index("LISTA: mostra as suas tarefas.") < corpo.index("APAGAR:")
+
+
+@pytest.mark.parametrize("chave", _CHAVES_DA_AJUDA)
+def test_ajuda_cita_tira_com_o_nome(chave: str) -> None:
+    assert "TIRA e o nome: tira uma tarefa da lista." in _corpo_da_ajuda(chave)
+
+
+@pytest.mark.parametrize(
+    "chave",
+    [
+        "comandos.ajuda.lista_jogo_unico",
+        "comandos.ajuda.lista_com_desafio_jogo_unico",
+    ],
+)
+def test_ajuda_do_jogo_unico_mantem_progresso_e_sem_resumo(chave: str) -> None:
+    corpo = _corpo_da_ajuda(chave)
+    assert "PROGRESSO: mostra seus dias ativos." in corpo
+    assert "SEM RESUMO: desliga o resumo do fim do dia." in corpo
+
+
+@pytest.mark.parametrize(
+    "chave",
+    ["comandos.ajuda.lista_com_desafio", "comandos.ajuda.lista_com_desafio_jogo_unico"],
+)
+def test_ajuda_com_desafio_mantem_o_desafio(chave: str) -> None:
+    assert "DESAFIO: mostra o seu desafio e marca o dia." in _corpo_da_ajuda(chave)
+
+
+@pytest.mark.parametrize("chave", ["comandos.ajuda.lista", "comandos.ajuda.lista_jogo_unico"])
+def test_ajuda_sem_desafio_nao_cita_desafio(chave: str) -> None:
+    assert "DESAFIO:" not in _corpo_da_ajuda(chave)
+
+
+def _corpo_da_ajuda(chave: str) -> str:
+    renderizado = Textos.carregar().renderizar(ChaveTexto(chave))
+    assert isinstance(renderizado, Ok)
+    return renderizado.valor

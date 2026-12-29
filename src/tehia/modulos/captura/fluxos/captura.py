@@ -1,6 +1,6 @@
 import re
 import unicodedata
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 from typing import ClassVar, Final, Protocol
@@ -62,6 +62,10 @@ _OPCAO_DESCARTAR = ChaveTexto("captura.opcao_descartar")
 _NAO_ENTENDI = ChaveTexto("captura.nao_entendi")
 _PEDIR_TEXTO = ChaveTexto("captura.pedir_texto")
 _SEM_TAREFA = ChaveTexto("captura.sem_tarefa")
+_NOT_FOUND = ChaveTexto("captura.nao_achei")
+_DEFAULT_HELP = ChaveTexto("comandos.ajuda.lista")
+# Marca no estado ``aguardando_texto``: a mensagem anterior não tinha tarefa.
+_MISSED: Final = "sem"
 _IA_FORA = ChaveTexto("captura.ia_fora")
 _LIMITE = ChaveTexto("captura.limite")
 # Erro da extração -> o que dizer. Fora daqui é "não entendi".
@@ -121,7 +125,7 @@ _MAX_TASKS: Final = 10
 _APPEND_BLOCKERS: Final = frozenset(
     "hoje amanha agora depois tarde cedo noite manha semana mes dia as ate antes "
     "segunda terca quarta quinta sexta sabado domingo muda troca tira apaga remove "
-    "nao mudar salvar salva".split()
+    "nao mudar salvar salva outros outras resto tarefas itens lista comandos".split()
 )
 
 
@@ -129,7 +133,11 @@ def _appended(entrada: MensagemRecebida) -> str | None:
     """O item de uma mensagem curta do tipo "e leite"; senão ``None``."""
     if entrada.encaminhada:
         return None
-    found = _APPEND.fullmatch(entrada.texto.strip().rstrip(".!"))
+    texto = entrada.texto.strip()
+    # Pergunta ("e os outros?") não é item: nunca vira tarefa.
+    if texto.endswith("?"):
+        return None
+    found = _APPEND.fullmatch(texto.rstrip(".!"))
     if found is None:
         return None
     item = found.group(1).strip()
@@ -224,12 +232,15 @@ class FluxoCaptura(FluxoPorPassos):
         *,
         show_weight: bool = True,
         actions: TaskActionsPort | None = None,
+        help_actions: Callable[[], list[Acao]] | None = None,
     ) -> None:
         """Sem ``show_weight`` (jogo único), o peso é gravado mas nunca mostrado.
 
         Com ``actions``, a tarefa da própria pessoa é salva direto, com "desfaz";
         a encaminhada continua pedindo confirmação. Sem ele, tudo confirma.
+        ``help_actions`` monta o texto de ajuda da segunda mensagem sem tarefa.
         """
+        self._help_actions = help_actions
         self._actions = actions
         self._extrator = extrator
         self._tarefas = tarefas
@@ -257,7 +268,10 @@ class FluxoCaptura(FluxoPorPassos):
         origin = Origem.AUDIO if entrada.tipo == "audio" else Origem.TEXTO
         return await self._salvar_tarefas([TarefaExtraida(item)], origin, contexto, direct=True)
 
-    async def _extrair(self, entrada: MensagemRecebida, contexto: Contexto) -> list[Acao]:
+    async def _extrair(
+        self, entrada: MensagemRecebida, contexto: Contexto, *, missed: bool = False
+    ) -> list[Acao]:
+        """Com ``missed``, a mensagem anterior também não tinha tarefa."""
         followed = await self._follow_up(entrada, contexto)
         if followed is not None:
             return followed
@@ -282,11 +296,36 @@ class FluxoCaptura(FluxoPorPassos):
             return [EnviarTexto(chave), LimparEstado()]
         if not resultado.valor:
             _log.info("captura.sem_tarefas")
-            # Sem tarefa na mensagem (ex.: "oi"): convida a mandar e espera o texto.
-            return [EnviarTexto(_SEM_TAREFA), self.salvar("aguardando_texto", {})]
+            return self._nothing_found(entrada, missed)
         if self._actions is not None and origem is not Origem.ENCAMINHADA:
             return await self._salvar_tarefas(resultado.valor, origem, contexto, direct=True)
         return self._confirmar(resultado.valor, origem, contexto)
+
+    async def without_task(
+        self, entrada: MensagemRecebida, estado: EstadoConversa | None, contexto: Contexto
+    ) -> list[Acao]:
+        """Para quem já sabe que não há tarefa nova: responde sem chamar a IA.
+
+        "sim" e "e leite" logo depois de anotar continuam valendo.
+        """
+        followed = await self._follow_up(entrada, contexto)
+        if followed is not None:
+            return followed
+        missed = estado is not None and estado.dados.get(_MISSED) == 1
+        return self._nothing_found(entrada, missed)
+
+    def _nothing_found(self, entrada: MensagemRecebida, missed: bool) -> list[Acao]:
+        """Orienta quem pediu algo; na segunda vez seguida, manda a ajuda.
+
+        A encaminhada não é pedido à Tehia: recebe o convite de sempre.
+        """
+        if entrada.encaminhada:
+            return [EnviarTexto(_SEM_TAREFA), self.salvar("aguardando_texto", {})]
+        if not missed:
+            return [EnviarTexto(_NOT_FOUND), self.salvar("aguardando_texto", {_MISSED: 1})]
+        if self._help_actions is None:
+            return [EnviarTexto(_DEFAULT_HELP), LimparEstado()]
+        return [*self._help_actions(), LimparEstado()]
 
     async def _revisar(
         self,
@@ -342,7 +381,8 @@ class FluxoCaptura(FluxoPorPassos):
             # Sem lista pendente: o texto é uma captura nova.
             if not isinstance(entrada, MensagemRecebida):
                 return Ok([EnviarTexto(_PEDIR_TEXTO), self.salvar("aguardando_texto", {})])
-            return Ok(await self._extrair(entrada, contexto))
+            missed = estado.dados.get(_MISSED) == 1
+            return Ok(await self._extrair(entrada, contexto, missed=missed))
         # Opção, número ou "sim": responde como na confirmação, sem IA.
         if isinstance(entrada, RespostaOpcao) or (
             isinstance(entrada, MensagemRecebida) and _resposta_curta(entrada)

@@ -3,6 +3,7 @@ from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta, timezone
 from uuid import uuid4
 
+from structlog.testing import capture_logs
 from tests.fakes.eventos import FakeEventos
 from tests.fakes.fake_configuracao import FakeConfiguracao
 from tests.fakes.fake_relogio import FakeRelogio
@@ -186,11 +187,11 @@ async def test_com_pendentes_usa_o_prompt_de_revisao_e_registra_rev_v1() -> None
     assert eventos.registrados[0].dados["prompt"] == "rev-v1"
 
 
-async def test_sem_pendentes_registra_v2() -> None:
+async def test_sem_pendentes_registra_v3() -> None:
     caso, ia, eventos = montar([Ok(VALIDO)])
     await caso.executar(USUARIO, "x")
-    assert ia.prompts[0].startswith("[extrair_tarefas v2]")
-    assert eventos.registrados[0].dados["prompt"] == "v2"
+    assert ia.prompts[0].startswith("[extrair_tarefas v3]")
+    assert eventos.registrados[0].dados["prompt"] == "v3"
 
 
 async def test_limite_na_revisao_registra_rev_v1() -> None:
@@ -224,3 +225,26 @@ async def test_captura_nova_continua_aceitando_os_itens_validos() -> None:
     assert isinstance(r, Ok)
     assert [t.descricao for t in r.valor] == ["Comprar pão"]
     assert len(ia.prompts) == 1
+
+
+async def test_tarefas_fora_do_formato_sao_registradas_a_cada_tentativa_sem_texto() -> None:
+    malformed: dict[str, object] = {"tarefas": "conteudo-privado-do-modelo"}
+    caso, _, _ = montar([Ok(malformed), Ok(malformed)])
+    with capture_logs() as logs:
+        await caso.executar(USUARIO, "texto-privado-da-pessoa")
+
+    recorded = [e for e in logs if e["event"] == "ia.fora_formato"]
+    assert [(e["codigo"], e["tentativa"]) for e in recorded] == [
+        ("tarefas_invalidas", 1),
+        ("tarefas_invalidas", 2),
+    ]
+    values = " ".join(str(v) for e in logs for v in e.values())
+    assert "privado" not in values
+
+
+async def test_tarefas_validas_nao_registram_fora_do_formato() -> None:
+    caso, _, _ = montar([Ok(VALIDO)])
+    with capture_logs() as logs:
+        await caso.executar(USUARIO, "x")
+
+    assert not any(e["event"] == "ia.fora_formato" for e in logs)

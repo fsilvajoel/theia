@@ -8,6 +8,7 @@ from tehia.shared.portas.canal import CanalPort, MensagemRecebida
 from tehia.shared.portas.crise import DetectorCrisePort
 from tehia.shared.portas.mensagens import MensagensRecebidasPort
 from tehia.shared.resultado import Err
+from tehia.shared.timings import collect_timings
 
 from .tarefas import BaixadorAudio
 from .tarefas import ProcessadorEntrada as MotorConversa
@@ -99,15 +100,20 @@ class EntregaMotor:
             if sem_crise:
                 await self._eco.executar(mensagem)
                 return
-        audio = await self._baixador.baixar(mensagem) if mensagem.tipo == "audio" else None
-        resultado = await self._motor.executar(mensagem, audio=audio)
+        with collect_timings() as timings:
+            audio = await self._baixador.baixar(mensagem) if mensagem.tipo == "audio" else None
+            resultado = await self._motor.executar(mensagem, audio=audio)
         if isinstance(resultado, Err):
             codigos = ",".join(erro.codigo for erro in resultado.erro)
             _log.error("mensagem.motor_falhou", id_externo=mensagem.id_externo, codigo=codigos)
             raise RuntimeError(f"motor falhou: {codigos}")
+        latency_ms = round((time.monotonic() - inicio) * 1000)
         _log.info(
             "mensagem.processada",
             id_externo=mensagem.id_externo,
             tipo=mensagem.tipo,
-            latencia_ms=round((time.monotonic() - inicio) * 1000),
+            latencia_ms=latency_ms,
+            # Sem marca de decisão (nada a responder), tudo foi decisão.
+            decisao_ms=latency_ms if timings.decision_ms is None else timings.decision_ms,
+            envio_ms=timings.send_ms,
         )

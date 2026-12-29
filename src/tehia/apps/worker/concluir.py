@@ -47,7 +47,7 @@ def reminded_tasks(
     return by_question
 
 
-def _pending(
+def pending_reader(
     tasks: RepositorioTarefas,
 ) -> Callable[[UsuarioId], Awaitable[list[TarefaPendente]]]:
     async def list_pending(usuario_id: UsuarioId) -> list[TarefaPendente]:
@@ -58,7 +58,7 @@ def _pending(
 
 
 def build_list_flow(tasks: RepositorioTarefas) -> ListFlow:
-    return ListFlow(_pending(tasks))
+    return ListFlow(pending_reader(tasks))
 
 
 def close_reminder_questions(questions: PerguntasPort) -> CloseQuestions:
@@ -79,7 +79,7 @@ def build_action_flows(
     fallback: Fluxo,
 ) -> tuple[UndoFlow, RemoveFlow]:
     close = close_reminder_questions(questions)
-    return UndoFlow(actions, close), RemoveFlow(_pending(tasks), actions, close, fallback)
+    return UndoFlow(actions, close), RemoveFlow(pending_reader(tasks), actions, close, fallback)
 
 
 def build_done_flow(
@@ -109,7 +109,7 @@ def build_done_flow(
         return await reminder_flow.iniciar(answer, contexto)
 
     return DoneFlow(
-        _pending(tasks),
+        pending_reader(tasks),
         completion,
         reminders.registrar_resposta,
         close_reminder_questions(questions),

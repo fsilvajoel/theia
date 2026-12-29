@@ -3,11 +3,11 @@
 import re
 import unicodedata
 from collections.abc import Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from types import MappingProxyType
-from typing import ClassVar, Final
+from typing import ClassVar, Final, Protocol, runtime_checkable
 
-from tehia.modulos.conversa.app.etapas import ConfiguracaoPort, Decisao, _iniciar
+from tehia.modulos.conversa.app.etapas import ConfiguracaoPort, Decisao, _iniciar, _tratar
 from tehia.modulos.conversa.app.registro import RegistroFluxos
 from tehia.shared.conversa.acoes import ChaveTexto, EnviarTexto
 from tehia.shared.conversa.contexto import Contexto
@@ -17,8 +17,10 @@ from tehia.shared.conversa.estado import EstadoConversa
 from tehia.shared.conversa.goal_command import parse_goal_command
 from tehia.shared.conversa.guilds import parse_guild_command
 from tehia.shared.conversa.nudge import is_send_for_me
-from tehia.shared.conversa.remove_command import parse_remove
+from tehia.shared.conversa.query_command import parse_query
+from tehia.shared.conversa.remove_command import parse_remove, parse_remove_numbers
 from tehia.shared.conversa.whatsapp_link import LINK_FLOW, parse_link_command
+from tehia.shared.ids import UsuarioId
 from tehia.shared.portas.canal import MensagemRecebida
 
 # Tabela padrão (palavra normalizada -> nome do fluxo) para a composição passar ao registro.
@@ -104,7 +106,13 @@ _CONCLUIR: Final = "concluir"
 # Fluxos que só fazem sentido para quem já se cadastrou.
 _AFTER_SIGNUP: Final = frozenset({"listar", "desfazer"})
 _REMOVE: Final = "remover"
+# Fluxos cujo estado guarda uma lista de tarefas numerada na tela.
+_NUMBERED_LISTS: Final = frozenset({_CONCLUIR, _REMOVE})
 _GUILDA: Final = "guilda"
+# Pedidos sem fluxo: recebem só um texto, sem mexer em nada.
+_QUERY_REPLIES: Final[Mapping[str, str]] = MappingProxyType(
+    {"clear_all": "conversa.limpar_tudo", "complaint": "conversa.reclamacao"}
+)
 # Comandos que só existem com a chave ligada: nome do fluxo -> chave.
 _CHAVE_DO_COMANDO: Final[Mapping[str, str]] = MappingProxyType(
     {
@@ -133,6 +141,13 @@ def normalizar_texto(texto: str) -> str:
 def normalizar_comando(texto: str) -> str:
     """Forma normalizada sem pontuação nas bordas, para comparar com a tabela."""
     return normalizar_texto(texto).strip(_PONTUACAO_BORDA)
+
+
+@runtime_checkable
+class PastDoneClaimer(Protocol):
+    """Fluxo que reconhece "paguei a luz" olhando as pendentes da pessoa."""
+
+    async def claims_past(self, text: str, user_id: UsuarioId) -> bool: ...
 
 
 @dataclass(frozen=True, slots=True)
@@ -177,16 +192,37 @@ class EtapaComando:
             if estado is not None and estado.fluxo == _CONCLUIR and not done.bare:
                 return None  # a escolha é da lista mostrada: o próprio fluxo responde
             nome = self.registro.comandos.get("fiz")
-        if (
-            nome is None
-            and registered
-            and not entrada.encaminhada
-            and self.registro.obter(_REMOVE) is not None
-            # Com uma lista a confirmar, "tira o pão" ajusta a lista, não o que já foi salvo.
-            and not (estado is not None and estado.fluxo == "captura" and "n" in estado.dados)
-            and parse_remove(entrada.texto)
-        ):
-            nome = _REMOVE
+        # Com uma lista a confirmar, "tira o pão" e "não era isso" falam dela, não do já salvo.
+        pending_list = estado is not None and estado.fluxo == "captura" and "n" in estado.dados
+        # "Mostra a lista", "apaga tudo": só de quem escreveu e já se cadastrou. Antes do
+        # remover, para "apaga tudo" não virar o nome de uma tarefa.
+        if nome is None and registered and not entrada.encaminhada:
+            query = parse_query(entrada.texto)
+            reply = None if query is None else _QUERY_REPLIES.get(query)
+            if reply is None:
+                nome = query
+            elif not pending_list:
+                return Decisao(etapa="comando", acoes=[EnviarTexto(ChaveTexto(reply))])
+        own_request = registered and not entrada.encaminhada and not pending_list
+        remover = self.registro.obter(_REMOVE)
+        if nome is None and own_request and remover is not None:
+            numbered = bool(parse_remove_numbers(entrada.texto))
+            if (
+                numbered
+                and estado is not None
+                and estado.fluxo in _NUMBERED_LISTS
+                and "n" in estado.dados
+            ):  # "remove a 2" fala da lista na tela
+                shown = replace(estado, fluxo=_REMOVE, passo="tarefa")
+                return await _tratar(remover, entrada, shown, contexto, "comando", _REMOVE)
+            if numbered or parse_remove(entrada.texto):
+                nome = _REMOVE
+        if nome is None and own_request:
+            done_flow = self.registro.obter(_CONCLUIR)
+            if isinstance(done_flow, PastDoneClaimer) and await done_flow.claims_past(
+                entrada.texto, contexto.usuario.id
+            ):
+                nome = _CONCLUIR
         if nome is None and is_send_for_me(entrada.texto):
             nome = _CUTUCADA
         if nome is None and parse_guild_command(entrada.texto) is not None:

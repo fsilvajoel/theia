@@ -54,7 +54,7 @@ class Say:
     ai: tuple[Task, ...] = ()
     forwarded: bool = False
     plan: tuple[dict[str, object], ...] = ()
-    """Ações que a IA falsa devolve ao interpretador; vazio é "nada"."""
+    """Ações que a IA falsa devolve ao interpretador; vazio é "nada" (ver ``ScriptedAI``)."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -99,11 +99,17 @@ class Case:
     """1 e 2: sem IA nova. 3: com o interpretador ligado."""
     ai_down: bool = False
     no_ai_calls: bool = False
+    flags: tuple[str, ...] = ()
+    """Chaves de configuração ligadas só neste caso."""
 
 
 @dataclass
 class ScriptedAI:
-    """Devolve as tarefas do passo atual; sem roteiro, "nenhuma tarefa"."""
+    """Devolve as tarefas do passo atual; sem roteiro, "nenhuma tarefa".
+
+    Sem plano, o interpretador recebe "nada"; se o passo tem tarefa a anotar, recebe
+    uma resposta sem ações (inválida), para a extração seguir como sem ele.
+    """
 
     answer: tuple[Task, ...] = ()
     down: bool = False
@@ -117,7 +123,8 @@ class ScriptedAI:
         if self.down:
             return Err(ErroIA(codigo="timeout", mensagem="demorou"))
         if "acoes" in json.dumps(schema):
-            return Ok({"acoes": list(self.plan) or [{"tipo": "nada"}]})
+            fallback: list[dict[str, object]] = [] if self.answer else [{"tipo": "nada"}]
+            return Ok({"acoes": list(self.plan) or fallback})
         tasks: list[object] = [
             {"descricao": t.text, "quando": t.when, "peso": t.weight} for t in self.answer
         ]
@@ -189,6 +196,7 @@ def matches(textos: Textos, key: str, reply: str) -> bool:
 CONFUSED = (
     "captura.nao_entendi",
     "captura.sem_tarefa",
+    "captura.nao_achei",
     "geral.nao_entendi",
     "geral.erro_generico",
     "conversa.ack_generico",
@@ -204,9 +212,10 @@ async def run_case(
 ) -> Outcome:
     textos = Textos.carregar()
     clock = FakeRelogio(AGORA)
-    config = FakeConfiguracao()
+    values = {flag: "true" for flag in case.flags}
     if smart:
-        config = FakeConfiguracao({"conversa_ia_ativa": "true", "conversa_ia_numeros": "*"})
+        values |= {"conversa_ia_ativa": "true", "conversa_ia_numeros": "*"}
+    config = FakeConfiguracao(values)
     ai = ScriptedAI(down=case.ai_down)
     channel = OrderedChannel()
     worker = MotorPorSessao(

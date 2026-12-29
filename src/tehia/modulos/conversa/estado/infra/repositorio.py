@@ -27,7 +27,7 @@ class RepositorioEstadoSQL(RepositorioEstado):
         modelo = resultado.scalar_one_or_none()
         if modelo is None:
             return None
-        estado = self._para_estado(modelo)
+        estado = self.para_estado(modelo)
         if estado.expirado(agora):
             return None
         return estado
@@ -91,7 +91,7 @@ class RepositorioEstadoSQL(RepositorioEstado):
         return len(apagados)
 
     @staticmethod
-    def _para_estado(modelo: EstadoConversaModelo) -> EstadoConversa:
+    def para_estado(modelo: EstadoConversaModelo) -> EstadoConversa:
         return EstadoConversa(
             usuario_id=UsuarioId(modelo.usuario_id),
             fluxo=modelo.fluxo,

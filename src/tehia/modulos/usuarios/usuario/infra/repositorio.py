@@ -35,7 +35,7 @@ class RepositorioUsuariosSQL(RepositorioUsuarios):
         modelo = resultado.scalar_one_or_none()
         if modelo is None:
             return None
-        return self._para_usuario(modelo)
+        return self.para_usuario(modelo)
 
     async def criar(self, canal: str, telefone: str, agora: datetime) -> Usuario:
         instrucao = (
@@ -67,10 +67,10 @@ class RepositorioUsuariosSQL(RepositorioUsuarios):
         modelo = resultado.scalar_one_or_none()
         if modelo is None:
             return None
-        return self._para_usuario(modelo)
+        return self.para_usuario(modelo)
 
     @staticmethod
-    def _para_usuario(modelo: UsuarioModelo) -> Usuario:
+    def para_usuario(modelo: UsuarioModelo) -> Usuario:
         return Usuario(
             id=UsuarioId(modelo.id),
             canal=modelo.canal,

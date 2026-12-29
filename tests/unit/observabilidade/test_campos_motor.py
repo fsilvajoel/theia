@@ -43,3 +43,14 @@ def test_log_mantem_campos_do_motor_e_descarta_telefone_e_texto(
     assert "+5511999999999" not in saida
     assert "oi, tudo bem?" not in saida
     assert "+5511888888888" not in saida
+
+
+def test_log_mantem_os_tempos_de_decisao_e_de_envio(capsys: pytest.CaptureFixture[str]) -> None:
+    structlog.reset_defaults()
+    configurar_logs()
+
+    structlog.get_logger().info("mensagem.processada", decisao_ms=1234, envio_ms=5678)
+
+    saida = capsys.readouterr().out
+    assert '"decisao_ms": 1234' in saida
+    assert '"envio_ms": 5678' in saida

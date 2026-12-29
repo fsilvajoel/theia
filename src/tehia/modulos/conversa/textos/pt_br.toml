@@ -14,6 +14,9 @@ qual_delas = """Qual delas? Me diga o nome e o novo horário.
 ack_agradecimento = "Por nada! Quando precisar, é só mandar."
 ack_lembrete = "Combinado. Quando terminar, é só mandar FIZ."
 deixado = "Tudo bem, deixei pra lá."
+remarcar = "Ainda não consigo mudar o horário por aqui. Mande TIRA {nome} e depois anote de novo com o novo horário."
+limpar_tudo = "Para tirar uma tarefa, mande TIRA e o nome dela. Para apagar todos os seus dados, mande APAGAR."
+reclamacao = "Desculpa, entendi errado. Se anotei algo que não devia, mande DESFAZ. Para ver o que eu faço, mande AJUDA."
 duvida_salvar = "Chegou um lembrete no meio. Para guardar a sua lista, responda SALVAR. Se você já fez \"{tarefa}\", responda FIZ."
 ack_afirmativo = "Oi! Se quiser ver o que eu faço, mande AJUDA."
 ack_generico = "Recebi, mas não sei o que fazer com isso. Para ver os comandos, mande AJUDA."
@@ -99,47 +102,47 @@ sem_vinculo = "Não há Muse ligado à sua Tehia. Se havia um código esperando,
 
 [comandos.ajuda]
 meta_diaria = "META 5: escolhe uma meta de pontos para o dia. SEM META: tira a meta."
-lista_jogo_unico = """Estes são os comandos:
-APAGAR: apaga os seus dados.
-PAUSAR: pausa os lembretes.
-VOLTAR: volta com os lembretes.
+lista_jogo_unico = """Para anotar, é só escrever: ligar pro dentista amanhã às 10h.
 LISTA: mostra as suas tarefas.
-DESFAZ: volta a última mudança.
 FIZ: marca uma tarefa como feita.
+TIRA e o nome: tira uma tarefa da lista.
+DESFAZ: volta a última mudança.
 PROGRESSO: mostra seus dias ativos.
 PESO: muda o peso de uma tarefa.
+PAUSAR e VOLTAR: param e retomam os lembretes.
 SEM RESUMO: desliga o resumo do fim do dia.
-AJUDA: mostra esta lista."""
-lista_com_desafio_jogo_unico = """Estes são os comandos:
 APAGAR: apaga os seus dados.
-PAUSAR: pausa os lembretes.
-VOLTAR: volta com os lembretes.
+AJUDA: mostra esta lista."""
+lista_com_desafio_jogo_unico = """Para anotar, é só escrever: ligar pro dentista amanhã às 10h.
 LISTA: mostra as suas tarefas.
-DESFAZ: volta a última mudança.
 FIZ: marca uma tarefa como feita.
+TIRA e o nome: tira uma tarefa da lista.
+DESFAZ: volta a última mudança.
 PROGRESSO: mostra seus dias ativos.
 DESAFIO: mostra o seu desafio e marca o dia.
 PESO: muda o peso de uma tarefa.
+PAUSAR e VOLTAR: param e retomam os lembretes.
 SEM RESUMO: desliga o resumo do fim do dia.
-AJUDA: mostra esta lista."""
-lista = """Estes são os comandos:
 APAGAR: apaga os seus dados.
-PAUSAR: pausa os lembretes.
-VOLTAR: volta com os lembretes.
-PESO: muda o peso de uma tarefa.
-LISTA: mostra as suas tarefas.
-DESFAZ: volta a última mudança.
-FIZ: marca uma tarefa como feita.
 AJUDA: mostra esta lista."""
-lista_com_desafio = """Estes são os comandos:
-APAGAR: apaga os seus dados.
-PAUSAR: pausa os lembretes.
-VOLTAR: volta com os lembretes.
-PESO: muda o peso de uma tarefa.
+lista = """Para anotar, é só escrever: ligar pro dentista amanhã às 10h.
 LISTA: mostra as suas tarefas.
-DESFAZ: volta a última mudança.
 FIZ: marca uma tarefa como feita.
+TIRA e o nome: tira uma tarefa da lista.
+DESFAZ: volta a última mudança.
+PESO: muda o peso de uma tarefa.
+PAUSAR e VOLTAR: param e retomam os lembretes.
+APAGAR: apaga os seus dados.
+AJUDA: mostra esta lista."""
+lista_com_desafio = """Para anotar, é só escrever: ligar pro dentista amanhã às 10h.
+LISTA: mostra as suas tarefas.
+FIZ: marca uma tarefa como feita.
+TIRA e o nome: tira uma tarefa da lista.
+DESFAZ: volta a última mudança.
 DESAFIO: mostra o seu desafio e marca o dia.
+PESO: muda o peso de uma tarefa.
+PAUSAR e VOLTAR: param e retomam os lembretes.
+APAGAR: apaga os seus dados.
 AJUDA: mostra esta lista."""
 
 [comandos.listar]
@@ -201,6 +204,7 @@ pedir_texto = "Tudo bem. Pode mandar de novo, do seu jeito."
 o_que_mudar = "O que você quer mudar?"
 nao_ajustei = "Não consegui ajustar agora, mas sua lista continua aqui. Pode salvar assim ou me dizer de outro jeito."
 sem_tarefa = "Oi! Me conta o que você precisa fazer, do seu jeito. Por exemplo: ligar pro dentista amanhã e comprar pão."
+nao_achei = "Não achei uma tarefa nessa mensagem. Para ver as suas, mande LISTA. Para saber o que eu faço, mande AJUDA."
 salvo = "Anotado! Deixei guardado aqui para você."
 descartado = "Tudo bem, não guardei nada."
 expirada = "Essa confirmação já passou e eu não guardei nada. Pode mandar de novo quando quiser."
@@ -270,7 +274,7 @@ dia_desafio = "Dia {dia} de 21 do desafio."
 [checkin]
 sem_tarefas = "Oi! Chegou o seu check-in do dia. O que você quer lembrar hoje? Pode mandar por texto ou áudio."
 com_tarefas = "Oi! Chegou o seu check-in do dia. Para hoje: {tarefas}. Se surgir mais alguma coisa, é só mandar."
-com_tarefas_mais = "Oi! Chegou o seu check-in do dia. Para hoje: {tarefas} e mais {quantidade}. Se surgir mais alguma coisa, é só mandar."
+com_tarefas_mais = "Oi! Chegou o seu check-in do dia. Para hoje: {tarefas} e mais {quantidade}. Para ver todas, mande LISTA. Se surgir mais alguma coisa, é só mandar."
 
 [checkin.bateria]
 pergunta_consentimento = "Posso perguntar no check-in como está sua bateria do dia (baixa, média ou cheia)? É opcional, uso só para sugerir sua meta de pontos e apago quando esta fase acabar. Você aceita?"
@@ -504,6 +508,9 @@ mudou = "Essa opção não vale mais. Mande DESAFIO para ver de novo."
 
 [turmas]
 promovido = "Abriu uma vaga na turma e ela é sua. Para começar, me mande um oi e terminamos o seu cadastro."
+
+[mensagem_perdida]
+aviso = "Perdi uma mensagem sua. Pode mandar de novo?"
 
 [web.email]
 assunto = "Seu link para entrar na Tehia"

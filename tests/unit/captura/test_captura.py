@@ -1,3 +1,4 @@
+from dataclasses import replace
 from datetime import timedelta
 
 import pytest
@@ -122,7 +123,16 @@ async def test_extracao_vazia_tambem_nao_pergunta() -> None:
     fluxo, _, _ = _fluxo(tarefas=[])
     acoes = actions_of(await fluxo.iniciar(_msg(ORIGINAL), build_context()))
     assert not any(isinstance(a, Perguntar) for a in acoes)
+    assert sent_keys(acoes) == ["captura.nao_achei"]
+
+
+@pytest.mark.asyncio
+async def test_extracao_vazia_de_encaminhada_nao_muda() -> None:
+    fluxo, _, _ = _fluxo(tarefas=[])
+    entrada = replace(_msg(ORIGINAL), encaminhada=True)
+    acoes = actions_of(await fluxo.iniciar(entrada, build_context()))
     assert sent_keys(acoes) == ["captura.sem_tarefa"]
+    assert saved_state(acoes).dados == {}
 
 
 @pytest.mark.asyncio

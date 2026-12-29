@@ -1,4 +1,4 @@
-"""Saudação, "deixa pra lá" e troca de assunto: resolvidos por código, sem prender a pessoa."""
+"""Saudação, "deixa pra lá", remarcar e troca de assunto: por código, sem prender a pessoa."""
 
 from dataclasses import dataclass
 from typing import ClassVar, Final
@@ -6,6 +6,7 @@ from typing import ClassVar, Final
 from tehia.modulos.conversa.app.etapas import ConfiguracaoPort, Decisao, _iniciar
 from tehia.modulos.conversa.app.registro import RegistroFluxos
 from tehia.shared.conversa.acoes import (
+    Acao,
     ChaveTexto,
     EnviarTexto,
     LimparEstado,
@@ -22,7 +23,9 @@ from tehia.shared.conversa.done_command import (
 )
 from tehia.shared.conversa.entrada import Entrada
 from tehia.shared.conversa.estado import LISTED, PASSIVE, EstadoConversa
+from tehia.shared.conversa.reschedule_command import parse_reschedule
 from tehia.shared.portas.canal import MensagemRecebida
+from tehia.shared.portas.tarefas import ListarPendentes
 
 _GREETINGS: Final = frozenset(
     {"oi", "oie", "ola", "opa", "bom dia", "boa tarde", "boa noite", "e ai", "eai"}
@@ -43,6 +46,8 @@ GIVE_UP: Final = frozenset(
         "nao precisa",
     }
 )
+# Negativas que só desistem da lista (depois de "fiz"): em meta, "não" é resposta.
+LIST_GIVE_UP: Final = frozenset({"nao", "nenhuma", "nenhum", "nada", "nao quero"})
 # Fluxos de que se sai falando; cadastro, apagar e ligar têm confirmação própria.
 _LEAVABLE: Final = frozenset({"captura", "concluir", "remover", "peso", "meta"})
 # Estes já respondem a "cancelar" com o texto deles.
@@ -56,6 +61,7 @@ _DONE_FLOW: Final = "concluir"
 _LIST_STEPS: Final = frozenset({"concluir", "remover"})
 _NEW_SUBJECT_WORDS: Final = 3
 _LEFT = ChaveTexto("conversa.deixado")
+_CANNOT_RESCHEDULE = ChaveTexto("conversa.remarcar")
 _HELLO = ChaveTexto("captura.sem_tarefa")
 
 
@@ -96,6 +102,26 @@ class EtapaPapo:
 
     registro: RegistroFluxos
     config: ConfiguracaoPort
+    list_pending: ListarPendentes
+
+    async def _cannot_reschedule(
+        self, entrada: MensagemRecebida, state: EstadoConversa | None, contexto: Contexto
+    ) -> Decisao | None:
+        """Vem depois do interpretador: só avisa se o nome bate com uma pendente."""
+        in_list = state is not None and state.fluxo in _LIST_STEPS
+        if entrada.encaminhada or not (in_list or is_idle(state)):
+            return None
+        request = parse_reschedule(entrada.texto)
+        if request is None:
+            return None
+        pending = await self.list_pending(contexto.usuario.id)
+        if not matching(request.words, [t.descricao for t in pending]):
+            return None
+        actions: list[Acao] = [EnviarTexto(_CANNOT_RESCHEDULE, {"nome": request.name})]
+        if in_list:
+            # A lista sai da tela: um número depois disto não pode concluir nada.
+            actions.append(LimparEstado())
+        return Decisao(etapa=self.nome, acoes=actions)
 
     async def aplicar(
         self, entrada: Entrada, estado: EstadoConversa | None, contexto: Contexto
@@ -110,13 +136,17 @@ class EtapaPapo:
         undo = self.registro.obter(_UNDO_FLOW)
         if phrase in _CANCEL_LAST and is_idle(estado) and undo is not None:
             return await _iniciar(undo, entrada, contexto, self.nome, _UNDO_FLOW)
+        warning = await self._cannot_reschedule(entrada, estado, contexto)
+        if warning is not None:
+            return warning
         if estado is None or estado.dados.get(PASSIVE) is True:
             return None
-        if (
+        desiste = (
             phrase in GIVE_UP
             and estado.fluxo in _LEAVABLE
             and not (phrase == "cancelar" and estado.fluxo in _OWN_CANCEL)
-        ):
+        ) or (phrase in LIST_GIVE_UP and estado.fluxo in _LIST_STEPS)
+        if desiste:
             return Decisao(
                 etapa=self.nome,
                 acoes=[

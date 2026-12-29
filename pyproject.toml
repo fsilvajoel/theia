@@ -121,6 +121,7 @@ ignore_imports = [
     "tehia.modulos.conversa.app.processar_entrada -> structlog",
     "tehia.modulos.cobranca.casos_de_uso.charges -> structlog",
     "tehia.modulos.captura.fluxos.captura -> structlog",
+    "tehia.modulos.captura.casos_de_uso.extrair_tarefas -> structlog",
     "tehia.modulos.cards.infra.exclusao -> sqlalchemy",
     "tehia.modulos.cobranca.infra.exclusao -> sqlalchemy",
     "tehia.modulos.cobranca.infra.repository -> sqlalchemy",

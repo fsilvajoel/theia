@@ -17,12 +17,14 @@ from tehia.shared.portas.canal import (
     RespostaOpcao,
 )
 from tehia.shared.resultado import Err, Ok, Resultado
+from tehia.shared.timings import add_send_ms, elapsed_seconds
 
 from .normalizador import normalizar
 
 _log = structlog.get_logger()
 
 _TIMEOUT_TEXTO = 5.0
+_MIN_TYPING_SECONDS = 0.5
 # O envio de imagem sobe o arquivo inteiro e demora mais que um texto.
 _TIMEOUT_IMAGEM = 30.0
 
@@ -54,14 +56,23 @@ class EvolutionCliente(CanalPort):
         if faixa is not None:
             # A Evolution mostra "digitando..." e só responde depois; o limite soma a espera.
             espera = random.uniform(*faixa)  # noqa: S311 (ritmo, não é segredo)
+            gasto = elapsed_seconds()
+            if gasto is not None:
+                # A pessoa já esperou isto; o mínimo evita rajada no canal não oficial
+                # (e nunca aumenta um ritmo configurado abaixo dele).
+                espera = max(min(espera, _MIN_TYPING_SECONDS), espera - gasto)
             corpo = {**corpo, "delay": round(espera * 1000)}
             limite += espera
-        return await self._client.post(
-            f"/message/{rota}/{self._instance}",
-            json=corpo,
-            headers={"apikey": self._api_key},
-            timeout=httpx.Timeout(limite),
-        )
+        started = time.monotonic()
+        try:
+            return await self._client.post(
+                f"/message/{rota}/{self._instance}",
+                json=corpo,
+                headers={"apikey": self._api_key},
+                timeout=httpx.Timeout(limite),
+            )
+        finally:
+            add_send_ms(round((time.monotonic() - started) * 1000))
 
     async def enviar_mensagem(self, numero: str, texto: str) -> httpx.Response:
         return await self._enviar("sendText", {"number": numero, "text": texto})

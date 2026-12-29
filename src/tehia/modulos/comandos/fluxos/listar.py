@@ -17,7 +17,7 @@ from tehia.shared.resultado import Ok, Resultado
 _EMPTY = ChaveTexto("comandos.listar.vazia")
 _LIST = ChaveTexto("comandos.listar.resumo")
 _VALIDITY: Final = timedelta(hours=1)
-_MAX_SHOWN: Final = 20
+_MAX_SHOWN: Final = 50
 
 
 def _order(task: TarefaPendente, now: datetime) -> tuple[int, datetime]:

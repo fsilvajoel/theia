@@ -56,7 +56,7 @@ class RepositorioPerguntasSQL(RepositorioPerguntas):
             select(PerguntaModelo).where(PerguntaModelo.id == pergunta_id)
         )
         modelo = resultado.scalar_one_or_none()
-        return None if modelo is None else self._para_dominio(modelo)
+        return None if modelo is None else self.para_dominio(modelo)
 
     async def abertas(self, usuario_id: UsuarioId, agora: datetime) -> list[PerguntaAberta]:
         resultado = await self._sessao.execute(
@@ -69,7 +69,7 @@ class RepositorioPerguntasSQL(RepositorioPerguntas):
             .order_by(PerguntaModelo.criada_em.desc())
             .limit(10)
         )
-        return [self._para_dominio(m) for m in resultado.scalars()]
+        return [self.para_dominio(m) for m in resultado.scalars()]
 
     async def aberta_mais_recente(
         self, usuario_id: UsuarioId, agora: datetime
@@ -85,7 +85,7 @@ class RepositorioPerguntasSQL(RepositorioPerguntas):
             .limit(1)
         )
         modelo = resultado.scalar_one_or_none()
-        return None if modelo is None else self._para_dominio(modelo)
+        return None if modelo is None else self.para_dominio(modelo)
 
     async def marcar_respondida(self, pergunta_id: PerguntaId, agora: datetime) -> bool:
         resultado = await self._sessao.execute(
@@ -142,7 +142,7 @@ class RepositorioPerguntasSQL(RepositorioPerguntas):
         )
 
     @staticmethod
-    def _para_dominio(modelo: PerguntaModelo) -> PerguntaAberta:
+    def para_dominio(modelo: PerguntaModelo) -> PerguntaAberta:
         return PerguntaAberta(
             pergunta_id=PerguntaId(modelo.id),
             usuario_id=UsuarioId(modelo.usuario_id),

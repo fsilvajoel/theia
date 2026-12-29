@@ -7,7 +7,7 @@ configuração e textos) são criados uma vez por processo.
 """
 
 import asyncio
-from collections.abc import Coroutine, Mapping, Sequence
+from collections.abc import Awaitable, Callable, Coroutine, Mapping, Sequence
 from contextvars import ContextVar
 from dataclasses import dataclass, field, replace
 from datetime import datetime
@@ -25,7 +25,6 @@ from tehia.adaptadores.banco.mensagens_recebidas import MensagensRecebidasReposi
 from tehia.adaptadores.banco.queue_health import QueueHealthSQL
 from tehia.adaptadores.banco.resumo import SqlSummaryPreference
 from tehia.adaptadores.banco.sessao import criar_engine, criar_engine_sincrono
-from tehia.adaptadores.banco.unidade_trabalho import UnidadeTrabalho
 from tehia.adaptadores.configuracao.adaptador import ConfiguracaoTabela
 from tehia.adaptadores.configuracao.armazenamento import ArmazenamentoSql
 from tehia.adaptadores.configuracao.muse import muse_config
@@ -59,7 +58,7 @@ from tehia.modulos.captura.tarefa.providers.repositorio import (
 from tehia.modulos.cards.fluxos.card import FluxoCard
 from tehia.modulos.cards.infra.repositorio import SqlCardRepository
 from tehia.modulos.cards.providers.repository import CardRepository
-from tehia.modulos.comandos.fluxos.ajuda import FluxoAjuda
+from tehia.modulos.comandos.fluxos.ajuda import FluxoAjuda, help_messages
 from tehia.modulos.comandos.fluxos.apagar import ApagarDadosUsuario, FluxoApagar
 from tehia.modulos.comandos.fluxos.concluir import DoneFlow
 from tehia.modulos.comandos.fluxos.daily_goal import DailyGoalFlow
@@ -124,7 +123,6 @@ from tehia.modulos.usuarios.usuario.infra.casos_de_uso import (
 from tehia.modulos.usuarios.usuario.infra.casos_de_uso import (
     RecordConsent as RecordConsentSQL,
 )
-from tehia.modulos.usuarios.usuario.infra.identidade import IdentidadeSQL
 from tehia.modulos.usuarios.usuario.infra.pausa import PausaSQL
 from tehia.settings import Settings
 from tehia.shared.conversa.acoes import Acao, ChaveTexto
@@ -168,6 +166,7 @@ from .concluir import (
     build_done_flow,
     build_list_flow,
     close_reminder_questions,
+    pending_reader,
     reminded_tasks,
 )
 from .consented_audio import ConsentedAudioDownloader, consent_lookup
@@ -178,7 +177,6 @@ from .guilds import GuildMessages, register_guild_messages
 from .guilds_sql import GuildMembersSQL, GuildScopesSQL
 from .interpreter import CallLog, Interpreter
 from .invites import montar_invites
-from .link_turn import conversation_stores
 from .meta import montar_fluxo_meta
 from .monitor import OperationalSignals, register_monitor
 from .muse import register_link_confirmation
@@ -189,6 +187,7 @@ from .pontos import montar_reminder_completion
 from .processador import ConsumidorMensagens, EntregaMotor, ProcessadorEco, ProcessadorMensagem
 from .queue_cleanup import register_queue_cleanup
 from .salas_avisos import register_room_notices
+from .snapshot import build_conversation_reads
 from .tarefas import (
     BaixadorAudio,
     EfeitosLembrados,
@@ -306,7 +305,12 @@ def registro_de_fluxos(portas: Portas) -> RegistroFluxos:
     )
     reminder_flow = FluxoLembrete(portas.lembretes, portas.config, portas.reminder_completion)
     single_game = portas.config.get("jogo_unico_ativo") == "true"
-    capture_flow = FluxoCaptura(portas.extrator, portas.tarefas, actions=portas.task_actions)
+    capture_flow = FluxoCaptura(
+        portas.extrator,
+        portas.tarefas,
+        actions=portas.task_actions,
+        help_actions=lambda: help_messages(portas.config),
+    )
     return RegistroFluxos(
         [
             FluxoOnboarding(
@@ -374,6 +378,7 @@ def _interpreter_stage(portas: Portas, flows: RegistroFluxos) -> EtapaInterpreta
     """Só com o núcleo de ações; a flag e a lista de números são lidas a cada mensagem."""
     done, remove = flows.obter("concluir"), flows.obter("remover")
     undo, listing, helping = flows.obter("desfazer"), flows.obter("listar"), flows.obter("ajuda")
+    capture = flows.obter("captura")
     if (
         portas.task_actions is None
         or portas.ai_calls is None
@@ -382,6 +387,7 @@ def _interpreter_stage(portas: Portas, flows: RegistroFluxos) -> EtapaInterpreta
         or not isinstance(undo, UndoFlow)
         or listing is None
         or helping is None
+        or not isinstance(capture, FluxoCaptura)
     ):
         return None
     interpreter = Interpreter(
@@ -397,6 +403,7 @@ def _interpreter_stage(portas: Portas, flows: RegistroFluxos) -> EtapaInterpreta
         undo_flow=undo,
         list_flow=listing,
         help_flow=helping,
+        capture_flow=capture,
     )
     return EtapaInterpretador(portas.config, portas.ia, interpreter)
 
@@ -430,7 +437,7 @@ def montar_roteador(
             EtapaAck(portas.perguntas),
             EtapaComando(fluxos, portas.config),
             *((interpreter,) if interpreter else ()),
-            EtapaPapo(fluxos, portas.config),
+            EtapaPapo(fluxos, portas.config, pending_reader(portas.tarefas)),
             EtapaFluxoAtivo(fluxos),
             EtapaCadastro(fluxos, portas.config),
             EtapaRegra(fluxos),
@@ -588,24 +595,31 @@ class Compartilhadas:
     link_secret: str | None = field(default=None, repr=False)
     """``WEB_SEGREDO``; só com ``LIGAR_WHATSAPP_ATIVO``."""
     erase_channel_copies: bool = False
+    refresh_config: Callable[[], Awaitable[None]] | None = None
+    """Relê fora do laço o que venceu no cache da configuração."""
 
 
-def portas_da_sessao(sessao: AsyncSession, compartilhadas: Compartilhadas) -> Portas:
+def portas_da_sessao(
+    sessao: AsyncSession, compartilhadas: Compartilhadas, *, preload: bool = True
+) -> Portas:
     """Portas de um job: adaptadores SQL sobre a mesma sessão, commit da unidade de trabalho."""
     eventos = EventosSQL(sessao)
     tarefas = RepositorioTarefasSQL(sessao)
-    estados, perguntas = conversation_stores(sessao, compartilhadas.link_secret is not None)
+    reads = build_conversation_reads(
+        sessao, compartilhadas.link_secret is not None, preload=preload
+    )
+    perguntas = reads.questions
     return Portas(
-        identidade=IdentidadeSQL(sessao),
+        identidade=reads.identity,
         transcricao=compartilhadas.transcricao,
-        repositorio_estado=estados,
+        repositorio_estado=reads.states,
         eventos=eventos,
         pausa=PausaSQL(sessao),
         perguntas=perguntas,
         canal=compartilhadas.canal,
         fila=compartilhadas.fila,
         registro=RegistroExecucaoSQL(sessao),
-        unidade_trabalho=UnidadeTrabalho(sessao),
+        unidade_trabalho=reads.unit_of_work,
         relogio=compartilhadas.relogio,
         config=compartilhadas.config,
         textos=compartilhadas.textos,
@@ -688,11 +702,17 @@ class MotorPorSessao:
         origem: Origem | None = None,
     ) -> Resultado[None, list[Erro]]:
         shared = self.compartilhadas
+        if shared.refresh_config is not None:
+            await shared.refresh_config()
+        # A transcrição leva segundos: no áudio, o estado é lido depois dela.
+        slow = isinstance(entrada, MensagemRecebida) and entrada.tipo == "audio"
         async with (
             recording_transcription(self.sessoes, shared.transcricao, shared.relogio) as recorder,
             self.sessoes() as sessao,
         ):
-            portas = portas_da_sessao(sessao, replace(shared, transcricao=recorder))
+            portas = portas_da_sessao(
+                sessao, replace(shared, transcricao=recorder), preload=not slow
+            )
             if isinstance(entrada, MensagemRecebida) and entrada.tipo == TIPO_VOTO:
                 voto = await resolver_voto(portas, entrada)
                 if voto is None:
@@ -743,6 +763,7 @@ def criar_compartilhadas(settings: Settings, relogio: RelogioPort | None = None)
         ia=ia,
         relogio=relogio_real,
         config=config,
+        refresh_config=tabela.atualizar_vencidas,
         textos=Textos.carregar(),
         extrator=ExtrairTarefas(ia, config, EventosEmBuffer(), relogio_real),
     )
@@ -808,7 +829,17 @@ def criar_worker(
     if compartilhadas is None and isinstance(partes.fila, FilaProcrastinate):
         partes.fila.usar_app(app)
     registrar_tarefas(app, motor, baixador_audio)
-    register_orphan_sweep(app, OrphanSweep(SqlOrphanStore(engine), partes.fila))
+    register_orphan_sweep(
+        app,
+        OrphanSweep(
+            SqlOrphanStore(engine),
+            partes.fila,
+            partes.canal,
+            partes.textos,
+            partes.relogio,
+            settings.ESPACAMENTO_ENVIOS_SEGUNDOS,
+        ),
+    )
     register_queue_cleanup(app, engine)
     registrar_tarefa_proativa(app, motor, partes.relogio)
 

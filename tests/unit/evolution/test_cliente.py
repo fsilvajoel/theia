@@ -1,3 +1,4 @@
+import asyncio
 import json
 
 import httpx
@@ -6,6 +7,7 @@ import pytest
 from tehia.adaptadores.evolution.cliente import EvolutionCliente
 from tehia.settings import Settings
 from tehia.shared.resultado import Err, Ok
+from tehia.shared.timings import collect_timings
 
 
 def _settings() -> Settings:
@@ -59,3 +61,21 @@ async def test_enviar_texto_retorna_erro_sem_expor_resposta_remota() -> None:
     assert isinstance(resultado, Err)
     assert resultado.erro.codigo == "canal.falha_envio"
     assert "privada" not in resultado.erro.mensagem
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("status", [201, 503])
+async def test_envio_soma_o_tempo_gasto_ao_job(status: int) -> None:
+    async def responder(requisicao: httpx.Request) -> httpx.Response:
+        await asyncio.sleep(0.02)
+        return httpx.Response(status, json={"key": {"id": "retorno-1"}})
+
+    async with httpx.AsyncClient(
+        base_url="http://evolution-test:8080",
+        transport=httpx.MockTransport(responder),
+    ) as client:
+        canal = EvolutionCliente(_settings(), client)
+        with collect_timings() as timings:
+            await canal.enviar_texto("remetente-teste@s.whatsapp.net", "oi")
+
+    assert timings.send_ms >= 15
