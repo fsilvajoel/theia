@@ -225,6 +225,9 @@ def criar_app(
     app = FastAPI(
         title="Tehia API",
         lifespan=lifespan,
+        # JSON sem Content-Type continua aceito (rotas /admin). A defesa contra escrita
+        # forjada de navegador é o ApiGuard em /api e o token Bearer em /admin.
+        strict_content_type=False,
         docs_url="/docs" if configuracoes.DOCS_ATIVOS else None,
         redoc_url="/redoc" if configuracoes.DOCS_ATIVOS else None,
         openapi_url="/openapi.json" if configuracoes.DOCS_ATIVOS else None,
