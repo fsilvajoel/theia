@@ -246,7 +246,7 @@ async def test_from_link_code_to_unlink(engine: AsyncEngine) -> None:
             assert len(queue.enfileiradas) == 1
 
             listed = await rpc(tokens.access, "tools/list", {})
-            assert len(listed.json()["result"]["tools"]) == 6
+            assert len(listed.json()["result"]["tools"]) == 9
             created = await call(tokens.access, "criar_tarefa", {"text": "ler um capítulo"})
             assert created["status"] == "created"
             entries = (await call(tokens.access, "listar_tarefas", {}))["pending"]
@@ -287,6 +287,7 @@ async def test_from_link_code_to_unlink(engine: AsyncEngine) -> None:
             ]
             assert "listar_tarefas" in names
             assert "criar_tarefa" not in names
+            assert "remover_tarefa" not in names
 
             async with sql_repository_scope(engine)() as repository:
                 assert await repository.unlink(user_id)

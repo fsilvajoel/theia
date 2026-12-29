@@ -113,7 +113,9 @@ def _muse_challenges(
     )
 
 
-def _muse_dependencies(settings: Settings, engine: AsyncEngine) -> MuseDependencies:
+def _muse_dependencies(
+    settings: Settings, engine: AsyncEngine, queue: FilaPort
+) -> MuseDependencies:
     clock = RelogioSistema()
     return MuseDependencies(
         repository=sql_repository_scope(engine),
@@ -123,7 +125,9 @@ def _muse_dependencies(settings: Settings, engine: AsyncEngine) -> MuseDependenc
         events=SqlUsageEvents(engine),
         clock=clock,
         challenges=_muse_challenges(settings, engine, clock),
-        tasks=SqlMuseTasks(engine, clock, Textos.carregar(), task_times=settings.AVISOS_WEB_ATIVOS),
+        tasks=SqlMuseTasks(
+            engine, clock, Textos.carregar(), queue, task_times=settings.AVISOS_WEB_ATIVOS
+        ),
     )
 
 
@@ -250,7 +254,7 @@ def criar_app(
     if connector is not None:
         if muse is None:
             engine = engine or criar_engine(configuracoes)
-            muse = _muse_dependencies(configuracoes, engine)
+            muse = _muse_dependencies(configuracoes, engine, fila_entrada)
         challenges = muse.challenges if configuracoes.DESAFIOS_ATIVOS else None
         muse_lifespan = _mount_muse(
             app,

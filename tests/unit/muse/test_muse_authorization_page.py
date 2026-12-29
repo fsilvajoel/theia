@@ -180,7 +180,10 @@ async def test_consent_without_challenges_does_not_mention_them(env: Env) -> Non
 
     assert "desafio" not in response.text.lower()
     assert "<li>o resumo das suas guildas.</li></ul>" in response.text
-    assert "O Muse também poderá criar tarefas e marcá-las como feitas.</p>" in response.text
+    assert (
+        "O Muse também poderá criar, remarcar, remover e marcar como feitas as suas tarefas, "
+        "e desfazer a última alteração.</p>"
+    ) in response.text
 
 
 async def test_consent_cites_challenges_and_records_its_version(challenge_env: Env) -> None:

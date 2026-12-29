@@ -5,7 +5,14 @@ from typing import ClassVar, Final
 
 from tehia.modulos.comandos.fluxos.concluir import CloseQuestions
 from tehia.modulos.comandos.fluxos.lista import reply_text
-from tehia.shared.conversa.acoes import Acao, ChaveTexto, EnviarTexto, LimparEstado
+from tehia.shared.conversa.acoes import (
+    Acao,
+    Agendar,
+    Cancelar,
+    ChaveTexto,
+    EnviarTexto,
+    LimparEstado,
+)
 from tehia.shared.conversa.contexto import Contexto
 from tehia.shared.conversa.done_command import fold
 from tehia.shared.conversa.entrada import Entrada
@@ -37,6 +44,17 @@ def _line(item: Undone, now: datetime, timezone: str) -> str:
     return f"{task.description}: voltou para {format_when(task.due, now, timezone)}"
 
 
+def reminder_changes(item: Undone, now: datetime) -> list[Agendar | Cancelar]:
+    """O que acontece com os lembretes agendados quando um item é desfeito."""
+    task = item.task
+    changes: list[Agendar | Cancelar] = []
+    if item.kind is not ActionKind.REMOVE:
+        changes.extend(cancel_future_reminders(task.id, task.touch))
+    if item.kind is not ActionKind.CREATE and task.due is not None and task.due > now:
+        changes.append(schedule_reminder(task.id, task.due, now))
+    return changes
+
+
 class UndoFlow(FluxoPorPassos):
     nome: ClassVar[str] = "desfazer"
     passos: ClassVar[dict[str, str]] = {}
@@ -66,10 +84,6 @@ class UndoFlow(FluxoPorPassos):
             return Ok([EnviarTexto(_COMPLETION), LimparEstado()])
         actions: list[Acao] = []
         for item in outcome.items:
-            task = item.task
-            if item.kind is not ActionKind.REMOVE:
-                actions.extend(cancel_future_reminders(task.id, task.touch))
-            if item.kind is not ActionKind.CREATE and task.due is not None and task.due > now:
-                actions.append(schedule_reminder(task.id, task.due, now))
+            actions.extend(reminder_changes(item, now))
         lines = "\n".join(_line(item, now, contexto.usuario.fuso) for item in outcome.items)
         return Ok([*actions, EnviarTexto(_DONE, {"resumo": lines}), LimparEstado()])

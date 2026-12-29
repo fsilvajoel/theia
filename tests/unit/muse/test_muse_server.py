@@ -33,7 +33,13 @@ from tehia.apps.api.muse.contracts import (
     MuseUser,
     NextActionOutput,
     ProgressOutput,
+    RemoveTaskOutput,
+    RemoveTaskStatus,
+    RescheduleTaskOutput,
+    RescheduleTaskStatus,
     TaskPort,
+    UndoOutput,
+    UndoStatus,
     WeightName,
 )
 from tehia.apps.api.muse.guard import RateLimiter
@@ -41,6 +47,7 @@ from tehia.apps.api.muse.server import (
     FAILURE_MESSAGE,
     FORBIDDEN_MESSAGE,
     INVALID_ARGUMENTS_MESSAGE,
+    OLD_CHANGE_CONSENT_MESSAGE,
     OLD_CONSENT_MESSAGE,
     OLD_TASK_CONSENT_MESSAGE,
     RATE_LIMITED_MESSAGE,
@@ -64,6 +71,11 @@ USER = MuseUser(
     timezone="America/Sao_Paulo",
     challenges_consented=True,
     tasks_consented=True,
+    task_changes_consented=True,
+)
+CREATE_ONLY_ACCESS = "create-only-token"
+CREATE_ONLY_USER = MuseUser(
+    user_id=UsuarioId(uuid4()), timezone="America/Sao_Paulo", tasks_consented=True
 )
 OLD_USER = MuseUser(user_id=UsuarioId(uuid4()), timezone="America/Sao_Paulo")
 
@@ -107,7 +119,12 @@ class FakeGamification(GamificationPort):
 class FakeAuthority:
     async def load_access_token(self, token: str) -> AccessToken | None:
         both = [SCOPE_READ, SCOPE_WRITE]
-        scopes = {FULL_ACCESS: both, OLD_CONSENT_ACCESS: both, READ_ACCESS: [SCOPE_READ]}.get(token)
+        scopes = {
+            FULL_ACCESS: both,
+            OLD_CONSENT_ACCESS: both,
+            CREATE_ONLY_ACCESS: both,
+            READ_ACCESS: [SCOPE_READ],
+        }.get(token)
         if scopes is None:
             return None
         return AccessToken(token=token, client_id="c", scopes=scopes, resource=CONFIG.mcp_url)
@@ -115,6 +132,8 @@ class FakeAuthority:
     async def user_for_token(self, token: str) -> MuseUser | None:
         if token == OLD_CONSENT_ACCESS:
             return OLD_USER
+        if token == CREATE_ONLY_ACCESS:
+            return CREATE_ONLY_USER
         return USER if token in (FULL_ACCESS, READ_ACCESS) else None
 
 
@@ -165,6 +184,7 @@ class FakeChallenges(ChallengePort):
 @dataclass
 class FakeTasks(TaskPort):
     created: list[tuple[UsuarioId, str, WeightName, datetime | None]] = field(default_factory=list)
+    changes: list[tuple[UsuarioId, str, UUID | None, datetime | None]] = field(default_factory=list)
 
     async def list_tasks(self, user: MuseUser) -> ListTasksOutput:
         return ListTasksOutput(message="Tarefas.")
@@ -174,6 +194,20 @@ class FakeTasks(TaskPort):
     ) -> CreateTaskOutput:
         self.created.append((user.user_id, text, weight, due))
         return CreateTaskOutput(message="Anotei.", status=CreateTaskStatus.CREATED)
+
+    async def remove_task(self, user: MuseUser, task_id: UUID) -> RemoveTaskOutput:
+        self.changes.append((user.user_id, "remover", task_id, None))
+        return RemoveTaskOutput(message="Tirei.", status=RemoveTaskStatus.REMOVED)
+
+    async def reschedule_task(
+        self, user: MuseUser, task_id: UUID, due: datetime
+    ) -> RescheduleTaskOutput:
+        self.changes.append((user.user_id, "remarcar", task_id, due))
+        return RescheduleTaskOutput(message="Ok.", status=RescheduleTaskStatus.RESCHEDULED)
+
+    async def undo_last_change(self, user: MuseUser) -> UndoOutput:
+        self.changes.append((user.user_id, "desfazer", None, None))
+        return UndoOutput(message="Desfiz.", status=UndoStatus.UNDONE)
 
 
 @asynccontextmanager
@@ -293,6 +327,72 @@ async def test_old_consent_lists_but_does_not_create_tasks() -> None:
     assert "criar_tarefa" not in names
     assert _texts(refused) == [OLD_TASK_CONSENT_MESSAGE]
     assert tasks.created == []
+
+
+_CHANGE_TOOLS = ("remover_tarefa", "remarcar_tarefa", "desfazer_alteracao")
+
+
+def _change_arguments(name: str) -> dict[str, object]:
+    if name == "desfazer_alteracao":
+        return {}
+    due = {"due": "2026-12-28T09:00:00-03:00"} if name == "remarcar_tarefa" else {}
+    return {"task_id": str(uuid4()), **due}
+
+
+async def test_change_tools_are_structured_writes() -> None:
+    tasks = FakeTasks()
+    async with running(tasks=tasks) as harness:
+        tools = {
+            tool["name"]: tool
+            for tool in (await harness.rpc("tools/list")).json()["result"]["tools"]
+        }
+        for name in _CHANGE_TOOLS:
+            await harness.call(name, _change_arguments(name))
+        read_only = [
+            await harness.call(name, _change_arguments(name), token=READ_ACCESS)
+            for name in _CHANGE_TOOLS
+        ]
+        refused = [
+            await harness.call("remover_tarefa", {"task_id": str(uuid4()), "user_id": "x"}),
+            await harness.call("remarcar_tarefa", {"task_id": str(uuid4())}),
+            await harness.call(
+                "remarcar_tarefa", {"task_id": str(uuid4()), "due": "2026-12-28T09:00:00"}
+            ),
+            await harness.call("desfazer_alteracao", {"task_id": str(uuid4())}),
+        ]
+
+    fields = [set(tools[name]["inputSchema"].get("properties", {})) for name in _CHANGE_TOOLS]
+    assert fields == [{"task_id"}, {"task_id", "due"}, set()]
+    for name in _CHANGE_TOOLS:
+        assert tools[name]["annotations"]["readOnlyHint"] is False
+        assert tools[name]["annotations"]["idempotentHint"] is True
+    assert [tools[name]["annotations"]["destructiveHint"] for name in _CHANGE_TOOLS] == [
+        True,
+        False,
+        True,
+    ]
+    assert [(user, kind) for user, kind, _, _ in tasks.changes] == [
+        (USER.user_id, "remover"),
+        (USER.user_id, "remarcar"),
+        (USER.user_id, "desfazer"),
+    ]
+    assert all(_texts(result) == [FORBIDDEN_MESSAGE] for result in read_only)
+    assert all(_texts(result) == [INVALID_ARGUMENTS_MESSAGE] for result in refused)
+
+
+@pytest.mark.parametrize("token", [OLD_CONSENT_ACCESS, CREATE_ONLY_ACCESS])
+async def test_change_tools_need_a_consent_that_cites_them(token: str) -> None:
+    tasks = FakeTasks()
+    async with running(tasks=tasks) as harness:
+        listed = await harness.rpc("tools/list", token=token)
+        refused = [
+            await harness.call(name, _change_arguments(name), token=token) for name in _CHANGE_TOOLS
+        ]
+
+    names = {tool["name"] for tool in listed.json()["result"]["tools"]}
+    assert names.isdisjoint(_CHANGE_TOOLS)
+    assert all(_texts(result) == [OLD_CHANGE_CONSENT_MESSAGE] for result in refused)
+    assert tasks.changes == []
 
 
 async def test_without_the_challenge_port_the_tools_do_not_exist() -> None:
