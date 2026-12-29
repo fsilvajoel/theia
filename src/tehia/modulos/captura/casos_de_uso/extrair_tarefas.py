@@ -16,6 +16,8 @@ from datetime import date, datetime
 from typing import Protocol
 from zoneinfo import ZoneInfo
 
+import structlog
+
 from tehia.modulos.captura.dominio.pseudonimizar import (
     VERSAO_PROMPT,
     VERSAO_PROMPT_REVISAO,
@@ -29,6 +31,8 @@ from tehia.shared.portas.eventos import EventoDominio, EventosPort
 from tehia.shared.portas.ia import CODIGO_IA_INDISPONIVEL, IAPort
 from tehia.shared.portas.relogio import RelogioPort
 from tehia.shared.resultado import Err, Ok, Resultado
+
+_log = structlog.get_logger()
 
 CHAVE_LIMITE_DIARIO = "captura.ia_limite_diario"
 LIMITE_PADRAO = 20  # suposição: Joel ainda não confirmou o valor
@@ -154,6 +158,8 @@ class ExtrairTarefas:
             if tarefas and not (pendentes and motivos):
                 resultado = Ok(tarefas)
                 break
+            # Só o código e a tentativa: os motivos podem citar o que a pessoa escreveu.
+            _log.warning("ia.fora_formato", codigo="tarefas_invalidas", tentativa=tentativas)
         await self._evento(
             _EVENTO_CUSTO,
             usuario_id,

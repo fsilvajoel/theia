@@ -17,6 +17,7 @@ from tests.fakes.pausa import FakePausa
 from tests.fakes.perguntas import FakePerguntas
 from tests.fakes.registro_execucao import FakeRegistroExecucao
 
+from tehia.modulos.conversa.app import processar_entrada
 from tehia.modulos.conversa.app.etapas import Decisao
 from tehia.modulos.conversa.app.executor import ExecutorEfeitos, ExecutorTransacional
 from tehia.modulos.conversa.app.guarda_crise import EtapaCrise
@@ -329,3 +330,21 @@ async def test_audio_without_consent_is_not_transcribed() -> None:
     assert c.canal.mensagens_enviadas == [
         (REMETENTE, Textos.carregar().textos["onboarding.audio_sem_aceite"])
     ]
+
+
+@pytest.mark.parametrize("eco", ["false", "true"])
+async def test_decisao_e_marcada_depois_do_commit_e_antes_de_enviar(
+    monkeypatch: pytest.MonkeyPatch, eco: str
+) -> None:
+    c = _montar(config={"eco_ativo": eco})
+    sent_at_mark: list[tuple[int, int]] = []
+    monkeypatch.setattr(
+        processar_entrada,
+        "mark_decided",
+        lambda: sent_at_mark.append((len(c.canal.mensagens_enviadas), c.uow.commits)),
+    )
+
+    await c.uc.executar(_msg("oi"), origem=ORIGEM)
+
+    assert sent_at_mark == [(0, 0 if eco == "true" else 1)]
+    assert len(c.canal.mensagens_enviadas) == 1

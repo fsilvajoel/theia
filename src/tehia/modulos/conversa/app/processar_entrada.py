@@ -29,6 +29,7 @@ from tehia.shared.portas.leitura_configuracao import LeituraConfiguracaoPort
 from tehia.shared.portas.relogio import RelogioPort
 from tehia.shared.portas.transcricao import TranscricaoPort
 from tehia.shared.resultado import Err, Ok, Resultado
+from tehia.shared.timings import mark_decided
 
 FLAGS: Final = ("eco_ativo", "roteamento_ia_ativo", "bateria_ativa")
 _VERDADEIROS: Final = frozenset({"1", "true", "sim", "on"})
@@ -95,16 +96,19 @@ class ProcessarEntrada:
             if not contexto.usuario.consented:
                 audio = None  # sem aceite: nada vai à transcrição nem é guardado
                 reply = ChaveTexto("onboarding.audio_sem_aceite")
+                mark_decided()
                 await self.efeitos.fase2([EnviarTexto(reply)], contexto)
                 return Ok(None)
             transcrito = await self._transcrever(audio)
             audio = None  # descartado: nunca é guardado nem repassado
             if transcrito is None:
+                mark_decided()
                 await self.efeitos.fase2([EnviarTexto(ChaveTexto("geral.audio_falhou"))], contexto)
                 return Ok(None)
             entrada = replace(entrada, tipo="texto", texto=transcrito)
 
         if isinstance(entrada, MensagemRecebida) and entrada.tipo == TIPO_MIDIA:
+            mark_decided()
             await self.efeitos.fase2([EnviarTexto(ChaveTexto("geral.midia"))], contexto)
             return Ok(None)
 
@@ -153,6 +157,7 @@ class ProcessarEntrada:
         chave = f"{contexto.id_entrada}:eco"
         if not await self.efeitos.registro.marcar(chave, contexto.agora):
             return Ok(None)
+        mark_decided()
         envio = await self.efeitos.canal.enviar_texto(contexto.usuario.destino, entrada.texto)
         if isinstance(envio, Err):
             await self.efeitos.registro.desmarcar(chave)
@@ -178,6 +183,7 @@ class ProcessarEntrada:
         except Exception:
             await self.unidade_trabalho.rollback()
             raise
+        mark_decided()
         await self.efeitos.fase2(fase2, contexto)
 
     def _flag(self, chave: str) -> bool:

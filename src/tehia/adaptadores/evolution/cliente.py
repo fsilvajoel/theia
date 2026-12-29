@@ -17,6 +17,7 @@ from tehia.shared.portas.canal import (
     RespostaOpcao,
 )
 from tehia.shared.resultado import Err, Ok, Resultado
+from tehia.shared.timings import add_send_ms
 
 from .normalizador import normalizar
 
@@ -56,12 +57,16 @@ class EvolutionCliente(CanalPort):
             espera = random.uniform(*faixa)  # noqa: S311 (ritmo, não é segredo)
             corpo = {**corpo, "delay": round(espera * 1000)}
             limite += espera
-        return await self._client.post(
-            f"/message/{rota}/{self._instance}",
-            json=corpo,
-            headers={"apikey": self._api_key},
-            timeout=httpx.Timeout(limite),
-        )
+        started = time.monotonic()
+        try:
+            return await self._client.post(
+                f"/message/{rota}/{self._instance}",
+                json=corpo,
+                headers={"apikey": self._api_key},
+                timeout=httpx.Timeout(limite),
+            )
+        finally:
+            add_send_ms(round((time.monotonic() - started) * 1000))
 
     async def enviar_mensagem(self, numero: str, texto: str) -> httpx.Response:
         return await self._enviar("sendText", {"number": numero, "text": texto})

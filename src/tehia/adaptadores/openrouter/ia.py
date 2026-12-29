@@ -31,6 +31,11 @@ PROVIDER_ZDR = {
 }
 
 
+def _log_off_format(model: str, code: str) -> None:
+    """Resposta que chegou, mas não serve: só o modelo e o código, nunca o conteúdo."""
+    _log.warning("ia.fora_formato", provedor="openrouter", modelo=model, codigo=code)
+
+
 class OpenRouterIA:
     """Adaptador da porta de IA sobre a OpenRouter.
 
@@ -64,8 +69,10 @@ class OpenRouterIA:
         resultado = self._pedir(sistema, prompt, formato_json=True)
         if isinstance(resultado, Err):
             return resultado
-        objeto = self._interpretar_objeto_json(resultado.valor)
+        modelo, conteudo = resultado.valor
+        objeto = self._interpretar_objeto_json(conteudo)
         if objeto is None:
+            _log_off_format(modelo, "json_invalido")
             return Err(
                 ErroIA(
                     codigo="json_invalido",
@@ -90,8 +97,10 @@ class OpenRouterIA:
         resultado = self._pedir(sistema, texto, formato_json=False)
         if isinstance(resultado, Err):
             return resultado
-        nome = self._extrair_intencao(resultado.valor, intencoes)
+        modelo, conteudo = resultado.valor
+        nome = self._extrair_intencao(conteudo, intencoes)
         if nome is None:
+            _log_off_format(modelo, "intencao_invalida")
             return Err(
                 ErroIA(
                     codigo="intencao_invalida",
@@ -103,7 +112,10 @@ class OpenRouterIA:
     def __repr__(self) -> str:
         return "OpenRouterIA()"
 
-    def _pedir(self, sistema: str, usuario: str, *, formato_json: bool) -> Resultado[str, ErroIA]:
+    def _pedir(
+        self, sistema: str, usuario: str, *, formato_json: bool
+    ) -> Resultado[tuple[str, str], ErroIA]:
+        """Devolve ``(modelo que respondeu, conteúdo)``."""
         modelos = list(self._cadeia())
         ultimo: Resultado[str, ErroIA] = Err(
             ErroIA(codigo="cadeia_vazia", mensagem="Nenhum modelo de IA configurado.")
@@ -111,16 +123,16 @@ class OpenRouterIA:
         inicio = time.monotonic()
         for posicao, modelo in enumerate(modelos):
             if posicao and time.monotonic() - inicio >= TEMPO_DA_CADEIA_SEGUNDOS:
-                return ultimo
+                break
             ultimo = self._pedir_ao_modelo(modelo, sistema, usuario, formato_json=formato_json)
             if isinstance(ultimo, Ok):
                 if self._estado is not None:
                     self._estado.sucesso(modelo)
-                return ultimo
+                return Ok((modelo, ultimo.valor))
             if self._estado is not None:
                 self._estado.erro(modelo, ultimo.erro.codigo)
             if not self._deve_avancar(ultimo.erro):
-                return ultimo
+                break
             if posicao + 1 < len(modelos):
                 _log.info(
                     "ia.reserva",
@@ -128,6 +140,7 @@ class OpenRouterIA:
                     modelo=modelos[posicao + 1],
                     codigo=ultimo.erro.codigo,
                 )
+        assert isinstance(ultimo, Err)  # noqa: S101 (sucesso já saiu do laço)
         return ultimo
 
     def _pedir_ao_modelo(
@@ -146,6 +159,13 @@ class OpenRouterIA:
             if codigo.startswith("http_") and codigo[5:].isdigit():
                 campos["status"] = int(codigo[5:])
             _log.warning("ia.falhou", **campos)
+        else:
+            _log.info(
+                "ia.respondida",
+                provedor="openrouter",
+                modelo=modelo,
+                latencia_ms=int((time.monotonic() - inicio) * 1000),
+            )
         return resultado
 
     def _enviar_ao_modelo(
