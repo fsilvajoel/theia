@@ -524,4 +524,58 @@ CASES: tuple[Case, ...] = (
         _TWO,
         keys=("captura.sem_tarefa",),
     ),
+    # --- acréscimo que não é tarefa (C7) ----------------------------------------
+    Case(
+        "e_os_outros_depois_de_anotar_lista",
+        "desvio",
+        (Say("comprar pão hoje", _ai(_BREAD)), Say("e os outros?")),
+        created=(_BREAD,),
+        contains=(_BREAD,),
+    ),
+    Case(
+        "e_outros_depois_de_anotar_nao_cria",
+        "desvio",
+        (Say("comprar pão hoje", _ai(_BREAD)), Say("e outros?")),
+        created=(_BREAD,),
+        keys=("captura.nao_achei",),
+    ),
+    Case(
+        "mais_tarefas_depois_de_anotar_nao_cria",
+        "desvio",
+        (Say("comprar pão hoje", _ai(_BREAD)), Say("mais tarefas")),
+        created=(_BREAD,),
+        keys=("captura.nao_achei",),
+    ),
+    Case(
+        "e_leite_com_interrogacao_nao_cria",
+        "desvio",
+        (Say("comprar pão hoje", _ai(_BREAD)), Say("e leite?")),
+        created=(_BREAD,),
+        keys=("captura.nao_achei",),
+    ),
+    # --- desistir depois de "fiz" (C7) ------------------------------------------
+    Case(
+        "fiz_e_nao_deixa_pra_la",
+        "desvio",
+        (Say("fiz"), Say("não")),
+        _TWO,
+        keys=("conversa.deixado",),
+        no_ai_calls=True,
+    ),
+    Case(
+        "fiz_e_nenhuma_deixa_pra_la",
+        "desvio",
+        (Say("fiz"), Say("nenhuma")),
+        _TWO,
+        keys=("conversa.deixado",),
+        no_ai_calls=True,
+    ),
+    Case(
+        "fiz_e_nao_quero_deixa_pra_la",
+        "desvio",
+        (Say("fiz"), Say("não quero")),
+        _TWO,
+        keys=("conversa.deixado",),
+        no_ai_calls=True,
+    ),
 )
