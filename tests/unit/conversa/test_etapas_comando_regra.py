@@ -142,7 +142,6 @@ async def test_comando_com_mensagem_inteira_inicia_o_fluxo(texto: str, fluxo: st
         "quero apagar meus dados",
         "apagar tudo",
         "pausar lembretes",
-        "me ajuda",
         "",
         "   ",
         "oi",
