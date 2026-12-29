@@ -55,7 +55,7 @@ Cada item pesa o mesmo. **No ar:** em produção e ligado. **Desligado:** códig
 | **Muse** | | |
 | Conector (OAuth e ferramentas) | Parcial | Fluxo completo testado localmente com o cliente do SDK; falta o teste real; o Cloudflare pode estar barrando (não confirmado) |
 | Criar e listar tarefas pelo Muse | No ar | Teste real a partir do Muse; criar exige conectar de novo quem já autorizou |
-| Remover, remarcar e desfazer tarefa pelo Muse | No ar | Teste real a partir do Muse; exige conectar de novo e aceitar o texto atualizado |
+| Remover, remarcar e desfazer tarefa pelo Muse | No ar | Teste real a partir do Muse; exige conectar de novo e aceitar o texto atualizado; ajustes 8.1 a 8.3 do conector pendentes |
 | **Operação e privacidade** | | |
 | Deploy automático | No ar | — |
 | Logs sem dado pessoal | No ar | Inspecionar uma amostra |
@@ -64,7 +64,7 @@ Cada item pesa o mesmo. **No ar:** em produção e ligado. **Desligado:** códig
 | Monitor externo e checagens | Desligado | URLs `MONITOR_*` vazias |
 | Termo e privacidade revisados | A fazer | Revisão jurídica |
 | Backup | A fazer | — |
-| Deploy sem queda | A fazer | Hoje há 503 por 1 a 2 minutos |
+| Deploy sem queda | A fazer | Proposta em [queda-no-deploy.md](../deploy/queda-no-deploy.md) (healthcheck mais cedo e pular deploy repetido); nada aplicado, aguarda o dono |
 | Conectores plugáveis | A fazer | [Plano](../superpowers/plans/2026-12-28-conectores-modulares.md) aceito; fora da prioridade atual |
 
 ## Conversa inteligente
@@ -125,13 +125,14 @@ Guia de ativação: [bora-junto.md](../deploy/bora-junto.md).
 - Integração de 63, 57 e 64: ruff format, mypy e import-linter (6 contratos) sem erros; 2.292 testes sem marca de integração e 463 de integração passando.
 - Portal: lint, testes e build sem erros.
 - Produção: contêineres saudáveis, sem erro nos logs logo após a subida; `/health`, `/`, `/entrar` e os metadados do Muse respondendo 200.
-- **Não testado:** Mercado Pago real, celular físico, Safari (Compartilhar), e-mail real, telas de turma e peso, novidades no WhatsApp real, Muse real (listar e criar tarefas) e meta diária no WhatsApp real.
+- **Não testado:** Mercado Pago real, celular físico, Safari (Compartilhar), e-mail real, telas de turma e peso, novidades no WhatsApp real, aceite com link do termo no WhatsApp real, Muse real (listar, criar, remover, remarcar e desfazer tarefas) e meta diária no WhatsApp real.
 
 ## O que falta
 
 Depende do dono (decisão, cadastro ou teste):
 
-1. Seguir o [roteiro com 2+ pessoas](../deploy/teste-com-varias-pessoas.md), confirmando o bot no WhatsApp e testando o Muse.
+0. Aprovar ou ajustar a proposta de [deploy sem queda](../deploy/queda-no-deploy.md). Nada foi aplicado.
+1. Seguir o [roteiro com 2+ pessoas](../deploy/teste-com-varias-pessoas.md), confirmando o bot no WhatsApp e testando o Muse (listar, criar, remover, remarcar e desfazer; quem já conectou precisa conectar de novo).
 2. Confirmar o e-mail do link de entrada; depois apagar `LOGIN_FIXO_EMAIL` e `LOGIN_FIXO_SENHA`.
 3. Decidir o horário do resumo noturno: ele (e o card dos dias 7 e 21) sai às 23h55, dentro do silêncio de 21h–8h que vale para o resumo das tarefas do portal. Depois, ligar (`FECHAMENTO_ATIVO`) e, se quiser, a área administrativa e os avisos da web.
 4. Ativar o [monitor externo](../deploy/monitor-externo.md). Sem isso ninguém é avisado de queda.
@@ -143,6 +144,11 @@ Depende do dono (decisão, cadastro ou teste):
 
 - **Conexões com o banco:** a fila abre um pool uma vez por processo; no worker ela usa o pool do próprio worker. O SQLAlchemy tem teto (`BANCO_POOL_TAMANHO` 2 e `BANCO_POOL_EXCEDENTE` 1). Teto somado: API 4 (5 com `ADMIN_API_TOKEN`) e worker 7. Falha do banco ao enfileirar vira 503.
 - **"Fiz 1" e "feito 1":** mostram a lista e pedem o número; com a lista já na tela, marcam o número.
+- **Muse (#77):** remover, remarcar e desfazer tarefa. Quem já conectou precisa conectar de novo e aceitar o texto atualizado. Não testado com Muse real.
+- **Aceite no WhatsApp (#78):** o aceite leva o link do termo, e o texto da recusa foi corrigido. Apagar na recusa e expirar cadastro abandonado dependem de decisão. Não testado no WhatsApp real.
+- **Limpeza da fila (#79):** concluídos há 7 dias e falhos há 30 saem da fila.
+- **Segurança do repositório (#80):** gitleaks, pip-audit e pnpm audit no CI. Pendente: atualizar Starlette e FastAPI em PR próprio.
+- **Testes (#81):** poda de testes andaime, com cobertura inalterada. Pendências em "Pendências técnicas e riscos".
 
 ## Pendências técnicas e riscos
 
@@ -155,8 +161,9 @@ Depende do dono (decisão, cadastro ou teste):
 - **Contas web e WhatsApp são separadas** enquanto `LIGAR_WHATSAPP_ATIVO` estiver desligada.
 - **Mensagem sem job:** o worker devolve à fila, a cada minuto, a mensagem gravada que ficou sem job (entre 1 e 30 min de idade). Acima de 30 min (worker parado) ela não é respondida: fica o erro `mensagem.sem_job_vencida` no log e é apagada depois de 24 h. A recuperada pode ser respondida depois de mensagens mais novas da mesma conversa.
 - **Limpeza da fila:** de hora em hora saem os jobs concluídos ou cancelados há mais de 7 dias e os falhos ou abortados há mais de 30 (`clean_old_jobs`); pendentes e em execução nunca.
-- **Contêineres sem root:** API, worker, migração e portal. `evolution`, `evolution-db` e `redis` seguem como vêm da imagem oficial; a `evolution` roda como root e tem volume gravado como root, então trocar o usuário pede migrar o volume.
-- **Dependências com aviso:** Starlette 0.46 (presa pelo FastAPI 0.115) é a principal; o workflow `seguranca` roda gitleaks, `pip-audit` e `pnpm audit`, e as exceções justificadas estão em `scripts/auditar_dependencias.sh`. Atualizar para FastAPI ≥ 0.133 pede ajustar testes (o cliente de teste vira `httpx2`).
+- **Contêineres sem root:** API, worker, migração, webhook da Evolution (`evolution-webhook`) e portal. `evolution`, `evolution-db` e `redis` seguem como vêm da imagem oficial; a `evolution` roda como root e tem volume gravado como root, então trocar o usuário pede migrar o volume.
+- **Dependências com aviso:** Starlette 0.46 (presa pelo FastAPI 0.115) é a principal, e os avisos alcançam o OAuth do Muse; a atualização sai em PR próprio, ainda não feito. O workflow `seguranca` roda gitleaks, `pip-audit` e `pnpm audit`, e as exceções justificadas estão em `scripts/auditar_dependencias.sh`. Atualizar para FastAPI ≥ 0.133 pede ajustar testes (o cliente de teste vira `httpx2`).
+- **Cobertura e testes:** `scripts/checar_cobertura.py` imprime 0,0% em todas as camadas; `pytest -n` falha na coleta por causa dos ids aleatórios.
 - **Termo e privacidade:** [rascunho](../legal/termo-de-uso.md) sem revisão jurídica.
 - **WhatsApp não oficial** (banimento derruba o canal) e **servidor em casa** (queda de luz ou internet; lembretes são recuperados até 2 h).
 
