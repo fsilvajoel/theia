@@ -32,7 +32,7 @@ Ligue uma de cada vez, na ordem, conferindo se `api` e `worker` sobem.
 | `NUMERO_TEHIA` | Botão "Abrir a conversa" no portal | O número da Tehia (DDI e DDD) |
 | `LIGAR_WHATSAPP_ATIVO=true` | Mesma conta no portal e no WhatsApp. **Juntar contas não tem volta** | Cada pessoa com o próprio WhatsApp |
 | `AVISOS_WEB_ATIVOS=true` | Horário na tarefa do portal e avisos no WhatsApp (exige a anterior) | WhatsApp pareado |
-| `FECHAMENTO_ATIVO=true` | Resumo do fim do dia no WhatsApp | WhatsApp pareado |
+| `FECHAMENTO_ATIVO=true` | Resumo do fim do dia no WhatsApp, às 23h55 | WhatsApp pareado |
 | `SMTP_HOST`, `SMTP_PORTA`, `SMTP_USUARIO`, `SMTP_SENHA`, `EMAIL_REMETENTE` | Entrar por link no e-mail e o aviso "alguém começou" | Provedor de e-mail com SPF e DKIM. Porta 587 (STARTTLS) ou 465 |
 | `ADMIN_WEB_EMAILS` e `ADMIN_TOTP_SECRET` | Área administrativa | Aplicativo autenticador ([admin-ia.md](admin-ia.md)) |
 | `CONVERSA_IA_ATIVA=true` e `CONVERSA_IA_NUMEROS` | IA que entende frases livres no WhatsApp | Chave da OpenRouter (custo por uso). Comece só pelo seu número |

@@ -98,6 +98,20 @@ class RepositorioPerguntasSQL(RepositorioPerguntas):
         await self._sessao.commit()
         return marcada
 
+    async def has_closed(self, user_id: UsuarioId, now: datetime, *, flow: str) -> bool:
+        """Há pergunta deste fluxo já encerrada e ainda dentro da validade."""
+        result = await self._sessao.execute(
+            select(PerguntaModelo.id)
+            .where(
+                PerguntaModelo.usuario_id == user_id,
+                PerguntaModelo.fluxo == flow,
+                PerguntaModelo.respondida_em.is_not(None),
+                PerguntaModelo.expira_em > now,
+            )
+            .limit(1)
+        )
+        return result.first() is not None
+
     async def close_open_by_flow(self, user_id: UsuarioId, flow: str, now: datetime) -> int:
         """Encerra as perguntas abertas de um fluxo. Sem commit: é de quem chama."""
         result = await self._sessao.execute(

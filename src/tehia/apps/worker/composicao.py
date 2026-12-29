@@ -78,7 +78,7 @@ from tehia.modulos.conversa.app.etapa_comando import (
 )
 from tehia.modulos.conversa.app.etapa_ia import EtapaIA
 from tehia.modulos.conversa.app.etapa_interpretador import EtapaInterpretador
-from tehia.modulos.conversa.app.etapa_opcao import EtapaOpcao
+from tehia.modulos.conversa.app.etapa_opcao import ClosedReminder, EtapaOpcao
 from tehia.modulos.conversa.app.etapa_papo import EtapaPapo
 from tehia.modulos.conversa.app.etapa_proativo import EtapaProativo
 from tehia.modulos.conversa.app.etapa_regra import EtapaRegra
@@ -107,6 +107,7 @@ from tehia.modulos.guildas.providers.repository import GuildRepository
 from tehia.modulos.lembretes.fluxos.lembrete import FluxoLembrete
 from tehia.modulos.muse.infra.repository import SqlMuseRepository
 from tehia.modulos.muse.providers.repository import MuseRepository
+from tehia.modulos.perguntas.pergunta.infra.repositorio import RepositorioPerguntasSQL
 from tehia.modulos.pontuacao.casos_de_uso.bateria import BateriaCasoDeUso
 from tehia.modulos.pontuacao.fluxos.bateria import FluxoBateria, FluxoConsentimentoBateria
 from tehia.modulos.pontuacao.fluxos.revogar_bateria import FluxoRevogarBateria
@@ -123,6 +124,7 @@ from tehia.shared.conversa.acoes import Acao, ChaveTexto
 from tehia.shared.conversa.contexto import Contexto
 from tehia.shared.conversa.entrada import Entrada
 from tehia.shared.conversa.maquina import FluxoPorPassos
+from tehia.shared.conversa.open_reminders import REMINDER_FLOW
 from tehia.shared.erros import Erro
 from tehia.shared.ids import UsuarioId
 from tehia.shared.portas.canal import CanalPort, MensagemRecebida, RespostaOpcao
@@ -240,6 +242,8 @@ class Portas:
     task_actions: TaskActionsPort | None = None
     """Núcleo de ações; sem ele não há salvar direto nem "desfaz"."""
     ai_calls: CallLog | None = None
+    closed_reminder: ClosedReminder | None = None
+    """Sem ela, um número a um lembrete resolvido em outro lugar segue o caminho normal."""
 
 
 class _DetectorCriseAdaptado:
@@ -404,7 +408,12 @@ def montar_roteador(
         etapas=[
             EtapaCrise(detector or detector_padrao()),
             EtapaProativo(fluxos),
-            EtapaOpcao(fluxos, portas.perguntas, reminded_tasks(portas.tarefas)),
+            EtapaOpcao(
+                fluxos,
+                portas.perguntas,
+                reminded_tasks(portas.tarefas),
+                portas.closed_reminder,
+            ),
             EtapaAck(portas.perguntas),
             EtapaComando(fluxos, portas.config),
             *((interpreter,) if interpreter else ()),
@@ -609,6 +618,7 @@ def portas_da_sessao(sessao: AsyncSession, compartilhadas: Compartilhadas) -> Po
         daily_goals=SqlDailyGoal(sessao),
         task_actions=TaskActions(tarefas, UndoJournalSQL(sessao)),
         ai_calls=CallLog(sessao),
+        closed_reminder=partial(RepositorioPerguntasSQL(sessao).has_closed, flow=REMINDER_FLOW),
         invites=montar_invites(sessao),
         bateria=montar_bateria(sessao),
         cards=SqlCardRepository(sessao),
