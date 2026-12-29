@@ -5,6 +5,7 @@ from tehia.modulos.muse.dominio.credentials import (
     CONSENT_VERSION_CHALLENGES,
     LINK_CODE_ALPHABET,
     covers_challenges,
+    covers_task_changes,
     covers_task_creation,
     digest,
     generate_link_code,
@@ -31,18 +32,21 @@ def test_digest_depends_on_secret_and_hides_value() -> None:
 
 
 @pytest.mark.parametrize(
-    ("version", "challenges", "creation"),
+    ("version", "challenges", "creation", "changes"),
     [
-        ("2026-12-27", False, False),
-        ("2026-12-28", True, False),
-        (CONSENT_VERSION, False, True),
-        (CONSENT_VERSION_CHALLENGES, True, True),
+        ("2026-12-27", False, False, False),
+        ("2026-12-28", True, False, False),
+        ("2026-12-29", False, True, False),
+        ("2026-12-29-desafios", True, True, False),
+        (CONSENT_VERSION, False, True, True),
+        (CONSENT_VERSION_CHALLENGES, True, True, True),
         # Versão desconhecida não libera nada.
-        ("2027-01-01", False, False),
+        ("2027-01-01", False, False, False),
     ],
 )
 def test_each_consent_version_covers_only_what_its_text_said(
-    version: str, challenges: bool, creation: bool
+    version: str, challenges: bool, creation: bool, changes: bool
 ) -> None:
     assert covers_challenges(version) is challenges
     assert covers_task_creation(version) is creation
+    assert covers_task_changes(version) is changes

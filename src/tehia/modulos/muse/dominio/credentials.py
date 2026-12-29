@@ -22,13 +22,17 @@ REFRESH_TOKEN_TTL: Final = timedelta(days=30)
 
 # Muda quando o texto do aceite mudar; fica gravada no vínculo. Cada versão nova entra nos
 # conjuntos abaixo conforme o que o texto dela cita: é isso que libera as ferramentas.
-CONSENT_VERSION: Final = "2026-12-29"
+CONSENT_VERSION: Final = "2026-12-29-tarefas"
 # Texto que também cita os desafios; só com ``DESAFIOS_ATIVOS``.
-CONSENT_VERSION_CHALLENGES: Final = "2026-12-29-desafios"
+CONSENT_VERSION_CHALLENGES: Final = "2026-12-29-tarefas-desafios"
 
-_WITH_CHALLENGES: Final = frozenset({"2026-12-28", CONSENT_VERSION_CHALLENGES})
+_WITH_CHALLENGES: Final = frozenset(
+    {"2026-12-28", "2026-12-29-desafios", CONSENT_VERSION_CHALLENGES}
+)
+# Só estes textos falam em remover, remarcar e desfazer.
+_WITH_TASK_CHANGES: Final = frozenset({CONSENT_VERSION, CONSENT_VERSION_CHALLENGES})
 # Aceites antigos não falam em criar tarefas.
-_WITH_TASK_CREATION: Final = frozenset({CONSENT_VERSION, CONSENT_VERSION_CHALLENGES})
+_WITH_TASK_CREATION: Final = _WITH_TASK_CHANGES | {"2026-12-29", "2026-12-29-desafios"}
 
 
 def covers_challenges(consent_version: str) -> bool:
@@ -39,6 +43,11 @@ def covers_challenges(consent_version: str) -> bool:
 def covers_task_creation(consent_version: str) -> bool:
     """O aceite gravado diz que o Muse cria tarefas?"""
     return consent_version in _WITH_TASK_CREATION
+
+
+def covers_task_changes(consent_version: str) -> bool:
+    """O aceite gravado diz que o Muse remove, remarca e desfaz?"""
+    return consent_version in _WITH_TASK_CHANGES
 
 
 def normalize_link_code(typed: str) -> str | None:

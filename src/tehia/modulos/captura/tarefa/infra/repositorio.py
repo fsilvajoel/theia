@@ -151,6 +151,16 @@ class RepositorioTarefasSQL(
     async def set_due(
         self, user_id: UsuarioId, task_id: TarefaId, due: datetime | None, touch: int | None
     ) -> bool:
+        values: dict[str, datetime | int | None] = {
+            "quando": due,
+            "lembrete_toque": touch,
+            "lembrete_em": None,
+            "lembrete_respondido_em": None,
+            "lembrete_recuperacao_em": None,
+        }
+        # Toques do zero: a varredura das tarefas da web pode avisar no horário novo.
+        if touch is None:
+            values["aviso_hora_em"] = None
         result = await self._sessao.execute(
             update(TarefaModelo)
             .where(
@@ -158,13 +168,7 @@ class RepositorioTarefasSQL(
                 TarefaModelo.usuario_id == user_id,
                 TarefaModelo.status == StatusTarefa.PENDENTE.value,
             )
-            .values(
-                quando=due,
-                lembrete_toque=touch,
-                lembrete_em=None,
-                lembrete_respondido_em=None,
-                lembrete_recuperacao_em=None,
-            )
+            .values(values)
             .returning(TarefaModelo.id)
         )
         return result.scalar_one_or_none() is not None

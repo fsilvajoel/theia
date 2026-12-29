@@ -16,6 +16,7 @@ from tehia.modulos.captura.tarefa.dominio.tarefa import NovaTarefa, Origem, Tare
 from tehia.modulos.captura.tarefa.infra.repositorio import RepositorioTarefasSQL
 from tehia.modulos.conversa.textos.carregador import Textos
 from tehia.shared.ids import UsuarioId
+from tests.fakes.fake_fila import FakeFila
 
 from .test_end_to_end import _settings, create_person, delete_person
 
@@ -48,7 +49,7 @@ async def people(engine: AsyncEngine) -> AsyncIterator[tuple[MuseUser, MuseUser]
 
 
 def _tasks(engine: AsyncEngine, *, task_times: bool = True) -> SqlMuseTasks:
-    return SqlMuseTasks(engine, _Clock(), Textos.carregar(), task_times=task_times)
+    return SqlMuseTasks(engine, _Clock(), Textos.carregar(), FakeFila(), task_times=task_times)
 
 
 async def _stored(engine: AsyncEngine, user_id: UsuarioId) -> int:

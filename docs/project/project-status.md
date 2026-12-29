@@ -4,7 +4,7 @@ Fonte única do status. Os outros documentos apontam para cá. Atualizar a cada 
 
 ## Resumo
 
-- **No ar:** WhatsApp (cadastro, captura, comandos, lembretes, conversa fases 0 a 2; a IA que interpreta está pronta e desligada), jogo (dias ativos, peso, coringa e resgate, turma com ranking), portal com desafios e salas, conector do Muse ligado, com listar e criar tarefas (sem teste real), deploy automático e logs sem dado pessoal. Banco na migração `0042_versao_termo`.
+- **No ar:** WhatsApp (cadastro, captura, comandos, lembretes, conversa fases 0 a 2; a IA que interpreta está pronta e desligada), jogo (dias ativos, peso, coringa e resgate, turma com ranking), portal com desafios e salas, conector do Muse ligado, com listar, criar, remover, remarcar e desfazer tarefas (sem teste real), deploy automático e logs sem dado pessoal. Banco na migração `0042_versao_termo`.
 - **Construído:** 79% do escopo listado abaixo. **Em uso:** 41%.
 - **Portal:** https://tehia.fsilvajoel.com.br
 - **Entrada:** conta do dono por e-mail e senha definidos no Coolify. Contas de teste extras por `LOGIN_CONTAS_TESTE` (vazia por padrão; [roteiro com 2+ pessoas](../deploy/teste-com-varias-pessoas.md)). O SMTP está preenchido; o envio real do link ainda não foi confirmado (localmente o fluxo funciona de ponta a ponta).
@@ -55,6 +55,7 @@ Cada item pesa o mesmo. **No ar:** em produção e ligado. **Desligado:** códig
 | **Muse** | | |
 | Conector (OAuth e ferramentas) | Parcial | Fluxo completo testado localmente com o cliente do SDK; falta o teste real; o Cloudflare pode estar barrando (não confirmado) |
 | Criar e listar tarefas pelo Muse | No ar | Teste real a partir do Muse; criar exige conectar de novo quem já autorizou |
+| Remover, remarcar e desfazer tarefa pelo Muse | No ar | Teste real a partir do Muse; exige conectar de novo e aceitar o texto atualizado |
 | **Operação e privacidade** | | |
 | Deploy automático | No ar | — |
 | Logs sem dado pessoal | No ar | Inspecionar uma amostra |
