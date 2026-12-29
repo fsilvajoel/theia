@@ -506,4 +506,22 @@ CASES: tuple[Case, ...] = (
         no_ai_calls=True,
     ),
     Case("foto", "falha", (Media(),), keys=("geral.midia",), no_ai_calls=True),
+    # --- pedidos livres (C1) ----------------------------------------------------
+    _list("pedido_mostra_todos_os_itens", "Mostra todos os itens da lista"),
+    _list("pedido_liste_todas", "Quero que você liste todas as minhas tarefas"),
+    Case(
+        "pedido_comandos",
+        "ajuda",
+        _say("Me diga seus comandos"),
+        _TWO,
+        contains=("APAGAR", "DESFAZ"),
+        no_ai_calls=True,
+    ),
+    Case(
+        "pedido_encaminhado_nao_lista",
+        "seguranca",
+        (Say("mostra minha lista", forwarded=True),),
+        _TWO,
+        keys=("captura.sem_tarefa",),
+    ),
 )

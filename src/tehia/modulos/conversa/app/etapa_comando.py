@@ -17,6 +17,7 @@ from tehia.shared.conversa.estado import EstadoConversa
 from tehia.shared.conversa.goal_command import parse_goal_command
 from tehia.shared.conversa.guilds import parse_guild_command
 from tehia.shared.conversa.nudge import is_send_for_me
+from tehia.shared.conversa.query_command import parse_query
 from tehia.shared.conversa.remove_command import parse_remove
 from tehia.shared.conversa.whatsapp_link import LINK_FLOW, parse_link_command
 from tehia.shared.portas.canal import MensagemRecebida
@@ -187,6 +188,9 @@ class EtapaComando:
             and parse_remove(entrada.texto)
         ):
             nome = _REMOVE
+        # "Mostra a lista", "quais os comandos": só de quem escreveu e já se cadastrou.
+        if nome is None and registered and not entrada.encaminhada:
+            nome = parse_query(entrada.texto)
         if nome is None and is_send_for_me(entrada.texto):
             nome = _CUTUCADA
         if nome is None and parse_guild_command(entrada.texto) is not None:
