@@ -16,7 +16,6 @@ Dá para fazer sem depender de ninguém.
 - **desafio-ano-novo-2027** (3.5, 4.1, 9.1–9.4): não há `planos` nem `pode()`. A migração de `pontos_eventos`, `dias` e `sequencias` já existe (`0007_pontuacao`), mas falta aplicar e reverter em banco de teste.
 - **bateria-sugestao-atividades** (3–6, exceto o que depende do dono): falta teste de bateria não informada, de captura de log, de resíduo no encerramento e o `make verificar`.
 - **conector-muse-gamificacao** (8.1 a 8.3): falta guardar o id da tarefa na pergunta de lembrete (8.1), não gravar evento de uso após `APAGAR` (8.2) e fazer só a primeira conclusão simultânea responder "feito", com as demais "já estava marcada" (8.3).
-- **Scripts de teste** (#81): `scripts/checar_cobertura.py` imprime 0,0% em todas as camadas, e `pytest -n` falha na coleta por causa dos ids aleatórios.
 - **Itens de ensaio local** (deploy-coolify-go-live 1.3–1.5, deploy-migracao-supabase 1–4, deploy-smoke-teste-ambiente 2, deploy-runbook-operacao 4, deploy-doc-coolify-atualizar 1–5): podem ser feitos no dev, sem produção.
 
 ## Precisa do dono

@@ -3,7 +3,7 @@
 from collections.abc import Iterator
 from dataclasses import dataclass, field, replace
 from datetime import UTC, date, datetime, timedelta
-from uuid import UUID, uuid4
+from uuid import UUID
 
 import pytest
 from fastapi.testclient import TestClient
@@ -31,7 +31,7 @@ from tehia.settings import Settings
 from tehia.shared.assuntos import Topic
 from tehia.shared.ids import UsuarioId
 
-ID = str(uuid4())
+ID = "7f1c2a9e-4b3d-4c8a-9e21-5d6f0a1b2c3d"
 NOT_FOUND = (404, {"code": "nao_encontrado"})
 VIEW = RoomView(
     topic=Topic.READING,

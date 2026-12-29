@@ -10,5 +10,6 @@ verificar:
 
 cobertura:
 	uv run pytest -m "not integracao" -n auto --cov --cov-report= -p no:cacheprovider
-	uv run coverage combine
 	uv run coverage report
+	uv run coverage json
+	uv run python scripts/checar_cobertura.py

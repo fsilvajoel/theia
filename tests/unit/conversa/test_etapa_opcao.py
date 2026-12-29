@@ -269,7 +269,7 @@ async def test_voto_em_pergunta_expirada_e_ignorado() -> None:
     assert fluxo.tratar_chamadas == []
 
 
-@pytest.mark.parametrize("opcao_id", ["nao-e-uuid", str(uuid4()), ""])
+@pytest.mark.parametrize("opcao_id", ["nao-e-uuid", "00000000-0000-4000-8000-000000000000", ""])
 async def test_voto_de_pergunta_desconhecida_e_ignorado(opcao_id: str) -> None:
     perguntas = FakePerguntas()
     await _pergunta(perguntas)
