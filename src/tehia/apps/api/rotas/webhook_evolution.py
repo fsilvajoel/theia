@@ -6,12 +6,15 @@ from fastapi import APIRouter, Header, HTTPException, Request
 
 from tehia.adaptadores.evolution.normalizador import normalizar, origem_voto
 from tehia.shared.portas.canal import TIPO_MIDIA, Ignorada, MensagemRecebida, RespostaOpcao
-from tehia.shared.portas.fila import chave_lock_conversa
+from tehia.shared.portas.fila import (
+    TAREFA_MENSAGEM_RECEBIDA,
+    chave_lock_conversa,
+    chave_unica_mensagem,
+)
 from tehia.shared.portas.mensagens import TIPO_VOTO
 from tehia.shared.resultado import Err
 
 router = APIRouter()
-NOME_TAREFA = "tehia.adaptadores.procrastinate.tarefas.processar_mensagem"
 
 
 @router.post("/evolution")
@@ -39,9 +42,9 @@ async def webhook_evolution(
 
     fila = request.app.state.fila
     resultado = await fila.enfileirar(
-        NOME_TAREFA,
+        TAREFA_MENSAGEM_RECEBIDA,
         {"mensagem_id": mensagem.id_externo},
-        queueing_lock=f"evolution:{mensagem.id_externo}",
+        queueing_lock=chave_unica_mensagem(mensagem.canal, mensagem.id_externo),
         lock=chave_lock_conversa(mensagem.canal, mensagem.remetente),
     )
     if isinstance(resultado, Err):

@@ -33,6 +33,7 @@ from tehia.apps.worker.composicao import (
 )
 from tehia.apps.worker.fechamento import NOME_TAREFA_FECHAMENTO
 from tehia.apps.worker.guilds import TASK_NAME
+from tehia.apps.worker.orphan_messages import TASK_NAME as ORPHAN_TASK_NAME
 from tehia.apps.worker.processador import EntregaMotor, ProcessadorEco
 from tehia.apps.worker.tarefas import (
     NOME_TAREFA,
@@ -253,6 +254,7 @@ def test_criar_worker_registra_todas_as_tarefas_sem_tocar_a_rede() -> None:
         NOME_TAREFA_CARDS,
         TASK_NAME,
         PROMOTION_TASK_NAME,
+        ORPHAN_TASK_NAME,
     } <= set(app.tasks)
     periodicas = [p.task.name for p in app.periodic_registry.periodic_tasks.values()]
     assert sorted(periodicas) == sorted(
@@ -264,6 +266,7 @@ def test_criar_worker_registra_todas_as_tarefas_sem_tocar_a_rede() -> None:
             NOME_TAREFA_CARDS,
             TASK_NAME,
             PROMOTION_TASK_NAME,
+            ORPHAN_TASK_NAME,
         ]
     )
 

@@ -144,7 +144,7 @@ Depende do dono (decisão, cadastro ou teste):
 - **Backup:** não há nada no repositório (adiado pelo dono).
 - **Limpeza de 30 dias das mensagens guardadas na Evolution** (decisão 6): código pronto, desligado até o dono ativar (`EVOLUTION_LIMPEZA_ATIVA`, [checklist](../deploy/checklist-coolify.md), seção 4.2). RLS em todas as tabelas está no ar (migração `0036_rls`).
 - **Contas web e WhatsApp são separadas** enquanto `LIGAR_WHATSAPP_ATIVO` estiver desligada.
-- **Mensagem sem job:** se o enfileiramento falha, ela fica em `mensagens_pendentes` e só volta à fila se a Evolution reenviar o webhook; depois de 24 h é apagada.
+- **Mensagem sem job:** o worker devolve à fila, a cada minuto, a mensagem gravada que ficou sem job (entre 1 e 30 min de idade). Acima de 30 min (worker parado) ela não é respondida: fica o erro `mensagem.sem_job_vencida` no log e é apagada depois de 24 h. A recuperada pode ser respondida depois de mensagens mais novas da mesma conversa.
 - **Contêiner da aplicação** roda como root (`Dockerfile` sem `USER`).
 - **Termo e privacidade:** [rascunho](../legal/termo-de-uso.md) sem revisão jurídica.
 - **WhatsApp não oficial** (banimento derruba o canal) e **servidor em casa** (queda de luz ou internet; lembretes são recuperados até 2 h).
