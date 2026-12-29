@@ -125,7 +125,7 @@ _MAX_TASKS: Final = 10
 _APPEND_BLOCKERS: Final = frozenset(
     "hoje amanha agora depois tarde cedo noite manha semana mes dia as ate antes "
     "segunda terca quarta quinta sexta sabado domingo muda troca tira apaga remove "
-    "nao mudar salvar salva".split()
+    "nao mudar salvar salva outros outras resto tarefas itens lista comandos".split()
 )
 
 
@@ -133,7 +133,11 @@ def _appended(entrada: MensagemRecebida) -> str | None:
     """O item de uma mensagem curta do tipo "e leite"; senão ``None``."""
     if entrada.encaminhada:
         return None
-    found = _APPEND.fullmatch(entrada.texto.strip().rstrip(".!"))
+    texto = entrada.texto.strip()
+    # Pergunta ("e os outros?") não é item: nunca vira tarefa.
+    if texto.endswith("?"):
+        return None
+    found = _APPEND.fullmatch(texto.rstrip(".!"))
     if found is None:
         return None
     item = found.group(1).strip()
