@@ -99,6 +99,8 @@ class Case:
     """1 e 2: sem IA nova. 3: com o interpretador ligado."""
     ai_down: bool = False
     no_ai_calls: bool = False
+    flags: tuple[str, ...] = ()
+    """Chaves de configuração ligadas só neste caso."""
 
 
 @dataclass
@@ -210,9 +212,10 @@ async def run_case(
 ) -> Outcome:
     textos = Textos.carregar()
     clock = FakeRelogio(AGORA)
-    config = FakeConfiguracao()
+    values = {flag: "true" for flag in case.flags}
     if smart:
-        config = FakeConfiguracao({"conversa_ia_ativa": "true", "conversa_ia_numeros": "*"})
+        values |= {"conversa_ia_ativa": "true", "conversa_ia_numeros": "*"}
+    config = FakeConfiguracao(values)
     ai = ScriptedAI(down=case.ai_down)
     channel = OrderedChannel()
     worker = MotorPorSessao(

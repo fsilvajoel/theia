@@ -1,6 +1,16 @@
 """Conversas inventadas, com estado inicial, mensagens e resultado esperado."""
 
 from tests.integracao.conversa_conjunto.harness import Case, Media, Remind, Say, Task, Vote
+from tests.integracao.conversa_conjunto.phrases import (
+    CHALLENGE_REQUESTS,
+    CLEAR_ALL_REQUESTS,
+    COMPLAINTS,
+    HELP_REQUESTS,
+    LIST_REQUESTS,
+    PAUSE_REQUESTS,
+    PROGRESS_REQUESTS,
+    TASKS,
+)
 
 _DENTIST = "Ligar pro dentista"
 _BREAD = "Comprar pão"
@@ -80,6 +90,65 @@ def _reminded(
 
 
 _OPEN_LIST = (Say("fiz"),)
+
+
+def _request(
+    group: str,
+    text: str,
+    keys: tuple[str, ...] = (),
+    contains: tuple[str, ...] = (),
+    lacks: tuple[str, ...] = (),
+    flags: tuple[str, ...] = (),
+) -> Case:
+    """Frase do Anexo B resolvida por código: não mexe nas tarefas nem chama a IA."""
+    return Case(
+        f"anexo_b: {text}",
+        group,
+        _say(text),
+        _TWO,
+        keys=keys,
+        contains=contains,
+        lacks=lacks,
+        flags=flags,
+        no_ai_calls=True,
+    )
+
+
+_ANNEX_B: tuple[Case, ...] = (
+    *(_request("anexo_b_listar", t, contains=_TWO) for t in LIST_REQUESTS),
+    *(_request("anexo_b_ajuda", t, contains=("APAGAR", "DESFAZ")) for t in HELP_REQUESTS),
+    *(
+        _request("anexo_b_pontos", t, contains=("dias ativos",), flags=("jogo_unico_ativo",))
+        for t in PROGRESS_REQUESTS
+    ),
+    *(
+        _request("anexo_b_desafio", t, contains=("desafio",), flags=("desafios_ativos",))
+        for t in CHALLENGE_REQUESTS
+    ),
+    *(_request("anexo_b_parar", t, keys=("comandos.pausar.confirmacao",)) for t in PAUSE_REQUESTS),
+    *(
+        _request(
+            "anexo_b_apagar_tudo",
+            t,
+            keys=("conversa.limpar_tudo",),
+            lacks=("comandos.apagar.pergunta",),
+        )
+        for t in CLEAR_ALL_REQUESTS
+    ),
+    *(_request("anexo_b_reclamacao", t, keys=("conversa.reclamacao",)) for t in COMPLAINTS),
+    # Tarefa de verdade: tem de chegar à extração e ser anotada.
+    *(
+        Case(
+            f"anexo_b: {t}",
+            "anexo_b_tarefa",
+            (Say(t, _ai(t)),),
+            _TWO,
+            created=(t,),
+            keys=("captura.anotado",),
+        )
+        for t in TASKS
+    ),
+)
 
 CASES: tuple[Case, ...] = (
     # --- concluir -------------------------------------------------------------
@@ -727,4 +796,5 @@ CASES: tuple[Case, ...] = (
         _TWO,
         keys=("captura.sem_tarefa",),
     ),
+    *_ANNEX_B,
 )

@@ -20,6 +20,8 @@ from tehia.shared.conversa.done_command import fold
 from tehia.shared.portas.tarefas import TarefaPendente
 from tehia.shared.pseudonimizar import pseudonimizar
 
+PROMPT_VERSION: Final = "v2"
+"""Igual ao cabeçalho de ``prompts/interpretar.md``."""
 MAX_PENDING: Final = 20
 MAX_ACTIONS: Final = 3
 _MAX_DESCRIPTION: Final = 120

@@ -18,6 +18,7 @@ from tehia.modulos.comandos.fluxos.remover import RemoveFlow
 from tehia.modulos.conversa.app.etapa_interpretador import InterpreterPort
 from tehia.modulos.conversa.app.interpreter import (
     MAX_PENDING,
+    PROMPT_VERSION,
     Action,
     Snapshot,
     Verb,
@@ -138,7 +139,7 @@ class Interpreter(InterpreterPort):
                 tipo=_EVENT,
                 usuario_id=contexto.usuario.id,
                 ocorrido_em=contexto.agora,
-                dados={"resultado": outcome, "ms": ms},
+                dados={"resultado": outcome, "ms": ms, "prompt": PROMPT_VERSION},
             )
         )
 
