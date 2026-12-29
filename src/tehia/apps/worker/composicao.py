@@ -314,6 +314,7 @@ def registro_de_fluxos(portas: Portas) -> RegistroFluxos:
                 portas.record_consent,
                 portas.invites.record_entry,
                 guild_flow.join_after_signup,
+                portas.config.get("web_url_base"),
             ),
             FluxoPausar(),
             FluxoVoltar(),

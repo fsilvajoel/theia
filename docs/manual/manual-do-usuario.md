@@ -27,7 +27,7 @@ Se as vagas da turma acabarem, você entra na fila de espera da próxima. Se as 
 
 São três passos:
 
-1. **Aceite.** A Tehia pergunta se pode guardar seu nome e seu horário de check-in. Você responde **Aceito** ou **Não aceito**. Se não aceitar, ela não guarda nada.
+1. **Aceite.** A Tehia pergunta se pode guardar seu nome e seu horário de check-in. Você responde **Aceito** ou **Não aceito**. Junto da pergunta vai o link do termo de uso. Se não aceitar, ela não faz seu cadastro, mas seu número e o registro do contato ficam guardados até você mandar **APAGAR**.
 2. **Nome.** "Como você quer ser chamado?"
 3. **Horário do check-in.** Exemplo: `08:00`. Se preferir, responda `pular` e ela usa 08:00.
 

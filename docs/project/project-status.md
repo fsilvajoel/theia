@@ -59,7 +59,7 @@ Cada item pesa o mesmo. **No ar:** em produção e ligado. **Desligado:** códig
 | Deploy automático | No ar | — |
 | Logs sem dado pessoal | No ar | Inspecionar uma amostra |
 | RLS e limpeza das cópias na Evolution | Parcial | RLS no ar; ligar `EVOLUTION_LIMPEZA_ATIVA` |
-| Privacidade antes do beta | Parcial | Aceite com versão do termo e áudio só após o aceite: feitos. Falta link do termo e texto final da pergunta, apagar na recusa, expirar cadastro abandonado e pseudonimizar a classificação de intenção |
+| Privacidade antes do beta | Parcial | Aceite com versão do termo e áudio só após o aceite: feitos. Link do termo e resposta verdadeira na recusa: feitos. Falta o texto final da pergunta, apagar na recusa, expirar cadastro abandonado e pseudonimizar a classificação de intenção |
 | Monitor externo e checagens | Desligado | URLs `MONITOR_*` vazias |
 | Termo e privacidade revisados | A fazer | Revisão jurídica |
 | Backup | A fazer | — |
