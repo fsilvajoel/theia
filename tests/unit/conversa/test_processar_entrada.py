@@ -317,3 +317,15 @@ async def test_reprocessar_a_mesma_entrada_envia_uma_vez_so() -> None:
     await c.uc.executar(_msg("oi", id_externo="dup"), origem=ORIGEM)
     await c.uc.executar(_msg("oi", id_externo="dup"), origem=ORIGEM)
     assert len(c.canal.mensagens_enviadas) == 1
+
+
+async def test_audio_without_consent_is_not_transcribed() -> None:
+    c = _montar()
+    c.identidade.consented = False
+    resultado = await c.uc.executar(_msg("", tipo="audio"), audio=b"\x00", origem=ORIGEM)
+    assert resultado == Ok(None)
+    assert c.transcricao.recebidos == []
+    assert c.etapa.chamadas == []
+    assert c.canal.mensagens_enviadas == [
+        (REMETENTE, Textos.carregar().textos["onboarding.audio_sem_aceite"])
+    ]

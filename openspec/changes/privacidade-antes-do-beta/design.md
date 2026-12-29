@@ -20,6 +20,14 @@
 6. **APAGAR não depende da Evolution estar no ar.** Os dados da aplicação saem primeiro; a falha na cópia vira pendência com nova tentativa. A pendência guarda o mínimo para refazer e some ao concluir.
 7. **RLS sem políticas**, ligado por migração em todas as tabelas do schema `public`, incluindo as da fila. O dono das tabelas (usuário da aplicação) não é afetado; os demais papéis não leem nada. Não usar `FORCE ROW LEVEL SECURITY`.
 
+## Aceite versionado e áudio (tarefas 4.1 a 4.3)
+
+- A versão vive em `shared/terms.py` e é a linha "Versão:" do termo (um teste compara). O identificador atual, `2026-12-28`, marca um rascunho; o dono troca quando o texto for revisado (P3).
+- WhatsApp grava data e versão no passo do aceite; a web grava no cadastro. O Muse já guardava a versão do próprio aceite.
+- Quem aceitou antes continua com a data e versão vazia, sem novo pedido e sem bloqueio. Reaceite segue em aberto (P4); o código não o faz.
+- O áudio é barrado em dois pontos: o worker não baixa e o motor responde pedindo texto. A guarda de crise não mudou, mas não recebe áudio de quem não aceitou.
+- Aceitar sem terminar o cadastro não conta como conta completa na ligação web–WhatsApp nem no Muse, como antes.
+
 ## Risks / Trade-offs
 
 - Sem provedor compatível, a extração de tarefas para. Mitigação: testar principal e reserva antes do beta (tarefa 1.3).

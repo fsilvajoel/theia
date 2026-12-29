@@ -41,6 +41,7 @@ pergunta_consentimento = "Para continuar, preciso do seu aceite. Ao aceitar, voc
 opcao_aceito = "Aceito"
 opcao_nao_aceito = "Não aceito"
 encerrado_sem_consentimento = "Tudo bem. Não guardei nada. Se mudar de ideia, é só me chamar."
+audio_sem_aceite = "Só ouço áudios depois do seu aceite. Me mande uma mensagem escrita (um oi já serve) que eu explico como funciona."
 turma_lotada = "As vagas desta turma acabaram. Deixei você na fila de espera da próxima turma."
 comeca_amanha = "Por hoje as entradas já fecharam. Seu começo fica para amanhã: é só me chamar de novo por aqui."
 pedir_nome = "Como você quer ser chamado?"

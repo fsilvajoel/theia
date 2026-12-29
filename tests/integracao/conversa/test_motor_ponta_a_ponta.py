@@ -49,6 +49,7 @@ from tehia.shared.ids import UsuarioId
 from tehia.shared.portas.canal import MensagemRecebida
 from tehia.shared.resultado import Ok, Resultado
 from tests.fakes.captura import FakeExtrator
+from tests.fakes.consent import FakeRecordConsent
 from tests.fakes.fake_canal import FakeCanal
 from tests.fakes.fake_configuracao import FakeConfiguracao
 from tests.fakes.fake_fila import FakeFila
@@ -137,6 +138,7 @@ class Cenario:
                 lembretes=RepositorioTarefasSQL(sessao),
                 ia=FakeIA(resposta="nota_rapida"),
                 concluir_onboarding=_concluir_onboarding,
+                record_consent=FakeRecordConsent(),
                 reservar_vaga=reservar_vaga_livre,
                 reminder_completion=montar_reminder_completion(sessao, FakeRelogio(AGORA)),
                 invites=montar_invites(sessao),

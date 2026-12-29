@@ -8,13 +8,18 @@ from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from tehia.adaptadores.banco.sessao import criar_engine
-from tehia.modulos.usuarios.usuario.infra.casos_de_uso import ConcluirOnboarding
+from tehia.apps.worker.consented_audio import consent_lookup
+from tehia.modulos.usuarios.usuario.infra.casos_de_uso import (
+    ConcluirOnboarding,
+    RecordConsent,
+)
 from tehia.modulos.usuarios.usuario.infra.identidade import IdentidadeSQL
 from tehia.modulos.usuarios.usuario.infra.modelo import UsuarioModelo
 from tehia.settings import Settings
 from tehia.shared.erros import Erro
 from tehia.shared.ids import UsuarioId
 from tehia.shared.resultado import Err, Ok
+from tehia.shared.terms import TERMS_VERSION
 
 pytestmark = pytest.mark.integracao
 
@@ -111,3 +116,27 @@ async def test_concluir_onboarding_usuario_inexistente_devolve_erro(
     erros: list[Erro] = resultado.erro
     assert [e.codigo for e in erros] == ["usuario_inexistente"]
     assert "Ana" not in erros[0].mensagem
+
+
+@pytest.mark.asyncio
+async def test_record_consent_keeps_date_and_version_through_the_signup(
+    fabrica: async_sessionmaker[AsyncSession],
+) -> None:
+    id_ = await _criar(fabrica, TELEFONE_A)
+    has_consent = consent_lookup(fabrica)
+    assert not await has_consent("whatsapp", TELEFONE_A)
+    async with fabrica() as sessao:
+        await RecordConsent(sessao)(id_, AGORA)
+    assert await has_consent("whatsapp", TELEFONE_A)
+    async with fabrica() as sessao:
+        await RecordConsent(sessao)(id_, CONSENTIU)  # mesma versão: vale a primeira data
+    async with fabrica() as sessao:
+        await ConcluirOnboarding(sessao)(id_, "Ana", time(8, 0), CONSENTIU)
+
+    modelo = await _buscar(fabrica, id_)
+    assert modelo is not None
+    assert modelo.consentiu_em == AGORA
+    assert modelo.termo_versao == TERMS_VERSION
+    async with fabrica() as sessao:
+        contexto = await IdentidadeSQL(sessao).identificar("whatsapp", TELEFONE_A, AGORA)
+    assert contexto.consented

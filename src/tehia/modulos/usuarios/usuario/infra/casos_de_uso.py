@@ -1,7 +1,7 @@
 from collections.abc import Sequence
 from datetime import datetime, time
 
-from sqlalchemy import delete, select, update
+from sqlalchemy import delete, func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from tehia.modulos.usuarios.usuario.infra.modelo import UsuarioModelo
@@ -9,10 +9,38 @@ from tehia.shared.erros import Erro
 from tehia.shared.ids import UsuarioId
 from tehia.shared.portas.exclusao import ApagadorDadosPort, TitularDados
 from tehia.shared.resultado import Err, Ok, Resultado
+from tehia.shared.terms import TERMS_VERSION
+
+
+class RecordConsent:
+    """Grava quando a pessoa aceitou e qual versão do termo, no instante do aceite.
+
+    Repetir o aceite da mesma versão mantém a primeira data.
+    """
+
+    def __init__(self, sessao: AsyncSession) -> None:
+        self._sessao = sessao
+
+    async def __call__(
+        self, usuario_id: UsuarioId, consented_at: datetime
+    ) -> Resultado[None, list[Erro]]:
+        await self._sessao.execute(
+            update(UsuarioModelo)
+            .where(
+                UsuarioModelo.id == usuario_id,
+                UsuarioModelo.termo_versao.is_distinct_from(TERMS_VERSION),
+            )
+            .values(consentiu_em=consented_at, termo_versao=TERMS_VERSION)
+        )
+        await self._sessao.commit()
+        return Ok(None)
 
 
 class ConcluirOnboarding:
-    """Grava nome, horário do check-in e consentimento e ativa o usuário.
+    """Grava nome e horário do check-in e ativa o usuário.
+
+    O aceite já foi gravado por ``RecordConsent``: a data existente não é sobrescrita. Só
+    quem estava no meio do cadastro antes desse registro recebe a data aqui, sem versão.
 
     Satisfaz o callable ``concluir`` do fluxo de onboarding. Nome e
     telefone nunca vão para mensagem de erro nem para log.
@@ -34,7 +62,7 @@ class ConcluirOnboarding:
             .values(
                 nome=nome,
                 horario_checkin=horario_checkin,
-                consentiu_em=consentiu_em,
+                consentiu_em=func.coalesce(UsuarioModelo.consentiu_em, consentiu_em),
                 status="ativo",
             )
         )

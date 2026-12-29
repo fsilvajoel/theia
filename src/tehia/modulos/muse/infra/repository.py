@@ -220,7 +220,10 @@ class SqlMuseRepository(MuseRepository):
         user_id = UsuarioId(owner)
         # Antes de consumir o código: o APAGAR trava a pessoa (FOR UPDATE) e depois o código.
         consented = await self._session.execute(
-            text("SELECT 1 FROM usuarios WHERE id = :user AND consentiu_em IS NOT NULL FOR SHARE"),
+            text(
+                "SELECT 1 FROM usuarios WHERE id = :user AND consentiu_em IS NOT NULL "
+                "AND status IN ('ativo', 'pausado') FOR SHARE"
+            ),
             {"user": user_id},
         )
         if consented.first() is None:

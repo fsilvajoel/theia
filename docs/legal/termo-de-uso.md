@@ -81,7 +81,7 @@ A Tehia não tem parceria com o WhatsApp ou a Meta.
 
 ### O que guardamos
 
-- Número do WhatsApp, nome, hora do check-in, fuso e data do aceite.
+- Número do WhatsApp, nome, hora do check-in, fuso, data do aceite e versão do termo aceito.
 - Tarefas: descrição, data, peso, origem e se foi feita.
 - Respostas, andamento da conversa, pontos, metas e sequência.
 - Eventos de uso (exemplo: "tarefa anotada"), ligados ao seu cadastro.
@@ -95,7 +95,7 @@ A Tehia não tem parceria com o WhatsApp ou a Meta.
 
 ### Se você usar a Tehia pela web
 
-- **E-mail:** serve para enviar o link de entrada e reconhecer sua conta. Também guardamos seu apelido, a data do aceite e a declaração de que você tem 18 anos ou mais. Quem usa só a web não precisa informar telefone.
+- **E-mail:** serve para enviar o link de entrada e reconhecer sua conta. Também guardamos seu apelido, a data do aceite, a versão do termo aceito e a declaração de que você tem 18 anos ou mais. Quem usa só a web não precisa informar telefone.
 - **Link de entrada:** vale por 15 minutos e funciona uma vez só. Pedir outro cancela o anterior.
 - **Sessão:** depois de entrar, um cookie mantém seu acesso por 30 dias neste aparelho. Ele serve só para isso. Guardamos um resumo embaralhado, nunca o segredo em si. Você encerra em **Conta**, com **Sair** ou **Sair de todos os aparelhos**.
 - **Meu espaço:** suas tarefas ficam visíveis só para você.
@@ -177,6 +177,7 @@ Se você sair sem apagar a conta, as datas que marcou continuam guardadas só pa
 
 ### Áudios e mensagens encaminhadas
 
+- Antes do seu aceite, a Tehia **não baixa nem transcreve áudios**: pede que você escreva.
 - A Tehia **não guarda o áudio**: transcreve e descarta. O texto transcrito é tratado como mensagem sua.
 - O programa que conecta ao WhatsApp (Evolution) **guarda uma cópia das mensagens recebidas** no banco dele, inclusive as encaminhadas. **Hoje não há limpeza automática dessa cópia.**
 - Ao encaminhar algo, você pode estar mandando dados de outras pessoas. Só encaminhe o que puder.
@@ -302,4 +303,4 @@ Se mudar algo importante, avisamos pelo WhatsApp. Se a mudança exigir novo cons
 
 Vale a lei brasileira. Foro: [A PREENCHER], sem prejuízo do seu direito, como consumidor, de usar o foro de onde você mora.
 
-Versão: [A PREENCHER]
+Versão: 2026-12-28 (rascunho)

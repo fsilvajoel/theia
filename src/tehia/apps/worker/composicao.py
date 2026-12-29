@@ -112,9 +112,16 @@ from tehia.modulos.pontuacao.fluxos.bateria import FluxoBateria, FluxoConsentime
 from tehia.modulos.pontuacao.fluxos.revogar_bateria import FluxoRevogarBateria
 from tehia.modulos.pontuacao.infra.repositorio import RepositorioDiasSqlAlchemy
 from tehia.modulos.pontuacao.providers.fechamento import RepositorioDias
-from tehia.modulos.usuarios.fluxos.onboarding import ConcluirOnboarding, FluxoOnboarding
+from tehia.modulos.usuarios.fluxos.onboarding import (
+    ConcluirOnboarding,
+    FluxoOnboarding,
+    RecordConsent,
+)
 from tehia.modulos.usuarios.usuario.infra.casos_de_uso import (
     ConcluirOnboarding as ConcluirOnboardingSQL,
+)
+from tehia.modulos.usuarios.usuario.infra.casos_de_uso import (
+    RecordConsent as RecordConsentSQL,
 )
 from tehia.modulos.usuarios.usuario.infra.identidade import IdentidadeSQL
 from tehia.modulos.usuarios.usuario.infra.pausa import PausaSQL
@@ -161,6 +168,7 @@ from .concluir import (
     close_reminder_questions,
     reminded_tasks,
 )
+from .consented_audio import ConsentedAudioDownloader, consent_lookup
 from .exclusao import montar_apagar_dados
 from .fechamento import CalendarioDesafioFixo, FechamentoNoturno, registrar_fechamento
 from .fechamento_sql import EscoposSQL, ParticipantesSQL
@@ -223,6 +231,7 @@ class Portas:
     lembretes: LembretesTarefasPort
     ia: IAPort
     concluir_onboarding: ConcluirOnboarding
+    record_consent: RecordConsent
     apagar_dados: ApagarDadosUsuario
     reservar_vaga: ReservarVaga
     reminder_completion: ConclusaoPorLembretePort
@@ -298,6 +307,7 @@ def registro_de_fluxos(portas: Portas) -> RegistroFluxos:
             FluxoOnboarding(
                 portas.concluir_onboarding,
                 portas.reservar_vaga,
+                portas.record_consent,
                 portas.invites.record_entry,
                 guild_flow.join_after_signup,
             ),
@@ -594,6 +604,7 @@ def portas_da_sessao(sessao: AsyncSession, compartilhadas: Compartilhadas) -> Po
         lembretes=tarefas,
         ia=compartilhadas.ia,
         concluir_onboarding=ConcluirOnboardingSQL(sessao),
+        record_consent=RecordConsentSQL(sessao),
         apagar_dados=partial(
             montar_apagar_dados(sessao, erase_channel_copies=compartilhadas.erase_channel_copies),
             require_account=True,
@@ -759,7 +770,11 @@ def criar_worker(
     partes = compartilhadas if compartilhadas is not None else criar_compartilhadas(settings)
     detector = detector_padrao()
     motor = MotorPorSessao(sessoes, partes, detector)
-    baixador_audio = baixador if baixador is not None else BaixadorAudioEvolution(settings)
+    # Sem aceite registrado, o áudio nem é baixado.
+    baixador_audio = ConsentedAudioDownloader(
+        baixador if baixador is not None else BaixadorAudioEvolution(settings),
+        consent_lookup(sessoes),
+    )
     if consumidor is None:
         repositorio: MensagensRecebidasPort = (
             mensagens if mensagens is not None else MensagensRecebidasRepositorio(engine)

@@ -9,6 +9,7 @@ import pytest
 from tests.fakes.bateria import FakeBateria
 from tests.fakes.captura import FakeAlteracaoPeso, FakeExtrator, FakeRepositorioTarefas
 from tests.fakes.challenges import FakeActiveDays, FakeChallengeRepository, FakeSummaryPreference
+from tests.fakes.consent import FakeRecordConsent
 from tests.fakes.estado_conversa import FakeRepositorioEstado
 from tests.fakes.eventos import FakeEventos
 from tests.fakes.fake_canal import FakeCanal
@@ -127,7 +128,11 @@ class _Cenario:
         self.tarefas = FakeRepositorioTarefas()
         self.fila = FakeFila()
         self.usuario = UsuarioContexto(
-            id=UsuarioId(uuid4()), status="ativo", fuso="America/Sao_Paulo", destino=FONE
+            id=UsuarioId(uuid4()),
+            status="ativo",
+            fuso="America/Sao_Paulo",
+            destino=FONE,
+            consented=True,
         )
         self.identidade._por_chave[("evolution", FONE)] = self.usuario  # noqa: SLF001
         self.identidade._por_id[self.usuario.id] = self.usuario  # noqa: SLF001
@@ -154,6 +159,7 @@ class _Cenario:
             lembretes=self.tarefas,
             ia=FakeIA(),
             concluir_onboarding=_concluir,
+            record_consent=FakeRecordConsent(),
             reservar_vaga=reservar_vaga_livre,
             reminder_completion=ConclusaoSemPontos(self.tarefas),
             invites=InviteService(FakeInviteRepository()),
