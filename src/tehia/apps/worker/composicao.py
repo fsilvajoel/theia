@@ -377,6 +377,7 @@ def _interpreter_stage(portas: Portas, flows: RegistroFluxos) -> EtapaInterpreta
     """Só com o núcleo de ações; a flag e a lista de números são lidas a cada mensagem."""
     done, remove = flows.obter("concluir"), flows.obter("remover")
     undo, listing, helping = flows.obter("desfazer"), flows.obter("listar"), flows.obter("ajuda")
+    capture = flows.obter("captura")
     if (
         portas.task_actions is None
         or portas.ai_calls is None
@@ -385,6 +386,7 @@ def _interpreter_stage(portas: Portas, flows: RegistroFluxos) -> EtapaInterpreta
         or not isinstance(undo, UndoFlow)
         or listing is None
         or helping is None
+        or not isinstance(capture, FluxoCaptura)
     ):
         return None
     interpreter = Interpreter(
@@ -400,6 +402,7 @@ def _interpreter_stage(portas: Portas, flows: RegistroFluxos) -> EtapaInterpreta
         undo_flow=undo,
         list_flow=listing,
         help_flow=helping,
+        capture_flow=capture,
     )
     return EtapaInterpretador(portas.config, portas.ia, interpreter)
 

@@ -18,7 +18,7 @@ from tehia.modulos.conversa.app.interpreter import (
     is_backed,
     parse_plan,
 )
-from tehia.shared.conversa.acoes import Acao
+from tehia.shared.conversa.acoes import Acao, ChaveTexto, EnviarTexto
 from tehia.shared.conversa.contexto import Contexto, UsuarioContexto
 from tehia.shared.conversa.estado import EstadoConversa
 from tehia.shared.ids import UsuarioId
@@ -51,12 +51,17 @@ def test_prompt_has_aliases_and_no_identifiers() -> None:
         {"tipo": "remarcar", "tarefas": ["T1"]},
         {"tipo": "remarcar", "tarefas": ["T1"], "quando": "2026-12-20T09:00:00"},
         {"tipo": "apagar_tudo"},
-        {"tipo": "nada"},
+        {"tipo": "nada"},  # "nada" misturado com ação
     ],
 )
 def test_invalid_action_discards_the_whole_plan(action: dict[str, object]) -> None:
     plan: dict[str, object] = {"acoes": [{"tipo": "listar"}, action]}
     assert parse_plan(plan, SNAPSHOT, NOW) is Problem.INVALID
+
+
+def test_nothing_alone_is_not_an_invalid_answer() -> None:
+    assert parse_plan({"acoes": [{"tipo": "nada"}]}, SNAPSHOT, NOW) is Problem.NOTHING
+    assert parse_plan({"acoes": []}, SNAPSHOT, NOW) is Problem.INVALID
 
 
 def test_past_date_is_reported() -> None:
@@ -78,8 +83,9 @@ def test_conclusion_needs_evidence_in_the_message() -> None:
 
 
 class SlowAI:
-    def __init__(self, delay: float = 0.0) -> None:
+    def __init__(self, delay: float = 0.0, verb: str = "listar") -> None:
         self.delay = delay
+        self.verb = verb
         self.calls = 0
 
     def completar(
@@ -87,7 +93,7 @@ class SlowAI:
     ) -> Resultado[dict[str, object], ErroIA]:
         self.calls += 1
         time.sleep(self.delay)
-        return Ok({"acoes": [{"tipo": "listar"}]})
+        return Ok({"acoes": [{"tipo": self.verb}]})
 
     def classificar_intencao(self, texto: str, intencoes: Sequence[str]) -> Resultado[str, ErroIA]:
         return Err(ErroIA(codigo="x", mensagem="x"))
@@ -97,6 +103,13 @@ class StubPort:
     def __init__(self, admitted: bool = True) -> None:
         self.admitted = admitted
         self.outcomes: list[str] = []
+        self.misses = 0
+
+    async def nothing_found(
+        self, entrada: MensagemRecebida, estado: EstadoConversa | None, contexto: Contexto
+    ) -> list[Acao]:
+        self.misses += 1
+        return [EnviarTexto(ChaveTexto("captura.nao_achei"))]
 
     async def admit(self, contexto: Contexto) -> bool:
         return self.admitted
@@ -168,3 +181,15 @@ async def test_slow_ai_falls_back() -> None:
     port = StubPort()
     assert not await _run(SlowAI(delay=0.3), port)
     assert port.outcomes == ["timeout"]
+
+
+async def test_nothing_answers_without_falling_back() -> None:
+    ai, port = SlowAI(verb="nada"), StubPort()
+    assert await _run(ai, port)
+    assert (ai.calls, port.misses, port.outcomes) == (1, 1, ["nada"])
+
+
+async def test_invalid_answer_falls_back() -> None:
+    port = StubPort()
+    assert not await _run(SlowAI(verb="apagar_tudo"), port)
+    assert (port.misses, port.outcomes) == (0, ["invalida"])

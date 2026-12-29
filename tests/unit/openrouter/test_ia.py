@@ -418,3 +418,35 @@ def test_registra_estado_por_modelo() -> None:
     ia.completar("p", {})
 
     assert eventos == [("http_402", "a/um"), ("ok", "b/dois")]
+
+
+@pytest.mark.parametrize(
+    ("modelo", "max_tokens", "raciocinio"),
+    [
+        ("deepseek/deepseek-v4.1-flash", 1200, {"effort": "none"}),
+        ("openai/gpt-6-luna", 1200, {"effort": "none"}),
+        # Raciocínio obrigatório neste modelo: só dá para reduzir.
+        ("z-ai/glm-5.3:free", 4000, {"effort": "low"}),
+        # Modelo sem suporte conferido: nada a mais, para não derrubar o roteamento.
+        ("outro/modelo", None, None),
+    ],
+)
+def test_pedido_leva_os_limites_conferidos_de_cada_modelo(
+    modelo: str, max_tokens: int | None, raciocinio: dict[str, str] | None
+) -> None:
+    corpos: list[dict[str, object]] = []
+
+    def manipular(requisicao: httpx.Request) -> httpx.Response:
+        corpo: object = json.loads(requisicao.content)
+        assert isinstance(corpo, dict)
+        corpos.append(corpo)
+        return _resposta_com_conteudo('{"ok": true}')
+
+    cliente = OpenRouterCliente(SecretStr(CHAVE_SECRETA), transport=httpx.MockTransport(manipular))
+    OpenRouterIA(cliente, cadeia=lambda: [modelo]).completar("oi", {"ok": "booleano"})
+
+    (corpo,) = corpos
+    assert corpo.get("max_tokens") == max_tokens
+    assert corpo.get("reasoning") == raciocinio
+    assert ("max_tokens" in corpo) is (max_tokens is not None)
+    assert ("reasoning" in corpo) is (raciocinio is not None)

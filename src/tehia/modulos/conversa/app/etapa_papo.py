@@ -44,7 +44,7 @@ GIVE_UP: Final = frozenset(
     }
 )
 # Negativas que só desistem da lista (depois de "fiz"): em meta, "não" é resposta.
-_LIST_GIVE_UP: Final = frozenset({"nao", "nenhuma", "nenhum", "nada", "nao quero"})
+LIST_GIVE_UP: Final = frozenset({"nao", "nenhuma", "nenhum", "nada", "nao quero"})
 # Fluxos de que se sai falando; cadastro, apagar e ligar têm confirmação própria.
 _LEAVABLE: Final = frozenset({"captura", "concluir", "remover", "peso", "meta"})
 # Estes já respondem a "cancelar" com o texto deles.
@@ -118,7 +118,7 @@ class EtapaPapo:
             phrase in GIVE_UP
             and estado.fluxo in _LEAVABLE
             and not (phrase == "cancelar" and estado.fluxo in _OWN_CANCEL)
-        ) or (phrase in _LIST_GIVE_UP and estado.fluxo in _LIST_STEPS)
+        ) or (phrase in LIST_GIVE_UP and estado.fluxo in _LIST_STEPS)
         if desiste:
             return Decisao(
                 etapa=self.nome,

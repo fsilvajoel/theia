@@ -1,6 +1,7 @@
 import json
 import time
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Mapping, Sequence
+from typing import Final
 
 import httpx
 import structlog
@@ -28,6 +29,16 @@ PROVIDER_ZDR = {
     "zdr": True,
     "data_collection": "deny",
     "require_parameters": True,
+}
+
+# Teto de saída e raciocínio por modelo, conferidos em 29/12/2026 nos endpoints ZDR
+# (GET /api/v1/endpoints/zdr) e em /api/v1/models. Com require_parameters ligado, só entra
+# aqui o que foi conferido: modelo fora da tabela vai sem esses campos.
+# No GLM o raciocínio é obrigatório ("none" é recusado) e gasta do mesmo teto.
+LIMITES_POR_MODELO: Final[Mapping[str, Mapping[str, object]]] = {
+    "deepseek/deepseek-v4.1-flash": {"max_tokens": 1200, "reasoning": {"effort": "none"}},
+    "openai/gpt-6-luna": {"max_tokens": 1200, "reasoning": {"effort": "none"}},
+    "z-ai/glm-5.3:free": {"max_tokens": 4000, "reasoning": {"effort": "low"}},
 }
 
 
@@ -178,6 +189,7 @@ class OpenRouterIA:
                 {"role": "user", "content": usuario},
             ],
             "provider": PROVIDER_ZDR,
+            **LIMITES_POR_MODELO.get(modelo, {}),
         }
         if formato_json:
             corpo["response_format"] = {"type": "json_object"}

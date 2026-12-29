@@ -301,6 +301,19 @@ class FluxoCaptura(FluxoPorPassos):
             return await self._salvar_tarefas(resultado.valor, origem, contexto, direct=True)
         return self._confirmar(resultado.valor, origem, contexto)
 
+    async def without_task(
+        self, entrada: MensagemRecebida, estado: EstadoConversa | None, contexto: Contexto
+    ) -> list[Acao]:
+        """Para quem já sabe que não há tarefa nova: responde sem chamar a IA.
+
+        "sim" e "e leite" logo depois de anotar continuam valendo.
+        """
+        followed = await self._follow_up(entrada, contexto)
+        if followed is not None:
+            return followed
+        missed = estado is not None and estado.dados.get(_MISSED) == 1
+        return self._nothing_found(entrada, missed)
+
     def _nothing_found(self, entrada: MensagemRecebida, missed: bool) -> list[Acao]:
         """Orienta quem pediu algo; na segunda vez seguida, manda a ajuda.
 
