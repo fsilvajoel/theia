@@ -11,6 +11,7 @@ from tehia.shared.conversa.entrada import Entrada
 from tehia.shared.erros import Erro
 from tehia.shared.portas.canal import ErroCanal, MensagemRecebida
 from tehia.shared.resultado import Err, Ok, Resultado
+from tehia.shared.timings import add_send_ms, mark_decided
 
 REMETENTE = "remetente-secreto@s.whatsapp.net"
 TEXTO = "texto-privado-da-mensagem"
@@ -103,3 +104,35 @@ async def test_eco_com_envio_falho_loga_codigo_e_levanta() -> None:
         for valor in evento.values():
             assert REMETENTE not in str(valor)
             assert "teste-wa-abc123" not in str(valor)
+
+
+class MotorCronometrado(MotorFalso):
+    async def executar(
+        self,
+        entrada: Entrada,
+        *,
+        audio: bytes | None = None,
+        origem: Origem | None = None,
+    ) -> Resultado[None, list[Erro]]:
+        mark_decided()
+        add_send_ms(1500)
+        return self.resultado
+
+
+async def test_mensagem_processada_traz_tempo_de_decisao_e_de_envio() -> None:
+    with capture_logs() as eventos:
+        await EntregaMotor(MotorCronometrado(Ok(None)), BaixadorFalso()).executar(MENSAGEM)
+
+    processada = next(e for e in eventos if e["event"] == "mensagem.processada")
+    assert isinstance(processada["decisao_ms"], int)
+    assert processada["envio_ms"] == 1500
+    _sem_dados_privados(eventos)
+
+
+async def test_sem_envio_a_decisao_vale_o_tempo_todo() -> None:
+    with capture_logs() as eventos:
+        await EntregaMotor(MotorFalso(Ok(None)), BaixadorFalso()).executar(MENSAGEM)
+
+    processada = next(e for e in eventos if e["event"] == "mensagem.processada")
+    assert processada["decisao_ms"] == processada["latencia_ms"]
+    assert processada["envio_ms"] == 0

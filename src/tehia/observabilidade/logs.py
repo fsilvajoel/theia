@@ -22,6 +22,8 @@ CAMPOS_PERMITIDOS = {
     "id_externo",
     "tipo",
     "latencia_ms",
+    "decisao_ms",
+    "envio_ms",
     "versao",
     "fluxo",
     "passo",
