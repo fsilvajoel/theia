@@ -10,6 +10,7 @@ from tests.fakes.fake_configuracao import FakeConfiguracao
 
 from tehia.modulos.conversa.app.etapa_interpretador import EtapaInterpretador
 from tehia.modulos.conversa.app.interpreter import (
+    PROMPT_VERSION,
     Action,
     Problem,
     Snapshot,
@@ -39,6 +40,15 @@ def test_prompt_has_aliases_and_no_identifiers() -> None:
     assert "[TELEFONE]" in prompt
     assert "91234" not in prompt
     assert str(DENTIST.id) not in prompt
+
+
+def test_prompt_keeps_nothing_only_for_messages_without_request_or_task() -> None:
+    prompt = build_prompt("talvez o relatório", SNAPSHOT, NOW, "America/Sao_Paulo")
+    assert prompt.startswith(f"[interpretar {PROMPT_VERSION}]")
+    assert PROMPT_VERSION == "v2"
+    assert "- nada: a mensagem não tem pedido nem tarefa" in prompt
+    assert "não tem certeza" not in prompt
+    assert 'Nunca use "nada" por estar na dúvida' in prompt
 
 
 @pytest.mark.parametrize(
