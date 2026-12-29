@@ -106,6 +106,10 @@ _CONCLUIR: Final = "concluir"
 _AFTER_SIGNUP: Final = frozenset({"listar", "desfazer"})
 _REMOVE: Final = "remover"
 _GUILDA: Final = "guilda"
+# Pedidos sem fluxo: recebem só um texto, sem mexer em nada.
+_QUERY_REPLIES: Final[Mapping[str, str]] = MappingProxyType(
+    {"clear_all": "conversa.limpar_tudo", "complaint": "conversa.reclamacao"}
+)
 # Comandos que só existem com a chave ligada: nome do fluxo -> chave.
 _CHAVE_DO_COMANDO: Final[Mapping[str, str]] = MappingProxyType(
     {
@@ -178,19 +182,26 @@ class EtapaComando:
             if estado is not None and estado.fluxo == _CONCLUIR and not done.bare:
                 return None  # a escolha é da lista mostrada: o próprio fluxo responde
             nome = self.registro.comandos.get("fiz")
+        # Com uma lista a confirmar, "tira o pão" e "não era isso" falam dela, não do já salvo.
+        pending_list = estado is not None and estado.fluxo == "captura" and "n" in estado.dados
+        # "Mostra a lista", "apaga tudo": só de quem escreveu e já se cadastrou. Antes do
+        # remover, para "apaga tudo" não virar o nome de uma tarefa.
+        if nome is None and registered and not entrada.encaminhada:
+            query = parse_query(entrada.texto)
+            reply = None if query is None else _QUERY_REPLIES.get(query)
+            if reply is None:
+                nome = query
+            elif not pending_list:
+                return Decisao(etapa="comando", acoes=[EnviarTexto(ChaveTexto(reply))])
         if (
             nome is None
             and registered
             and not entrada.encaminhada
             and self.registro.obter(_REMOVE) is not None
-            # Com uma lista a confirmar, "tira o pão" ajusta a lista, não o que já foi salvo.
-            and not (estado is not None and estado.fluxo == "captura" and "n" in estado.dados)
+            and not pending_list
             and parse_remove(entrada.texto)
         ):
             nome = _REMOVE
-        # "Mostra a lista", "quais os comandos": só de quem escreveu e já se cadastrou.
-        if nome is None and registered and not entrada.encaminhada:
-            nome = parse_query(entrada.texto)
         if nome is None and is_send_for_me(entrada.texto):
             nome = _CUTUCADA
         if nome is None and parse_guild_command(entrada.texto) is not None:

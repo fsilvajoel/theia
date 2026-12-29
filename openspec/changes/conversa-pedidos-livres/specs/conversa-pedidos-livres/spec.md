@@ -18,6 +18,10 @@ O sistema SHALL NOT apagar tarefas ou dados a partir de "apaga tudo", "limpa a l
 - **WHEN** a pessoa manda "apaga tudo"
 - **THEN** recebe a orientação e nada é removido
 
+#### Scenario: reclamação
+- **WHEN** a pessoa manda "não era isso"
+- **THEN** recebe o pedido de desculpa com a sugestão de DESFAZ e nada é desfeito
+
 ### Requirement: Resposta quando não há tarefa
 O sistema SHALL orientar LISTA e AJUDA, e não saudar, quando a mensagem não tiver tarefa; na segunda vez seguida SHALL mandar a ajuda.
 

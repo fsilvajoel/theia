@@ -1,4 +1,4 @@
-"""Pedido ao próprio bot escrito livremente: "mostra a lista", "quais os comandos".
+"""Pedido ao próprio bot escrito livremente: "mostra a lista", "para de me mandar mensagem".
 
 Só vale a frase inteira: "mostrar o relatório pro chefe" continua sendo tarefa.
 """
@@ -8,7 +8,7 @@ from typing import Final, Literal
 
 from tehia.shared.conversa.done_command import fold
 
-Query = Literal["listar", "ajuda"]
+Query = Literal["listar", "ajuda", "progresso", "desafio", "pausar", "clear_all", "complaint"]
 
 _LEAD: Final = r"(?:(?:oi|ola|tehia|por favor|entao|e|agora|ok)[ ,]+)*"
 _ASK: Final = (
@@ -65,13 +65,53 @@ _HELP_PATTERNS: Final = (
     r"(?: uma| a| as)? tarefas?(?: como feita)?",
 )
 
-_QUERIES: Final[tuple[tuple[Query, re.Pattern[str]], ...]] = (
-    ("listar", re.compile("|".join(f"(?:{p})" for p in _LIST_PATTERNS))),
-    ("ajuda", re.compile("|".join(f"(?:{p})" for p in _HELP_PATTERNS))),
+_PROGRESS_PATTERNS: Final = (
+    _LEAD + r"(?:(?:quantos|quais|meus|ver|mostra)(?: os| meus)? )?"
+    r"(?:pontos|dias seguidos|dias ativos)(?: (?:eu )?(?:tenho|fiz))?(?: hoje)?",
+    _LEAD + r"(?:(?:qual|ver|mostra)(?: e)? )?(?:a )?minha (?:sequencia|pontuacao)",
+    _LEAD + r"como (?:eu )?(?:estou|to) indo",
+    _LEAD + r"meu progresso",
+)
+_CHALLENGE_PATTERNS: Final = (
+    _LEAD + r"(?:como (?:esta|ta|vai) |ver |mostra )?(?:o )?meu (?:desafio|grupo)",
+    _LEAD + r"quem (?:esta|ta) no meu (?:grupo|desafio)",
+)
+_PAUSE_PATTERNS: Final = (
+    _LEAD + r"(?:para|pare) de (?:me )?(?:mandar|enviar) (?:mensage(?:m|ns)|lembretes?)"
+    r"(?: pra mim)?",
+    _LEAD + r"nao (?:me )?(?:mande|manda|envie) mais (?:nada|mensage(?:m|ns)|lembretes?)",
+    _LEAD + r"(?:quero )?parar (?:os lembretes|de receber(?: mensage(?:m|ns)| lembretes?)?)",
+    _LEAD + r"como (?:eu )?(?:paro|pauso|desligo) os (?:lembretes|avisos)",
+)
+# Só orienta: apagar de verdade continua exigindo a palavra exata.
+_CLEAR_ALL_PATTERNS: Final = (
+    _LEAD + r"(?:apaga|apague|apagar|limpa|limpe|limpar|exclui|excluir|remove|remover|tira"
+    r"|tirar|zera|zerar) (?:tudo|(?:toda )?a lista(?: toda| inteira)?"
+    r"|(?:todas )?as (?:minhas )?tarefas|todas|minha lista)",
+)
+# Só pede desculpa e sugere o DESFAZ: nunca desfaz sozinho.
+_COMPLAINT_PATTERNS: Final = (
+    _LEAD + r"(?:nao (?:era|foi|e) (?:isso|assim)(?: (?:que )?(?:eu )?(?:pedi|quis|queria|falei))?"
+    r"|(?:voce|vc) nao (?:me )?(?:entendeu|respondeu|ajudou)(?: nada)?|(?:ta|esta) errado"
+    r"|(?:isso )?nao (?:e|era) (?:uma )?tarefa|nao entendeu(?: nada)?)",
+)
+
+_PATTERNS_BY_QUERY: Final[tuple[tuple[Query, tuple[str, ...]], ...]] = (
+    ("listar", _LIST_PATTERNS),
+    ("ajuda", _HELP_PATTERNS),
+    ("progresso", _PROGRESS_PATTERNS),
+    ("desafio", _CHALLENGE_PATTERNS),
+    ("pausar", _PAUSE_PATTERNS),
+    ("clear_all", _CLEAR_ALL_PATTERNS),
+    ("complaint", _COMPLAINT_PATTERNS),
+)
+_QUERIES: Final[tuple[tuple[Query, re.Pattern[str]], ...]] = tuple(
+    (name, re.compile("|".join(f"(?:{p})" for p in patterns)))
+    for name, patterns in _PATTERNS_BY_QUERY
 )
 
 
 def parse_query(text: str) -> Query | None:
-    """Nome do fluxo pedido; ``None`` se a mensagem inteira não é um pedido ao bot."""
+    """Pedido reconhecido; ``None`` se a mensagem inteira não é um pedido ao bot."""
     folded = fold(text).replace("?", "").strip()
     return next((name for name, pattern in _QUERIES if pattern.fullmatch(folded)), None)
