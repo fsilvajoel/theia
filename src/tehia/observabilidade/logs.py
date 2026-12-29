@@ -49,6 +49,8 @@ CAMPOS_PERMITIDOS = {
     "uri_esquema",
     "uri_host",
     "uri_caminho",
+    # Contagem agregada de itens, nunca conteúdo.
+    "quantidade",
     # Carimbo de tempo do structlog.
     "timestamp",
 }

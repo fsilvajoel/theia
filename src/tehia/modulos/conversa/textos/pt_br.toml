@@ -506,6 +506,9 @@ mudou = "Essa opção não vale mais. Mande DESAFIO para ver de novo."
 [turmas]
 promovido = "Abriu uma vaga na turma e ela é sua. Para começar, me mande um oi e terminamos o seu cadastro."
 
+[mensagem_perdida]
+aviso = "Perdi uma mensagem sua. Pode mandar de novo?"
+
 [web.email]
 assunto = "Seu link para entrar na Tehia"
 corpo = """Oi! Toque para entrar: {link}

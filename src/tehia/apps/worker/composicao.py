@@ -813,7 +813,17 @@ def criar_worker(
     if compartilhadas is None and isinstance(partes.fila, FilaProcrastinate):
         partes.fila.usar_app(app)
     registrar_tarefas(app, motor, baixador_audio)
-    register_orphan_sweep(app, OrphanSweep(SqlOrphanStore(engine), partes.fila))
+    register_orphan_sweep(
+        app,
+        OrphanSweep(
+            SqlOrphanStore(engine),
+            partes.fila,
+            partes.canal,
+            partes.textos,
+            partes.relogio,
+            settings.ESPACAMENTO_ENVIOS_SEGUNDOS,
+        ),
+    )
     register_queue_cleanup(app, engine)
     registrar_tarefa_proativa(app, motor, partes.relogio)
 
