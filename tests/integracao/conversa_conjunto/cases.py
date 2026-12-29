@@ -463,7 +463,7 @@ CASES: tuple[Case, ...] = (
         "apelido_inexistente_segue_sem_ia",
         "interpretar",
         (_plan("some com aquilo", tipo="remover", tarefas=["T9"]),),
-        keys=("captura.sem_tarefa",),
+        keys=("captura.nao_achei",),
     ),
     Case(
         "tira_da_lista_a_confirmar",

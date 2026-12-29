@@ -34,6 +34,6 @@ async def test_lista_vazia_loga_sem_tarefas() -> None:
     fluxo, _, _ = _fluxo(tarefas=[])
     with capture_logs() as logs:
         acoes = actions_of(await fluxo.iniciar(_msg(ORIGINAL), build_context()))
-    assert sent_keys(acoes) == ["captura.sem_tarefa"]
+    assert sent_keys(acoes) == ["captura.nao_achei"]
     assert [e["event"] for e in logs] == ["captura.sem_tarefas"]
     assert str(USUARIO_ID) not in repr(logs)

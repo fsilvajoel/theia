@@ -59,7 +59,7 @@ from tehia.modulos.captura.tarefa.providers.repositorio import (
 from tehia.modulos.cards.fluxos.card import FluxoCard
 from tehia.modulos.cards.infra.repositorio import SqlCardRepository
 from tehia.modulos.cards.providers.repository import CardRepository
-from tehia.modulos.comandos.fluxos.ajuda import FluxoAjuda
+from tehia.modulos.comandos.fluxos.ajuda import FluxoAjuda, help_messages
 from tehia.modulos.comandos.fluxos.apagar import ApagarDadosUsuario, FluxoApagar
 from tehia.modulos.comandos.fluxos.concluir import DoneFlow
 from tehia.modulos.comandos.fluxos.daily_goal import DailyGoalFlow
@@ -306,7 +306,12 @@ def registro_de_fluxos(portas: Portas) -> RegistroFluxos:
     )
     reminder_flow = FluxoLembrete(portas.lembretes, portas.config, portas.reminder_completion)
     single_game = portas.config.get("jogo_unico_ativo") == "true"
-    capture_flow = FluxoCaptura(portas.extrator, portas.tarefas, actions=portas.task_actions)
+    capture_flow = FluxoCaptura(
+        portas.extrator,
+        portas.tarefas,
+        actions=portas.task_actions,
+        help_actions=lambda: help_messages(portas.config),
+    )
     return RegistroFluxos(
         [
             FluxoOnboarding(
