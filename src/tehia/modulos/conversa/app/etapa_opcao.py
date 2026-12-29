@@ -3,6 +3,7 @@
 import unicodedata
 from collections.abc import Awaitable, Callable, Mapping, Sequence
 from dataclasses import dataclass
+from datetime import datetime
 from typing import ClassVar, Final
 from uuid import UUID
 
@@ -18,7 +19,12 @@ from tehia.shared.conversa.acoes import (
 )
 from tehia.shared.conversa.contexto import Contexto
 from tehia.shared.conversa.entrada import Entrada
-from tehia.shared.conversa.estado import AWAITS_CONFIRMATION, ESPERA_NUMERO, EstadoConversa
+from tehia.shared.conversa.estado import (
+    AWAITS_CONFIRMATION,
+    ESPERA_NUMERO,
+    PASSIVE,
+    EstadoConversa,
+)
 from tehia.shared.conversa.open_reminders import REMINDER_FLOW, has_rival_reminder
 from tehia.shared.conversa.whatsapp_link import LINK_FLOW
 from tehia.shared.ids import PerguntaId, UsuarioId
@@ -34,6 +40,9 @@ _NOT_ERASED = ChaveTexto("comandos.apagar.nao_concluido")
 _CAPTURE_FLOW: Final = "captura"
 _DONE_FLOW: Final = "concluir"
 _WHICH_ONE = ChaveTexto("conversa.duvida_salvar")
+_ALREADY_RESOLVED: Final = ChaveTexto("lembrete.nada_pendente")
+# Números que respondem a um lembrete (Fiz, Adiar, Hoje não).
+_REMINDER_DIGITS: Final = frozenset({"1", "2", "3"})
 # Jeitos de dizer "adiar" e "hoje não" ao lembrete, além do número e do rótulo.
 _REMINDER_PHRASES: Final[Mapping[str, int]] = {
     "agora nao": 1,
@@ -46,6 +55,8 @@ _REMINDER_PHRASES: Final[Mapping[str, int]] = {
 
 # Id de cada pergunta de lembrete possível para a descrição da tarefa pendente.
 RemindedTasks = Callable[[UsuarioId], Awaitable[Mapping[PerguntaId, str]]]
+# Há lembrete já encerrado e ainda na validade da pergunta.
+ClosedReminder = Callable[[UsuarioId, datetime], Awaitable[bool]]
 
 
 def _normalizar(texto: str) -> str:
@@ -88,6 +99,7 @@ class EtapaOpcao:
     registro: RegistroFluxos
     perguntas: PerguntasPort
     reminded: RemindedTasks | None = None
+    closed_reminder: ClosedReminder | None = None
 
     async def aplicar(
         self, entrada: Entrada, estado: EstadoConversa | None, contexto: Contexto
@@ -130,7 +142,7 @@ class EtapaOpcao:
     ) -> Decisao | None:
         abertas = await self.perguntas.abertas(contexto.usuario.id, contexto.agora)
         if not abertas:
-            return None
+            return await self._late_answer(entrada, estado, contexto)
         pergunta = abertas[0]
         # O dígito responde à pergunta mais recente; no empate, vale o fluxo que espera número.
         if (
@@ -156,6 +168,20 @@ class EtapaOpcao:
             if doubt is not None:
                 return doubt
         return await self._responder(pergunta, indice, estado, contexto)
+
+    async def _late_answer(
+        self, entrada: MensagemRecebida, estado: EstadoConversa | None, contexto: Contexto
+    ) -> Decisao | None:
+        """ "1" a um lembrete resolvido em outro lugar (portal, Muse) não vira tarefa."""
+        if (
+            self.closed_reminder is None
+            or entrada.encaminhada
+            or entrada.texto.strip() not in _REMINDER_DIGITS
+            or (estado is not None and estado.dados.get(PASSIVE) is not True)
+            or not await self.closed_reminder(contexto.usuario.id, contexto.agora)
+        ):
+            return None
+        return Decisao(etapa="opcao", acoes=[EnviarTexto(_ALREADY_RESOLVED)])
 
     async def _doubt(
         self,

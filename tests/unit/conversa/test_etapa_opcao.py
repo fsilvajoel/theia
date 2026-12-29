@@ -511,3 +511,41 @@ async def test_only_a_vanished_erase_question_is_answered(
     assert (decisao.acoes == warned) is told
     assert any(isinstance(acao, EnviarTexto) for acao in decisao.acoes) is told
     assert fluxo.iniciar_chamadas == []
+
+
+@pytest.mark.parametrize(
+    ("texto", "estado", "encerrada", "responde"),
+    [
+        ("1", None, True, True),
+        (" 3 ", None, True, True),
+        ("1", None, False, False),
+        ("4", None, True, False),
+        ("1 kg de arroz", None, True, False),
+        # Há outra conversa em andamento: o número é dela.
+        ("1", _estado("concluir"), True, False),
+    ],
+)
+async def test_numero_apos_lembrete_encerrado(
+    texto: str, estado: EstadoConversa | None, encerrada: bool, responde: bool
+) -> None:
+    async def closed(user_id: UsuarioId, agora: datetime) -> bool:
+        return encerrada
+
+    etapa = EtapaOpcao(RegistroFluxos([]), FakePerguntas(), closed_reminder=closed)
+
+    decisao = await etapa.aplicar(_texto(texto), estado, _contexto())
+
+    if responde:
+        assert decisao is not None
+        assert decisao.acoes == [EnviarTexto(ChaveTexto("lembrete.nada_pendente"))]
+    else:
+        assert decisao is None
+
+
+async def test_numero_encaminhado_apos_lembrete_encerrado_segue_o_caminho_normal() -> None:
+    async def closed(user_id: UsuarioId, agora: datetime) -> bool:
+        return True
+
+    etapa = EtapaOpcao(RegistroFluxos([]), FakePerguntas(), closed_reminder=closed)
+
+    assert await etapa.aplicar(replace(_texto("1"), encaminhada=True), None, _contexto()) is None

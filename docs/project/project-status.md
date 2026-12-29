@@ -112,6 +112,12 @@ Guia de ativação: [bora-junto.md](../deploy/bora-junto.md).
 
 ## Últimas verificações
 
+- Ensaio do que não tinha teste (branch `fix/ensaio-nao-testado`): API, worker e Postgres reais, WhatsApp pelo webhook com Evolution, IA e transcrição falsas, relógio controlado, contas da web ligadas e contas só de WhatsApp. Portal não reaberto (tudo pela API que ele chama). `make verificar` (2.370) e integração completa (484) sem falhas.
+  - **Avisos das tarefas do portal:** resumo após 10 min de pausa (teto de 30), 5 itens e "e mais N", até 3 por dia, silêncio 21h–8h; o lembrete no horário sai mesmo no silêncio; juntos até 5 min viram um "Para agora"; concluída, descartada, avisos desligados e bot pausado não avisam.
+  - **Resumo do fim do dia:** sai às 23h55 no fuso da pessoa, uma vez, só em dia com algo feito, até 01h55; `SEM RESUMO` e `COM RESUMO` funcionam; a linha do grupo aparece com 4 pessoas.
+  - **Com `JOGO_UNICO_ATIVO` (produção):** grupo e "Turma" (dias somados entre rodadas) no portal e em `DESAFIO`. Guildas, ranking e cards não existem: `/g/` responde 404, os envios não saem e `RANKING`, `MEU CARD` ou `CONVIDAR GUILDA` são anotados como tarefa.
+  - **Sem `JOGO_UNICO_ATIVO`:** guildas abrem no dia 8 (aviso às 9h), `CRIAR GUILDA`, `ENTRAR`, `RANKING`, página `/g/` e ranking de domingo; cards nos dias 7 e 21 às 23h55 e por `CARD`; o resumo é o antigo (pontos e meta) e sai mesmo sem nada feito.
+  - **Corrigido:** responder "1" ou "2" ao lembrete de uma tarefa já marcada no portal (ou no Muse) criava a tarefa "1"; agora diz que o lembrete já foi resolvido.
 - Todos os recursos visíveis (branch `feat/tudo-visivel`): `make verificar` e integração completa (481) sem falhas; lint, tipos, testes e build do portal. Ensaio local com API, worker, portal e banco reais, todas as flags ligadas (menos cobrança), navegador sem interface a 360 px, 4 contas; WhatsApp pelo webhook com Evolution falsa, IA e transcrição falsas, e-mail por SMTP falso, Muse por OAuth e MCP. Corrigido: o log perdia a linha de fim de todo job do worker (`log.falha_de_escrita`).
 - PR 66 (Muse: listar e criar tarefas): `make verificar` e integração completa passaram localmente. Não testado no Muse real.
 - PR 67 (meta diária, desligada): `make verificar` e integração completa sem falhas; lint, tipos, testes e build do portal; navegador sem interface, 360 px, sem quebra nas telas conferidas.
@@ -126,7 +132,7 @@ Depende do dono (decisão, cadastro ou teste):
 
 1. Seguir o [roteiro com 2+ pessoas](../deploy/teste-com-varias-pessoas.md), confirmando o bot no WhatsApp e testando o Muse.
 2. Confirmar o e-mail do link de entrada; depois apagar `LOGIN_FIXO_EMAIL` e `LOGIN_FIXO_SENHA`.
-3. Ligar o resumo noturno (`FECHAMENTO_ATIVO`) e, se quiser, a área administrativa e os avisos da web.
+3. Decidir o horário do resumo noturno: ele (e o card dos dias 7 e 21) sai às 23h55, dentro do silêncio de 21h–8h que vale para o resumo das tarefas do portal. Depois, ligar (`FECHAMENTO_ATIVO`) e, se quiser, a área administrativa e os avisos da web.
 4. Ativar o [monitor externo](../deploy/monitor-externo.md). Sem isso ninguém é avisado de queda.
 5. Preencher os campos `[A PREENCHER]` do termo, com revisão jurídica.
 6. Conta no Mercado Pago, contador ou advogado, política de devolução e um Pix real.
@@ -143,6 +149,8 @@ Depende do dono (decisão, cadastro ou teste):
 - **Checagens de fila e saldo de IA:** código pronto, também só ativa com `MONITOR_LEMBRETES_URL`, `MONITOR_IA_URL` e os checks.
 - **Backup:** não há nada no repositório (adiado pelo dono).
 - **Limpeza de 30 dias das mensagens guardadas na Evolution** (decisão 6): código pronto, desligado até o dono ativar (`EVOLUTION_LIMPEZA_ATIVA`, [checklist](../deploy/checklist-coolify.md), seção 4.2). RLS em todas as tabelas está no ar (migração `0036_rls`).
+- **Ranking de guilda no dia em aberto:** até o fechamento das 23h55, usa meta 10 em vez da meta do dia da pessoa (só sem `JOGO_UNICO_ATIVO`).
+- **Número solto depois de um aviso "Para agora":** o aviso agrupado não tem opções; quem responde "1" tem o número anotado como tarefa.
 - **Contas web e WhatsApp são separadas** enquanto `LIGAR_WHATSAPP_ATIVO` estiver desligada.
 - **Mensagem sem job:** o worker devolve à fila, a cada minuto, a mensagem gravada que ficou sem job (entre 1 e 30 min de idade). Acima de 30 min (worker parado) ela não é respondida: fica o erro `mensagem.sem_job_vencida` no log e é apagada depois de 24 h. A recuperada pode ser respondida depois de mensagens mais novas da mesma conversa.
 - **Contêiner da aplicação** roda como root (`Dockerfile` sem `USER`).

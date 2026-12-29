@@ -128,6 +128,43 @@ async def test_single_reminder_is_answered_with_one(scene: Scene) -> None:
     assert status == "feita"
 
 
+@pytest.mark.parametrize("answer", ["1", "2"])
+async def test_late_answer_after_completing_in_the_portal_creates_nothing(
+    scene: Scene, answer: str
+) -> None:
+    """Ensaio: "1" no lembrete de tarefa já marcada no portal virava a tarefa "1"."""
+    await scene.turn_on()
+    task = await scene.create("ligar para a Ana", in_minutes=60)
+    scene.world.advance(minutes=60)
+    await scene.sweep()
+    ((key, _, _, kwargs),) = scene.queue.agendadas
+    data = kwargs["dados"]
+    assert isinstance(data, dict)
+    await scene.phone.engine_of_conversation.executar(
+        EventoProativo(
+            id_evento=f"{key}.teste",
+            usuario_id=scene.person.user_id,
+            fluxo="lembrete",
+            tipo="lembrete.toque",
+            dados={
+                "tarefa_id": str(data["tarefa_id"]),
+                "toque": 1,
+                "devido_em": str(data["devido_em"]),
+            },
+            disparado_em=scene.world.clock.agora(),
+        )
+    )
+    assert (await scene.person.done(task)).status_code == 200
+
+    await scene.phone.send(answer)
+
+    assert scene.phone.texts_sent()[-1] == "Esse lembrete já foi resolvido. Tudo certo por aqui."
+    (total,) = await scene.world.column(
+        "SELECT count(*) FROM tarefas WHERE usuario_id = :id", id=scene.person.user_id
+    )
+    assert total == 1
+
+
 async def test_group_is_one_message_and_pause_silences(scene: Scene) -> None:
     await scene.turn_on()
     await scene.create("um", in_minutes=60)
