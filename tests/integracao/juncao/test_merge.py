@@ -753,3 +753,17 @@ async def test_daily_goal_of_the_survivor_wins(
     await db.merge(survivor, absorbed)
 
     assert await db.value("SELECT meta_diaria FROM usuarios WHERE id = :u", u=survivor) == kept
+
+
+@pytest.mark.parametrize("survivor_has_version", [True, False])
+async def test_versioned_consent_is_not_lost(db: Database, survivor_has_version: bool) -> None:
+    survivor, absorbed = await _pair(db)
+    record = "UPDATE usuarios SET termo_versao = :v WHERE id = :u"
+    await db.run(record, v="web", u=absorbed)
+    if survivor_has_version:
+        await db.run(record, v="zap", u=survivor)
+
+    await db.merge(survivor, absorbed)
+
+    kept = await db.value("SELECT termo_versao FROM usuarios WHERE id = :u", u=survivor)
+    assert kept == ("zap" if survivor_has_version else "web")

@@ -46,4 +46,5 @@ class IdentidadeSQL(IdentidadePort):
             status=status,
             fuso=usuario.fuso,
             destino=destino,
+            consented=usuario.consentiu_em is not None,
         )

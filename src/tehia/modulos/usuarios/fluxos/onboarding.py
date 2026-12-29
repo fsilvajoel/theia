@@ -26,6 +26,9 @@ ConcluirOnboarding = Callable[
     [UsuarioId, str, time, datetime], Awaitable[Resultado[None, list[Erro]]]
 ]
 
+# Grava o aceite (momento e versão do termo).
+RecordConsent = Callable[[UsuarioId, datetime], Awaitable[Resultado[None, list[Erro]]]]
+
 # Recebe o convidado, o código e o momento; código desconhecido é ignorado.
 RecordInviteEntry = Callable[[UsuarioId, str, datetime], Awaitable[bool]]
 
@@ -66,7 +69,8 @@ async def _ignore_guild(code: str, context: Contexto) -> list[Acao]:
 class FluxoOnboarding(FluxoPorPassos):
     """Primeiro contato: aviso de protótipo, consentimento, nome e check-in.
 
-    Nada é gravado antes do aceite; no aceite a vaga na turma é reservada
+    Antes do aceite só existe a linha do número (criada pela identidade). No aceite são
+    gravados o momento e a versão do termo e a vaga na turma é reservada
     (ou a pessoa vai para a fila, ou fica para o dia seguinte) e, se ela chegou
     por ``ENTRAR <codigo>``, quem convidou é registrado; se o código é de guilda,
     a entrada nela acontece ao concluir. O nome fica só
@@ -84,11 +88,13 @@ class FluxoOnboarding(FluxoPorPassos):
         self,
         concluir: ConcluirOnboarding,
         reservar_vaga: ReservarVaga,
+        record_consent: RecordConsent,
         record_invite: RecordInviteEntry = _ignore_invite,
         join_guild: JoinGuildAfterSignup = _ignore_guild,
     ) -> None:
         self._concluir = concluir
         self._reservar_vaga = reservar_vaga
+        self._record_consent = record_consent
         self._record_invite = record_invite
         self._join_guild = join_guild
 
@@ -111,6 +117,9 @@ class FluxoOnboarding(FluxoPorPassos):
         codes = _codes(entrada, estado.dados)
         invite = codes.get("convite")
         if escolha == "1":
+            consent = await self._record_consent(contexto.usuario.id, contexto.agora)
+            if isinstance(consent, Err):
+                return consent
             vaga = await self._reservar_vaga(contexto.usuario.id)
             if isinstance(vaga, Err):
                 return vaga

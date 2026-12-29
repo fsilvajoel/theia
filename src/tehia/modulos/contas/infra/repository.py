@@ -10,6 +10,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from tehia.modulos.contas.dominio.access import WebSession
 from tehia.modulos.contas.providers.repository import AccessRepository
 from tehia.shared.ids import UsuarioId
+from tehia.shared.terms import TERMS_VERSION
 
 _LOCK_EMAIL: Final = text("SELECT pg_advisory_xact_lock(hashtext('contas:' || :email))")
 
@@ -150,6 +151,9 @@ class SqlAccessRepository(AccessRepository):
         await self._session.execute(
             text(
                 "UPDATE usuarios SET consentiu_em = COALESCE(consentiu_em, :now), "
+                # Quem já tinha aceitado fica com a versão que tinha (ou nenhuma).
+                "termo_versao = CASE WHEN consentiu_em IS NULL THEN CAST(:version AS TEXT) "
+                "ELSE termo_versao END, "
                 "status = CASE WHEN status IN ('novo', 'em_cadastro') THEN 'ativo' "
                 "ELSE status END, "
                 # À direita valem os valores antigos: ``consentiu_em`` nulo é o primeiro cadastro.
@@ -157,7 +161,7 @@ class SqlAccessRepository(AccessRepository):
                 "THEN COALESCE(CAST(:timezone AS TEXT), fuso) ELSE fuso END "
                 "WHERE id = :user"
             ),
-            {"user": user_id, "now": now, "timezone": timezone},
+            {"user": user_id, "now": now, "timezone": timezone, "version": TERMS_VERSION},
         )
 
     async def delete_user_data(self, user_id: UsuarioId) -> None:

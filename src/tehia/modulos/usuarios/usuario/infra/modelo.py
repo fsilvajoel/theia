@@ -44,5 +44,6 @@ class UsuarioModelo(Base):
     )
     meta_diaria: Mapped[int | None] = mapped_column(SmallInteger, nullable=True)
     consentiu_em: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    termo_versao: Mapped[str | None] = mapped_column(Text, nullable=True)
     criado_em: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     aviso_web_desde: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)

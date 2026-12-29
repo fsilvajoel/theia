@@ -67,6 +67,11 @@ _MOVE: Final = _statements(
     # Vale a meta da conta que fica; sem ela, a da outra.
     "UPDATE usuarios SET meta_diaria = COALESCE(meta_diaria, "
     "(SELECT meta_diaria FROM usuarios WHERE id = :a)) WHERE id = :s",
+    # O registro versionado do aceite não se perde com a conta absorvida.
+    "UPDATE usuarios SET (consentiu_em, termo_versao) = "
+    "(SELECT consentiu_em, termo_versao FROM usuarios WHERE id = :a) "
+    "WHERE id = :s AND termo_versao IS NULL "
+    "AND (SELECT termo_versao FROM usuarios WHERE id = :a) IS NOT NULL",
     "UPDATE acessos SET usuario_id = :s WHERE usuario_id = :a",
     "UPDATE sessoes_web SET usuario_id = :s WHERE usuario_id = :a",
     "UPDATE tarefas SET usuario_id = :s WHERE usuario_id = :a",

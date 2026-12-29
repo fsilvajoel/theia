@@ -14,6 +14,7 @@ class UsuarioContexto:
     status: StatusUsuario
     fuso: str
     destino: str  # destino só em memória, nunca em log
+    consented: bool = False  # aceitou o termo; sem isso, áudio não é processado
 
 
 @dataclass(frozen=True, slots=True)

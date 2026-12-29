@@ -6,6 +6,7 @@ from uuid import uuid4
 import pytest
 from tests.fakes.bateria import FakeBateria
 from tests.fakes.captura import FakeAlteracaoPeso, FakeExtrator, FakeRepositorioTarefas
+from tests.fakes.consent import FakeRecordConsent
 from tests.fakes.estado_conversa import FakeRepositorioEstado
 from tests.fakes.eventos import FakeEventos
 from tests.fakes.fake_canal import FakeCanal
@@ -100,6 +101,7 @@ class _Cenario:
             lembretes=FakeRepositorioTarefas(),
             ia=self.ia,
             concluir_onboarding=_concluir,
+            record_consent=FakeRecordConsent(),
             reservar_vaga=reservar_vaga_livre,
             reminder_completion=ConclusaoSemPontos(FakeRepositorioTarefas()),
             invites=InviteService(FakeInviteRepository()),

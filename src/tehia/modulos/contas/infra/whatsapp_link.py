@@ -34,7 +34,8 @@ class SqlWhatsappLinkRepository(WhatsappLinkRepository):
     async def account(self, user_id: UsuarioId) -> AccountFacts | None:
         result = await self._session.execute(
             text(
-                "SELECT u.consentiu_em IS NOT NULL AS registered, u.telefone AS phone, "
+                "SELECT u.consentiu_em IS NOT NULL "
+                "AND u.status IN ('ativo', 'pausado') AS registered, u.telefone AS phone, "
                 "EXISTS (SELECT 1 FROM acessos a WHERE a.usuario_id = u.id "
                 "AND a.tipo = 'email') AS has_web_access "
                 "FROM usuarios u WHERE u.id = :user"

@@ -13,6 +13,7 @@ from tehia.shared.portas.transcricao import ErroTranscricao
 from tehia.shared.resultado import Err, Resultado
 from tests.fakes.bateria import FakeBateria
 from tests.fakes.captura import FakeAlteracaoPeso, FakeExtrator, FakeRepositorioTarefas
+from tests.fakes.consent import FakeRecordConsent
 from tests.fakes.estado_conversa import FakeRepositorioEstado
 from tests.fakes.eventos import FakeEventos
 from tests.fakes.fake_canal import FakeCanal
@@ -79,6 +80,7 @@ def portas_fake() -> tuple[Portas, FakeCanal, FakePausa, FakeEventos]:
         lembretes=FakeRepositorioTarefas(),
         ia=FakeIA(),
         concluir_onboarding=_concluir_onboarding,
+        record_consent=FakeRecordConsent(),
         reservar_vaga=reservar_vaga_livre,
         reminder_completion=ConclusaoSemPontos(FakeRepositorioTarefas()),
         invites=InviteService(FakeInviteRepository()),

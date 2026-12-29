@@ -27,6 +27,7 @@ from tehia.shared.resultado import Ok, Resultado
 from tests.fakes.bateria import FakeBateria
 from tests.fakes.captura import FakeAlteracaoPeso, FakeExtrator, FakeRepositorioTarefas
 from tests.fakes.challenges import FakeSummaryPreference
+from tests.fakes.consent import FakeRecordConsent
 from tests.fakes.daily_goal import FakeDailyGoals
 from tests.fakes.estado_conversa import FakeRepositorioEstado
 from tests.fakes.eventos import FakeEventos
@@ -154,6 +155,7 @@ class CenarioLembrete:
                 lembretes=self.tarefas,
                 ia=self.ia,
                 concluir_onboarding=_concluir_onboarding,
+                record_consent=FakeRecordConsent(),
                 reservar_vaga=reservar_vaga_livre,
                 apagar_dados=_apagar_dados,
                 reminder_completion=ScoringReminderCompletion(

@@ -81,4 +81,5 @@ class RepositorioUsuariosSQL(RepositorioUsuarios):
             status=cast(StatusUsuario, modelo.status),
             consentiu_em=modelo.consentiu_em,
             criado_em=modelo.criado_em,
+            termo_versao=modelo.termo_versao,
         )

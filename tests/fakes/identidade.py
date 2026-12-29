@@ -8,7 +8,8 @@ from tehia.shared.portas.identidade import IdentidadePort
 
 
 class FakeIdentidade(IdentidadePort):
-    def __init__(self) -> None:
+    def __init__(self, consented: bool = True) -> None:
+        self.consented = consented
         self._por_chave: dict[tuple[str, str], UsuarioContexto] = {}
         self._por_id: dict[UsuarioId, UsuarioContexto] = {}
 
@@ -21,6 +22,7 @@ class FakeIdentidade(IdentidadePort):
             status="novo",
             fuso="America/Sao_Paulo",
             destino=remetente,
+            consented=self.consented,
         )
         self._por_chave[(canal, remetente)] = novo
         self._por_id[novo.id] = novo

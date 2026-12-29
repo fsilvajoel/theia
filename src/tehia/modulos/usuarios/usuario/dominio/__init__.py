@@ -22,3 +22,4 @@ class Usuario:
     status: StatusUsuario
     consentiu_em: datetime | None
     criado_em: datetime
+    termo_versao: str | None = None

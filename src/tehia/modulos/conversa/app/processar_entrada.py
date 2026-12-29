@@ -92,6 +92,11 @@ class ProcessarEntrada:
         )
 
         if isinstance(entrada, MensagemRecebida) and entrada.tipo == "audio":
+            if not contexto.usuario.consented:
+                audio = None  # sem aceite: nada vai à transcrição nem é guardado
+                reply = ChaveTexto("onboarding.audio_sem_aceite")
+                await self.efeitos.fase2([EnviarTexto(reply)], contexto)
+                return Ok(None)
             transcrito = await self._transcrever(audio)
             audio = None  # descartado: nunca é guardado nem repassado
             if transcrito is None:

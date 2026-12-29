@@ -20,6 +20,7 @@ from tehia.settings import Settings
 from tehia.shared.credenciais import digest
 from tehia.shared.ids import UsuarioId
 from tehia.shared.resultado import Ok
+from tehia.shared.terms import TERMS_VERSION
 
 pytestmark = pytest.mark.integracao
 
@@ -182,3 +183,22 @@ async def test_no_table_keeps_a_token_in_clear(database: Database) -> None:
             assert await rows_containing(token) == {}
         assert await rows_containing(digest(SIGNING_KEY, session_token)) == {"sessoes_web": 1}
         assert await rows_containing(digest(SIGNING_KEY, pending_link)) == {"links_entrada": 1}
+
+
+async def test_web_signup_records_the_terms_version_only_on_the_first_acceptance(
+    database: Database,
+) -> None:
+    email = database.email()
+    version = text("SELECT termo_versao FROM usuarios WHERE id = :user")
+    async with database.sessions() as session:
+        repository = SqlAccessRepository(session)
+        user_id = await repository.find_or_create_user(email, NOW)
+        await repository.complete_registration(user_id, NOW)
+        assert (await session.execute(version, {"user": user_id})).scalar_one() == TERMS_VERSION
+        # Quem aceitou antes do registro de versão continua sem ela.
+        await session.execute(
+            text("UPDATE usuarios SET termo_versao = NULL WHERE id = :user"), {"user": user_id}
+        )
+        await repository.complete_registration(user_id, NOW)
+        assert (await session.execute(version, {"user": user_id})).scalar_one() is None
+        await session.commit()
