@@ -1,7 +1,8 @@
 """Etapa que interpreta frase livre com IA, atrás de ``conversa_ia_ativa`` (desligada).
 
 Só entra quando nada em aberto espera resposta, depois dos comandos. Em qualquer
-falha ou demora devolve ``None`` e a mensagem segue o caminho sem IA.
+falha, demora ou resposta inválida devolve ``None`` e a mensagem segue o caminho sem IA.
+Com "nada", responde como mensagem sem tarefa, sem segunda chamada ao modelo.
 """
 
 import asyncio
@@ -10,7 +11,13 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import ClassVar, Final, Protocol
 
-from tehia.modulos.conversa.app.etapa_papo import GIVE_UP, is_greeting, is_idle, left_the_list
+from tehia.modulos.conversa.app.etapa_papo import (
+    GIVE_UP,
+    LIST_GIVE_UP,
+    is_greeting,
+    is_idle,
+    left_the_list,
+)
 from tehia.modulos.conversa.app.etapas import ConfiguracaoPort, Decisao
 from tehia.modulos.conversa.app.interpreter import (
     SCHEMA,
@@ -47,6 +54,12 @@ class InterpreterPort(Protocol):
 
     async def record_call(self, contexto: Contexto, outcome: str, ms: int) -> None:
         """Registra a chamada (custo e limite), nunca o texto."""
+        ...
+
+    async def nothing_found(
+        self, entrada: MensagemRecebida, estado: EstadoConversa | None, contexto: Contexto
+    ) -> list[Acao]:
+        """O que a captura responde a uma mensagem sem tarefa, sem chamar a IA."""
         ...
 
     async def apply(
@@ -90,7 +103,9 @@ class EtapaInterpretador:
         if state is None or is_idle(state):
             return True
         # Com a lista na tela, "fiz 2" é dela: só o que é outro assunto vai à IA.
-        return state.fluxo in _LIST_FLOWS and left_the_list(entrada, state)
+        if state.fluxo not in _LIST_FLOWS or plain in LIST_GIVE_UP:
+            return False
+        return left_the_list(entrada, state)
 
     async def aplicar(
         self, entrada: Entrada, estado: EstadoConversa | None, contexto: Contexto
@@ -108,6 +123,9 @@ class EtapaInterpretador:
         await self.port.record_call(contexto, outcome, round((time.monotonic() - started) * 1000))
         if plan is Problem.BAD_DATE:
             return Decisao(etapa=self.nome, acoes=[EnviarTexto(_BAD_DATE)])
+        if plan is Problem.NOTHING:
+            missed = await self.port.nothing_found(entrada, estado, contexto)
+            return Decisao(etapa=self.nome, acoes=missed)
         if plan is None or isinstance(plan, Problem):
             return None
         actions = await self.port.apply(plan, entrada.texto, entrada, snapshot, contexto)

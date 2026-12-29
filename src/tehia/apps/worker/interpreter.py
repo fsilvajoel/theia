@@ -9,6 +9,7 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from tehia.adaptadores.banco.eventos import EventoModelo
+from tehia.modulos.captura.fluxos.captura import FluxoCaptura
 from tehia.modulos.captura.tarefa.dominio.tarefa import NovaTarefa, Origem
 from tehia.modulos.captura.tarefa.providers.repositorio import RepositorioTarefas
 from tehia.modulos.comandos.fluxos.concluir import CloseQuestions, DoneFlow
@@ -84,6 +85,7 @@ class Interpreter(InterpreterPort):
         undo_flow: UndoFlow,
         list_flow: Fluxo,
         help_flow: Fluxo,
+        capture_flow: FluxoCaptura,
     ) -> None:
         self._tasks = tasks
         self._reminders = reminders
@@ -97,6 +99,7 @@ class Interpreter(InterpreterPort):
         self._undo = undo_flow
         self._list = list_flow
         self._help = help_flow
+        self._capture = capture_flow
 
     async def admit(self, contexto: Contexto) -> bool:
         raw = self._config.get(LIMIT_KEY)
@@ -138,6 +141,11 @@ class Interpreter(InterpreterPort):
                 dados={"resultado": outcome, "ms": ms},
             )
         )
+
+    async def nothing_found(
+        self, entrada: MensagemRecebida, estado: EstadoConversa | None, contexto: Contexto
+    ) -> list[Acao]:
+        return await self._capture.without_task(entrada, estado, contexto)
 
     async def apply(
         self,

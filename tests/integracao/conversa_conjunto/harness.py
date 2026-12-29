@@ -54,7 +54,7 @@ class Say:
     ai: tuple[Task, ...] = ()
     forwarded: bool = False
     plan: tuple[dict[str, object], ...] = ()
-    """Ações que a IA falsa devolve ao interpretador; vazio é "nada"."""
+    """Ações que a IA falsa devolve ao interpretador; vazio é "nada" (ver ``ScriptedAI``)."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -103,7 +103,11 @@ class Case:
 
 @dataclass
 class ScriptedAI:
-    """Devolve as tarefas do passo atual; sem roteiro, "nenhuma tarefa"."""
+    """Devolve as tarefas do passo atual; sem roteiro, "nenhuma tarefa".
+
+    Sem plano, o interpretador recebe "nada"; se o passo tem tarefa a anotar, recebe
+    uma resposta sem ações (inválida), para a extração seguir como sem ele.
+    """
 
     answer: tuple[Task, ...] = ()
     down: bool = False
@@ -117,7 +121,8 @@ class ScriptedAI:
         if self.down:
             return Err(ErroIA(codigo="timeout", mensagem="demorou"))
         if "acoes" in json.dumps(schema):
-            return Ok({"acoes": list(self.plan) or [{"tipo": "nada"}]})
+            fallback: list[dict[str, object]] = [] if self.answer else [{"tipo": "nada"}]
+            return Ok({"acoes": list(self.plan) or fallback})
         tasks: list[object] = [
             {"descricao": t.text, "quando": t.when, "peso": t.weight} for t in self.answer
         ]

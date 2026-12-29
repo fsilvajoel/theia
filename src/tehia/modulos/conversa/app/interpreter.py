@@ -90,7 +90,9 @@ class Action:
 
 class Problem(StrEnum):
     INVALID = "invalida"
-    """Fora do formato, apelido inexistente ou "nada": segue o caminho sem IA."""
+    """Fora do formato ou apelido inexistente: segue o caminho sem IA."""
+    NOTHING = "nada"
+    """A IA entendeu que não há pedido: responde sem perguntar de novo ao modelo."""
     BAD_DATE = "data"
     """Horário passado ou longe demais: vira pergunta, nunca ação."""
 
@@ -197,6 +199,8 @@ def parse_plan(
     listed = raw.get("acoes")
     if not isinstance(listed, list) or not 0 < len(listed) <= MAX_ACTIONS:
         return Problem.INVALID
+    if all(isinstance(item, dict) and item.get("tipo") == Verb.NOTHING for item in listed):
+        return Problem.NOTHING
     actions: list[Action] = []
     for item in listed:
         action = _action(item, snapshot, now)

@@ -1,11 +1,18 @@
 """Mensagem sem tarefa: orienta na primeira vez e manda a ajuda na segunda seguida."""
 
+from uuid import uuid4
+
 import pytest
-from tests.fakes.cenario_lembrete import CenarioLembrete
+from tests.fakes.cenario_lembrete import INICIO, CenarioLembrete
 
 from tehia.modulos.captura.dominio.schema_extracao import TarefaExtraida
+from tehia.modulos.captura.fluxos.captura import FluxoCaptura
 from tehia.modulos.conversa.textos.carregador import Textos
-from tehia.shared.conversa.acoes import ChaveTexto
+from tehia.shared.conversa.acoes import Acao, ChaveTexto, EnviarTexto
+from tehia.shared.conversa.contexto import Contexto, UsuarioContexto
+from tehia.shared.conversa.estado import EstadoConversa
+from tehia.shared.ids import UsuarioId
+from tehia.shared.portas.canal import MensagemRecebida
 from tehia.shared.resultado import Ok
 
 
@@ -72,3 +79,36 @@ async def test_valid_task_after_a_miss_is_noted() -> None:
 
     assert [t.texto for _, novas, _ in scenario.tarefas.criadas for t in novas] == ["Comprar pão"]
     assert _last(scenario) == _text("captura.salvo")
+
+
+async def _smart_capture(
+    scenario: CenarioLembrete, text: str, state: EstadoConversa | None
+) -> list[Acao]:
+    """O que o interpretador usa quando a IA responde "nada"."""
+    user = await scenario._usuario_ativo()  # noqa: SLF001
+    flow = FluxoCaptura(scenario.extrator, scenario.tarefas)
+    context = Contexto(
+        UsuarioContexto(user, "ativo", "America/Sao_Paulo", "5511900000000"), INICIO, "m1", {}
+    )
+    message = MensagemRecebida("evolution", "m1", "r", "texto", text, False, "")
+    return await flow.without_task(message, state, context)
+
+
+@pytest.mark.parametrize(
+    ("data", "key"),
+    [(None, "captura.nao_achei"), ({"sem": 1}, "comandos.ajuda.lista")],
+)
+async def test_nothing_from_the_interpreter_counts_as_a_miss(
+    data: dict[str, int] | None, key: str
+) -> None:
+    scenario = await _scenario()
+    state = None
+    if data is not None:
+        state = EstadoConversa(
+            UsuarioId(uuid4()), "captura", "aguardando_texto", dict(data), INICIO, INICIO
+        )
+
+    actions = await _smart_capture(scenario, "qualquer coisa solta", state)
+
+    assert isinstance(actions[0], EnviarTexto)
+    assert actions[0].chave == key
