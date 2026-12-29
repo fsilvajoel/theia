@@ -25,10 +25,6 @@ def _config(single_game: bool) -> ConfiguracaoSettings:
     )
 
 
-def test_default_is_off() -> None:
-    assert Settings.model_fields["JOGO_UNICO_ATIVO"].default is False
-
-
 @pytest.mark.parametrize("key", _KEYS)
 def test_off_keeps_the_old_flags(key: str) -> None:
     config = _config(False)

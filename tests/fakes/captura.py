@@ -49,6 +49,7 @@ class FakeExtrator:
 class FakeRepositorioTarefas(LembretesTarefasPort):
     def __init__(self) -> None:
         self.tarefas: list[Tarefa] = []
+        self.criadas: list[tuple[UsuarioId, list[NovaTarefa], datetime]] = []
         self._toques: dict[UUID, tuple[int, datetime]] = {}
         self._respondido_em: dict[UUID, datetime] = {}
         self._vagas: dict[UUID, tuple[UsuarioId, datetime]] = {}
@@ -70,6 +71,7 @@ class FakeRepositorioTarefas(LembretesTarefasPort):
             for t in tarefas
         ]
         self.tarefas.extend(criadas)
+        self.criadas.append((usuario_id, list(tarefas), agora))
         return criadas
 
     async def por_id(self, tarefa_id: TarefaId) -> Tarefa | None:

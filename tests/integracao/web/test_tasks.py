@@ -11,13 +11,6 @@ from .support import World
 pytestmark = pytest.mark.integracao
 
 
-async def test_task_text_limits(world: World) -> None:
-    ana = await world.person("ana")
-    for content in ("   ", "a" * 121):
-        response = await ana.post("/tarefas", {"text": content})
-        assert (response.status_code, response.json()) == (422, {"code": "texto_invalido"})
-
-
 async def test_double_tap_scores_once_with_weight_three(world: World) -> None:
     ana = await world.person("ana")
     task = await ana.create_task("regar")

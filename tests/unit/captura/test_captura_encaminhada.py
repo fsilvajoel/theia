@@ -10,19 +10,17 @@ from datetime import UTC, datetime, timedelta
 from uuid import uuid4
 
 import pytest
+from tests.fakes.captura import FakeRepositorioTarefas
 from tests.fakes.eventos import FakeEventos
 from tests.fakes.fake_configuracao import FakeConfiguracao
 from tests.fakes.fake_relogio import FakeRelogio
+from tests.unit.captura.support import actions_of, saved_state
 
 from tehia.modulos.captura.casos_de_uso.extrair_tarefas import ExtrairTarefas
 from tehia.modulos.captura.dominio.schema_extracao import TarefaExtraida
 from tehia.modulos.captura.fluxos.captura import FluxoCaptura
 from tehia.modulos.captura.tarefa.dominio.tarefa import (
-    NovaTarefa,
     Origem,
-    StatusTarefa,
-    Tarefa,
-    TarefaId,
 )
 from tehia.modulos.conversa.textos import Textos
 from tehia.shared.conversa.acoes import Acao, Agendar, Perguntar, SalvarEstado
@@ -82,50 +80,13 @@ class IaFake:
         return Ok(intencoes[0])
 
 
-class RepositorioFake:
-    def __init__(self) -> None:
-        self.criadas: list[tuple[UsuarioId, list[NovaTarefa], datetime]] = []
-
-    async def criar(
-        self, usuario_id: UsuarioId, tarefas: Sequence[NovaTarefa], agora: datetime
-    ) -> list[Tarefa]:
-        self.criadas.append((usuario_id, list(tarefas), agora))
-        return [
-            Tarefa(
-                id=TarefaId(uuid4()),
-                usuario_id=usuario_id,
-                texto=t.texto,
-                origem=t.origem,
-                status=StatusTarefa.PENDENTE,
-                peso=t.peso,
-                quando=t.quando,
-                criada_em=agora,
-            )
-            for t in tarefas
-        ]
-
-    async def por_id(self, tarefa_id: TarefaId) -> Tarefa | None:
-        return None
-
-    async def listar_pendentes(self, usuario_id: UsuarioId) -> list[Tarefa]:
-        return []
-
-    async def marcar_status(
-        self, usuario_id: UsuarioId, tarefa_id: TarefaId, status: StatusTarefa
-    ) -> bool:
-        return False
-
-    async def discard_pending(self, usuario_id: UsuarioId, tarefa_id: TarefaId) -> bool:
-        return False
-
-
 def _tarefas() -> list[TarefaExtraida]:
     return [TarefaExtraida(descricao="Ligar para o dentista", quando=AMANHA, peso=3)]
 
 
-def _fluxo() -> tuple[FluxoCaptura, ExtratorFake, RepositorioFake]:
+def _fluxo() -> tuple[FluxoCaptura, ExtratorFake, FakeRepositorioTarefas]:
     extrator = ExtratorFake(_tarefas())
-    repo = RepositorioFake()
+    repo = FakeRepositorioTarefas()
     return FluxoCaptura(extrator, repo), extrator, repo
 
 
@@ -152,17 +113,6 @@ def _msg(texto: str = ORIGINAL, recebida_em: str = RECEBIDA.isoformat()) -> Mens
     )
 
 
-def _acoes(resultado: Resultado[list[Acao], list[Erro]]) -> list[Acao]:
-    assert isinstance(resultado, Ok)
-    return list(resultado.valor)
-
-
-def _salvo(acoes: list[Acao]) -> SalvarEstado:
-    encontrados = [a for a in acoes if isinstance(a, SalvarEstado)]
-    assert len(encontrados) == 1
-    return encontrados[0]
-
-
 def _estado(de: SalvarEstado) -> EstadoConversa:
     return EstadoConversa(
         usuario_id=USUARIO_ID,
@@ -177,8 +127,8 @@ def _estado(de: SalvarEstado) -> EstadoConversa:
 async def _iniciar(
     fluxo: FluxoCaptura, recebida_em: str = RECEBIDA.isoformat()
 ) -> tuple[list[Acao], SalvarEstado]:
-    acoes = _acoes(await fluxo.iniciar(_msg(recebida_em=recebida_em), _contexto()))
-    return acoes, _salvo(acoes)
+    acoes = actions_of(await fluxo.iniciar(_msg(recebida_em=recebida_em), _contexto()))
+    return acoes, saved_state(acoes)
 
 
 @pytest.mark.asyncio
@@ -228,7 +178,7 @@ async def test_salva_com_origem_encaminhada_sem_texto_original_no_repo_e_no_esta
     acoes, salvo = await _iniciar(fluxo)
     estado_falso = _estado(salvo)
     dado_salvo: DadosEstado = salvo.dados
-    finais = _acoes(await fluxo.tratar(_msg("1"), estado_falso, _contexto()))
+    finais = actions_of(await fluxo.tratar(_msg("1"), estado_falso, _contexto()))
     assert len(repo.criadas) == 1
     novas = repo.criadas[0][1]
     assert [(n.texto, n.origem, n.peso, n.quando) for n in novas] == [
@@ -245,7 +195,7 @@ async def test_salva_com_origem_encaminhada_sem_texto_original_no_repo_e_no_esta
 async def test_fluxo_completo_real_usa_recebida_em_e_nao_guarda_original() -> None:
     ia = IaFake()
     caso = ExtrairTarefas(ia, FakeConfiguracao({}), FakeEventos(), FakeRelogio(PROCESSAMENTO))
-    repo = RepositorioFake()
+    repo = FakeRepositorioTarefas()
     fluxo = FluxoCaptura(caso, repo)
     acoes, salvo = await _iniciar(fluxo)
     assert "2026-12-12T09:00:00-03:00" in ia.prompts[0]

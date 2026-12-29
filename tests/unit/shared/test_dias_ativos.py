@@ -12,13 +12,6 @@ from tehia.shared.dias_ativos import (
 HOJE = date(2027, 3, 1)
 
 
-def test_celebration() -> None:
-    """Mesmos valores do Step 1 da Task 5: marco, curta e nada."""
-    assert celebration(2, 3, did_something=True) is Celebration.MILESTONE
-    assert celebration(3, 3, did_something=True) is Celebration.SHORT
-    assert celebration(3, 3, did_something=False) is Celebration.NONE
-
-
 def test_celebration_milestones_3_7_21() -> None:
     """Cruzar os marcos de 3, 7 e 21 dias ativos é festa de marco."""
     assert celebration(2, 3, did_something=True) is Celebration.MILESTONE
