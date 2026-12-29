@@ -4,6 +4,7 @@ import re
 
 from tehia.apps.api.muse.contracts import (
     CHALLENGE_TOOLS,
+    CHANGE_TOOLS,
     TOOLS,
     ChallengesOutput,
     CompletionOutput,
@@ -79,3 +80,13 @@ def test_challenge_outputs_carry_only_the_allowed_fields() -> None:
         "already_marked",
         "session_url",
     }
+
+
+def test_change_tools_are_writes_without_health_claim() -> None:
+    assert [(tool.name, tool.read_only) for tool in CHANGE_TOOLS] == [
+        ("remover_tarefa", False),
+        ("remarcar_tarefa", False),
+        ("desfazer_alteracao", False),
+    ]
+    for tool in CHANGE_TOOLS:
+        assert re.search(r"tdah|saúde|sintoma|remédio|trata", tool.description.lower()) is None

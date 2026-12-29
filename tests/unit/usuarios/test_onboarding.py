@@ -294,3 +294,48 @@ async def test_refusal_and_unknown_answer_record_no_consent() -> None:
     for answer in ("2", "talvez"):
         acoes(await fluxo.tratar(msg(answer), estado("consentimento"), contexto()))
     assert record.calls == []
+
+
+def _link_messages(actions: list[Acao]) -> list[tuple[int, str]]:
+    """Posição e endereço de cada mensagem com o link do termo."""
+    return [
+        (index, action.variaveis["link"])
+        for index, action in enumerate(actions)
+        if isinstance(action, EnviarTexto) and action.chave == "onboarding.link_termo"
+    ]
+
+
+@pytest.mark.parametrize("answer", [None, "talvez"])
+async def test_every_consent_request_sends_the_terms_link_before_the_question(
+    answer: str | None,
+) -> None:
+    fluxo = FluxoOnboarding(
+        ConcluirFake(),
+        reservar_vaga_livre,
+        FakeRecordConsent(),
+        web_url_base="https://tehia.example",
+    )
+    if answer is None:
+        lista = acoes(await fluxo.iniciar(msg("oi"), contexto()))
+    else:
+        lista = acoes(await fluxo.tratar(msg(answer), estado("consentimento"), contexto()))
+    ((position, link),) = _link_messages(lista)
+    assert link == "https://tehia.example/termo"
+    question = next(i for i, a in enumerate(lista) if isinstance(a, Perguntar))
+    assert position < question
+    text = Textos.carregar().renderizar(ChaveTexto("onboarding.link_termo"), {"link": link})
+    assert isinstance(text, Ok)
+    assert link in text.valor
+
+
+async def test_without_portal_address_no_terms_link_is_sent() -> None:
+    fluxo = FluxoOnboarding(ConcluirFake(), reservar_vaga_livre, FakeRecordConsent())
+    lista = acoes(await fluxo.iniciar(msg("oi"), contexto()))
+    assert _link_messages(lista) == []
+
+
+def test_refusal_reply_says_what_stays_and_how_to_erase_it() -> None:
+    text = Textos.carregar().textos["onboarding.encerrado_sem_consentimento"]
+    assert "Não guardei nada" not in text
+    assert "número" in text
+    assert "APAGAR" in text

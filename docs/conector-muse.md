@@ -1,6 +1,6 @@
 # Conector do Muse
 
-O Muse (agente pessoal da Meta) pode listar e criar tarefas e ver e registrar o progresso da pessoa na Tehia. O Muse chama a Tehia; a Tehia não manda mensagem pelo Muse. Lembretes continuam no WhatsApp da Tehia.
+O Muse (agente pessoal da Meta) pode listar, criar, remover e remarcar tarefas, desfazer a última alteração, e ver e registrar o progresso da pessoa na Tehia. O Muse chama a Tehia; a Tehia não manda mensagem pelo Muse. Lembretes continuam no WhatsApp da Tehia.
 
 Desenho e motivos: `openspec/changes/conector-muse-gamificacao/`. Repositório público: nada de endereço, token ou segredo real aqui.
 
@@ -13,15 +13,29 @@ Desenho e motivos: `openspec/changes/conector-muse-gamificacao/`. Repositório p
 | `registrar_conclusao` | Marca a tarefa como feita e soma os pontos | escrita |
 | `listar_tarefas` | Pendentes e concluídas hoje: texto, peso e horário | leitura |
 | `criar_tarefa` | Anota uma tarefa (texto, peso e horário opcional) | escrita |
+| `remover_tarefa` | Tira uma tarefa pendente da lista | escrita |
+| `remarcar_tarefa` | Muda dia ou horário de uma tarefa pendente | escrita |
+| `desfazer_alteracao` | Desfaz a última anotação, remoção ou remarcação (30 minutos) | escrita |
 | `ver_guilda` | Resumo das guildas, só com dados da própria pessoa | leitura |
 | `ver_desafios` | Placar por apelido, total e meta do grupo (quando visíveis) e frases de hoje e ontem | leitura |
 | `marcar_desafio` | Marca hoje ou ontem num desafio; com mais de um possível, devolve as opções | escrita |
 
 `criar_tarefa` segue as regras da web: até 120 caracteres, peso leve, média (padrão) ou crítica, no máximo 200 pendentes (o teto é um só para web e Muse) e horário só com `AVISOS_WEB_ATIVOS=true`, de agora em diante e em até um ano. A tarefa nasce como as do portal, então entra nos avisos do WhatsApp de quem os ligou. O texto vem pronto do Muse; nada passa por IA da Tehia.
 
-Para criar, o aceite precisa ser o de versão `2026-12-29` ou `2026-12-29-desafios`. Quem autorizou antes continua conectado e lista e conclui; para criar, conecte a Tehia de novo (código novo com `MUSE` no WhatsApp).
+### Remover, remarcar e desfazer
 
-`ver_desafios` e `marcar_desafio` só existem com `DESAFIOS_ATIVOS=true`; aí a página de autorização também cita os desafios. Quem autorizou antes não é desconectado e segue com as demais: as de desafio só valem para vínculo com aceite que cite os desafios (`2026-12-28` ou `2026-12-29-desafios`), conferido no servidor a cada chamada. Para liberá-las, conecte a Tehia de novo no Muse, com um código novo (`MUSE` no WhatsApp), e aceite o texto atualizado. O que vai para a Meta passa a incluir apelidos e pontos de quem participa dos desafios. Concluir tarefa nunca marca desafio.
+São o mesmo núcleo do "tira o X", do "muda pra tal hora" e do DESFAZ do WhatsApp, sem IA. O `task_id` vem de `listar_tarefas`; tarefa de outra pessoa responde como inexistente. Tarefa concluída não é removida nem remarcada, e nada muda em pontos, meta ou sequência.
+
+- O diário de desfazer é um só por pessoa (30 minutos) para WhatsApp e Muse: `desfazer_alteracao` desfaz a última alteração, venha de onde vier, e o `DESFAZ` alcança o que o Muse fez. Descartar pelo portal não entra no diário. Se algo foi concluído depois, nada é desfeito.
+- Repetir a mesma chamada não muda nada: a remoção responde que já estava fora, o mesmo horário não reinicia os toques e o segundo desfazer não acha o que desfazer.
+- Remarcar segue a regra de horário da criação (`AVISOS_WEB_ATIVOS`, de agora a um ano).
+- Lembretes: tarefa anotada pelo WhatsApp tem o job antigo cancelado e um novo agendado; tarefa do portal ou do Muse não ganha job, a varredura de avisos é quem lembra no horário novo, só para quem ligou os avisos. Removida, o toque agendado não sai.
+
+### Aceite
+
+Para criar, o aceite precisa ser de `2026-12-29` em diante; para remover, remarcar e desfazer, o que cita essas ações (`2026-12-29-tarefas` ou `2026-12-29-tarefas-desafios`). Quem autorizou antes continua conectado com o que já tinha; para ganhar o resto, conecte a Tehia de novo (código novo com `MUSE` no WhatsApp).
+
+`ver_desafios` e `marcar_desafio` só existem com `DESAFIOS_ATIVOS=true`; aí a página de autorização também cita os desafios. Quem autorizou antes não é desconectado e segue com as demais: as de desafio só valem para vínculo com aceite que cite os desafios (`2026-12-28`, `2026-12-29-desafios` ou `2026-12-29-tarefas-desafios`), conferido no servidor a cada chamada. Para liberá-las, conecte a Tehia de novo no Muse, com um código novo (`MUSE` no WhatsApp), e aceite o texto atualizado. O que vai para a Meta passa a incluir apelidos e pontos de quem participa dos desafios. Concluir tarefa nunca marca desafio.
 
 Com `SALAS_ATIVAS=true`, `ver_desafios` traz `session_url` em cada desafio em andamento: o link para entrar numa sessão de 25 minutos pela web (`{WEB_URL_BASE}/desafios/{id}/sala`). Nos demais casos é nulo. O link não diz se há alguém na sessão, nem quem.
 

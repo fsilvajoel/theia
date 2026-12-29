@@ -7,7 +7,7 @@ aceita identificação. Argumentos nunca vão ao log.
 
 import json
 from collections.abc import Awaitable, Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import datetime
 from typing import Final, Protocol
 from uuid import UUID
@@ -42,9 +42,12 @@ from .contracts import (
     MARK_CHALLENGE,
     NEXT_ACTION,
     RECORD_COMPLETION,
+    REMOVE_TASK,
+    RESCHEDULE_TASK,
     SHOW_CHALLENGES,
     SHOW_GUILD,
     SHOW_PROGRESS,
+    UNDO_CHANGE,
     ChallengePort,
     ChallengesOutput,
     CompletionOutput,
@@ -57,8 +60,11 @@ from .contracts import (
     MuseUser,
     NextActionOutput,
     ProgressOutput,
+    RemoveTaskOutput,
+    RescheduleTaskOutput,
     TaskPort,
     ToolSpec,
+    UndoOutput,
     WeightName,
     tool_description,
 )
@@ -77,6 +83,10 @@ OLD_CONSENT_MESSAGE: Final = (
 )
 OLD_TASK_CONSENT_MESSAGE: Final = (
     "Para criar tarefas por aqui, conecte a Tehia de novo e aceite o texto atualizado."
+)
+OLD_CHANGE_CONSENT_MESSAGE: Final = (
+    "Para remover, remarcar ou desfazer por aqui, conecte a Tehia de novo e aceite o texto "
+    "atualizado."
 )
 UNKNOWN_TOOL_MESSAGE: Final = "Essa ferramenta não existe."
 UNAUTHORIZED_MESSAGE: Final = "A conexão não vale mais. Conecte a Tehia de novo."
@@ -106,6 +116,14 @@ class _MarkArguments(_NoArguments):
     day: DayChoice = "hoje"
 
 
+class _TaskArguments(_NoArguments):
+    task_id: UUID
+
+
+class _RescheduleArguments(_TaskArguments):
+    due: AwareDatetime
+
+
 class _CreateTaskArguments(_NoArguments):
     text: str
     weight: WeightName = "media"
@@ -121,6 +139,9 @@ _Output = (
     | MarkChallengeOutput
     | ListTasksOutput
     | CreateTaskOutput
+    | RemoveTaskOutput
+    | RescheduleTaskOutput
+    | UndoOutput
 )
 
 
@@ -132,10 +153,13 @@ class _Binding:
     run: Callable[[GamificationPort, MuseUser, _NoArguments], Awaitable[_Output]]
     needs_challenge_consent: bool = False
     needs_task_consent: bool = False
+    needs_change_consent: bool = False
 
     def allowed_for(self, user: MuseUser | None) -> bool:
         """O aceite gravado cobre a ferramenta?"""
         if self.needs_challenge_consent and not (user and user.challenges_consented):
+            return False
+        if self.needs_change_consent and not (user and user.task_changes_consented):
             return False
         return not self.needs_task_consent or bool(user and user.tasks_consented)
 
@@ -183,9 +207,34 @@ def _task_bindings(tasks: TaskPort) -> tuple[_Binding, ...]:
         due: datetime | None = arguments.due
         return await tasks.create_task(user, arguments.text, arguments.weight, due)
 
+    async def remove(_: GamificationPort, user: MuseUser, arguments: _NoArguments) -> _Output:
+        if not isinstance(arguments, _TaskArguments):
+            raise TypeError("argumentos de outra ferramenta")
+        return await tasks.remove_task(user, arguments.task_id)
+
+    async def reschedule(_: GamificationPort, user: MuseUser, arguments: _NoArguments) -> _Output:
+        if not isinstance(arguments, _RescheduleArguments):
+            raise TypeError("argumentos de outra ferramenta")
+        return await tasks.reschedule_task(user, arguments.task_id, arguments.due)
+
+    async def undo(_: GamificationPort, user: MuseUser, __: _NoArguments) -> _Output:
+        return await tasks.undo_last_change(user)
+
+    changes = (
+        _Binding(REMOVE_TASK, _TaskArguments, RemoveTaskOutput, remove),
+        _Binding(RESCHEDULE_TASK, _RescheduleArguments, RescheduleTaskOutput, reschedule),
+        _Binding(UNDO_CHANGE, _NoArguments, UndoOutput, undo),
+    )
     return (
         _Binding(LIST_TASKS, _NoArguments, ListTasksOutput, show),
-        _Binding(CREATE_TASK, _CreateTaskArguments, CreateTaskOutput, create, False, True),
+        _Binding(
+            CREATE_TASK,
+            _CreateTaskArguments,
+            CreateTaskOutput,
+            create,
+            needs_task_consent=True,
+        ),
+        *(replace(binding, needs_change_consent=True) for binding in changes),
     )
 
 
@@ -208,7 +257,7 @@ def _describe(binding: _Binding, *, single_game: bool) -> Tool:
         annotations=ToolAnnotations(
             title=spec.title,
             read_only_hint=spec.read_only,
-            destructive_hint=False,
+            destructive_hint=spec.destructive,
             idempotent_hint=spec.idempotent,
             open_world_hint=False,
         ),
@@ -317,6 +366,8 @@ class MuseTools:
             return ToolResult.FORBIDDEN, _error(OLD_CONSENT_MESSAGE)
         if binding.needs_task_consent and not user.tasks_consented:
             return ToolResult.FORBIDDEN, _error(OLD_TASK_CONSENT_MESSAGE)
+        if binding.needs_change_consent and not user.task_changes_consented:
+            return ToolResult.FORBIDDEN, _error(OLD_CHANGE_CONSENT_MESSAGE)
         try:
             arguments = binding.arguments.model_validate(params.arguments or {})
         except ValidationError:
