@@ -69,9 +69,9 @@ Cada item pesa o mesmo. **No ar:** em produção e ligado. **Desligado:** códig
 
 ## Conversa inteligente
 
-[Desenho e trade-offs](../superpowers/specs/2026-12-28-conversa-inteligente-design.md). Fases 0 a 2 feitas: tarefa própria salva direto (encaminhada ainda confirma), DESFAZ por 30 minutos (criar, remover, remarcar; conclusão não se desfaz) e "tira o pão" por código. Fase 3 pronta atrás de `CONVERSA_IA_ATIVA` (desligada) com lista `CONVERSA_IA_NUMEROS`, corte de 3 s, queda para o caminho sem IA e 60 chamadas por dia por pessoa. Conjunto: 80 conversas inventadas passam com IA falsa; falta medir com o modelo real. O canal Muse não usa a IA de conversa.
+[Desenho e trade-offs](../superpowers/specs/2026-12-28-conversa-inteligente-design.md). Fases 0 a 2 feitas: tarefa própria salva direto (encaminhada ainda confirma), DESFAZ por 30 minutos (criar, remover, remarcar; conclusão não se desfaz) e "tira o pão" por código. Fase 3 pronta atrás de `CONVERSA_IA_ATIVA` (desligada) com lista `CONVERSA_IA_NUMEROS`, corte de 3 s, queda para o caminho sem IA e 60 chamadas por dia por pessoa. Conjunto: 198 conversas inventadas passam com IA falsa; falta medir com o modelo real (`scripts/avaliar_modelos.py`, manual, com chave própria, ainda não rodado). O canal Muse não usa a IA de conversa.
 
-Pedidos livres são entendidos por código, sem IA (lista, ajuda, progresso, desafio e pausa). "Apaga tudo" e reclamação só recebem orientação: nada é apagado nem desfeito por frase livre.
+Pedidos livres são entendidos por código, sem IA (lista, ajuda, progresso, desafio e pausa). "Apaga tudo" e reclamação só recebem orientação: nada é apagado nem desfeito por frase livre. Concluir e remover aceitam outras palavras ("risca o pão", "remove a 2", "comprei o pão" quando só uma pendente casa). Pedido de remarcar, sem a IA, recebe a orientação de tirar e anotar de novo. Progresso e desafio por frase livre dependem de `JOGO_UNICO_ATIVO` e `DESAFIOS_ATIVOS`. A IA de conversa continua desligada; os novos limites de tokens e raciocínio valem também para a extração de tarefas, ainda sem chamada real ao modelo.
 
 ## Juntos
 
@@ -115,6 +115,7 @@ Guia de ativação: [bora-junto.md](../deploy/bora-junto.md).
 
 ## Últimas verificações
 
+- Conversa no WhatsApp (branch `feat/conversa-whatsapp`, [relatório](relatorio-conversa-whatsapp.md)): `make verificar` (2.633) e integração completa (508) sem falhas, com IA falsa. Nada testado no WhatsApp nem com o modelo real; a demora em produção não foi medida.
 - Ensaio do que não tinha teste (branch `fix/ensaio-nao-testado`): API, worker e Postgres reais, WhatsApp pelo webhook com Evolution, IA e transcrição falsas, relógio controlado, contas da web ligadas e contas só de WhatsApp. Portal não reaberto (tudo pela API que ele chama). `make verificar` (2.370) e integração completa (484) sem falhas.
   - **Avisos das tarefas do portal:** resumo após 10 min de pausa (teto de 30), 5 itens e "e mais N", até 3 por dia, silêncio 21h–8h; o lembrete no horário sai mesmo no silêncio; juntos até 5 min viram um "Para agora"; concluída, descartada, avisos desligados e bot pausado não avisam.
   - **Resumo do fim do dia:** sai às 23h55 no fuso da pessoa, uma vez, só em dia com algo feito, até 01h55; `SEM RESUMO` e `COM RESUMO` funcionam; a linha do grupo aparece com 4 pessoas.
@@ -160,7 +161,7 @@ Depende do dono (decisão, cadastro ou teste):
 - **Ranking de guilda no dia em aberto:** até o fechamento das 23h55, usa meta 10 em vez da meta do dia da pessoa (só sem `JOGO_UNICO_ATIVO`).
 - **Número solto depois de um aviso "Para agora":** o aviso agrupado não tem opções; quem responde "1" tem o número anotado como tarefa.
 - **Contas web e WhatsApp são separadas** enquanto `LIGAR_WHATSAPP_ATIVO` estiver desligada.
-- **Mensagem sem job:** o worker devolve à fila, a cada minuto, a mensagem gravada que ficou sem job (entre 1 e 30 min de idade). Acima de 30 min (worker parado) ela não é respondida: fica o erro `mensagem.sem_job_vencida` no log e é apagada depois de 24 h. A recuperada pode ser respondida depois de mensagens mais novas da mesma conversa.
+- **Mensagem sem job:** o worker devolve à fila, a cada minuto, a mensagem gravada que ficou sem job (entre 1 e 30 min de idade). Acima de 30 min ela não é respondida: é apagada, fica `mensagem.sem_job_vencida` no log e a pessoa com conta ativa recebe um aviso para mandar de novo (no máximo um a cada 26 h, fora do silêncio de 21h–8h). O texto apagado não se recupera. O [termo](../legal/termo-de-uso.md) ainda diz 24 horas.
 - **Limpeza da fila:** de hora em hora saem os jobs concluídos ou cancelados há mais de 7 dias e os falhos ou abortados há mais de 30 (`clean_old_jobs`); pendentes e em execução nunca.
 - **Contêineres sem root:** API, worker, migração, webhook da Evolution (`evolution-webhook`) e portal. `evolution`, `evolution-db` e `redis` seguem como vêm da imagem oficial; a `evolution` roda como root e tem volume gravado como root, então trocar o usuário pede migrar o volume.
 - **Dependências com aviso:** a Starlette está na 1.x (FastAPI 0.169), sem exceções no `pip-audit`; restam as de pytest (só desenvolvimento) e Pillow (sem correção publicada). O workflow `seguranca` roda gitleaks, `pip-audit` e `pnpm audit`, e as exceções justificadas estão em `scripts/auditar_dependencias.sh`. O FastAPI fica abaixo da 0.170, que passa a responder `HEAD` em toda rota `GET`.
