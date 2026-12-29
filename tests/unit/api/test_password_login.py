@@ -6,7 +6,7 @@ from typing import Final
 
 import pytest
 from fastapi.testclient import TestClient
-from httpx import Response
+from httpx2 import Response
 from structlog.testing import capture_logs
 from tests.fakes.fake_fila import FakeFila
 from tests.fakes.fake_mensagens import FakeMensagensRecebidas

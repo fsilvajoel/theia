@@ -11,7 +11,7 @@ from uuid import UUID, uuid4
 import pytest
 from fastapi import APIRouter
 from fastapi.testclient import TestClient
-from httpx import Response
+from httpx2 import Response
 from structlog.testing import capture_logs
 from tests.fakes.accounts import FakeAccessRepository, FakeEmail
 from tests.fakes.challenges import FakeChallengeRepository

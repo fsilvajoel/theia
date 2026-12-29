@@ -64,7 +64,7 @@ Cada item pesa o mesmo. **No ar:** em produção e ligado. **Desligado:** códig
 | Monitor externo e checagens | Desligado | URLs `MONITOR_*` vazias |
 | Termo e privacidade revisados | A fazer | Revisão jurídica |
 | Backup | A fazer | — |
-| Deploy sem queda | A fazer | Proposta em [queda-no-deploy.md](../deploy/queda-no-deploy.md) (healthcheck mais cedo e pular deploy repetido); nada aplicado, aguarda o dono |
+| Queda no deploy | Reduzida | De ~55 s para ~18 s, medido no #83 ([queda-no-deploy.md](../deploy/queda-no-deploy.md)); queda zero segue como opção, não feita |
 | Conectores plugáveis | A fazer | [Plano](../superpowers/plans/2026-12-28-conectores-modulares.md) aceito; fora da prioridade atual |
 
 ## Conversa inteligente
@@ -131,7 +131,6 @@ Guia de ativação: [bora-junto.md](../deploy/bora-junto.md).
 
 Depende do dono (decisão, cadastro ou teste):
 
-0. Aprovar ou ajustar a proposta de [deploy sem queda](../deploy/queda-no-deploy.md). Nada foi aplicado.
 1. Seguir o [roteiro com 2+ pessoas](../deploy/teste-com-varias-pessoas.md), confirmando o bot no WhatsApp e testando o Muse (listar, criar, remover, remarcar e desfazer; quem já conectou precisa conectar de novo).
 2. Confirmar o e-mail do link de entrada; depois apagar `LOGIN_FIXO_EMAIL` e `LOGIN_FIXO_SENHA`.
 3. Decidir o horário do resumo noturno: ele (e o card dos dias 7 e 21) sai às 23h55, dentro do silêncio de 21h–8h que vale para o resumo das tarefas do portal. Depois, ligar (`FECHAMENTO_ATIVO`) e, se quiser, a área administrativa e os avisos da web.
@@ -147,8 +146,8 @@ Depende do dono (decisão, cadastro ou teste):
 - **Muse (#77):** remover, remarcar e desfazer tarefa. Quem já conectou precisa conectar de novo e aceitar o texto atualizado. Não testado com Muse real.
 - **Aceite no WhatsApp (#78):** o aceite leva o link do termo, e o texto da recusa foi corrigido. Apagar na recusa e expirar cadastro abandonado dependem de decisão. Não testado no WhatsApp real.
 - **Limpeza da fila (#79):** concluídos há 7 dias e falhos há 30 saem da fila.
-- **Segurança do repositório (#80):** gitleaks, pip-audit e pnpm audit no CI. Pendente: atualizar Starlette e FastAPI em PR próprio.
-- **Testes (#81):** poda de testes andaime, com cobertura inalterada. Pendências em "Pendências técnicas e riscos".
+- **Segurança do repositório (#80):** gitleaks, pip-audit e pnpm audit no CI. Starlette e FastAPI atualizados depois, em PR próprio.
+- **Testes (#81):** poda de testes andaime, com cobertura inalterada. Os dois defeitos das ferramentas de teste foram corrigidos (#84).
 
 ## Pendências técnicas e riscos
 
@@ -162,7 +161,8 @@ Depende do dono (decisão, cadastro ou teste):
 - **Mensagem sem job:** o worker devolve à fila, a cada minuto, a mensagem gravada que ficou sem job (entre 1 e 30 min de idade). Acima de 30 min (worker parado) ela não é respondida: fica o erro `mensagem.sem_job_vencida` no log e é apagada depois de 24 h. A recuperada pode ser respondida depois de mensagens mais novas da mesma conversa.
 - **Limpeza da fila:** de hora em hora saem os jobs concluídos ou cancelados há mais de 7 dias e os falhos ou abortados há mais de 30 (`clean_old_jobs`); pendentes e em execução nunca.
 - **Contêineres sem root:** API, worker, migração, webhook da Evolution (`evolution-webhook`) e portal. `evolution`, `evolution-db` e `redis` seguem como vêm da imagem oficial; a `evolution` roda como root e tem volume gravado como root, então trocar o usuário pede migrar o volume.
-- **Dependências com aviso:** Starlette 0.46 (presa pelo FastAPI 0.115) é a principal, e os avisos alcançam o OAuth do Muse; a atualização sai em PR próprio, ainda não feito. O workflow `seguranca` roda gitleaks, `pip-audit` e `pnpm audit`, e as exceções justificadas estão em `scripts/auditar_dependencias.sh`. Atualizar para FastAPI ≥ 0.133 pede ajustar testes (o cliente de teste vira `httpx2`).
+- **Dependências com aviso:** a Starlette está na 1.x (FastAPI 0.169), sem exceções no `pip-audit`; restam as de pytest (só desenvolvimento) e Pillow (sem correção publicada). O workflow `seguranca` roda gitleaks, `pip-audit` e `pnpm audit`, e as exceções justificadas estão em `scripts/auditar_dependencias.sh`. O FastAPI fica abaixo da 0.170, que passa a responder `HEAD` em toda rota `GET`.
+- **Cobertura:** sem os testes de integração, `infra` fica em 61,9%, abaixo do piso de 70 (o checador só avisa).
 - **Termo e privacidade:** [rascunho](../legal/termo-de-uso.md) sem revisão jurídica.
 - **WhatsApp não oficial** (banimento derruba o canal) e **servidor em casa** (queda de luz ou internet; lembretes são recuperados até 2 h).
 
