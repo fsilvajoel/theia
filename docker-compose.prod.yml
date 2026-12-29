@@ -108,6 +108,9 @@ services:
       interval: 30s
       timeout: 5s
       retries: 3
+      # Checa a cada 2 s na subida: o proxy só roteia para contêiner saudável.
+      start_period: 60s
+      start_interval: 2s
 
   portal:
     logging: *logging
@@ -126,6 +129,9 @@ services:
       interval: 30s
       timeout: 5s
       retries: 3
+      # Checa a cada 2 s na subida: o proxy só roteia para contêiner saudável.
+      start_period: 60s
+      start_interval: 2s
 
   worker:
     logging: *logging

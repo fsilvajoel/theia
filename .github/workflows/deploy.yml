@@ -19,7 +19,8 @@ permissions:
   contents: read
 
 jobs:
-  imagem:
+  # Merges próximos disparam um deploy cada um, e cada deploy derruba o site: só o topo da main sobe.
+  atual:
     # Só com o verificar verde de um push no próprio repositório (um PR de fork com branch
     # chamada "main" não pode publicar imagem), ou disparado à mão na main.
     if: >-
@@ -27,6 +28,27 @@ jobs:
       (github.event.workflow_run.conclusion == 'success' &&
        github.event.workflow_run.event == 'push' &&
        github.event.workflow_run.head_repository.full_name == github.repository)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      sim: ${{ steps.topo.outputs.sim }}
+    steps:
+      - id: topo
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
+        run: |
+          topo=$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)
+          if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ] || [ "$topo" = "$SHA" ]; then
+            echo "sim=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "Há commit mais novo na main ($topo): o deploy de $SHA fica por conta dele."
+            echo "sim=false" >> "$GITHUB_OUTPUT"
+          fi
+
+  imagem:
+    needs: atual
+    if: needs.atual.outputs.sim == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
