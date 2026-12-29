@@ -99,47 +99,47 @@ sem_vinculo = "Não há Muse ligado à sua Tehia. Se havia um código esperando,
 
 [comandos.ajuda]
 meta_diaria = "META 5: escolhe uma meta de pontos para o dia. SEM META: tira a meta."
-lista_jogo_unico = """Estes são os comandos:
-APAGAR: apaga os seus dados.
-PAUSAR: pausa os lembretes.
-VOLTAR: volta com os lembretes.
+lista_jogo_unico = """Para anotar, é só escrever: ligar pro dentista amanhã às 10h.
 LISTA: mostra as suas tarefas.
-DESFAZ: volta a última mudança.
 FIZ: marca uma tarefa como feita.
+TIRA e o nome: tira uma tarefa da lista.
+DESFAZ: volta a última mudança.
 PROGRESSO: mostra seus dias ativos.
 PESO: muda o peso de uma tarefa.
+PAUSAR e VOLTAR: param e retomam os lembretes.
 SEM RESUMO: desliga o resumo do fim do dia.
-AJUDA: mostra esta lista."""
-lista_com_desafio_jogo_unico = """Estes são os comandos:
 APAGAR: apaga os seus dados.
-PAUSAR: pausa os lembretes.
-VOLTAR: volta com os lembretes.
+AJUDA: mostra esta lista."""
+lista_com_desafio_jogo_unico = """Para anotar, é só escrever: ligar pro dentista amanhã às 10h.
 LISTA: mostra as suas tarefas.
-DESFAZ: volta a última mudança.
 FIZ: marca uma tarefa como feita.
+TIRA e o nome: tira uma tarefa da lista.
+DESFAZ: volta a última mudança.
 PROGRESSO: mostra seus dias ativos.
 DESAFIO: mostra o seu desafio e marca o dia.
 PESO: muda o peso de uma tarefa.
+PAUSAR e VOLTAR: param e retomam os lembretes.
 SEM RESUMO: desliga o resumo do fim do dia.
-AJUDA: mostra esta lista."""
-lista = """Estes são os comandos:
 APAGAR: apaga os seus dados.
-PAUSAR: pausa os lembretes.
-VOLTAR: volta com os lembretes.
-PESO: muda o peso de uma tarefa.
-LISTA: mostra as suas tarefas.
-DESFAZ: volta a última mudança.
-FIZ: marca uma tarefa como feita.
 AJUDA: mostra esta lista."""
-lista_com_desafio = """Estes são os comandos:
-APAGAR: apaga os seus dados.
-PAUSAR: pausa os lembretes.
-VOLTAR: volta com os lembretes.
-PESO: muda o peso de uma tarefa.
+lista = """Para anotar, é só escrever: ligar pro dentista amanhã às 10h.
 LISTA: mostra as suas tarefas.
-DESFAZ: volta a última mudança.
 FIZ: marca uma tarefa como feita.
+TIRA e o nome: tira uma tarefa da lista.
+DESFAZ: volta a última mudança.
+PESO: muda o peso de uma tarefa.
+PAUSAR e VOLTAR: param e retomam os lembretes.
+APAGAR: apaga os seus dados.
+AJUDA: mostra esta lista."""
+lista_com_desafio = """Para anotar, é só escrever: ligar pro dentista amanhã às 10h.
+LISTA: mostra as suas tarefas.
+FIZ: marca uma tarefa como feita.
+TIRA e o nome: tira uma tarefa da lista.
+DESFAZ: volta a última mudança.
 DESAFIO: mostra o seu desafio e marca o dia.
+PESO: muda o peso de uma tarefa.
+PAUSAR e VOLTAR: param e retomam os lembretes.
+APAGAR: apaga os seus dados.
 AJUDA: mostra esta lista."""
 
 [comandos.listar]
@@ -271,7 +271,7 @@ dia_desafio = "Dia {dia} de 21 do desafio."
 [checkin]
 sem_tarefas = "Oi! Chegou o seu check-in do dia. O que você quer lembrar hoje? Pode mandar por texto ou áudio."
 com_tarefas = "Oi! Chegou o seu check-in do dia. Para hoje: {tarefas}. Se surgir mais alguma coisa, é só mandar."
-com_tarefas_mais = "Oi! Chegou o seu check-in do dia. Para hoje: {tarefas} e mais {quantidade}. Se surgir mais alguma coisa, é só mandar."
+com_tarefas_mais = "Oi! Chegou o seu check-in do dia. Para hoje: {tarefas} e mais {quantidade}. Para ver todas, mande LISTA. Se surgir mais alguma coisa, é só mandar."
 
 [checkin.bateria]
 pergunta_consentimento = "Posso perguntar no check-in como está sua bateria do dia (baixa, média ou cheia)? É opcional, uso só para sugerir sua meta de pontos e apago quando esta fase acabar. Você aceita?"

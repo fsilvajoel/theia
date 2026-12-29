@@ -399,8 +399,8 @@ async def test_falha_de_leitura_nao_gasta_o_checkin_do_dia() -> None:
                 "Levar o cachorro",
             ],
             "Oi! Chegou o seu check-in do dia. Para hoje: Ligar para o banco; "
-            "Pagar boleto; Comprar pão e mais 2. Se surgir mais alguma coisa, "
-            "é só mandar.",
+            "Pagar boleto; Comprar pão e mais 2. Para ver todas, mande LISTA. "
+            "Se surgir mais alguma coisa, é só mandar.",
         ),
     ],
 )
