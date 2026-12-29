@@ -8,7 +8,7 @@ Dá para fazer sem depender de ninguém.
 
 - **integracao-fluxos-principais-pg5433** (1–8): não há alvo `make integracao` nem `tests/integracao/conftest.py`. As 3 falhas atuais não foram investigadas.
 - **limpeza-datas-remanescentes** (1–6): várias migrações ainda têm `Create Date`. O levantamento não foi registrado no design.
-- **deploy-pipeline-producao** (2.1, 2.2, 2.3, 2.6, 3.1–3.4): faltam usuário não root e `uv` fixado na imagem, a correção de `opensspec/` no `.dockerignore`, `cap_drop`/`no-new-privileges` e o CI com gitleaks e `pip-audit`. Os caminhos `infra/deploy/` e `ci.yml` mudaram; ver "Obsoleto".
+- **deploy-pipeline-producao** (2.1, 2.2, 2.3, 2.6, 3.1–3.4): faltam `uv` fixado na imagem, a correção de `opensspec/` no `.dockerignore` e `cap_drop`/`no-new-privileges`. Os caminhos `infra/deploy/` e `ci.yml` mudaram; ver "Obsoleto".
 - **configuracao-operacional-admin** (6.2–6.4, 6.6, 7.1–7.3): a leitura do ritmo (`ler_ritmo`) e a rota `admin_whatsapp` existem; falta levar o ritmo ao cliente da Evolution, o teste de integração, o log de latência, o painel e o runbook.
 - **gerenciamento-configuracoes-operacionais** (1.1–2.4, 3.4, 3.5): a área administrativa com TOTP e auditoria existe; faltam as chaves de ritmo, bateria e revisão, e a troca com rollback.
 - **clarificacao-conversacional-limitada** (1.2–4.1): nada implementado.
