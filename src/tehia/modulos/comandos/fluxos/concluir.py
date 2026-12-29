@@ -16,8 +16,10 @@ from tehia.shared.conversa.done_command import (
     DoneCommand,
     fold,
     matching,
+    matching_past,
     name_words,
     parse_done,
+    parse_past_done,
     parse_selection,
 )
 from tehia.shared.conversa.entrada import Entrada
@@ -75,6 +77,14 @@ class DoneFlow(FluxoPorPassos):
         self._close_questions = close_questions
         self._answer_open_reminder = answer_open_reminder
 
+    async def claims_past(self, text: str, user_id: UsuarioId) -> bool:
+        """ "Paguei a luz" só é deste fluxo se alguma pendente bater."""
+        past = parse_past_done(text)
+        if past is None:
+            return False
+        pending = await self._list_pending(user_id)
+        return bool(matching_past(past, [t.descricao for t in pending]))
+
     async def iniciar(
         self, entrada: Entrada, contexto: Contexto
     ) -> Resultado[list[Acao], list[Erro]]:
@@ -87,12 +97,16 @@ class DoneFlow(FluxoPorPassos):
         pendentes = await self._list_pending(contexto.usuario.id)
         if not pendentes:
             return Ok([EnviarTexto(_SEM_TAREFA)])
-        if command is not None and command.words:
-            found = matching(command.words, [t.descricao for t in pendentes])
-            if len(found) == 1:
-                return await self.conclude([pendentes[found[0]].id], contexto)
-            if found:  # mais de uma parecida: pergunta só entre elas
-                pendentes = [pendentes[i] for i in found]
+        descriptions = [t.descricao for t in pendentes]
+        past = parse_past_done(texto) if command is None else None
+        if past is not None:
+            found = matching_past(past, descriptions)
+        else:
+            found = [] if command is None else matching(command.words, descriptions)
+        if len(found) == 1:
+            return await self.conclude([pendentes[found[0]].id], contexto)
+        if found:  # mais de uma parecida: pergunta só entre elas
+            pendentes = [pendentes[i] for i in found]
         return Ok(self._ask_task(pack_tasks(pendentes, contexto.agora + _VALIDADE)))
 
     def _ask_task(self, dados: DadosEstado) -> list[Acao]:

@@ -9,6 +9,12 @@ from tests.fakes.cenario_lembrete import CenarioLembrete
 from tehia.modulos.captura.tarefa.dominio.tarefa import StatusTarefa
 from tehia.modulos.conversa.textos.carregador import Textos
 from tehia.shared.conversa.acoes import ChaveTexto
+from tehia.shared.conversa.done_command import (
+    DoneCommand,
+    matching_past,
+    parse_done,
+    parse_past_done,
+)
 from tehia.shared.ids import PerguntaId
 from tehia.shared.resultado import Ok
 from tehia.shared.tempo import dia_local
@@ -276,6 +282,115 @@ async def test_done_with_number_and_open_reminder_still_asks() -> None:
     await scenario.disparar(task, scenario.relogio.agora())
 
     await scenario.responder("fiz 1")
+
+    assert "1. pagar boleto" in _last(scenario)
+    assert _status(scenario, task) is StatusTarefa.PENDENTE
+
+
+@pytest.mark.parametrize(
+    ("text", "command"),
+    [
+        ("marca o pão como feito", DoneCommand(words=("pao",))),
+        ("Marque a tarefa do dentista como concluída.", DoneCommand(words=("dentista",))),
+        ("marca a 2 como feita", DoneCommand(numbers=(2,))),
+        ("risca o pão", DoneCommand(words=("pao",))),
+        ("risca a tarefa 2", DoneCommand(numbers=(2,))),
+        ("2 feito", DoneCommand(numbers=(2,))),
+        ("fiz a tarefa 2", DoneCommand(numbers=(2,))),
+        ("terminei tudo", DoneCommand(everything=True)),
+        ("tudo feito", DoneCommand(everything=True)),
+        ("marca tudo como feito", DoneCommand(everything=True)),
+        ("risca tudo", DoneCommand(everything=True)),
+        ("risca o pão da lista", None),
+        ("marca dentista amanhã", None),
+        ("pão feito", None),
+    ],
+)
+def test_done_with_other_words(text: str, command: DoneCommand | None) -> None:
+    assert parse_done(text) == command
+
+
+def test_everything_is_not_a_bare_done() -> None:
+    assert not DoneCommand(everything=True).bare
+
+
+@pytest.mark.parametrize(
+    ("text", "task"),
+    [
+        ("paguei a luz", "Pagar a luz"),
+        ("Já paguei a luz!", "pagar a luz"),
+        ("comprei o pão", "Comprar pão"),
+        ("liguei pro dentista", "Ligar pro dentista"),
+        ("entreguei o relatório", "Entregar o relatório"),
+        ("marquei o médico", "Marcar médico"),
+        ("comecei o curso", "Começar o curso"),
+        ("vendi o sofá", "Vender o sofá"),
+        ("pedi o remédio", "Pedir remédio"),
+        ("levei o cachorro", "Levar os cachorros"),
+        ("pão feito", "Comprar pão"),
+        ("a tarefa do dentista feita", "Ligar pro dentista"),
+        ("o relatório já foi feito", "Entregar o relatório"),
+    ],
+)
+def test_past_notice_matches_the_task(text: str, task: str) -> None:
+    past = parse_past_done(text)
+    assert past is not None
+    assert matching_past(past, ["Regar as plantas", task]) == [1]
+
+
+@pytest.mark.parametrize(
+    ("text", "task"),
+    [
+        ("comprei o pão", "Ligar pro dentista"),
+        ("comprei o pão", "Fazer pão"),
+        ("paguei o carro", "Pagar o carroceiro"),
+        ("paguei a luz", "Ver a luz"),
+        ("paguei", "Pagar a luz"),
+        ("paguei a luz?", "Pagar a luz"),
+        ("não paguei a luz", "Pagar a luz"),
+        ("paguei a luz e a água", "Pagar a luz"),
+        ("pão feito?", "Comprar pão"),
+        ("o pão não foi feito", "Comprar pão"),
+        ("bem feito", "Comprar pão"),
+    ],
+)
+def test_past_notice_does_not_match(text: str, task: str) -> None:
+    past = parse_past_done(text)
+    assert past is None or matching_past(past, [task]) == []
+
+
+async def test_past_verb_concludes_the_only_match() -> None:
+    scenario = CenarioLembrete()
+    light = await scenario.criar_tarefa("Pagar a luz")
+    other = await scenario.criar_tarefa("Comprar pão")
+
+    await scenario.responder("paguei a luz")
+
+    assert _status(scenario, light) is StatusTarefa.FEITA
+    assert _status(scenario, other) is StatusTarefa.PENDENTE
+
+
+async def test_past_verb_with_two_alike_asks() -> None:
+    scenario = CenarioLembrete()
+    light = await scenario.criar_tarefa("Pagar conta de luz")
+    water = await scenario.criar_tarefa("Pagar conta de água")
+
+    await scenario.responder("paguei a conta")
+
+    assert _last(scenario) == _text(
+        "comandos.concluir.pergunta", resumo="1. Pagar conta de luz\n2. Pagar conta de água"
+    )
+    assert _status(scenario, light) is StatusTarefa.PENDENTE
+    assert _status(scenario, water) is StatusTarefa.PENDENTE
+
+
+@pytest.mark.parametrize("text", ["terminei tudo", "tudo feito"])
+async def test_done_everything_only_lists(text: str) -> None:
+    scenario = CenarioLembrete()
+    task = await scenario.criar_tarefa("pagar boleto")
+    await scenario.disparar(task, scenario.relogio.agora())
+
+    await scenario.responder(text)
 
     assert "1. pagar boleto" in _last(scenario)
     assert _status(scenario, task) is StatusTarefa.PENDENTE
