@@ -12,6 +12,18 @@ class Config(Protocol):
     def get(self, chave: str) -> str | None: ...
 
 
+def help_messages(config: Config | None) -> list[Acao]:
+    """Texto de ajuda conforme as flags ligadas."""
+    challenges = config is not None and config.get("desafios_ativos") == "true"
+    key = "lista_com_desafio" if challenges else "lista"
+    if config is not None and config.get("jogo_unico_ativo") == "true":
+        key += "_jogo_unico"
+    messages: list[Acao] = [EnviarTexto(ChaveTexto(f"comandos.ajuda.{key}"))]
+    if config is not None and config.get("meta_diaria_ativa") == "true":
+        messages.append(EnviarTexto(ChaveTexto("comandos.ajuda.meta_diaria")))
+    return messages
+
+
 class FluxoAjuda(FluxoPorPassos):
     """AJUDA: lista os comandos disponíveis em frases curtas."""
 
@@ -24,11 +36,4 @@ class FluxoAjuda(FluxoPorPassos):
     async def iniciar(
         self, entrada: Entrada, contexto: Contexto
     ) -> Resultado[list[Acao], list[Erro]]:
-        challenges = self._config is not None and self._config.get("desafios_ativos") == "true"
-        key = "lista_com_desafio" if challenges else "lista"
-        if self._config is not None and self._config.get("jogo_unico_ativo") == "true":
-            key += "_jogo_unico"
-        messages: list[Acao] = [EnviarTexto(ChaveTexto(f"comandos.ajuda.{key}"))]
-        if self._config is not None and self._config.get("meta_diaria_ativa") == "true":
-            messages.append(EnviarTexto(ChaveTexto("comandos.ajuda.meta_diaria")))
-        return Ok(messages)
+        return Ok(help_messages(self._config))

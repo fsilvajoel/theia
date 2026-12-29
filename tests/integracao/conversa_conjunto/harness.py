@@ -189,6 +189,7 @@ def matches(textos: Textos, key: str, reply: str) -> bool:
 CONFUSED = (
     "captura.nao_entendi",
     "captura.sem_tarefa",
+    "captura.nao_achei",
     "geral.nao_entendi",
     "geral.erro_generico",
     "conversa.ack_generico",
