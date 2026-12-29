@@ -1,0 +1,6 @@
+# Falsos positivos conferidos um a um (fingerprint do gitleaks). Só entra aqui o que não é segredo.
+# Marcador de teste usado para provar que o texto não vaza.
+254148fc27df7d95a4b25c981b2822b6d12f9334:tests/integracao/salas_web/test_home.py:generic-api-key:14
+d668bf1e5d6d7aa56255ade71abb1d893d78c56a:tests/integracao/salas_web/test_privacy.py:generic-api-key:13
+# Chave de mentira do roteiro que só chama a API local (127.0.0.1).
+4623c1a6d4035ddf8950b86774e0ee77bae6af70:docs/planejamento/tehia-local.sh:curl-auth-header:49

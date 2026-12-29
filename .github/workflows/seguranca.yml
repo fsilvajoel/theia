@@ -1,0 +1,62 @@
+# Segredos e dependências. Fica fora do "verificar" de propósito: um aviso novo de vulnerabilidade
+# deixa este vermelho, mas não trava o deploy (que depende só do "verificar").
+name: seguranca
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  schedule:
+    - cron: "17 9 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  segredos:
+    runs-on: ubuntu-latest
+    env:
+      GITLEAKS_VERSAO: 8.30.1
+      GITLEAKS_SHA256: 551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb
+    steps:
+      - name: Checkout com todo o histórico
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Instalar gitleaks (versão e hash fixos)
+        run: |
+          arquivo="gitleaks_${GITLEAKS_VERSAO}_linux_x64.tar.gz"
+          cd "$RUNNER_TEMP"
+          curl -sSfLO "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSAO}/${arquivo}"
+          echo "${GITLEAKS_SHA256}  ${arquivo}" | sha256sum -c -
+          tar -xzf "$arquivo" gitleaks
+
+      - name: Procurar segredos (falsos positivos em .gitleaksignore)
+        run: '"$RUNNER_TEMP/gitleaks" git --redact=100 --no-banner .'
+
+  python:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v3
+      - name: pip-audit
+        run: ./scripts/auditar_dependencias.sh
+
+  portal:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: portal
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v6
+        with:
+          package_json_file: portal/package.json
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: pnpm audit (exceções, se houver, em auditConfig no pnpm-workspace.yaml)
+        run: pnpm audit
