@@ -7,7 +7,7 @@ configuração e textos) são criados uma vez por processo.
 """
 
 import asyncio
-from collections.abc import Coroutine, Mapping, Sequence
+from collections.abc import Awaitable, Callable, Coroutine, Mapping, Sequence
 from contextvars import ContextVar
 from dataclasses import dataclass, field, replace
 from datetime import datetime
@@ -25,7 +25,6 @@ from tehia.adaptadores.banco.mensagens_recebidas import MensagensRecebidasReposi
 from tehia.adaptadores.banco.queue_health import QueueHealthSQL
 from tehia.adaptadores.banco.resumo import SqlSummaryPreference
 from tehia.adaptadores.banco.sessao import criar_engine, criar_engine_sincrono
-from tehia.adaptadores.banco.unidade_trabalho import UnidadeTrabalho
 from tehia.adaptadores.configuracao.adaptador import ConfiguracaoTabela
 from tehia.adaptadores.configuracao.armazenamento import ArmazenamentoSql
 from tehia.adaptadores.configuracao.muse import muse_config
@@ -124,7 +123,6 @@ from tehia.modulos.usuarios.usuario.infra.casos_de_uso import (
 from tehia.modulos.usuarios.usuario.infra.casos_de_uso import (
     RecordConsent as RecordConsentSQL,
 )
-from tehia.modulos.usuarios.usuario.infra.identidade import IdentidadeSQL
 from tehia.modulos.usuarios.usuario.infra.pausa import PausaSQL
 from tehia.settings import Settings
 from tehia.shared.conversa.acoes import Acao, ChaveTexto
@@ -178,7 +176,6 @@ from .guilds import GuildMessages, register_guild_messages
 from .guilds_sql import GuildMembersSQL, GuildScopesSQL
 from .interpreter import CallLog, Interpreter
 from .invites import montar_invites
-from .link_turn import conversation_stores
 from .meta import montar_fluxo_meta
 from .monitor import OperationalSignals, register_monitor
 from .muse import register_link_confirmation
@@ -189,6 +186,7 @@ from .pontos import montar_reminder_completion
 from .processador import ConsumidorMensagens, EntregaMotor, ProcessadorEco, ProcessadorMensagem
 from .queue_cleanup import register_queue_cleanup
 from .salas_avisos import register_room_notices
+from .snapshot import build_conversation_reads
 from .tarefas import (
     BaixadorAudio,
     EfeitosLembrados,
@@ -593,24 +591,31 @@ class Compartilhadas:
     link_secret: str | None = field(default=None, repr=False)
     """``WEB_SEGREDO``; só com ``LIGAR_WHATSAPP_ATIVO``."""
     erase_channel_copies: bool = False
+    refresh_config: Callable[[], Awaitable[None]] | None = None
+    """Relê fora do laço o que venceu no cache da configuração."""
 
 
-def portas_da_sessao(sessao: AsyncSession, compartilhadas: Compartilhadas) -> Portas:
+def portas_da_sessao(
+    sessao: AsyncSession, compartilhadas: Compartilhadas, *, preload: bool = True
+) -> Portas:
     """Portas de um job: adaptadores SQL sobre a mesma sessão, commit da unidade de trabalho."""
     eventos = EventosSQL(sessao)
     tarefas = RepositorioTarefasSQL(sessao)
-    estados, perguntas = conversation_stores(sessao, compartilhadas.link_secret is not None)
+    reads = build_conversation_reads(
+        sessao, compartilhadas.link_secret is not None, preload=preload
+    )
+    perguntas = reads.questions
     return Portas(
-        identidade=IdentidadeSQL(sessao),
+        identidade=reads.identity,
         transcricao=compartilhadas.transcricao,
-        repositorio_estado=estados,
+        repositorio_estado=reads.states,
         eventos=eventos,
         pausa=PausaSQL(sessao),
         perguntas=perguntas,
         canal=compartilhadas.canal,
         fila=compartilhadas.fila,
         registro=RegistroExecucaoSQL(sessao),
-        unidade_trabalho=UnidadeTrabalho(sessao),
+        unidade_trabalho=reads.unit_of_work,
         relogio=compartilhadas.relogio,
         config=compartilhadas.config,
         textos=compartilhadas.textos,
@@ -693,11 +698,17 @@ class MotorPorSessao:
         origem: Origem | None = None,
     ) -> Resultado[None, list[Erro]]:
         shared = self.compartilhadas
+        if shared.refresh_config is not None:
+            await shared.refresh_config()
+        # A transcrição leva segundos: no áudio, o estado é lido depois dela.
+        slow = isinstance(entrada, MensagemRecebida) and entrada.tipo == "audio"
         async with (
             recording_transcription(self.sessoes, shared.transcricao, shared.relogio) as recorder,
             self.sessoes() as sessao,
         ):
-            portas = portas_da_sessao(sessao, replace(shared, transcricao=recorder))
+            portas = portas_da_sessao(
+                sessao, replace(shared, transcricao=recorder), preload=not slow
+            )
             if isinstance(entrada, MensagemRecebida) and entrada.tipo == TIPO_VOTO:
                 voto = await resolver_voto(portas, entrada)
                 if voto is None:
@@ -748,6 +759,7 @@ def criar_compartilhadas(settings: Settings, relogio: RelogioPort | None = None)
         ia=ia,
         relogio=relogio_real,
         config=config,
+        refresh_config=tabela.atualizar_vencidas,
         textos=Textos.carregar(),
         extrator=ExtrairTarefas(ia, config, EventosEmBuffer(), relogio_real),
     )

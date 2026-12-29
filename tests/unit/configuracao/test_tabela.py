@@ -1,5 +1,7 @@
+import threading
 from datetime import UTC, datetime
 
+import pytest
 from pydantic import SecretStr
 
 from tehia.adaptadores.configuracao.adaptador import ConfiguracaoTabela
@@ -85,3 +87,47 @@ def test_get_secret_embrulha_o_valor() -> None:
     segredo = cfg.get_secret("k")
     assert isinstance(segredo, SecretStr)
     assert segredo.get_secret_value() == "s"
+
+
+class _ArmazenamentoComThread(_Armazenamento):
+    def __init__(self) -> None:
+        super().__init__()
+        self.threads: list[int] = []
+
+    def ler(self, chave: str) -> ValorConfiguracao | None:
+        self.threads.append(threading.get_ident())
+        return super().ler(chave)
+
+
+@pytest.mark.asyncio
+async def test_atualiza_as_chaves_vencidas_fora_do_laco() -> None:
+    arm, rel = _ArmazenamentoComThread(), _Relogio()
+    cfg = ConfiguracaoTabela(_Settings(), arm, ttl=45.0, relogio=rel)
+    arm.dados["k"] = "a"
+    cfg.get("k")
+    arm.dados["k"] = "b"
+    arm.threads.clear()
+
+    await cfg.atualizar_vencidas()
+    assert arm.threads == []  # ainda válida: nada a reler
+
+    rel.agora += 40  # vence durante o job
+    await cfg.atualizar_vencidas()
+    assert len(arm.threads) == 1
+    assert arm.threads[0] != threading.get_ident()
+    rel.agora += 20
+    assert cfg.get("k") == "b"
+    assert arm.leituras == 2
+
+
+@pytest.mark.asyncio
+async def test_atualizacao_com_banco_fora_mantem_o_cache() -> None:
+    cfg, arm, rel = _montar()
+    arm.dados["k"] = "a"
+    cfg.get("k")
+    arm.falha = True
+    rel.agora += 100
+
+    await cfg.atualizar_vencidas()
+
+    assert cfg.get("k") == "a"
