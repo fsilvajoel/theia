@@ -187,6 +187,7 @@ from .orphan_messages import OrphanSweep, SqlOrphanStore, register_orphan_sweep
 from .peso import montar_fluxo_peso
 from .pontos import montar_reminder_completion
 from .processador import ConsumidorMensagens, EntregaMotor, ProcessadorEco, ProcessadorMensagem
+from .queue_cleanup import register_queue_cleanup
 from .salas_avisos import register_room_notices
 from .tarefas import (
     BaixadorAudio,
@@ -766,7 +767,8 @@ def criar_worker(
     inerte com ``cards_ativos`` desligada) e os avisos e rankings de guilda
     (``enviar_guildas``, inerte com ``guildas_ativas`` desligada) e a promoção da fila da turma
     (``promover_fila_turma``). A cada minuto, a mensagem gravada sem job volta à fila
-    (``requeue_orphan_messages``). Com ``SALAS_ATIVAS``, o aviso
+    (``requeue_orphan_messages``). De hora em hora, os jobs
+    terminados antigos saem da fila (``clean_old_jobs``). Com ``SALAS_ATIVAS``, o aviso
     de sessão a cada minuto. Com as credenciais do Mercado Pago, a conferência das cobranças a
     cada 15 minutos. Com as URLs do vigia externo, os sinais por minuto.
     Com ``ECO_ATIVO``, o eco de teste controlado continua, depois da crise.
@@ -807,6 +809,7 @@ def criar_worker(
         partes.fila.usar_app(app)
     registrar_tarefas(app, motor, baixador_audio)
     register_orphan_sweep(app, OrphanSweep(SqlOrphanStore(engine), partes.fila))
+    register_queue_cleanup(app, engine)
     registrar_tarefa_proativa(app, motor, partes.relogio)
 
     async def limpar() -> int:

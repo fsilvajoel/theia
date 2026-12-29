@@ -154,6 +154,7 @@ Depende do dono (decisão, cadastro ou teste):
 - **Número solto depois de um aviso "Para agora":** o aviso agrupado não tem opções; quem responde "1" tem o número anotado como tarefa.
 - **Contas web e WhatsApp são separadas** enquanto `LIGAR_WHATSAPP_ATIVO` estiver desligada.
 - **Mensagem sem job:** o worker devolve à fila, a cada minuto, a mensagem gravada que ficou sem job (entre 1 e 30 min de idade). Acima de 30 min (worker parado) ela não é respondida: fica o erro `mensagem.sem_job_vencida` no log e é apagada depois de 24 h. A recuperada pode ser respondida depois de mensagens mais novas da mesma conversa.
+- **Limpeza da fila:** de hora em hora saem os jobs concluídos ou cancelados há mais de 7 dias e os falhos ou abortados há mais de 30 (`clean_old_jobs`); pendentes e em execução nunca.
 - **Contêiner da aplicação** roda como root (`Dockerfile` sem `USER`).
 - **Termo e privacidade:** [rascunho](../legal/termo-de-uso.md) sem revisão jurídica.
 - **WhatsApp não oficial** (banimento derruba o canal) e **servidor em casa** (queda de luz ou internet; lembretes são recuperados até 2 h).
