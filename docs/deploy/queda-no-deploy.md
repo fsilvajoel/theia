@@ -1,6 +1,6 @@
 # Queda de 1 a 2 minutos a cada deploy
 
-Investigação só de leitura. **Nada foi alterado**: este documento é uma proposta para o dono aprovar.
+A investigação foi só de leitura. A **opção B foi aplicada**; a C segue como proposta.
 
 ## Resumo
 
@@ -57,7 +57,7 @@ Sobre a C: *rolling update* não vale para porta publicada no host nem nome fixo
 
 ## Recomendação: opção B
 
-Depois de aprovada, vira um PR com as duas mudanças abaixo.
+Aplicada com as duas mudanças abaixo.
 
 ### 1. `docker-compose.prod.yml`
 
