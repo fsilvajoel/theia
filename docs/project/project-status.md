@@ -71,6 +71,8 @@ Cada item pesa o mesmo. **No ar:** em produção e ligado. **Desligado:** códig
 
 [Desenho e trade-offs](../superpowers/specs/2026-12-28-conversa-inteligente-design.md). Fases 0 a 2 feitas: tarefa própria salva direto (encaminhada ainda confirma), DESFAZ por 30 minutos (criar, remover, remarcar; conclusão não se desfaz) e "tira o pão" por código. Fase 3 pronta atrás de `CONVERSA_IA_ATIVA` (desligada) com lista `CONVERSA_IA_NUMEROS`, corte de 3 s, queda para o caminho sem IA e 60 chamadas por dia por pessoa. Conjunto: 80 conversas inventadas passam com IA falsa; falta medir com o modelo real. O canal Muse não usa a IA de conversa.
 
+Pedidos livres são entendidos por código, sem IA (lista, ajuda, progresso, desafio e pausa). "Apaga tudo" e reclamação só recebem orientação: nada é apagado nem desfeito por frase livre.
+
 ## Juntos
 
 O app gira em torno de gamificação e grupo. [Desenho](../superpowers/specs/2026-12-28-juntos-design.md), em três ondas.
