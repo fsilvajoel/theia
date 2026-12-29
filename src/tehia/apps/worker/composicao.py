@@ -173,6 +173,7 @@ from .meta import montar_fluxo_meta
 from .monitor import OperationalSignals, register_monitor
 from .muse import register_link_confirmation
 from .muse_commands import build_muse_flows
+from .orphan_messages import OrphanSweep, SqlOrphanStore, register_orphan_sweep
 from .peso import montar_fluxo_peso
 from .pontos import montar_reminder_completion
 from .processador import ConsumidorMensagens, EntregaMotor, ProcessadorEco, ProcessadorMensagem
@@ -742,7 +743,8 @@ def criar_worker(
     com a flag ``fechamento_ativo`` desligada), o card do dia 7 (``enviar_cards``,
     inerte com ``cards_ativos`` desligada) e os avisos e rankings de guilda
     (``enviar_guildas``, inerte com ``guildas_ativas`` desligada) e a promoção da fila da turma
-    (``promover_fila_turma``). Com ``SALAS_ATIVAS``, o aviso
+    (``promover_fila_turma``). A cada minuto, a mensagem gravada sem job volta à fila
+    (``requeue_orphan_messages``). Com ``SALAS_ATIVAS``, o aviso
     de sessão a cada minuto. Com as credenciais do Mercado Pago, a conferência das cobranças a
     cada 15 minutos. Com as URLs do vigia externo, os sinais por minuto.
     Com ``ECO_ATIVO``, o eco de teste controlado continua, depois da crise.
@@ -778,6 +780,7 @@ def criar_worker(
     if compartilhadas is None and isinstance(partes.fila, FilaProcrastinate):
         partes.fila.usar_app(app)
     registrar_tarefas(app, motor, baixador_audio)
+    register_orphan_sweep(app, OrphanSweep(SqlOrphanStore(engine), partes.fila))
     registrar_tarefa_proativa(app, motor, partes.relogio)
 
     async def limpar() -> int:

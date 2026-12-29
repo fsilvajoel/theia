@@ -15,6 +15,15 @@ class ErroFila(Erro):
     pass
 
 
+# Tarefa que processa uma linha de ``mensagens_pendentes``.
+TAREFA_MENSAGEM_RECEBIDA = "tehia.adaptadores.procrastinate.tarefas.processar_mensagem"
+
+
+def chave_unica_mensagem(canal: str, id_externo: str) -> str:
+    """``queueing_lock`` do job da mensagem; fica gravado mesmo depois de o job terminar."""
+    return f"{canal}:{id_externo}"
+
+
 def chave_lock_conversa(canal: str, remetente: str) -> str:
     """Lock da fila por remetente: mensagens da mesma pessoa rodam em série.
 
