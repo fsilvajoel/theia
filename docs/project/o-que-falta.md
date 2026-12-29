@@ -15,7 +15,8 @@ Dá para fazer sem depender de ninguém.
 - **governanca-prompts-guardrails-ia** (1.2–4.3): falta a camada de prompt-base, validação de saída e conjunto sintético. O inventário do repositório de referência precisa de acesso a ele.
 - **desafio-ano-novo-2027** (3.5, 4.1, 9.1–9.4): não há `planos` nem `pode()`. A migração de `pontos_eventos`, `dias` e `sequencias` já existe (`0007_pontuacao`), mas falta aplicar e reverter em banco de teste.
 - **bateria-sugestao-atividades** (3–6, exceto o que depende do dono): falta teste de bateria não informada, de captura de log, de resíduo no encerramento e o `make verificar`.
-- **conector-muse-gamificacao** (8.1, 8.2): falta guardar o id da tarefa na pergunta de lembrete e não gravar evento de uso após `APAGAR`. O 8.3 tem teste de pontos únicos, mas não confere a mensagem "já estava marcada".
+- **conector-muse-gamificacao** (8.1 a 8.3): falta guardar o id da tarefa na pergunta de lembrete (8.1), não gravar evento de uso após `APAGAR` (8.2) e fazer só a primeira conclusão simultânea responder "feito", com as demais "já estava marcada" (8.3).
+- **Scripts de teste** (#81): `scripts/checar_cobertura.py` imprime 0,0% em todas as camadas, e `pytest -n` falha na coleta por causa dos ids aleatórios.
 - **Itens de ensaio local** (deploy-coolify-go-live 1.3–1.5, deploy-migracao-supabase 1–4, deploy-smoke-teste-ambiente 2, deploy-runbook-operacao 4, deploy-doc-coolify-atualizar 1–5): podem ser feitos no dev, sem produção.
 
 ## Precisa do dono
@@ -23,7 +24,10 @@ Dá para fazer sem depender de ninguém.
 Decisão, conta, credencial, produção ou teste com serviço real.
 
 - **Decisões:** texto da sugestão de bateria (bateria-sugestao-atividades 1); valor fictício de telefone de teste (telefone-teste-neutro 1); limite e efeito da clarificação (clarificacao-conversacional-limitada 1.1); landing do go-live (deploy-landing-decisao); serviço de monitor externo (deploy-monitor-externo 1.1); aprovação de merge e proteção da `main` (deploy-pipeline-producao 4.2).
-- **Muse / OAuth:** registro do conector, redirect, teste de autorização em navegador sem login, tarefa agendada, decisão sobre registro dinâmico (conector-muse-gamificacao 6.1, 6.2, 7.1–7.6). O 7.2 (token pessoal) só se o OAuth falhar, e hoje o Muse não conseguiu ler os metadados OAuth do servidor. Criar e listar tarefas pelo Muse (`muse-tarefas`, PR #66) falta o teste real; confirmar também se o Cloudflare barra o conector (não confirmado).
+- **Muse / OAuth:** registro do conector, redirect, teste de autorização em navegador sem login, tarefa agendada, decisão sobre registro dinâmico (conector-muse-gamificacao 6.1, 6.2, 7.1–7.6). O 7.2 (token pessoal) só se o OAuth falhar, e hoje o Muse não conseguiu ler os metadados OAuth do servidor. Criar, listar, remover, remarcar e desfazer tarefas pelo Muse (`muse-tarefas`, PR #66; PR #77) faltam o teste real; quem já conectou precisa conectar de novo e aceitar o texto atualizado. Confirmar também se o Cloudflare barra o conector (não confirmado).
+- **Dependências do OAuth do Muse:** os avisos de Starlette e FastAPI alcançam o OAuth; a atualização pede PR próprio (ver project-status.md, "Dependências com aviso").
+- **Aceite no WhatsApp** (PR #78): teste real com o link do termo. Apagar na recusa e expirar cadastro abandonado dependem de decisão.
+- **Deploy sem queda** (PR #76): aprovar ou ajustar a [proposta](../deploy/queda-no-deploy.md) (healthcheck mais cedo e pular deploy repetido). Nada foi aplicado.
 - **WhatsApp e Muse reais, celular e jurídico:** bora-junto-canais 1.6, 1.7, 2.3, 2.4, 3.6, 4.2, 4.3, 5.1, 5.2; bora-junto-mvp 2.6; bora-junto-retrospectiva-cobranca 2.2, 4.5, 4.6, 5.1–5.4 (Pix real e devolução só com ok).
 - **Coolify, Supabase, chaves e produção:** deploy-coolify-go-live 1.6–1.8, 2.3, 2.4, 3.1–3.5; deploy-migracao-supabase 5–9 (inclui aceite e `pg_dump`); deploy-pipeline-producao 5.1, 5.2; deploy-monitor-externo 1.2–1.5, 2.1–2.5; deploy-smoke-teste-ambiente 3, 4; deploy-runbook-operacao 2, 3; deploy-compose-validacao-ci 5.
 - **Teste real:** desafio-ano-novo-2027 2.1 (enquete real), 10.1 (ensaio beta), 10.2 (métrica sobre o ensaio); monitor-checagens-operacionais 1.8 (Evolution), 2.1, 2.2.
