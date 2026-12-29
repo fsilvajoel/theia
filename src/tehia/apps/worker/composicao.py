@@ -166,6 +166,7 @@ from .concluir import (
     build_done_flow,
     build_list_flow,
     close_reminder_questions,
+    pending_reader,
     reminded_tasks,
 )
 from .consented_audio import ConsentedAudioDownloader, consent_lookup
@@ -436,7 +437,7 @@ def montar_roteador(
             EtapaAck(portas.perguntas),
             EtapaComando(fluxos, portas.config),
             *((interpreter,) if interpreter else ()),
-            EtapaPapo(fluxos, portas.config),
+            EtapaPapo(fluxos, portas.config, pending_reader(portas.tarefas)),
             EtapaFluxoAtivo(fluxos),
             EtapaCadastro(fluxos, portas.config),
             EtapaRegra(fluxos),
