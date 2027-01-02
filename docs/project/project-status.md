@@ -4,7 +4,7 @@ Fonte única do status. Os outros documentos apontam para cá. Atualizar a cada 
 
 ## Resumo
 
-- **No ar:** WhatsApp (cadastro, captura, comandos, lembretes, conversa fases 0 a 2; a IA que interpreta está pronta e desligada), jogo (dias ativos, peso, coringa e resgate, turma com ranking), portal com desafios e salas, conector do Muse ligado, com listar, criar, remover, remarcar e desfazer tarefas (sem teste real), deploy automático e logs sem dado pessoal. Banco na migração `0042_versao_termo`.
+- **No ar:** WhatsApp (cadastro, captura, comandos, lembretes, conversa fases 0 a 2; a IA que interpreta está pronta e desligada), jogo (dias ativos, peso, coringa e resgate, turma com ranking), portal com desafios e salas, conector do Muse ligado, com listar, criar, remover, remarcar e desfazer tarefas (sem teste real), deploy automático e logs sem dado pessoal. Banco na migração `0043_resumo_horario`.
 - **Construído:** 79% do escopo listado abaixo. **Em uso:** 41%.
 - **Portal:** https://tehia.fsilvajoel.com.br
 - **Entrada:** conta do dono por e-mail e senha definidos no Coolify. Contas de teste extras por `LOGIN_CONTAS_TESTE` (vazia por padrão; [roteiro com 2+ pessoas](../deploy/teste-com-varias-pessoas.md)). O SMTP está preenchido; o envio real do link ainda não foi confirmado (localmente o fluxo funciona de ponta a ponta).
@@ -38,7 +38,7 @@ Cada item pesa o mesmo. **No ar:** em produção e ligado. **Desligado:** códig
 | Dias ativos, sequência e marcos | No ar | — |
 | Peso, pontos do dia, coringa e resgate | No ar | Conferir as telas |
 | Turma que continua, com ranking | No ar | Conferir as telas |
-| Resumo do fim do dia | Desligado | `FECHAMENTO_ATIVO` |
+| Resumo do fim do dia, no horário de cada pessoa (padrão 20h45, de 12h00 a 23h55) | Desligado | `FECHAMENTO_ATIVO` |
 | Cards dos dias 7 e 21 | Desligado | `CARDS_ATIVOS` e `FECHAMENTO_ATIVO` |
 | Bateria do dia | Desligado | `BATERIA_ATIVA`; sugestão de atividades não feita |
 | Guildas e cutucada de convite | Desligado | `GUILDAS_ATIVAS`, `CUTUCADA_ATIVA` |
@@ -136,7 +136,7 @@ Depende do dono (decisão, cadastro ou teste):
 
 1. Seguir o [roteiro com 2+ pessoas](../deploy/teste-com-varias-pessoas.md), confirmando o bot no WhatsApp e testando o Muse (listar, criar, remover, remarcar e desfazer; quem já conectou precisa conectar de novo).
 2. Confirmar o e-mail do link de entrada; depois apagar `LOGIN_FIXO_EMAIL` e `LOGIN_FIXO_SENHA`.
-3. Decidir o horário do resumo noturno: ele (e o card dos dias 7 e 21) sai às 23h55, dentro do silêncio de 21h–8h que vale para o resumo das tarefas do portal. Depois, ligar (`FECHAMENTO_ATIVO`) e, se quiser, a área administrativa e os avisos da web.
+3. Ligar o resumo do fim do dia (`FECHAMENTO_ATIVO`; cada pessoa escolhe o horário) e, se quiser, a área administrativa e os avisos da web. O card dos dias 7 e 21 segue às 23h55.
 4. Ativar o [monitor externo](../deploy/monitor-externo.md). Sem isso ninguém é avisado de queda.
 5. Preencher os campos `[A PREENCHER]` do termo, com revisão jurídica.
 6. Conta no Mercado Pago, contador ou advogado, política de devolução e um Pix real.
@@ -144,6 +144,10 @@ Depende do dono (decisão, cadastro ou teste):
 
 ## Correções recentes
 
+- **Canais iguais:** nomes "Pontos" e "Dias seguidos" no WhatsApp, Muse e portal; o Muse devolve os pontos do dia; ajuda do portal lista o que o Muse faz. Tarefa criada no Muse não gera mais o eco "Anotei" no WhatsApp, só o lembrete no horário.
+- **Resumo configurável:** horário e liga/desliga por pessoa, perguntado uma única vez (portal, WhatsApp ou Muse); comandos `RESUMO 20:00`, `SEM RESUMO` e `COM RESUMO`.
+- **Velocidade e estabilidade:** mensagem nova passou de 12 para 3 idas ao banco na fila; o worker sobrevive a queda de conexão; `mensagem.processada` registra o tempo de cada etapa. Ganho em produção ainda não medido.
+- **Conta:** check-in ao ligar a conta web, limite de 200 pendentes também no WhatsApp e, com a ligação ativa, o cadastro no WhatsApp avisa como mandar o código da web.
 - **Conexões com o banco:** a fila abre um pool uma vez por processo; no worker ela usa o pool do próprio worker. O SQLAlchemy tem teto (`BANCO_POOL_TAMANHO` 2 e `BANCO_POOL_EXCEDENTE` 1). Teto somado: API 4 (5 com `ADMIN_API_TOKEN`) e worker 7. Falha do banco ao enfileirar vira 503.
 - **"Fiz 1" e "feito 1":** mostram a lista e pedem o número; com a lista já na tela, marcam o número.
 - **Muse (#77):** remover, remarcar e desfazer tarefa. Quem já conectou precisa conectar de novo e aceitar o texto atualizado. Não testado com Muse real.
