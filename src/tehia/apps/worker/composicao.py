@@ -322,8 +322,14 @@ def registro_de_fluxos(portas: Portas) -> RegistroFluxos:
                 portas.invites.record_entry,
                 guild_flow.join_after_signup,
                 portas.config.get("web_url_base"),
+                offer_account_link=portas.linking is not None
+                and portas.config.get("ligar_whatsapp_ativo") == "true",
                 **(
-                    {"ask_summary": SummaryQuestion(portas.summary, portas.config).claim}
+                    {
+                        "ask_summary": SummaryQuestion(
+                            portas.summary, portas.config, portas.linking
+                        ).claim
+                    }
                     if portas.summary
                     else {}
                 ),
@@ -488,7 +494,9 @@ def montar_processador(
         relogio=portas.relogio,
         config=portas.config,
         follow_up=(
-            SummaryQuestion(portas.summary, portas.config).after_reply if portas.summary else None
+            SummaryQuestion(portas.summary, portas.config, portas.linking).after_reply
+            if portas.summary
+            else None
         ),
     )
     return ProcessadorIdempotente(

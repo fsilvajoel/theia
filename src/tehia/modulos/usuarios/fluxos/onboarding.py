@@ -40,6 +40,7 @@ JoinGuildAfterSignup = Callable[[str, Contexto], Awaitable[list[Acao]]]
 AskSummary = Callable[[UsuarioId, datetime], Awaitable[list[Acao]]]
 
 _AVISO = ChaveTexto("onboarding.aviso_prototipo")
+_NOTICE_WITH_ACCOUNT_LINK = ChaveTexto("onboarding.aviso_com_conta_web")
 _PERGUNTA = ChaveTexto("onboarding.pergunta_consentimento")
 _TERMS_LINK = ChaveTexto("onboarding.link_termo")
 _ACEITO = ChaveTexto("onboarding.opcao_aceito")
@@ -78,7 +79,8 @@ class FluxoOnboarding(FluxoPorPassos):
     """Primeiro contato: aviso de protótipo, consentimento, nome e check-in.
 
     Com o endereço do portal configurado, todo pedido de aceite é precedido do link do termo
-    (em mensagem à parte: no título de enquete o link não é clicável).
+    (em mensagem à parte: no título de enquete o link não é clicável). Com ``offer_account_link``
+    e o endereço do portal, o aviso diz como ligar uma conta que já existe na web.
 
     Antes do aceite só existe a linha do número (criada pela identidade). No aceite são
     gravados o momento e a versão do termo e a vaga na turma é reservada
@@ -104,6 +106,7 @@ class FluxoOnboarding(FluxoPorPassos):
         join_guild: JoinGuildAfterSignup = _ignore_guild,
         web_url_base: str | None = None,
         ask_summary: AskSummary = _ask_nothing,
+        offer_account_link: bool = False,
     ) -> None:
         self._concluir = concluir
         self._reservar_vaga = reservar_vaga
@@ -112,12 +115,20 @@ class FluxoOnboarding(FluxoPorPassos):
         self._join_guild = join_guild
         self._ask_summary = ask_summary
         self._terms_url = None if web_url_base is None else f"{web_url_base}/termo"
+        self._account_url = (
+            f"{web_url_base}/conta" if offer_account_link and web_url_base is not None else None
+        )
 
     async def iniciar(
         self, entrada: Entrada, contexto: Contexto
     ) -> Resultado[list[Acao], list[Erro]]:
         codes = _codes(entrada, {})
-        return Ok([EnviarTexto(_AVISO), *self._pedir_consentimento(contexto, codes)])
+        notice = (
+            EnviarTexto(_AVISO)
+            if self._account_url is None
+            else EnviarTexto(_NOTICE_WITH_ACCOUNT_LINK, {"link": self._account_url})
+        )
+        return Ok([notice, *self._pedir_consentimento(contexto, codes)])
 
     def _pedir_consentimento(self, contexto: Contexto, codes: dict[str, str]) -> list[Acao]:
         link: list[Acao] = []

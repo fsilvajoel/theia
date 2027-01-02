@@ -72,6 +72,12 @@ class FakeWhatsappLinkRepository(WhatsappLinkRepository):
                 return True
         return False
 
+    async def claimed_by(self, phone_user_id: UsuarioId, now: datetime) -> bool:
+        return any(
+            link.phone_user_id == phone_user_id and link.expires_at > now
+            for _, link in self.pending.values()
+        )
+
     async def delete(self, user_id: UsuarioId) -> None:
         self.pending.pop(user_id, None)
 
@@ -114,6 +120,7 @@ class FakePhoneSide(PhoneSideLinking):
 
     status: ClaimStatus = ClaimStatus.AWAITING_ANSWER
     accepted: bool = True
+    waiting: bool = False
     claims: list[tuple[UsuarioId, str]] = field(default_factory=list)
     answers: list[tuple[UsuarioId, bool]] = field(default_factory=list)
 
@@ -124,3 +131,6 @@ class FakePhoneSide(PhoneSideLinking):
     async def answer(self, phone_user_id: UsuarioId, accept: bool, now: datetime) -> bool:
         self.answers.append((phone_user_id, accept))
         return self.accepted
+
+    async def has_pending_link(self, phone_user_id: UsuarioId, now: datetime) -> bool:
+        return self.waiting

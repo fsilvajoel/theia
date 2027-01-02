@@ -131,6 +131,16 @@ class SqlWhatsappLinkRepository(WhatsappLinkRepository):
         )
         return result.first() is not None
 
+    async def claimed_by(self, phone_user_id: UsuarioId, now: datetime) -> bool:
+        result = await self._session.execute(
+            text(
+                "SELECT 1 FROM whatsapp_link_codes "
+                "WHERE phone_user_id = :phone AND expires_at > :now"
+            ),
+            {"phone": phone_user_id, "now": now},
+        )
+        return result.first() is not None
+
     async def delete(self, user_id: UsuarioId) -> None:
         await self._session.execute(
             text("DELETE FROM whatsapp_link_codes WHERE user_id = :user"), {"user": user_id}

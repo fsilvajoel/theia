@@ -5,6 +5,7 @@ from uuid import uuid4
 
 import pytest
 from tests.fakes.challenges import FakeSummaryPreference
+from tests.fakes.whatsapp_link import FakePhoneSide
 
 from tehia.modulos.comandos.fluxos.resumo import SummaryTimeFlow
 from tehia.modulos.conversa.app.summary_question import SummaryQuestion
@@ -109,3 +110,15 @@ async def test_does_not_mark_when_the_question_does_not_appear(
 
     assert result == actions
     assert not preference.asked
+
+
+async def test_waits_while_a_link_code_is_pending() -> None:
+    preference = FakeSummaryPreference()
+    linking = FakePhoneSide(waiting=True)
+    question = SummaryQuestion(preference, Config(True), linking)
+
+    assert await question.claim(USER, NOW) == []
+    assert not preference.asked
+
+    linking.waiting = False
+    assert len(await question.claim(USER, NOW)) == 1

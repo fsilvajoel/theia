@@ -20,6 +20,7 @@ from tehia.shared.ids import UsuarioId
 from tehia.shared.portas.canal import MensagemRecebida, RespostaOpcao
 from tehia.shared.portas.leitura_configuracao import LeituraConfiguracaoPort
 from tehia.shared.portas.resumo import SummaryPreferencePort, summary_active
+from tehia.shared.portas.whatsapp_link import PhoneSideLinking
 
 # Momentos em que não se acrescenta assunto: pergunta em aberto, pausa, apagamento, alerta.
 _BUSY = (AlertarOperador, EsquecerUsuario, Pausar, Perguntar, SalvarEstado)
@@ -41,10 +42,14 @@ def _fits(actions: list[Acao]) -> bool:
 class SummaryQuestion:
     preference: SummaryPreferencePort
     config: LeituraConfiguracaoPort
+    linking: PhoneSideLinking | None = None
 
     async def claim(self, user_id: UsuarioId, now: datetime) -> list[Acao]:
         """A pergunta, se ainda couber; marca como feita na transação em curso."""
         if not summary_active(self.config):
+            return []
+        # Código esperando confirmação: a conta da web pode já ter respondido, e a junção traz isso.
+        if self.linking is not None and await self.linking.has_pending_link(user_id, now):
             return []
         if not await self.preference.claim_question(user_id, now):
             return []

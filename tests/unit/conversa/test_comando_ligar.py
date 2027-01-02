@@ -30,6 +30,8 @@ PHONE = "5511988887777@s.whatsapp.net"
 SECRET = "s" * 32  # noqa: S105
 QUESTION = "quem a usa verá suas tarefas"
 LINKED = "Agora confirme na tela de Conta"
+PORTAL = "https://tehia.example"
+OFFER = f"Peça o código em {PORTAL}/conta"
 
 
 class _Crisis:
@@ -61,6 +63,7 @@ class Chat:
         values = {"roteamento_ia_ativo": "true", "numero_operador": "+5511999999999"}
         if flag:
             values["ligar_whatsapp_ativo"] = "true"
+            values["web_url_base"] = PORTAL
         self.portas = replace(
             portas,
             identidade=identity,
@@ -308,3 +311,20 @@ async def test_deixar_vencer_nao_liga_e_a_web_volta_ao_inicio() -> None:
     chat.at(timedelta(minutes=10))
     await chat.send("1")
     assert await _pending(chat, timedelta(minutes=10)) is None
+
+
+async def test_primeiro_contato_oferece_a_conta_da_web_uma_vez() -> None:
+    chat = Chat(status="novo")
+    assert OFFER in await chat.send("oi")
+    assert OFFER not in await chat.send("talvez")
+
+
+async def test_desligado_o_primeiro_contato_nao_fala_da_web() -> None:
+    chat = Chat(flag=False, status="novo")
+    chat.portas = replace(
+        chat.portas,
+        config=FakeConfiguracao(valores={"web_url_base": PORTAL}),
+        linking=chat.linking,
+    )
+    chat.processor = montar_processador(chat.portas)
+    assert "Já tem conta na web" not in await chat.send("oi")

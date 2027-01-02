@@ -40,6 +40,8 @@ cancelado = "Tudo bem, fica para depois."
 
 [onboarding]
 aviso_prototipo = "Oi! Eu sou a Tehia, sua companhia para fazer as coisas. Ainda sou um protótipo: posso errar, e vou melhorando com o seu uso."
+aviso_com_conta_web = """Oi! Eu sou a Tehia, sua companhia para fazer as coisas. Ainda sou um protótipo: posso errar, e vou melhorando com o seu uso.
+Já tem conta na web? Peça o código em {link} e mande aqui: LIGAR CÓDIGO (são 8 caracteres)."""
 pergunta_consentimento = "Para continuar, preciso do seu aceite. Ao aceitar, você declara que tem 18 anos ou mais e concorda com o termo de uso. Resumo: a Tehia não substitui médico nem serve para emergências, e o texto das suas tarefas passa por um serviço de IA externo. Guardo seu nome e seu horário de check-in para o serviço e a pesquisa do protótipo. Você aceita?"
 opcao_aceito = "Aceito"
 opcao_nao_aceito = "Não aceito"
