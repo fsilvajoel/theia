@@ -2,7 +2,7 @@ from collections.abc import Sequence
 from datetime import datetime, timedelta
 from uuid import UUID, uuid4
 
-from sqlalchemy import func, select, update
+from sqlalchemy import ColumnElement, func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from tehia.modulos.captura.tarefa.dominio.tarefa import (
@@ -134,6 +134,28 @@ class RepositorioTarefasSQL(
             .returning(TarefaModelo.id)
         )
         return resultado.scalar_one_or_none() is not None
+
+    async def skip_creation_notice(self, user_id: UsuarioId, task_id: TarefaId) -> None:
+        """Quem criou já teve a confirmação (Muse): a varredura não manda o "Anotei".
+
+        A marca igual a ``criada_em`` diz "nunca resumida" e fica fora do teto diário.
+        """
+        await self._mark_without_notice(user_id, TarefaModelo.id == task_id)
+
+    async def keep_reminded_out_of_summary(self, user_id: UsuarioId) -> None:
+        """Antes de remarcar: tarefa já lembrada não volta a entrar no resumo."""
+        await self._mark_without_notice(user_id, TarefaModelo.aviso_hora_em.is_not(None))
+
+    async def _mark_without_notice(self, user_id: UsuarioId, which: ColumnElement[bool]) -> None:
+        await self._sessao.execute(
+            update(TarefaModelo)
+            .where(
+                TarefaModelo.usuario_id == user_id,
+                TarefaModelo.aviso_criacao_em.is_(None),
+                which,
+            )
+            .values(aviso_criacao_em=TarefaModelo.criada_em)
+        )
 
     async def restore(self, user_id: UsuarioId, task_id: TarefaId) -> bool:
         result = await self._sessao.execute(

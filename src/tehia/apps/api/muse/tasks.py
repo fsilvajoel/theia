@@ -1,7 +1,8 @@
 """``TaskPort`` sobre o Postgres, com os mesmos casos de uso da web e do WhatsApp.
 
 O texto vem pronto do Muse: nada aqui passa por IA. A tarefa nasce com origem ``web``, para
-o horário valer os mesmos avisos das tarefas criadas no portal.
+o horário valer o mesmo lembrete das tarefas criadas no portal. O resumo "Anotei" não
+sai: a confirmação já veio no próprio Muse.
 
 Remover, remarcar e desfazer são o núcleo de ações do WhatsApp (``TaskActions``), com o
 mesmo diário de 30 minutos. Os jobs de lembrete entram na fila antes do commit: se a fila
@@ -201,6 +202,7 @@ class SqlMuseTasks(TaskPort):
                 return self._rejected(TaskRejection.TOO_MANY)
             new = NovaTarefa(texto=content, origem=Origem.WEB, peso=_WEIGHTS[weight], quando=due)
             (task,) = await repository.criar(user.user_id, [new], now)
+            await repository.skip_creation_notice(user.user_id, task.id)
             await _actions(session).record_created(user.user_id, [task.id], now)
         return CreateTaskOutput(
             message=self._render("tarefa_criada"),
@@ -289,6 +291,7 @@ class SqlMuseTasks(TaskPort):
                 return self._moved(RescheduleTaskStatus.DUE_UNAVAILABLE)
             if rejection is not None:
                 return self._moved(RescheduleTaskStatus.INVALID_DUE)
+            await RepositorioTarefasSQL(session).keep_reminded_out_of_summary(user.user_id)
             moved = await _actions(session).reschedule(user.user_id, task_id, due, now)
             if moved is None:
                 return self._moved(RescheduleTaskStatus.NOT_FOUND)
@@ -312,6 +315,8 @@ class SqlMuseTasks(TaskPort):
         zone = ZoneInfo(user.timezone)
         async with AsyncSession(self._engine) as session, session.begin():
             await _lock_changes(session, user.user_id)
+            # Desfazer uma remarcação libera o aviso de novo: sem reabrir o resumo.
+            await RepositorioTarefasSQL(session).keep_reminded_out_of_summary(user.user_id)
             outcome = await _actions(session).undo(user.user_id, now)
             if outcome is None:
                 return self._undo(UndoStatus.NOTHING)
