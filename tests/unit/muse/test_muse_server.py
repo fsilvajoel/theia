@@ -598,7 +598,7 @@ async def test_flag_on_mounts_the_connector_without_touching_other_routes() -> N
             assert (missing.status_code, missing.json()) == (404, {"detail": "Not Found"}), path
 
 
-async def test_single_game_descriptions_do_not_mention_points_or_goal() -> None:
+async def test_single_game_descriptions_do_not_mention_the_goal() -> None:
     authority = FakeAuthority()
     tools = MuseTools(
         FakeGamification(),
@@ -616,6 +616,7 @@ async def test_single_game_descriptions_do_not_mention_points_or_goal() -> None:
         response = await Harness(client, FakeGamification(), FakeEventos()).rpc("tools/list")
 
     described = {tool["name"]: tool["description"] for tool in response.json()["result"]["tools"]}
+    assert "pontos de hoje" in described["ver_progresso"]
+    assert "ponto" not in described["registrar_conclusao"].lower()
     for name in ("ver_progresso", "registrar_conclusao"):
-        assert "ponto" not in described[name].lower()
         assert "meta" not in described[name].lower()
