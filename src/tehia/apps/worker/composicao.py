@@ -153,6 +153,7 @@ from tehia.shared.portas.transcricao import ErroTranscricao, TranscricaoPort
 from tehia.shared.portas.turmas import ReservarVaga
 from tehia.shared.portas.whatsapp_link import PhoneSideLinking
 from tehia.shared.resultado import Err, Ok, Resultado
+from tehia.shared.timings import measure_stage
 
 from .bateria import montar_bateria, registrar_apagamento_bateria
 from .cards import DayCards, InviteShareLink, register_cards
@@ -517,10 +518,12 @@ class _IAPorLista:
     def completar(
         self, prompt: str, schema: dict[str, object]
     ) -> Resultado[dict[str, object], ErroIA]:
-        return self._ia.completar(prompt, schema)
+        with measure_stage("ai"):
+            return self._ia.completar(prompt, schema)
 
     def classificar_intencao(self, texto: str, intencoes: Sequence[str]) -> Resultado[str, ErroIA]:
-        return self._ia.classificar_intencao(texto, list(intencoes))
+        with measure_stage("ai"):
+            return self._ia.classificar_intencao(texto, list(intencoes))
 
 
 # --- extração de tarefas fora do loop ------------------------------------------
@@ -703,7 +706,8 @@ class MotorPorSessao:
     ) -> Resultado[None, list[Erro]]:
         shared = self.compartilhadas
         if shared.refresh_config is not None:
-            await shared.refresh_config()
+            with measure_stage("preparation"):
+                await shared.refresh_config()
         # A transcrição leva segundos: no áudio, o estado é lido depois dela.
         slow = isinstance(entrada, MensagemRecebida) and entrada.tipo == "audio"
         async with (
@@ -714,7 +718,8 @@ class MotorPorSessao:
                 sessao, replace(shared, transcricao=recorder), preload=not slow
             )
             if isinstance(entrada, MensagemRecebida) and entrada.tipo == TIPO_VOTO:
-                voto = await resolver_voto(portas, entrada)
+                with measure_stage("preparation"):
+                    voto = await resolver_voto(portas, entrada)
                 if voto is None:
                     await sessao.rollback()
                     return Ok(None)

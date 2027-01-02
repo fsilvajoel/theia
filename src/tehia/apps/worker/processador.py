@@ -1,5 +1,6 @@
 import re
 import time
+from datetime import UTC, datetime
 from typing import Protocol
 
 import structlog
@@ -8,12 +9,37 @@ from tehia.shared.portas.canal import CanalPort, MensagemRecebida
 from tehia.shared.portas.crise import DetectorCrisePort
 from tehia.shared.portas.mensagens import MensagensRecebidasPort
 from tehia.shared.resultado import Err
-from tehia.shared.timings import collect_timings
+from tehia.shared.timings import collect_timings, measure_stage
 
+from .db_metrics import install_db_metrics
 from .tarefas import BaixadorAudio
 from .tarefas import ProcessadorEntrada as MotorConversa
 
 _log = structlog.get_logger()
+install_db_metrics()
+
+# Campo do log -> etapa medida. ``ia_ms`` acontece dentro de ``roteamento_ms``.
+_STAGE_FIELDS = {
+    "download_ms": "download",
+    "preparo_ms": "preparation",
+    "identificacao_ms": "identification",
+    "transcricao_ms": "transcription",
+    "estado_ms": "state",
+    "roteamento_ms": "routing",
+    "ia_ms": "ai",
+    "gravacao_ms": "persistence",
+}
+
+
+def _queue_wait_ms(received_at: str) -> int | None:
+    """Da gravação da mensagem até agora; ``None`` sem instante legível com fuso."""
+    try:
+        received = datetime.fromisoformat(received_at)
+    except ValueError:
+        return None
+    if received.tzinfo is None:
+        return None
+    return max(0, round((datetime.now(UTC) - received).total_seconds() * 1000))
 
 
 class ProcessadorEntrada(Protocol):
@@ -95,13 +121,17 @@ class EntregaMotor:
 
     async def executar(self, mensagem: MensagemRecebida) -> None:
         inicio = time.monotonic()
+        queue_ms = _queue_wait_ms(mensagem.recebida_em)
         if self._eco is not None and self._eco.e_teste(mensagem):
             sem_crise = self._detector is None or self._detector.detectar(mensagem.texto) is None
             if sem_crise:
                 await self._eco.executar(mensagem)
                 return
         with collect_timings() as timings:
-            audio = await self._baixador.baixar(mensagem) if mensagem.tipo == "audio" else None
+            audio = None
+            if mensagem.tipo == "audio":
+                with measure_stage("download"):
+                    audio = await self._baixador.baixar(mensagem)
             resultado = await self._motor.executar(mensagem, audio=audio)
         if isinstance(resultado, Err):
             codigos = ",".join(erro.codigo for erro in resultado.erro)
@@ -116,4 +146,8 @@ class EntregaMotor:
             # Sem marca de decisão (nada a responder), tudo foi decisão.
             decisao_ms=latency_ms if timings.decision_ms is None else timings.decision_ms,
             envio_ms=timings.send_ms,
+            fila_ms=queue_ms,
+            idas_banco=timings.db_trips,
+            banco_ms=round(timings.db_seconds * 1000),
+            **{name: timings.stage_ms(stage) for name, stage in _STAGE_FIELDS.items()},
         )
