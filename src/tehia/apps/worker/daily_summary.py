@@ -6,9 +6,10 @@ Só sai em dia com algo feito e para quem não desligou. Quem envia e garante o
 
 from collections.abc import Sequence
 from dataclasses import dataclass
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from typing import Final
 
+from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession
 
 from tehia.adaptadores.banco.dias_ativos import SqlActiveDays
@@ -26,6 +27,14 @@ from tehia.shared.streak import Streak
 _MAX_TASKS: Final = 3
 _MAX_DESCRIPTION: Final = 40
 _RUNNING: Final = (Phase.OPEN, Phase.RUNNING)
+_RESERVE: Final = text(
+    "UPDATE usuarios SET resumo_ultimo_dia = :day WHERE id = :user AND resumo_noturno "
+    "AND (resumo_ultimo_dia IS NULL OR resumo_ultimo_dia < :day) RETURNING id"
+)
+_RELEASE: Final = text(
+    "UPDATE usuarios SET resumo_ultimo_dia = :previous "
+    "WHERE id = :user AND resumo_ultimo_dia = :day"
+)
 
 
 @dataclass(frozen=True, slots=True)
@@ -106,7 +115,7 @@ def build_summary(texts: Textos, data: SummaryData) -> str | None:
 
 
 class SqlDailySummary:
-    """Junta os dados de uma pessoa no Postgres; só lê."""
+    """Junta os dados de uma pessoa no Postgres; só grava a reserva do envio do dia."""
 
     def __init__(self, engine: AsyncEngine, session: AsyncSession) -> None:
         self._engine = engine
@@ -114,6 +123,14 @@ class SqlDailySummary:
 
     async def enabled(self, user_id: UsuarioId) -> bool:
         return await SqlSummaryPreference(self._session).summary_enabled(user_id)
+
+    async def reserve(self, user_id: UsuarioId, day: date) -> bool:
+        found = await self._session.execute(_RESERVE, {"user": user_id, "day": day})
+        return found.scalar_one_or_none() is not None
+
+    async def release(self, user_id: UsuarioId, day: date) -> None:
+        values = {"user": user_id, "day": day, "previous": day - timedelta(days=1)}
+        await self._session.execute(_RELEASE, values)
 
     async def data(
         self, user_id: UsuarioId, day: date, now: datetime, pending: Sequence[str]

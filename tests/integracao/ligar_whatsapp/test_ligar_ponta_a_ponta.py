@@ -318,6 +318,9 @@ async def test_new_number_goes_to_the_web_account(scene: Scene) -> None:
         query = f"SELECT usuario_id FROM {table} WHERE desafio_id = :c"  # noqa: S608
         assert await world.column(query, c=UUID(challenge)) == [kept], table
     assert await _tasks(world, kept) == [MARKER]
+    # Número sem cadastro: a conta ligada passa a ter check-in, no horário do onboarding.
+    (guest,) = [g for g in await ConvidadosSQL(world.engine).listar_ativos() if g.id == kept]
+    assert guest.horario == time(8, 0)
     _assert_nothing_from_the_web(phone.replies(), person)
     # A mensagem seguinte já cai na conta da web, sem abrir outro cadastro.
     await phone.send("AJUDA")
@@ -397,3 +400,28 @@ async def _wait_for_a_lock(world: World, job: "asyncio.Task[None]") -> None:
             return
         await asyncio.sleep(0.01)
     raise AssertionError("o job não chegou à trava")
+
+
+async def test_codigo_mandado_no_onboarding_nao_repete_a_pergunta_do_resumo(scene: Scene) -> None:
+    world, phone = scene.world, scene.phone
+    config = phone.engine_of_conversation.compartilhadas.config
+    assert isinstance(config, FakeConfiguracao)
+    config.valores.update(
+        web_url_base="https://tehia.example", fechamento_ativo="true", jogo_unico_ativo="true"
+    )
+    person = await world.person("onda")
+
+    await phone.send("oi")
+    assert "https://tehia.example/conta" in phone.texts_sent()[0]
+    await phone.send("1")  # aceite
+    issued = await person.post("/whatsapp/codigo")
+    await phone.send(issued.json()["message"])
+    await phone.send("1")  # ligar
+    await phone.send("Bia")
+    await phone.send("9h")
+
+    assert any("Pronto, tudo certo" in reply for reply in phone.texts_sent())
+    assert not any("resumo curto" in reply for reply in phone.replies())
+    assert await world.column(
+        "SELECT resumo_perguntado_em FROM usuarios WHERE telefone = :phone", phone=phone.number
+    ) == [None]

@@ -56,5 +56,5 @@ def test_descriptions_follow_the_flag() -> None:
     for spec in (SHOW_PROGRESS, RECORD_COMPLETION):
         assert tool_description(spec, single_game=False) == spec.description
         single = tool_description(spec, single_game=True).lower()
-        assert "ponto" not in single
         assert "meta" not in single
+    assert "pontos de hoje" in tool_description(SHOW_PROGRESS, single_game=True)

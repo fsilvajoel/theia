@@ -93,6 +93,7 @@ from tehia.modulos.conversa.app.processar_entrada import (
 from tehia.modulos.conversa.app.providers.registro_execucao import RegistroExecucao
 from tehia.modulos.conversa.app.registro import RegistroFluxos
 from tehia.modulos.conversa.app.roteador import Roteador
+from tehia.modulos.conversa.app.summary_question import SummaryQuestion
 from tehia.modulos.conversa.estado.infra.repositorio import RepositorioEstadoSQL
 from tehia.modulos.conversa.estado.providers.repositorio import RepositorioEstado
 from tehia.modulos.conversa.textos.carregador import Textos
@@ -153,6 +154,7 @@ from tehia.shared.portas.transcricao import ErroTranscricao, TranscricaoPort
 from tehia.shared.portas.turmas import ReservarVaga
 from tehia.shared.portas.whatsapp_link import PhoneSideLinking
 from tehia.shared.resultado import Err, Ok, Resultado
+from tehia.shared.timings import measure_stage
 
 from .bateria import montar_bateria, registrar_apagamento_bateria
 from .cards import DayCards, InviteShareLink, register_cards
@@ -320,6 +322,17 @@ def registro_de_fluxos(portas: Portas) -> RegistroFluxos:
                 portas.invites.record_entry,
                 guild_flow.join_after_signup,
                 portas.config.get("web_url_base"),
+                offer_account_link=portas.linking is not None
+                and portas.config.get("ligar_whatsapp_ativo") == "true",
+                **(
+                    {
+                        "ask_summary": SummaryQuestion(
+                            portas.summary, portas.config, portas.linking
+                        ).claim
+                    }
+                    if portas.summary
+                    else {}
+                ),
             ),
             FluxoPausar(),
             FluxoVoltar(),
@@ -480,6 +493,11 @@ def montar_processador(
         unidade_trabalho=portas.unidade_trabalho,
         relogio=portas.relogio,
         config=portas.config,
+        follow_up=(
+            SummaryQuestion(portas.summary, portas.config, portas.linking).after_reply
+            if portas.summary
+            else None
+        ),
     )
     return ProcessadorIdempotente(
         motor, efeitos, portas.registro, portas.relogio, portas.unidade_trabalho
@@ -517,10 +535,12 @@ class _IAPorLista:
     def completar(
         self, prompt: str, schema: dict[str, object]
     ) -> Resultado[dict[str, object], ErroIA]:
-        return self._ia.completar(prompt, schema)
+        with measure_stage("ai"):
+            return self._ia.completar(prompt, schema)
 
     def classificar_intencao(self, texto: str, intencoes: Sequence[str]) -> Resultado[str, ErroIA]:
-        return self._ia.classificar_intencao(texto, list(intencoes))
+        with measure_stage("ai"):
+            return self._ia.classificar_intencao(texto, list(intencoes))
 
 
 # --- extração de tarefas fora do loop ------------------------------------------
@@ -703,7 +723,8 @@ class MotorPorSessao:
     ) -> Resultado[None, list[Erro]]:
         shared = self.compartilhadas
         if shared.refresh_config is not None:
-            await shared.refresh_config()
+            with measure_stage("preparation"):
+                await shared.refresh_config()
         # A transcrição leva segundos: no áudio, o estado é lido depois dela.
         slow = isinstance(entrada, MensagemRecebida) and entrada.tipo == "audio"
         async with (
@@ -714,7 +735,8 @@ class MotorPorSessao:
                 sessao, replace(shared, transcricao=recorder), preload=not slow
             )
             if isinstance(entrada, MensagemRecebida) and entrada.tipo == TIPO_VOTO:
-                voto = await resolver_voto(portas, entrada)
+                with measure_stage("preparation"):
+                    voto = await resolver_voto(portas, entrada)
                 if voto is None:
                     await sessao.rollback()
                     return Ok(None)

@@ -91,9 +91,31 @@ async def test_web_survivor_takes_the_phone_of_the_provisional_row(db: Database)
     await db.merge(survivor, provisional)
 
     (row,) = await db.rows(
-        "SELECT canal, telefone, nome, status FROM usuarios WHERE id = :u", u=survivor
+        "SELECT canal, telefone, nome, status, horario_checkin FROM usuarios WHERE id = :u",
+        u=survivor,
     )
-    assert row == ("whatsapp", phone, "Web", "ativo")
+    assert row == ("whatsapp", phone, "Web", "ativo", time(8))
+
+
+async def test_web_survivor_takes_the_checkin_time_of_the_registered_number(db: Database) -> None:
+    survivor = await db.account(name="Web")
+    absorbed = await db.account(phone=uuid4().hex, name="Zap")
+    await db.run("UPDATE usuarios SET horario_checkin = '19:30' WHERE id = :u", u=absorbed)
+
+    await db.merge(survivor, absorbed)
+
+    found = await db.value("SELECT horario_checkin FROM usuarios WHERE id = :u", u=survivor)
+    assert found == time(19, 30)
+
+
+async def test_two_web_accounts_stay_without_checkin(db: Database) -> None:
+    survivor = await db.account()
+    absorbed = await db.account()
+
+    await db.merge(survivor, absorbed)
+
+    found = await db.value("SELECT horario_checkin FROM usuarios WHERE id = :u", u=survivor)
+    assert found is None
 
 
 async def test_days_are_united(db: Database) -> None:
@@ -767,3 +789,28 @@ async def test_versioned_consent_is_not_lost(db: Database, survivor_has_version:
 
     kept = await db.value("SELECT termo_versao FROM usuarios WHERE id = :u", u=survivor)
     assert kept == ("zap" if survivor_has_version else "web")
+
+
+@pytest.mark.parametrize(
+    ("kept", "gone", "expected"),
+    [(time(19), time(21), time(19)), (None, time(21), time(21))],
+)
+async def test_summary_choice_survives_the_merge(
+    db: Database, kept: time | None, gone: time, expected: time
+) -> None:
+    survivor, absorbed = await _pair(db)
+    statement = (
+        "UPDATE usuarios SET resumo_noturno = :on, resumo_horario = :at, "
+        "resumo_perguntado_em = :asked, resumo_ultimo_dia = :last WHERE id = :u"
+    )
+    await db.run(statement, on=True, at=kept, asked=NOW, last=day(-1), u=survivor)
+    await db.run(statement, on=False, at=gone, asked=EARLIER, last=TODAY, u=absorbed)
+
+    await db.merge(survivor, absorbed)
+
+    (row,) = await db.rows(
+        "SELECT resumo_noturno, resumo_horario, resumo_perguntado_em, resumo_ultimo_dia "
+        "FROM usuarios WHERE id = :u",
+        u=survivor,
+    )
+    assert row == (False, expected, EARLIER, TODAY)

@@ -13,6 +13,7 @@ from tehia.modulos.captura.dominio.schema_extracao import (
     Peso,
     TarefaExtraida,
 )
+from tehia.modulos.captura.tarefa.dominio.criacao import clean_text, free_slots
 from tehia.modulos.captura.tarefa.dominio.tarefa import NovaTarefa, Origem
 from tehia.modulos.captura.tarefa.providers.repositorio import RepositorioTarefas
 from tehia.shared.conversa.acoes import (
@@ -77,6 +78,8 @@ _ERRO_DA_IA: Final[Mapping[str, ChaveTexto]] = {
 _O_QUE_MUDAR = ChaveTexto("captura.o_que_mudar")
 _NAO_AJUSTEI = ChaveTexto("captura.nao_ajustei")
 _SALVO = ChaveTexto("captura.salvo")
+_LIST_FULL = ChaveTexto("captura.lista_cheia")
+_PARTLY_FULL = ChaveTexto("captura.lista_cheia_parte")
 _DESCARTADO = ChaveTexto("captura.descartado")
 _EXPIRADA = ChaveTexto("captura.expirada")
 _PEDIR_TAREFA_PESO = ChaveTexto("captura.peso.pergunta_tarefa")
@@ -582,7 +585,20 @@ class FluxoCaptura(FluxoPorPassos):
         *,
         direct: bool = False,
     ) -> list[Acao]:
-        novas = [NovaTarefa(t.descricao, origem, t.peso, t.quando) for t in tarefas]
+        # Mesmas regras de texto e de teto da web e do Muse.
+        valid = [
+            replace(t, descricao=text)
+            for t in tarefas
+            if (text := clean_text(t.descricao)) is not None
+        ]
+        if not valid:
+            return [EnviarTexto(_NAO_ENTENDI), LimparEstado()]
+        room = free_slots(await self._tarefas.pending_count(contexto.usuario.id))
+        if not room:
+            return [EnviarTexto(_LIST_FULL), LimparEstado()]
+        kept = valid[:room]
+        overflow: list[Acao] = [EnviarTexto(_PARTLY_FULL)] if len(kept) < len(valid) else []
+        novas = [NovaTarefa(t.descricao, origem, t.peso, t.quando) for t in kept]
         criadas = await self._tarefas.criar(contexto.usuario.id, novas, contexto.agora)
         if self._actions is not None:
             await self._actions.record_created(
@@ -594,9 +610,9 @@ class FluxoCaptura(FluxoPorPassos):
             if tarefa.quando is not None
         ]
         if direct:
-            resumo = _resumo(tarefas, contexto.usuario.fuso, self._show_weight)
-            return [*acoes, EnviarTexto(_NOTED, {"resumo": resumo}), LimparEstado()]
-        return [*acoes, EnviarTexto(_SALVO), LimparEstado()]
+            resumo = _resumo(kept, contexto.usuario.fuso, self._show_weight)
+            return [*acoes, EnviarTexto(_NOTED, {"resumo": resumo}), *overflow, LimparEstado()]
+        return [*acoes, EnviarTexto(_SALVO), *overflow, LimparEstado()]
 
 
 def _instante_epoch(texto: str) -> datetime | None:

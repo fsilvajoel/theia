@@ -39,7 +39,9 @@ nota_criada = "Anotei aqui para você."
 cancelado = "Tudo bem, fica para depois."
 
 [onboarding]
-aviso_prototipo = "Oi! Eu sou a Tehia, uma secretária no WhatsApp. Ainda sou um protótipo: posso errar, e vou melhorando com o seu uso."
+aviso_prototipo = "Oi! Eu sou a Tehia, sua companhia para fazer as coisas. Ainda sou um protótipo: posso errar, e vou melhorando com o seu uso."
+aviso_com_conta_web = """Oi! Eu sou a Tehia, sua companhia para fazer as coisas. Ainda sou um protótipo: posso errar, e vou melhorando com o seu uso.
+Já tem conta na web? Peça o código em {link} e mande aqui: LIGAR CÓDIGO (são 8 caracteres)."""
 pergunta_consentimento = "Para continuar, preciso do seu aceite. Ao aceitar, você declara que tem 18 anos ou mais e concorda com o termo de uso. Resumo: a Tehia não substitui médico nem serve para emergências, e o texto das suas tarefas passa por um serviço de IA externo. Guardo seu nome e seu horário de check-in para o serviço e a pesquisa do protótipo. Você aceita?"
 opcao_aceito = "Aceito"
 opcao_nao_aceito = "Não aceito"
@@ -110,6 +112,7 @@ DESFAZ: volta a última mudança.
 PROGRESSO: mostra seus dias ativos.
 PESO: muda o peso de uma tarefa.
 PAUSAR e VOLTAR: param e retomam os lembretes.
+RESUMO 20:00: muda o horário do resumo do fim do dia.
 SEM RESUMO: desliga o resumo do fim do dia.
 APAGAR: apaga os seus dados.
 AJUDA: mostra esta lista."""
@@ -122,6 +125,7 @@ PROGRESSO: mostra seus dias ativos.
 DESAFIO: mostra o seu desafio e marca o dia.
 PESO: muda o peso de uma tarefa.
 PAUSAR e VOLTAR: param e retomam os lembretes.
+RESUMO 20:00: muda o horário do resumo do fim do dia.
 SEM RESUMO: desliga o resumo do fim do dia.
 APAGAR: apaga os seus dados.
 AJUDA: mostra esta lista."""
@@ -208,6 +212,8 @@ nao_achei = "Não achei uma tarefa nessa mensagem. Para ver as suas, mande LISTA
 salvo = "Anotado! Deixei guardado aqui para você."
 descartado = "Tudo bem, não guardei nada."
 expirada = "Essa confirmação já passou e eu não guardei nada. Pode mandar de novo quando quiser."
+lista_cheia = "Sua lista já está bem cheia, então não anotei agora. Quando concluir ou tirar algo, é só mandar de novo. Para ver tudo, mande LISTA."
+lista_cheia_parte = "Anotei só uma parte, porque a lista chegou ao limite. Quando concluir ou tirar algo, é só mandar o que faltou."
 
 [captura.peso]
 pergunta_tarefa = """Qual tarefa você quer ajustar?
@@ -226,9 +232,9 @@ O que eu faço?"""
 
 [pontuacao]
 progresso = "Feito! Hoje você está com {pontos} de {meta} pontos."
-resgate_concluido = "Sua sequência voltou. Que bom ver você seguindo!"
+resgate_concluido = "Seus dias seguidos voltaram. Que bom ver você seguindo!"
 
-# Um jogo só: dias ativos e sequência, como na web.
+# Um jogo só: dias ativos, dias seguidos e pontos, como na web.
 [jogo_unico]
 feito = "Feito! Dias ativos: {dias}. Dias seguidos: {sequencia}."
 marco = "Você chegou a {dias} dias ativos! Que bom ter você por aqui."
@@ -238,8 +244,8 @@ progresso_sem_dias = "Você ainda não tem dias ativos, e tudo bem. Um passo já
 feito_pontos = "Feito! Dias ativos: {dias}. Dias seguidos: {sequencia}. Pontos de hoje: {pontos}."
 progresso_pontos = "Dias ativos: {dias}. Dias seguidos: {sequencia}. Pontos de hoje: {pontos}."
 progresso_sem_sequencia_pontos = "Dias ativos: {dias}. Pontos de hoje: {pontos}."
-coringa = "Seu coringa da semana segurou a sequência ontem."
-resgate_feito = "Você usou o resgate: sua sequência voltou, com {sequencia} dias."
+coringa = "Seu coringa da semana segurou seus dias seguidos ontem."
+resgate_feito = "Você usou o resgate: seus dias seguidos voltaram. Dias seguidos: {sequencia}."
 resgate_disponivel = "Uma tarefa de peso 3 ou mais hoje traz seus {dias} dias de volta."
 
 # Meta diária opcional, em pontos. Só a própria pessoa vê.
@@ -261,7 +267,10 @@ turma = "{assunto}: a turma está em {total} de {meta} dias."
 saida = "Para não receber este resumo, mande SEM RESUMO."
 desligado = "Pronto, não mando mais o resumo do fim do dia. Para voltar, mande COM RESUMO."
 ligado = "Combinado. No fim do dia em que você fizer algo, mando um resumo curto."
-aviso_coringa = "Seu coringa da semana segurou a sequência ontem."
+aviso_coringa = "Seu coringa da semana segurou seus dias seguidos ontem."
+pergunta = "Quer um resumo curto nos dias em que você fizer algo? Chega no WhatsApp às {hora}. Para mudar: RESUMO 20:00. Para não receber: SEM RESUMO."
+horario_definido = "Combinado: o resumo chega às {hora}, nos dias em que você fizer algo. Para não receber: SEM RESUMO."
+horario_invalido = "Escolha um horário entre 12:00 e 23:55. Exemplo: RESUMO 20:00"
 
 [pontuacao.resumo]
 pontos_na_meta = "Hoje você fez {pontos} de {meta} pontos."
@@ -321,7 +330,7 @@ legenda_dia21_sem_link = "Aqui está o card dos seus 21 dias de desafio.\n\nPara
 indisponivel = "Ainda não tenho um card seu por aqui. Ele é feito no fim do dia 7 do desafio."
 
 [cutucada]
-convite = "Bora junto? Estou usando a Tehia, que anota minhas tarefas pelo WhatsApp e me lembra delas. Toca aqui para entrar também: {link}"
+convite = "Bora junto? Estou usando a Tehia, que anota minhas tarefas e me lembra delas. Toca aqui para entrar também: {link}"
 pronta = "Convite pronto:\n\n{convite}\n\nToque aqui, escolha o contato e envie:\n{link}"
 quem_envia = "Eu só escrevo para quem já fala comigo. Quem envia é você, e já deixei tudo pronto."
 incentivo = "Passando para torcer por você no desafio. Um passo de cada vez já conta!"
@@ -360,15 +369,17 @@ subtitulo = "Dias na meta nos últimos 7 dias"
 dias = "dias"
 dia = "dia"
 media = "média {percentual}%"
-rodape = "Tehia: sua secretária no WhatsApp."
+rodape = "Tehia: companhia para fazer as coisas."
 nao_encontrada = "Página não encontrada"
 
 [muse.ferramentas]
+resumo_ligado = "Combinado: o resumo chega no WhatsApp às {hora}, nos dias em que você fizer algo."
+resumo_desligado = "Pronto, não mando mais o resumo do fim do dia."
 progresso = "Hoje você está com {pontos} de {meta} pontos. Cada passo conta."
 progresso_sem_atividade = "Hoje você está com {pontos} pontos, e sua meta é {meta}. Sem pressa, um passo de cada vez."
 progresso_na_meta = "Você chegou na meta de hoje: {pontos} de {meta} pontos. Que bom!"
 proxima_acao = "Que tal começar por esta?"
-nada_pendente = "Nada pendente para agora, e tudo bem. Se quiser anotar algo, é só mandar no WhatsApp."
+nada_pendente = "Nada pendente para agora, e tudo bem. Se quiser anotar algo, é só pedir."
 tarefas_lista = "Aqui estão as suas tarefas."
 tarefa_criada = "Anotei."
 tarefa_texto_invalido = "Não anotei: a tarefa precisa ter de 1 a 120 caracteres."
@@ -387,7 +398,7 @@ alteracao_desfeita = "Desfeito."
 nada_a_desfazer = "Não há nada recente para desfazer."
 desfazer_apos_conclusao = "Algo foi concluído depois, e conclusão não se desfaz. Nada mudou."
 concluida = "Feito! Hoje você está com {pontos} de {meta} pontos."
-concluida_com_resgate = "Feito! Hoje você está com {pontos} de {meta} pontos. E sua sequência voltou."
+concluida_com_resgate = "Feito! Hoje você está com {pontos} de {meta} pontos. E seus dias seguidos voltaram."
 ja_concluida = "Essa já estava marcada. Hoje você está com {pontos} de {meta} pontos."
 conclusao_nao_encontrada = "Não consegui marcar essa tarefa, e está tudo bem. Peça a próxima ação para continuar."
 dias_progresso = "Dias ativos: {dias}. Dias seguidos: {sequencia}. Cada passo conta."
@@ -397,6 +408,11 @@ dias_concluida = "Feito! Dias ativos: {dias}. Dias seguidos: {sequencia}."
 dias_marco = "Feito! Você chegou a {dias} dias ativos. Que bom!"
 dias_ja_concluida = "Essa já estava marcada. Dias ativos: {dias}. Dias seguidos: {sequencia}."
 dias_ja_concluida_sem_sequencia = "Essa já estava marcada. Dias ativos: {dias}."
+dias_progresso_pontos = "Dias ativos: {dias}. Dias seguidos: {sequencia}. Pontos de hoje: {pontos}."
+dias_progresso_sem_sequencia_pontos = "Dias ativos: {dias}. Pontos de hoje: {pontos}."
+dias_concluida_pontos = "Feito! Dias ativos: {dias}. Dias seguidos: {sequencia}. Pontos de hoje: {pontos}."
+dias_ja_concluida_pontos = "Essa já estava marcada. Dias ativos: {dias}. Dias seguidos: {sequencia}. Pontos de hoje: {pontos}."
+dias_ja_concluida_sem_sequencia_pontos = "Essa já estava marcada. Dias ativos: {dias}. Pontos de hoje: {pontos}."
 guildas_resumo = "Aqui está o seu resumo nas guildas."
 guildas_indisponiveis = "As guildas não estão disponíveis agora."
 guildas_ainda_fechadas = "As guildas abrem para você em {data}. Até lá, um passo de cada vez."
@@ -407,13 +423,6 @@ sem_guilda = "Você ainda não está em uma guilda. Se quiser, dá para criar ou
 resumo = "Aqui estão os seus desafios."
 sem_desafio = "Você não está em um desafio agora. Dá para criar ou entrar em um pela web."
 titulo = "{assunto} · {apelido} · {duracao} dias"
-
-[muse.desafios.assuntos]
-estudos = "Estudos"
-leitura = "Leitura"
-idiomas = "Idiomas"
-projeto = "Projeto"
-criacao = "Criação"
 
 [muse.desafios.frases]
 estudos = "{apelido} estudou {quando}"

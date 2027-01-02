@@ -95,6 +95,10 @@ class WhatsappLinking(PhoneSideLinking):
             return False
         return await self._repository.answer(phone_user_id, accept, now)
 
+    async def has_pending_link(self, phone_user_id: UsuarioId, now: datetime) -> bool:
+        """Ver ``PhoneSideLinking``."""
+        return await self._repository.claimed_by(phone_user_id, now)
+
     async def confirm(
         self, user_id: UsuarioId, expires_at: datetime, now: datetime
     ) -> ConfirmStatus:

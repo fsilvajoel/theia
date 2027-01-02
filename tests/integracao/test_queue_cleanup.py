@@ -1,5 +1,6 @@
 """A limpeza da fila apaga só job terminado e antigo, sem fazer mensagem voltar."""
 
+import os
 from collections.abc import AsyncIterator
 from uuid import uuid4
 
@@ -29,7 +30,9 @@ _DAY = 24
 
 def _settings() -> Settings:
     return Settings(
-        DATABASE_URL="postgresql+psycopg://tehia:tehia@localhost:5433/tehia",
+        DATABASE_URL=os.environ.get(
+            "DATABASE_URL", "postgresql+psycopg://tehia:tehia@localhost:5433/tehia"
+        ),
         EVOLUTION_API_KEY="x",
         WEBHOOK_APIKEY="x",
         CHAVE_MESTRA="x",
@@ -261,3 +264,58 @@ async def test_message_of_a_deleted_job_is_not_requeued_nor_answered_again(
                 "DELETE FROM procrastinate_jobs WHERE queueing_lock = :key",
             ):
                 await connection.execute(text(statement), {"id": message_id, "key": key})
+
+
+async def test_cleanup_purges_expired_messages_and_the_webhook_does_not(
+    engine: AsyncEngine,
+) -> None:
+    prefix = f"purge-{uuid4()}"
+    # Idade em horas da dedupe e da pendente.
+    ages = {"day_old": 23, "expired_pending": 25, "week_old": 6 * _DAY, "expired": 8 * _DAY}
+    ids = {name: f"{prefix}-{name}" for name in ages}
+
+    async def survivors(table: str) -> set[str]:
+        async with engine.connect() as connection:
+            rows = await connection.execute(
+                text(f"SELECT id_externo FROM {table} WHERE id_externo = ANY(:ids)"),  # noqa: S608
+                {"ids": list(ids.values())},
+            )
+            return set(rows.scalars())
+
+    try:
+        async with engine.begin() as connection:
+            for name, hours in ages.items():
+                row = {"id": ids[name], "h": hours}
+                await connection.execute(
+                    text(
+                        "INSERT INTO mensagens_recebidas (canal, id_externo, recebida_em) "
+                        "VALUES ('evolution', :id, now() - make_interval(hours => :h))"
+                    ),
+                    row,
+                )
+                await connection.execute(
+                    text(
+                        "INSERT INTO mensagens_pendentes "
+                        "(canal, id_externo, remetente, tipo, texto, recebida_em) "
+                        "VALUES ('evolution', :id, 'r', 'texto', 't', "
+                        "now() - make_interval(hours => :h))"
+                    ),
+                    row,
+                )
+
+        _webhook(_settings(), f"{prefix}-trigger")
+        assert await survivors("mensagens_recebidas") == set(ids.values())
+        assert await survivors("mensagens_pendentes") == set(ids.values())
+
+        app = criar_worker(_settings())
+        async with app.open_async():
+            await _clean(app)
+
+        assert await survivors("mensagens_recebidas") == set(ids.values()) - {ids["expired"]}
+        assert await survivors("mensagens_pendentes") == {ids["day_old"]}
+    finally:
+        async with engine.begin() as connection:
+            await connection.execute(
+                text("DELETE FROM mensagens_recebidas WHERE id_externo LIKE :p"),
+                {"p": f"{prefix}%"},
+            )

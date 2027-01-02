@@ -9,7 +9,7 @@ só existem com ``DESAFIOS_ATIVOS``.
 
 from collections.abc import Mapping
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import datetime, time
 from enum import StrEnum
 from types import MappingProxyType
 from typing import ClassVar, Final, Literal, Protocol
@@ -40,7 +40,7 @@ SHOW_PROGRESS: Final = ToolSpec(
     title="Ver progresso",
     description=(
         "Mostra o progresso de hoje na Tehia: pontos, meta do dia, atividades concluídas e "
-        "sequência de dias. Só leitura."
+        "dias seguidos. Só leitura."
     ),
     scope=SCOPE_READ,
 )
@@ -135,6 +135,17 @@ TASK_TOOLS: Final = (LIST_TASKS, CREATE_TASK, *CHANGE_TOOLS)
 
 WeightName = Literal["leve", "media", "critica"]
 
+SET_DAILY_SUMMARY: Final = ToolSpec(
+    name="set_daily_summary",
+    title="Resumo do fim do dia",
+    description=(
+        "Liga, desliga ou muda o horário do resumo curto que chega no WhatsApp só nos dias em "
+        "que a pessoa fez alguma coisa. Use só quando ela pedir ou responder à pergunta sobre o "
+        "resumo. on: true liga, false desliga. time é opcional, HH:MM entre 12:00 e 23:55."
+    ),
+    scope=SCOPE_WRITE,
+)
+
 SHOW_CHALLENGES: Final = ToolSpec(
     name="ver_desafios",
     title="Ver desafios",
@@ -162,8 +173,8 @@ CHALLENGE_TOOLS: Final = (SHOW_CHALLENGES, MARK_CHALLENGE)
 _SINGLE_GAME_DESCRIPTIONS: Final[Mapping[str, str]] = MappingProxyType(
     {
         SHOW_PROGRESS.name: (
-            "Mostra na Tehia os dias ativos, os dias seguidos e quantas atividades foram "
-            "concluídas hoje. Só leitura."
+            "Mostra na Tehia os dias ativos, os dias seguidos, os pontos de hoje e quantas "
+            "atividades foram concluídas hoje. Só leitura."
         ),
         RECORD_COMPLETION.name: (
             "Marca como feita uma tarefa da Tehia, pelo identificador devolvido por "
@@ -205,7 +216,7 @@ class ProgressOutput(_Output):
     _OMITTED_WHEN_NONE: ClassVar[tuple[str, ...]] = ("active_days",)
 
     points_today: int | None
-    """``None`` no jogo único, como ``daily_goal`` e ``longest_streak``."""
+    """Pontos de hoje. No jogo único, ``daily_goal`` e ``longest_streak`` vêm ``None``."""
     daily_goal: int | None
     completed_today: int
     current_streak: int
@@ -380,6 +391,12 @@ class ChallengesOutput(_Output):
     challenges: tuple[ChallengeOutput, ...] = ()
 
 
+class DailySummaryOutput(_Output):
+    on: bool
+    time: str
+    """``HH:MM``, no fuso da pessoa."""
+
+
 class MarkChallengeStatus(StrEnum):
     MARKED = "marked"
     ALREADY_MARKED = "already_marked"
@@ -443,6 +460,18 @@ class TaskPort(Protocol):
     ) -> RescheduleTaskOutput: ...
 
     async def undo_last_change(self, user: MuseUser) -> UndoOutput: ...
+
+
+class SummaryPort(Protocol):
+    """O resumo do fim do dia da própria pessoa."""
+
+    async def question(self, user: MuseUser) -> str | None:
+        """A pergunta, uma única vez entre os canais; ``None`` se já foi feita."""
+        ...
+
+    async def set_daily_summary(
+        self, user: MuseUser, on: bool, at: time | None
+    ) -> DailySummaryOutput: ...
 
 
 class ChallengePort(Protocol):

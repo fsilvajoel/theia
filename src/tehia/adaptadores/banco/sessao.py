@@ -8,6 +8,19 @@ from sqlalchemy.ext.asyncio import (
 
 from tehia.settings import Settings
 
+# Parâmetros do libpq, no cliente: não passam pelo pooler nem mudam prepared statements.
+# Os keepalives derrubam em cerca de 1 minuto a conexão que morreu em silêncio.
+CONNECTION_PARAMS: dict[str, int] = {
+    "connect_timeout": 10,
+    "keepalives": 1,
+    "keepalives_idle": 30,
+    "keepalives_interval": 10,
+    "keepalives_count": 3,
+    "tcp_user_timeout": 30_000,  # milissegundos
+}
+# Conexão mais velha que isto é trocada antes que o pooler ou a rede a descartem.
+_RECYCLE_SECONDS = 300
+
 
 def criar_engine(settings: Settings) -> AsyncEngine:
     # Teto por processo: o pooler do banco aceita poucas conexões.
@@ -17,6 +30,9 @@ def criar_engine(settings: Settings) -> AsyncEngine:
         hide_parameters=True,
         pool_size=settings.BANCO_POOL_TAMANHO,
         max_overflow=settings.BANCO_POOL_EXCEDENTE,
+        pool_pre_ping=True,
+        pool_recycle=_RECYCLE_SECONDS,
+        connect_args=dict(CONNECTION_PARAMS),
     )
 
 
@@ -25,6 +41,8 @@ def criar_engine_sincrono(settings: Settings) -> Engine:
     return create_engine(
         settings.DATABASE_URL,
         pool_pre_ping=True,
+        pool_recycle=_RECYCLE_SECONDS,
+        connect_args=dict(CONNECTION_PARAMS),
         hide_parameters=True,
         pool_size=1,
         max_overflow=0,

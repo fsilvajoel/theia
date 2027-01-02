@@ -31,10 +31,10 @@ describe("rhythmNotes", () => {
 
   it("avisa o coringa e o resgate usados", () => {
     expect(rhythmNotes({ joker_held: true })).toEqual([
-      "Seu coringa da semana segurou a sequência ontem.",
+      "Seu coringa da semana segurou seus dias seguidos ontem.",
     ]);
     expect(rhythmNotes({ rescued: true, streak: 7 })).toEqual([
-      "Você usou o resgate: sua sequência voltou, com 7 dias.",
+      "Você usou o resgate: seus dias seguidos voltaram. Dias seguidos: 7.",
     ]);
   });
 

@@ -28,3 +28,7 @@ class PhoneSideLinking(Protocol):
     async def answer(self, phone_user_id: UsuarioId, accept: bool, now: datetime) -> bool:
         """ "Sim" libera a confirmação na web; "não" apaga o código. ``False``: nada pendente."""
         ...
+
+    async def has_pending_link(self, phone_user_id: UsuarioId, now: datetime) -> bool:
+        """Código enviado por este número, válido e ainda sem confirmação na web."""
+        ...

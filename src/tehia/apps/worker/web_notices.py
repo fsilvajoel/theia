@@ -306,7 +306,10 @@ class SqlWebNoticeStore(WebNoticeStore):
             # Cada resumo marca o lote inteiro com o mesmo instante.
             count = await session.scalar(
                 select(func.count(func.distinct(TarefaModelo.aviso_criacao_em))).where(
-                    TarefaModelo.usuario_id == user_id, TarefaModelo.aviso_criacao_em >= since
+                    TarefaModelo.usuario_id == user_id,
+                    TarefaModelo.aviso_criacao_em >= since,
+                    # Marca igual à criação é tarefa que nunca saiu em resumo (Muse).
+                    TarefaModelo.aviso_criacao_em != TarefaModelo.criada_em,
                 )
             )
         return count or 0

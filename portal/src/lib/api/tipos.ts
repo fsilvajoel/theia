@@ -296,6 +296,15 @@ export interface LoginModes {
   password: boolean;
 }
 
+/** `GET /api/resumo`: o resumo do fim do dia desta conta. */
+export interface SummaryState {
+  on: boolean;
+  /** `HH:MM`, entre 12:00 e 23:55. */
+  time: string;
+  /** A pergunta já apareceu para esta pessoa, aqui ou em outro canal. */
+  asked: boolean;
+}
+
 /** `GET /api/recursos`: o que está ligado nesta instalação. */
 export interface ProductFeatures {
   /** Só dígitos; nulo sem número configurado. */

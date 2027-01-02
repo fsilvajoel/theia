@@ -1,9 +1,10 @@
-from datetime import datetime, time
+from datetime import date, datetime, time
 from uuid import UUID
 
 from sqlalchemy import (
     Boolean,
     CheckConstraint,
+    Date,
     DateTime,
     SmallInteger,
     Text,
@@ -42,6 +43,11 @@ class UsuarioModelo(Base):
     resumo_noturno: Mapped[bool] = mapped_column(
         Boolean, nullable=False, server_default=text("true")
     )
+    resumo_horario: Mapped[time | None] = mapped_column(Time, nullable=True)
+    resumo_perguntado_em: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    resumo_ultimo_dia: Mapped[date | None] = mapped_column(Date, nullable=True)
     meta_diaria: Mapped[int | None] = mapped_column(SmallInteger, nullable=True)
     consentiu_em: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     termo_versao: Mapped[str | None] = mapped_column(Text, nullable=True)

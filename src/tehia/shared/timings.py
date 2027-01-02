@@ -1,7 +1,8 @@
-"""Tempos de decisão e de envio de um job, para o log ``mensagem.processada``.
+"""Tempos e idas ao banco de um job, para o log ``mensagem.processada``.
 
-O worker abre a coleta por mensagem; o motor marca o fim da decisão e o adaptador do
-canal soma o que gastou enviando. Fora de um job (rotinas, testes) nada é guardado.
+O worker abre a coleta por mensagem; o motor marca as etapas e o fim da decisão, o
+adaptador do canal soma o que gastou enviando e o worker conta as idas ao banco.
+Fora de um job (rotinas, testes) nada é guardado.
 Só guarda números: nunca texto, telefone ou nome.
 """
 
@@ -9,7 +10,7 @@ import time
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from contextvars import ContextVar
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 
 @dataclass(slots=True)
@@ -20,6 +21,13 @@ class Timings:
     clock: Callable[[], float]
     decision_ms: int | None = None
     send_ms: int = 0
+    db_trips: int = 0
+    db_seconds: float = 0.0
+    stage_seconds: dict[str, float] = field(default_factory=dict)
+
+    def stage_ms(self, name: str) -> int:
+        """Total da etapa; zero quando ela não rodou."""
+        return round(self.stage_seconds.get(name, 0.0) * 1000)
 
 
 _CURRENT: ContextVar[Timings | None] = ContextVar("job_timings", default=None)
@@ -54,3 +62,26 @@ def add_send_ms(ms: int) -> None:
     timings = _CURRENT.get()
     if timings is not None:
         timings.send_ms += ms
+
+
+@contextmanager
+def measure_stage(name: str) -> Iterator[None]:
+    """Soma a duração do bloco à etapa ``name``, mesmo se ele falhar."""
+    timings = _CURRENT.get()
+    if timings is None:
+        yield
+        return
+    started = timings.clock()
+    try:
+        yield
+    finally:
+        spent = timings.clock() - started
+        timings.stage_seconds[name] = timings.stage_seconds.get(name, 0.0) + spent
+
+
+def add_db_trip(seconds: float = 0.0) -> None:
+    """Conta uma ida ao banco; commit e rollback entram sem duração."""
+    timings = _CURRENT.get()
+    if timings is not None:
+        timings.db_trips += 1
+        timings.db_seconds += seconds

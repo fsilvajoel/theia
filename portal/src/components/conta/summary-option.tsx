@@ -2,23 +2,25 @@
 
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 
+import { SUMMARY_HINT, SummaryTime } from "@/components/conta/summary-time";
 import { useScreen } from "@/components/navegacao";
 import { Checkbox } from "@/components/ui/checkbox";
 import { api } from "@/lib/api/cliente";
+import type { SummaryState } from "@/lib/api/tipos";
 import { redirectIfExpired } from "@/lib/sessao";
 
 /** Resumo do fim do dia, na Conta. Sem ele na instalação (404), não aparece. */
 export function SummaryOption(): ReactNode {
   const screen = useScreen();
-  const [on, setOn] = useState<boolean | null>(null);
+  const [state, setState] = useState<SummaryState | null>(null);
   const [saving, setSaving] = useState(false);
   const [failed, setFailed] = useState(false);
 
   const load = useCallback((): void => {
     const here = screen();
-    api<{ on: boolean }>("/resumo")
-      .then((state) => {
-        if (here()) setOn(state.on);
+    api<SummaryState>("/resumo")
+      .then((loaded) => {
+        if (here()) setState(loaded);
       })
       .catch((error: unknown) => {
         if (here()) redirectIfExpired(error);
@@ -40,7 +42,7 @@ export function SummaryOption(): ReactNode {
     setFailed(false);
     try {
       await api<void>("/resumo", { method: "POST", body: { on: next } });
-      if (here()) setOn(next);
+      if (here()) setState((current) => current && { ...current, on: next });
     } catch (error) {
       if (!here() || redirectIfExpired(error)) return;
       setFailed(true);
@@ -48,7 +50,7 @@ export function SummaryOption(): ReactNode {
     setSaving(false);
   }
 
-  if (on === null) return null;
+  if (state === null) return null;
 
   return (
     <section
@@ -57,7 +59,7 @@ export function SummaryOption(): ReactNode {
     >
       <label className="flex min-h-11 items-center gap-3 font-medium">
         <Checkbox
-          checked={on}
+          checked={state.on}
           aria-busy={saving}
           aria-describedby="summary-hint"
           onCheckedChange={(next) => void turn(next)}
@@ -65,8 +67,14 @@ export function SummaryOption(): ReactNode {
         Resumo do fim do dia
       </label>
       <p id="summary-hint" className="text-sm text-muted-foreground">
-        Pelo WhatsApp, só em dia em que você fez alguma coisa. Vem ligado.
+        {SUMMARY_HINT}
       </p>
+      {state.on && (
+        <SummaryTime
+          time={state.time}
+          onSaved={(time) => setState((current) => current && { ...current, time })}
+        />
+      )}
       {failed && (
         <p role="alert" className="text-sm text-destructive">
           Não deu para salvar. Tente de novo.

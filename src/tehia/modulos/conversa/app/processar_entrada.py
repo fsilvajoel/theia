@@ -29,7 +29,7 @@ from tehia.shared.portas.leitura_configuracao import LeituraConfiguracaoPort
 from tehia.shared.portas.relogio import RelogioPort
 from tehia.shared.portas.transcricao import TranscricaoPort
 from tehia.shared.resultado import Err, Ok, Resultado
-from tehia.shared.timings import mark_decided
+from tehia.shared.timings import mark_decided, measure_stage
 
 FLAGS: Final = ("eco_ativo", "roteamento_ia_ativo", "bateria_ativa")
 _VERDADEIROS: Final = frozenset({"1", "true", "sim", "on"})
@@ -42,6 +42,14 @@ class UnidadeTrabalhoPort(Protocol):
     async def commit(self) -> None: ...
 
     async def rollback(self) -> None: ...
+
+
+class FollowUp(Protocol):
+    """Acrescenta ao fim da resposta, na mesma transação."""
+
+    async def __call__(
+        self, entrada: Entrada, actions: list[Acao], contexto: Contexto
+    ) -> list[Acao]: ...
 
 
 @dataclass(frozen=True, slots=True)
@@ -72,6 +80,7 @@ class ProcessarEntrada:
     unidade_trabalho: UnidadeTrabalhoPort
     relogio: RelogioPort
     config: LeituraConfiguracaoPort
+    follow_up: FollowUp | None = None
 
     async def executar(
         self,
@@ -81,7 +90,8 @@ class ProcessarEntrada:
         origem: Origem | None = None,
     ) -> Resultado[None, list[Erro]]:
         agora = self.relogio.agora()
-        usuario = await self._identificar(entrada, origem, agora)
+        with measure_stage("identification"):
+            usuario = await self._identificar(entrada, origem, agora)
         if isinstance(usuario, Err):
             return usuario
         flags = {chave: self._flag(chave) for chave in FLAGS}
@@ -99,7 +109,8 @@ class ProcessarEntrada:
                 mark_decided()
                 await self.efeitos.fase2([EnviarTexto(reply)], contexto)
                 return Ok(None)
-            transcrito = await self._transcrever(audio)
+            with measure_stage("transcription"):
+                transcrito = await self._transcrever(audio)
             audio = None  # descartado: nunca é guardado nem repassado
             if transcrito is None:
                 mark_decided()
@@ -167,19 +178,24 @@ class ProcessarEntrada:
     async def _rotear(self, entrada: Entrada, contexto: Contexto) -> Resultado[None, list[Erro]]:
         started = time.monotonic()
         try:
-            estado = await self.repositorio_estado.obter(contexto.usuario.id, contexto.agora)
-            acoes = await self.roteador.handle(entrada, estado, contexto)
+            with measure_stage("state"):
+                estado = await self.repositorio_estado.obter(contexto.usuario.id, contexto.agora)
+            with measure_stage("routing"):
+                acoes = await self.roteador.handle(entrada, estado, contexto)
+            acoes = _measured(acoes, round((time.monotonic() - started) * 1000))
+            if self.follow_up is not None:
+                acoes = await self.follow_up(entrada, acoes, contexto)
         except Exception:
             await self.unidade_trabalho.rollback()
             raise
-        acoes = _measured(acoes, round((time.monotonic() - started) * 1000))
         await self._persistir_e_executar(acoes, contexto)
         return Ok(None)
 
     async def _persistir_e_executar(self, acoes: list[Acao], contexto: Contexto) -> None:
         try:
-            fase2 = await self.transacional.fase1(contexto.usuario.id, acoes, contexto)
-            await self.unidade_trabalho.commit()
+            with measure_stage("persistence"):
+                fase2 = await self.transacional.fase1(contexto.usuario.id, acoes, contexto)
+                await self.unidade_trabalho.commit()
         except Exception:
             await self.unidade_trabalho.rollback()
             raise

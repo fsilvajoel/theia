@@ -339,3 +339,60 @@ def test_refusal_reply_says_what_stays_and_how_to_erase_it() -> None:
     assert "Não guardei nada" not in text
     assert "número" in text
     assert "APAGAR" in text
+
+
+async def test_new_account_hears_about_the_summary_once() -> None:
+    asked: list[UsuarioId] = []
+
+    async def ask(user_id: UsuarioId, now: datetime) -> list[Acao]:
+        asked.append(user_id)
+        return [EnviarTexto(ChaveTexto("resumo_dia.pergunta"), {"hora": "20:45"})]
+
+    fluxo = FluxoOnboarding(
+        ConcluirFake(), reservar_vaga_livre, FakeRecordConsent(), ask_summary=ask
+    )
+
+    lista = acoes(
+        await fluxo.tratar(msg("9h"), estado("horario", nome="Ana", tentativas=0), contexto())
+    )
+
+    assert chaves(lista) == ["onboarding.concluido", "resumo_dia.pergunta"]
+    assert asked == [USUARIO_ID]
+
+
+@pytest.mark.parametrize(
+    ("offer", "base", "key"),
+    [
+        (True, "https://tehia.example", "onboarding.aviso_com_conta_web"),
+        (False, "https://tehia.example", "onboarding.aviso_prototipo"),
+        (True, None, "onboarding.aviso_prototipo"),
+    ],
+)
+async def test_first_message_offers_the_web_account_only_when_linking_works(
+    offer: bool, base: str | None, key: str
+) -> None:
+    fluxo = FluxoOnboarding(
+        ConcluirFake(),
+        reservar_vaga_livre,
+        FakeRecordConsent(),
+        web_url_base=base,
+        offer_account_link=offer,
+    )
+
+    keys = chaves(acoes(await fluxo.iniciar(msg("oi"), contexto())))
+    again = chaves(acoes(await fluxo.tratar(msg("talvez"), estado("consentimento"), contexto())))
+
+    assert keys[0] == key
+    assert not any(k.startswith("onboarding.aviso") for k in again)
+
+
+def test_web_account_notice_adds_one_line_with_the_command_format() -> None:
+    texts = Textos.carregar()
+    plain = texts.textos["onboarding.aviso_prototipo"]
+    offer = texts.textos["onboarding.aviso_com_conta_web"]
+
+    first, line = offer.split("\n")
+
+    assert first == plain
+    assert "{link}" in line
+    assert "LIGAR CÓDIGO" in line

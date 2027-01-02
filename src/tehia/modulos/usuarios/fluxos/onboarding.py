@@ -3,6 +3,7 @@ from collections.abc import Awaitable, Callable, Mapping
 from datetime import datetime, time, timedelta
 from typing import ClassVar, Final
 
+from tehia.modulos.usuarios.usuario.dominio import DEFAULT_CHECKIN_TIME
 from tehia.shared.conversa.acoes import (
     Acao,
     ChaveTexto,
@@ -35,7 +36,11 @@ RecordInviteEntry = Callable[[UsuarioId, str, datetime], Awaitable[bool]]
 # Recebe o código de guilda de quem veio pelo link; devolve as ações para depois do cadastro.
 JoinGuildAfterSignup = Callable[[str, Contexto], Awaitable[list[Acao]]]
 
+# A pergunta do resumo do fim do dia, se ainda couber a quem acabou de se cadastrar.
+AskSummary = Callable[[UsuarioId, datetime], Awaitable[list[Acao]]]
+
 _AVISO = ChaveTexto("onboarding.aviso_prototipo")
+_NOTICE_WITH_ACCOUNT_LINK = ChaveTexto("onboarding.aviso_com_conta_web")
 _PERGUNTA = ChaveTexto("onboarding.pergunta_consentimento")
 _TERMS_LINK = ChaveTexto("onboarding.link_termo")
 _ACEITO = ChaveTexto("onboarding.opcao_aceito")
@@ -53,7 +58,6 @@ _SEM_VAGA: Final = {
 
 _VALIDADE_PERGUNTA: Final = timedelta(hours=24)
 _NOME_MAXIMO: Final = 60
-_HORARIO_PADRAO: Final = time(8, 0)
 _PALAVRAS_PADRAO: Final = frozenset({"pular", "padrao", "padrão"})
 _INVITE_COMMAND: Final = re.compile(r"entrar\s+([a-z0-9]{6})[.!]*", re.IGNORECASE)
 _PADRAO_HORARIO: Final = re.compile(r"(\d{1,2})(?:\s*(?::|h)\s*(\d{2})?)?")
@@ -67,11 +71,16 @@ async def _ignore_guild(code: str, context: Contexto) -> list[Acao]:
     return []
 
 
+async def _ask_nothing(user_id: UsuarioId, now: datetime) -> list[Acao]:
+    return []
+
+
 class FluxoOnboarding(FluxoPorPassos):
     """Primeiro contato: aviso de protótipo, consentimento, nome e check-in.
 
     Com o endereço do portal configurado, todo pedido de aceite é precedido do link do termo
-    (em mensagem à parte: no título de enquete o link não é clicável).
+    (em mensagem à parte: no título de enquete o link não é clicável). Com ``offer_account_link``
+    e o endereço do portal, o aviso diz como ligar uma conta que já existe na web.
 
     Antes do aceite só existe a linha do número (criada pela identidade). No aceite são
     gravados o momento e a versão do termo e a vaga na turma é reservada
@@ -96,19 +105,30 @@ class FluxoOnboarding(FluxoPorPassos):
         record_invite: RecordInviteEntry = _ignore_invite,
         join_guild: JoinGuildAfterSignup = _ignore_guild,
         web_url_base: str | None = None,
+        ask_summary: AskSummary = _ask_nothing,
+        offer_account_link: bool = False,
     ) -> None:
         self._concluir = concluir
         self._reservar_vaga = reservar_vaga
         self._record_consent = record_consent
         self._record_invite = record_invite
         self._join_guild = join_guild
+        self._ask_summary = ask_summary
         self._terms_url = None if web_url_base is None else f"{web_url_base}/termo"
+        self._account_url = (
+            f"{web_url_base}/conta" if offer_account_link and web_url_base is not None else None
+        )
 
     async def iniciar(
         self, entrada: Entrada, contexto: Contexto
     ) -> Resultado[list[Acao], list[Erro]]:
         codes = _codes(entrada, {})
-        return Ok([EnviarTexto(_AVISO), *self._pedir_consentimento(contexto, codes)])
+        notice = (
+            EnviarTexto(_AVISO)
+            if self._account_url is None
+            else EnviarTexto(_NOTICE_WITH_ACCOUNT_LINK, {"link": self._account_url})
+        )
+        return Ok([notice, *self._pedir_consentimento(contexto, codes)])
 
     def _pedir_consentimento(self, contexto: Contexto, codes: dict[str, str]) -> list[Acao]:
         link: list[Acao] = []
@@ -165,7 +185,7 @@ class FluxoOnboarding(FluxoPorPassos):
             return Ok([EnviarTexto(_PEDIR_NOME), self.salvar("nome", {**_guild(estado.dados)})])
         texto = _texto(entrada).strip().lower()
         padrao = texto in _PALAVRAS_PADRAO
-        horario = _HORARIO_PADRAO if padrao else _ler_horario(texto)
+        horario = DEFAULT_CHECKIN_TIME if padrao else _ler_horario(texto)
         if horario is None:
             if tentativas == 0:
                 return Ok(
@@ -176,17 +196,20 @@ class FluxoOnboarding(FluxoPorPassos):
                         ),
                     ]
                 )
-            horario = _HORARIO_PADRAO
+            horario = DEFAULT_CHECKIN_TIME
             padrao = True
         resultado = await self._concluir(contexto.usuario.id, nome, horario, contexto.agora)
         if isinstance(resultado, Err):
             return resultado
         code = _guild(estado.dados).get("guilda")
         after = [] if code is None else await self._join_guild(code, contexto)
+        # Só informa: não espera resposta, para não prender a primeira tarefa.
+        question = await self._ask_summary(contexto.usuario.id, contexto.agora)
         # O estado do apelido, se houver, precisa vir depois de limpar o do cadastro.
         return Ok(
             [
                 EnviarTexto(_CONCLUIDO),
+                *question,
                 RegistrarEvento(_EVENTO_CONCLUIDO, {"checkin_padrao": padrao}),
                 LimparEstado(),
                 *after,

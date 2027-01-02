@@ -42,17 +42,19 @@ async def test_muse_tools_speak_active_days_and_keep_recording_points(scenario: 
     repeated = await tools.record_completion(person, task)
     after = await tools.show_progress(person)
 
-    assert (before.points_today, before.daily_goal, before.active_days) == (None, None, 0)
+    assert (before.points_today, before.daily_goal, before.active_days) == (0, None, 0)
     assert upcoming.task is not None
     assert upcoming.task.points is None
-    assert (first.points_today, first.daily_goal) == (None, None)
+    assert (first.points_today, first.daily_goal) == (3, None)
     assert (first.active_days, first.current_streak) == (1, 1)
     assert repeated.active_days == 1
     assert repeated.message != first.message
     assert (after.active_days, after.current_streak, after.longest_streak) == (1, 1, None)
     assert after.completed_today == 1
-    for output in (before, first, repeated, after):
-        assert "ponto" not in output.message.lower()
+    assert (repeated.points_today, after.points_today) == (3, 3)
+    assert "ponto" not in before.message.lower()
+    for output in (first, repeated, after):
+        assert output.message.endswith("Pontos de hoje: 3.")
     assert await scenario.coluna(
         "SELECT pontos FROM pontos_eventos WHERE usuario_id = :u", u=person.user_id
     ) == [3]

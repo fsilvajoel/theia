@@ -40,6 +40,10 @@ class WhatsappLinkRepository(Protocol):
         """De ``waiting_phone`` para ``waiting_web``, ou apaga. ``False``: nada pendente."""
         ...
 
+    async def claimed_by(self, phone_user_id: UsuarioId, now: datetime) -> bool:
+        """Há pendente válido já reivindicado por este número."""
+        ...
+
     async def delete(self, user_id: UsuarioId) -> None: ...
 
     async def failures(self, phone_user_id: UsuarioId, since: datetime) -> int:

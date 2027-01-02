@@ -21,8 +21,8 @@ export function portalItems(features: ProductFeatures): Item[] {
     {
       title: "Dias ativos e marcos",
       text: features.daily_goal
-        ? "Em Meu jogo: sequência, coringa da semana, histórico e sua meta de pontos."
-        : "Em Meu jogo: sequência, coringa da semana, marcos e histórico.",
+        ? "Em Meu jogo: dias seguidos, coringa da semana, histórico e sua meta de pontos."
+        : "Em Meu jogo: dias seguidos, coringa da semana, marcos e histórico.",
       href: "/jogo",
     },
   ];
@@ -83,7 +83,10 @@ export function whatsappCommands(features: ProductFeatures): Item[] {
     items.push({ title: "DESAFIO", text: "Mostra o seu desafio e marca o dia." });
   }
   if (features.evening_summary && features.single_game) {
-    items.push({ title: "SEM RESUMO", text: "Desliga o resumo do fim do dia. COM RESUMO volta." });
+    items.push(
+      { title: "RESUMO 20:00", text: "Muda o horário do resumo do fim do dia." },
+      { title: "SEM RESUMO", text: "Desliga o resumo do fim do dia. COM RESUMO volta." },
+    );
   }
   if (features.guilds) {
     items.push({

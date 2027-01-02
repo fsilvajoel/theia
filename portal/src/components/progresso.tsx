@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 
-/** Dias ativos em destaque; a sequência é bônus, menor, embaixo. */
+/** Dias ativos em destaque; os dias seguidos são bônus, menores, embaixo. */
 export function Progresso({
   activeDays,
   streak,
@@ -24,8 +24,8 @@ export function Progresso({
         </span>
       </p>
       <dl className="grid grid-cols-2 gap-3 border-t border-primary-foreground/30 pt-3 text-sm">
-        <Streak label="Sequência atual" days={streak} />
-        <Streak label="Maior sequência" days={longestStreak} />
+        <Streak label="Dias seguidos" days={streak} />
+        <Streak label="Recorde de dias seguidos" days={longestStreak} />
       </dl>
     </section>
   );
