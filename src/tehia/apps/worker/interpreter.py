@@ -10,6 +10,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from tehia.adaptadores.banco.eventos import EventoModelo
 from tehia.modulos.captura.fluxos.captura import FluxoCaptura
+from tehia.modulos.captura.tarefa.dominio.criacao import clean_text, free_slots
 from tehia.modulos.captura.tarefa.dominio.tarefa import NovaTarefa, Origem
 from tehia.modulos.captura.tarefa.providers.repositorio import RepositorioTarefas
 from tehia.modulos.comandos.fluxos.concluir import CloseQuestions, DoneFlow
@@ -43,6 +44,9 @@ LIMIT_KEY = "conversa.ia_limite_diario"
 DEFAULT_LIMIT = 60
 _EVENT = TipoEvento("conversa.ia_chamada")
 _NOTED = ChaveTexto("captura.anotado")
+_LIST_FULL = ChaveTexto("captura.lista_cheia")
+_PARTLY_FULL = ChaveTexto("captura.lista_cheia_parte")
+_NOT_UNDERSTOOD = ChaveTexto("captura.nao_entendi")
 _RESCHEDULED = ChaveTexto("comandos.remarcar.feito")
 _UNAVAILABLE = ChaveTexto("comandos.remover.indisponivel")
 _OUT_OF_SCOPE = ChaveTexto("conversa.fora_do_escopo")
@@ -166,8 +170,20 @@ class Interpreter(InterpreterPort):
         return done or None
 
     async def _create(self, actions: Sequence[Action], contexto: Contexto) -> list[Acao]:
-        new = [NovaTarefa(a.description, Origem.TEXTO, a.weight, a.due) for a in actions]
         user, now = contexto.usuario.id, contexto.agora
+        # Mesmas regras de texto e de teto da web e do Muse.
+        valid = [
+            NovaTarefa(text, Origem.TEXTO, a.weight, a.due)
+            for a in actions
+            if (text := clean_text(a.description)) is not None
+        ]
+        if not valid:
+            return [EnviarTexto(_NOT_UNDERSTOOD), LimparEstado()]
+        room = free_slots(await self._tasks.pending_count(user))
+        if not room:
+            return [EnviarTexto(_LIST_FULL), LimparEstado()]
+        new = valid[:room]
+        overflow: list[Acao] = [EnviarTexto(_PARTLY_FULL)] if len(new) < len(valid) else []
         tasks = await self._tasks.criar(user, new, now)
         await self._actions.record_created(user, [t.id for t in tasks], now)
         lines: list[str] = []
@@ -179,7 +195,8 @@ class Interpreter(InterpreterPort):
             when = format_when(task.quando, now, contexto.usuario.fuso)
             lines.append(f"{i}. {task.texto} ({when})")
             done.append(schedule_reminder(task.id, task.quando, now))
-        return [*done, EnviarTexto(_NOTED, {"resumo": "\n".join(lines)}), LimparEstado()]
+        noted = EnviarTexto(_NOTED, {"resumo": "\n".join(lines)})
+        return [*done, noted, *overflow, LimparEstado()]
 
     async def _one(
         self,

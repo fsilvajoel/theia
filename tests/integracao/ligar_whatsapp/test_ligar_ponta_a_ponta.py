@@ -318,6 +318,9 @@ async def test_new_number_goes_to_the_web_account(scene: Scene) -> None:
         query = f"SELECT usuario_id FROM {table} WHERE desafio_id = :c"  # noqa: S608
         assert await world.column(query, c=UUID(challenge)) == [kept], table
     assert await _tasks(world, kept) == [MARKER]
+    # Número sem cadastro: a conta ligada passa a ter check-in, no horário do onboarding.
+    (guest,) = [g for g in await ConvidadosSQL(world.engine).listar_ativos() if g.id == kept]
+    assert guest.horario == time(8, 0)
     _assert_nothing_from_the_web(phone.replies(), person)
     # A mensagem seguinte já cai na conta da web, sem abrir outro cadastro.
     await phone.send("AJUDA")

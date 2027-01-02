@@ -84,6 +84,9 @@ class FakeRepositorioTarefas(LembretesTarefasPort):
             if t.usuario_id == usuario_id and t.status is StatusTarefa.PENDENTE
         ]
 
+    async def pending_count(self, usuario_id: UsuarioId) -> int:
+        return len(await self.listar_pendentes(usuario_id))
+
     async def marcar_status(
         self, usuario_id: UsuarioId, tarefa_id: TarefaId, status: StatusTarefa
     ) -> bool:

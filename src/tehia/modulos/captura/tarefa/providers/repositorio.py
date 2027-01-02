@@ -24,6 +24,10 @@ class RepositorioTarefas(Protocol):
 
     async def listar_pendentes(self, usuario_id: UsuarioId) -> list[Tarefa]: ...
 
+    async def pending_count(self, usuario_id: UsuarioId) -> int:
+        """Total de pendentes; trava as criações da pessoa até o commit."""
+        ...
+
     async def marcar_status(
         self, usuario_id: UsuarioId, tarefa_id: TarefaId, status: StatusTarefa
     ) -> bool:
