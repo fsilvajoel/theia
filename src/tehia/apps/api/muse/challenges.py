@@ -87,11 +87,18 @@ class SqlMuseChallenges(ChallengePort):
             raise RuntimeError(result.erro.codigo)
         return result.valor
 
+    def _subject(self, topic: Topic) -> str:
+        """Mesmos nomes de assunto do WhatsApp."""
+        result = self._texts.renderizar(f"desafios.whatsapp.assunto_{topic.value}", {})
+        if isinstance(result, Err):
+            raise RuntimeError(result.erro.codigo)
+        return result.valor
+
     def _title(self, topic: Topic, owner: str, duration: int) -> str:
         return self._text(
             "titulo",
             {
-                "assunto": self._text(f"assuntos.{topic.value}"),
+                "assunto": self._subject(topic),
                 "apelido": owner,
                 "duracao": str(duration),
             },

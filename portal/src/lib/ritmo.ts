@@ -45,9 +45,9 @@ export function rhythmNotes({
   rescuable,
 }: Rhythm): string[] {
   const notes: string[] = [];
-  if (joker_held) notes.push("Seu coringa da semana segurou a sequência ontem.");
+  if (joker_held) notes.push("Seu coringa da semana segurou seus dias seguidos ontem.");
   if (rescued) {
-    notes.push(`Você usou o resgate: sua sequência voltou, com ${streak} dias.`);
+    notes.push(`Você usou o resgate: seus dias seguidos voltaram. Dias seguidos: ${streak}.`);
   }
   if (rescuable) {
     notes.push(

@@ -40,7 +40,7 @@ SHOW_PROGRESS: Final = ToolSpec(
     title="Ver progresso",
     description=(
         "Mostra o progresso de hoje na Tehia: pontos, meta do dia, atividades concluídas e "
-        "sequência de dias. Só leitura."
+        "dias seguidos. Só leitura."
     ),
     scope=SCOPE_READ,
 )
@@ -162,8 +162,8 @@ CHALLENGE_TOOLS: Final = (SHOW_CHALLENGES, MARK_CHALLENGE)
 _SINGLE_GAME_DESCRIPTIONS: Final[Mapping[str, str]] = MappingProxyType(
     {
         SHOW_PROGRESS.name: (
-            "Mostra na Tehia os dias ativos, os dias seguidos e quantas atividades foram "
-            "concluídas hoje. Só leitura."
+            "Mostra na Tehia os dias ativos, os dias seguidos, os pontos de hoje e quantas "
+            "atividades foram concluídas hoje. Só leitura."
         ),
         RECORD_COMPLETION.name: (
             "Marca como feita uma tarefa da Tehia, pelo identificador devolvido por "
@@ -205,7 +205,7 @@ class ProgressOutput(_Output):
     _OMITTED_WHEN_NONE: ClassVar[tuple[str, ...]] = ("active_days",)
 
     points_today: int | None
-    """``None`` no jogo único, como ``daily_goal`` e ``longest_streak``."""
+    """Pontos de hoje. No jogo único, ``daily_goal`` e ``longest_streak`` vêm ``None``."""
     daily_goal: int | None
     completed_today: int
     current_streak: int

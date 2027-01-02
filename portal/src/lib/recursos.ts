@@ -21,8 +21,8 @@ export function portalItems(features: ProductFeatures): Item[] {
     {
       title: "Dias ativos e marcos",
       text: features.daily_goal
-        ? "Em Meu jogo: sequência, coringa da semana, histórico e sua meta de pontos."
-        : "Em Meu jogo: sequência, coringa da semana, marcos e histórico.",
+        ? "Em Meu jogo: dias seguidos, coringa da semana, histórico e sua meta de pontos."
+        : "Em Meu jogo: dias seguidos, coringa da semana, marcos e histórico.",
       href: "/jogo",
     },
   ];

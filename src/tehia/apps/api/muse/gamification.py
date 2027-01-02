@@ -121,7 +121,12 @@ class SqlGamification(GamificationPort):
                 days = SqlActiveDays(session)
                 found = (await days.days_by_user([user.user_id], date.min, today))[user.user_id]
                 streak = await load_streak(days, user.user_id, found, today)
-                return self._active_progress(len(found), streak.current, summary.completed_today)
+                return self._active_progress(
+                    len(found),
+                    streak.current,
+                    await days.points_on(user.user_id, today),
+                    summary.completed_today,
+                )
         if summary.completed_today == 0:
             key = "progresso_sem_atividade"
         elif summary.points_today >= summary.daily_goal:
@@ -138,15 +143,21 @@ class SqlGamification(GamificationPort):
             longest_streak=summary.longest_streak,
         )
 
-    def _active_progress(self, total: int, streak: int, completed_today: int) -> ProgressOutput:
-        message = _render(
-            self._texts,
-            f"dias_{progress_variant(total, streak)}",
-            {"dias": str(total), "sequencia": str(streak)},
-        )
+    def _active_message(self, key: str, total: int, streak: int, points: int) -> str:
+        """Como no WhatsApp: os pontos de hoje só entram na frase quando há algum."""
+        if points and total and key != "dias_marco":
+            key += "_pontos"
+        variables = {"dias": str(total), "sequencia": str(streak), "pontos": str(points)}
+        return _render(self._texts, key, variables)
+
+    def _active_progress(
+        self, total: int, streak: int, points: int, completed_today: int
+    ) -> ProgressOutput:
         return ProgressOutput(
-            message=message,
-            points_today=None,
+            message=self._active_message(
+                f"dias_{progress_variant(total, streak)}", total, streak, points
+            ),
+            points_today=points,
             daily_goal=None,
             completed_today=completed_today,
             current_streak=streak,
@@ -210,10 +221,10 @@ class SqlGamification(GamificationPort):
             key = "dias_marco"
         else:
             key = "dias_concluida"
-        variables = {"dias": str(active.total), "sequencia": str(active.streak)}
         return CompletionOutput(
-            message=_render(self._texts, key, variables),
+            message=self._active_message(key, active.total, active.streak, active.points),
             completed=True,
+            points_today=active.points,
             active_days=active.total,
             current_streak=active.streak,
         )
