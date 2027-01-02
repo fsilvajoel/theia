@@ -23,6 +23,7 @@ from tehia.shared.portas.eventos import EventoDominio, EventosPort
 from tehia.shared.portas.fila import JSONValue, chave_lock_conversa
 from tehia.shared.portas.relogio import RelogioPort
 from tehia.shared.resultado import Err, Ok, Resultado
+from tehia.shared.timings import measure_stage
 
 NOME_TAREFA = "processar_mensagem"
 NOME_TAREFA_LIMPEZA = "limpar_estados_expirados"
@@ -186,7 +187,9 @@ class ProcessadorIdempotente:
         audio: bytes | None,
         origem: Origem | None,
     ) -> Resultado[None, list[Erro]]:
-        if not await self.registro.marcar(chave, self.relogio.agora()):
+        with measure_stage("preparation"):
+            first_time = await self.registro.marcar(chave, self.relogio.agora())
+        if not first_time:
             pendente = self.efeitos.pendentes.get(id_entrada)
             if pendente is not None:
                 await self.efeitos.fase2(*pendente)

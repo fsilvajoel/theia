@@ -1,17 +1,21 @@
 """Logs de correlação da entrega ao motor: sem texto, remetente ou destino."""
 
 from collections.abc import Mapping, Sequence
+from dataclasses import replace
+from datetime import UTC, datetime, timedelta
 
 import pytest
+from sqlalchemy import create_engine, text
 from structlog.testing import capture_logs
 
 from tehia.apps.worker.processador import EntregaMotor, ProcessadorEco
 from tehia.modulos.conversa.app.processar_entrada import Origem
+from tehia.observabilidade.logs import CAMPOS_PERMITIDOS
 from tehia.shared.conversa.entrada import Entrada
 from tehia.shared.erros import Erro
 from tehia.shared.portas.canal import ErroCanal, MensagemRecebida
 from tehia.shared.resultado import Err, Ok, Resultado
-from tehia.shared.timings import add_send_ms, mark_decided
+from tehia.shared.timings import add_send_ms, mark_decided, measure_stage
 
 REMETENTE = "remetente-secreto@s.whatsapp.net"
 TEXTO = "texto-privado-da-mensagem"
@@ -136,3 +140,44 @@ async def test_sem_envio_a_decisao_vale_o_tempo_todo() -> None:
     processada = next(e for e in eventos if e["event"] == "mensagem.processada")
     assert processada["decisao_ms"] == processada["latencia_ms"]
     assert processada["envio_ms"] == 0
+
+
+class MotorComBanco(MotorFalso):
+    async def executar(
+        self,
+        entrada: Entrada,
+        *,
+        audio: bytes | None = None,
+        origem: Origem | None = None,
+    ) -> Resultado[None, list[Erro]]:
+        with measure_stage("routing"):
+            sync_engine = create_engine("sqlite://")
+            with sync_engine.begin() as connection:
+                connection.execute(text("SELECT 1"))
+            sync_engine.dispose()
+        return self.resultado
+
+
+async def test_conta_idas_ao_banco_espera_e_etapas() -> None:
+    received = (datetime.now(UTC) - timedelta(seconds=5)).isoformat()
+    message = replace(MENSAGEM, recebida_em=received)
+    with capture_logs() as events:
+        await EntregaMotor(MotorComBanco(Ok(None)), BaixadorFalso()).executar(message)
+
+    processed = next(e for e in events if e["event"] == "mensagem.processada")
+    assert processed["idas_banco"] == 2  # um comando e um commit
+    assert processed["fila_ms"] >= 5000
+    assert isinstance(processed["roteamento_ms"], int)
+    assert processed["ia_ms"] == 0
+    # Campo fora da lista do funil sumiria do log em produção.
+    assert set(processed) - {"event", "log_level"} <= CAMPOS_PERMITIDOS
+    _sem_dados_privados(events)
+
+
+@pytest.mark.parametrize("received", ["", "2026-12-11T19:00:00"])
+async def test_instante_ilegivel_nao_inventa_espera(received: str) -> None:
+    message = replace(MENSAGEM, recebida_em=received)
+    with capture_logs() as events:
+        await EntregaMotor(MotorFalso(Ok(None)), BaixadorFalso()).executar(message)
+
+    assert next(e for e in events if e["event"] == "mensagem.processada")["fila_ms"] is None
