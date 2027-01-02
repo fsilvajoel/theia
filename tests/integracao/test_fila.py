@@ -1,3 +1,4 @@
+import os
 import uuid
 
 import pytest
@@ -11,7 +12,9 @@ from tehia.shared.resultado import Err, Ok
 @pytest.mark.asyncio
 async def test_fila_enfileirar_e_agendar() -> None:
     settings = Settings(
-        DATABASE_URL="postgresql+psycopg://tehia:tehia@localhost:5433/tehia",
+        DATABASE_URL=os.environ.get(
+            "DATABASE_URL", "postgresql+psycopg://tehia:tehia@localhost:5433/tehia"
+        ),
         EVOLUTION_API_KEY="x",
         WEBHOOK_APIKEY="x",
         CHAVE_MESTRA="x",

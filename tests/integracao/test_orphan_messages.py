@@ -1,5 +1,6 @@
 """Mensagem gravada cujo enfileiramento falhou volta à fila uma única vez."""
 
+import os
 from datetime import UTC, datetime
 from uuid import uuid4
 
@@ -25,7 +26,9 @@ TASK = "requeue_orphan_messages"
 
 def _settings() -> Settings:
     return Settings(
-        DATABASE_URL="postgresql+psycopg://tehia:tehia@localhost:5433/tehia",
+        DATABASE_URL=os.environ.get(
+            "DATABASE_URL", "postgresql+psycopg://tehia:tehia@localhost:5433/tehia"
+        ),
         EVOLUTION_API_KEY="x",
         WEBHOOK_APIKEY="x",
         CHAVE_MESTRA="x",

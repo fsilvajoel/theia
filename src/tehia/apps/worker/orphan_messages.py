@@ -154,9 +154,11 @@ class OrphanStore(Protocol):
 class SqlOrphanStore(OrphanStore):
     def __init__(self, engine: AsyncEngine) -> None:
         self._engine = engine
+        # Leituras de uma instrução: sem BEGIN/ROLLBACK em volta.
+        self._reader = engine.execution_options(isolation_level="AUTOCOMMIT")
 
     async def orphans(self) -> Sequence[OrphanMessage]:
-        async with self._engine.connect() as connection:
+        async with self._reader.connect() as connection:
             rows = await connection.execute(
                 _ORPHANS,
                 {"min_age": MIN_AGE.total_seconds(), "max_age": MAX_AGE.total_seconds()},
@@ -172,7 +174,7 @@ class SqlOrphanStore(OrphanStore):
             ]
 
     async def account(self, channel: str, sender: str) -> Account | None:
-        async with self._engine.connect() as connection:
+        async with self._reader.connect() as connection:
             rows = await connection.execute(_ACCOUNT, {"channel": channel, "sender": sender})
             row = rows.one_or_none()
         return None if row is None else Account(UsuarioId(row.id), str(row.fuso))
