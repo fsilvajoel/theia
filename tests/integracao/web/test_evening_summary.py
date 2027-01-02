@@ -54,8 +54,8 @@ async def test_summary_goes_once_at_the_cut_only_to_who_did_something(world: Wor
     def received(person: Person) -> list[str]:
         return [body for to, body in canal.mensagens_enviadas if to == numbers[person.nickname]]
 
-    # De meio-dia para 23h54 em São Paulo: o corte ainda não passou.
-    world.advance(hours=11, minutes=54)
+    # De meio-dia para 20h44 em São Paulo: o horário padrão ainda não chegou.
+    world.advance(hours=8, minutes=44)
     await closing.executar()
     assert received(ana) == []
 

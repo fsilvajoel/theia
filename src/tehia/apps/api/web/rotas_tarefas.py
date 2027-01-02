@@ -19,7 +19,7 @@ from tehia.shared.daily_goal import META_MAXIMA, META_MINIMA
 from tehia.shared.dias_ativos import celebration, load_streak, milestones
 from tehia.shared.peso_tarefa import PesoTarefa
 from tehia.shared.portas.daily_goal import DailyGoalPort
-from tehia.shared.portas.resumo import SummaryPreferencePort
+from tehia.shared.portas.resumo import SummaryPreferencePort, valid_summary_time
 from tehia.shared.streak import Streak
 from tehia.shared.tempo import dia_local
 
@@ -157,7 +157,8 @@ def _summary(context: WebContext, work: WebWork) -> SummaryPreferencePort:
 @router.get("/resumo")
 async def summary_state(session: Registered, context: Context) -> SummaryState:
     async with context.deps.scope() as work:
-        return SummaryState(on=await _summary(context, work).summary_enabled(session.user_id))
+        choice = await _summary(context, work).choice(session.user_id)
+    return SummaryState(on=choice.on, time=f"{choice.at:%H:%M}", asked=choice.asked)
 
 
 @router.post("/resumo", status_code=204)
@@ -166,7 +167,14 @@ async def set_summary(body: SummaryInput, session: Registered, context: Context)
         preference = _summary(context, work)
         if not await work.lock_account_for_write(session.user_id):
             raise ApiError(401, "nao_autenticado")
-        await preference.set_summary(session.user_id, body.on)
+        if body.time is not None and not valid_summary_time(body.time):
+            raise ApiError(422, "horario_invalido")
+        if body.asked:
+            await preference.claim_question(session.user_id, context.deps.clock.agora())
+        if body.on is not None:
+            await preference.set_summary(session.user_id, body.on)
+        if body.time is not None:
+            await preference.set_time(session.user_id, body.time)
     return Response(status_code=204)
 
 

@@ -2,8 +2,8 @@
 
 from collections.abc import AsyncIterator, Sequence
 from contextlib import asynccontextmanager
-from dataclasses import dataclass, field
-from datetime import UTC, date, datetime, timedelta
+from dataclasses import dataclass, field, replace
+from datetime import UTC, date, datetime, time, timedelta
 from uuid import uuid4
 
 import pytest
@@ -280,6 +280,17 @@ class FakeSummary(SingleGameSummaryPort):
     def __init__(self, *, on: bool = True, did_something: bool = True) -> None:
         self.on = on
         self.did_something = did_something
+        self.sent: dict[UsuarioId, date] = {}
+
+    async def reserve(self, user_id: UsuarioId, day: date) -> bool:
+        last = self.sent.get(user_id)
+        if not self.on or (last is not None and last >= day):
+            return False
+        self.sent[user_id] = day
+        return True
+
+    async def release(self, user_id: UsuarioId, day: date) -> None:
+        self.sent[user_id] = day - timedelta(days=1)
 
     async def enabled(self, user_id: UsuarioId) -> bool:
         return self.on
@@ -304,7 +315,66 @@ async def test_single_game_summary_respects_opt_out_and_idle_days(
 ) -> None:
     world = Mundo(resumo=summary)
     world.pessoa()
-    job = world.job(CORTE, single_game="true")
+    job = world.job(DEFAULT_CUT, single_game="true")
 
     assert (await job.executar()).enviados == sent
     assert (await job.executar()).enviados == 0
+
+
+# 20h45 de 04/01/2027 em São Paulo.
+DEFAULT_CUT = datetime(2027, 1, 4, 23, 45, tzinfo=UTC)
+
+
+def _person(world: Mundo, at: time | None, timezone: str = FUSO) -> Participante:
+    person = replace(world.pessoa(), fuso=timezone, resumo_horario=at)
+    world.pessoas[-1] = person
+    return person
+
+
+@pytest.mark.parametrize(
+    ("at", "timezone", "instant", "day"),
+    [
+        (None, FUSO, DEFAULT_CUT - timedelta(minutes=5), None),
+        (None, FUSO, DEFAULT_CUT, DIA),
+        # Escolhido depois das 21h: vale mesmo assim.
+        (time(23, 0), FUSO, datetime(2027, 1, 5, 2, 0, tzinfo=UTC), DIA),
+        # Passou da meia-noite: ainda é o resumo do dia anterior.
+        (time(23, 55), FUSO, datetime(2027, 1, 5, 3, 30, tzinfo=UTC), DIA),
+        (time(12, 0), "Asia/Tokyo", datetime(2027, 1, 4, 3, 0, tzinfo=UTC), DIA),
+        (time(20, 0), FUSO, DEFAULT_CUT + timedelta(hours=2), None),
+    ],
+)
+async def test_summary_follows_the_time_of_each_person(
+    at: time | None, timezone: str, instant: datetime, day: date | None
+) -> None:
+    summary = FakeSummary()
+    world = Mundo(resumo=summary)
+    person = _person(world, at, timezone)
+
+    await world.job(instant, single_game="true").executar()
+
+    assert summary.sent.get(person.id) == day
+
+
+async def test_changing_the_time_does_not_send_twice_and_the_day_still_closes() -> None:
+    world = Mundo(resumo=FakeSummary())
+    person = _person(world, time(12, 0))
+
+    noon = datetime(2027, 1, 4, 15, 0, tzinfo=UTC)
+    assert (await world.job(noon, single_game="true").executar()).enviados == 1
+    world.pessoas[0] = replace(person, resumo_horario=time(20, 45))
+    assert (await world.job(DEFAULT_CUT, single_game="true").executar()).enviados == 0
+    await world.job(CORTE, single_game="true").executar()
+
+    assert len(world.canal.mensagens_enviadas) == 1
+    assert world.dias.dias[(person.id, DIA)].fechado_em is not None
+    assert [e.tipo for e in world.eventos.registrados] == ["resumo.enviado"]
+
+
+async def test_refused_summary_releases_the_day() -> None:
+    world = Mundo(resumo=FakeSummary(), canal=CanalInstavel())
+    world.pessoa()
+    job = world.job(DEFAULT_CUT, single_game="true")
+
+    assert await job.executar() == RelatorioFechamento(0, 1)
+    assert await job.executar() == RelatorioFechamento(1, 0)

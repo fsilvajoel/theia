@@ -65,6 +65,13 @@ _MOVE: Final = _statements(
     # Quem desligou o resumo em uma das contas continua sem ele.
     "UPDATE usuarios SET resumo_noturno = resumo_noturno AND "
     "(SELECT resumo_noturno FROM usuarios WHERE id = :a) WHERE id = :s",
+    # Horário: o da conta que fica, senão o da outra. A pergunta já feita e o envio do dia
+    # contam para a pessoa, não para a conta.
+    "UPDATE usuarios AS s SET "
+    "resumo_horario = COALESCE(s.resumo_horario, a.resumo_horario), "
+    "resumo_perguntado_em = LEAST(s.resumo_perguntado_em, a.resumo_perguntado_em), "
+    "resumo_ultimo_dia = GREATEST(s.resumo_ultimo_dia, a.resumo_ultimo_dia) "
+    "FROM usuarios AS a WHERE s.id = :s AND a.id = :a",
     # Vale a meta da conta que fica; sem ela, a da outra.
     "UPDATE usuarios SET meta_diaria = COALESCE(meta_diaria, "
     "(SELECT meta_diaria FROM usuarios WHERE id = :a)) WHERE id = :s",

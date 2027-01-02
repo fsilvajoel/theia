@@ -281,3 +281,19 @@ async def test_falha_do_fluxo_da_regra_vira_erro_generico() -> None:
     assert decisao is not None
     assert decisao.etapa == "regra"
     assert decisao.acoes[0] == EnviarTexto(ChaveTexto("geral.erro_generico"))
+
+
+class ConfigSummary:
+    def get(self, chave: str) -> str | None:
+        return "true"
+
+
+@pytest.mark.parametrize("texto", ["RESUMO 20:00", "resumo 11:00"])
+async def test_summary_time_command_needs_no_ai(texto: str) -> None:
+    flow = FluxoFalso("resumo_horario")
+    etapa = EtapaComando(_registro([flow]), config=ConfigSummary())
+
+    decisao = await etapa.aplicar(_mensagem(texto), None, _contexto())
+
+    assert decisao is not None
+    assert len(flow.chamadas_iniciar) == 1

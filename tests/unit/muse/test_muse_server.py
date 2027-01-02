@@ -2,7 +2,7 @@ import json
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from dataclasses import dataclass, field
-from datetime import UTC, datetime
+from datetime import UTC, datetime, time
 from uuid import UUID, uuid4
 
 import httpx
@@ -23,6 +23,7 @@ from tehia.apps.api.muse.contracts import (
     CompletionOutput,
     CreateTaskOutput,
     CreateTaskStatus,
+    DailySummaryOutput,
     DayChoice,
     GamificationPort,
     GuildsOutput,
@@ -37,6 +38,7 @@ from tehia.apps.api.muse.contracts import (
     RemoveTaskStatus,
     RescheduleTaskOutput,
     RescheduleTaskStatus,
+    SummaryPort,
     TaskPort,
     UndoOutput,
     UndoStatus,
@@ -210,9 +212,27 @@ class FakeTasks(TaskPort):
         return UndoOutput(message="Desfiz.", status=UndoStatus.UNDONE)
 
 
+@dataclass
+class FakeSummary(SummaryPort):
+    pending: str | None = "Quer um resumo?"
+    chosen: list[tuple[UsuarioId, bool, time | None]] = field(default_factory=list)
+
+    async def question(self, user: MuseUser) -> str | None:
+        question, self.pending = self.pending, None
+        return question
+
+    async def set_daily_summary(
+        self, user: MuseUser, on: bool, at: time | None
+    ) -> DailySummaryOutput:
+        self.chosen.append((user.user_id, on, at))
+        return DailySummaryOutput(message="Feito.", on=on, time="20:00")
+
+
 @asynccontextmanager
 async def running(
-    challenges: ChallengePort | None = None, tasks: TaskPort | None = None
+    challenges: ChallengePort | None = None,
+    tasks: TaskPort | None = None,
+    summary: SummaryPort | None = None,
 ) -> AsyncIterator[Harness]:
     gamification = FakeGamification()
     events = FakeEventos()
@@ -225,6 +245,7 @@ async def running(
         RateLimiter(),
         challenges,
         tasks=tasks,
+        summary=summary,
     )
     server, app = build_mcp_app(CONFIG, tools, authority)
     async with (
@@ -620,3 +641,29 @@ async def test_single_game_descriptions_do_not_mention_the_goal() -> None:
     assert "ponto" not in described["registrar_conclusao"].lower()
     for name in ("ver_progresso", "registrar_conclusao"):
         assert "meta" not in described[name].lower()
+
+
+async def test_summary_question_goes_with_the_first_answer_only() -> None:
+    async with running(summary=FakeSummary()) as harness:
+        first = await harness.call("ver_progresso")
+        second = await harness.call("ver_progresso")
+
+    assert "Seu dia.\n\nQuer um resumo?" in _texts(first)[0]
+    assert "Quer um resumo?" not in _texts(second)[0]
+
+
+async def test_set_daily_summary_needs_write_access() -> None:
+    summary = FakeSummary()
+    async with running(summary=summary) as harness:
+        tools = (await harness.rpc("tools/list")).json()["result"]["tools"]
+        refused = await harness.call("set_daily_summary", {"on": True}, token=READ_ACCESS)
+        await harness.call("set_daily_summary", {"on": True, "time": "20:00"})
+        await harness.call("set_daily_summary", {"on": False})
+        invalid = await harness.call("set_daily_summary", {"on": True, "time": "08:00"})
+
+    assert "set_daily_summary" in [tool["name"] for tool in tools]
+    assert _texts(refused) == [FORBIDDEN_MESSAGE]
+    assert _texts(invalid) == [INVALID_ARGUMENTS_MESSAGE]
+    assert summary.chosen == [(USER.user_id, True, time(20)), (USER.user_id, False, None)]
+    # A própria ferramenta não carrega a pergunta junto.
+    assert summary.pending == "Quer um resumo?"

@@ -65,7 +65,13 @@ export function Guia(): ReactNode {
         </dl>
       </Section>
 
-      {data.muse_url && <Muse url={data.muse_url} challenges={data.challenges} />}
+      {data.muse_url && (
+        <Muse
+          url={data.muse_url}
+          challenges={data.challenges}
+          summary={data.evening_summary && data.single_game}
+        />
+      )}
 
       {data.admin && (
         <Section id="admin" title="Administração">
@@ -112,7 +118,15 @@ function Card({ item }: { item: Item }): ReactNode {
   );
 }
 
-function Muse({ url, challenges }: { url: string; challenges: boolean }): ReactNode {
+function Muse({
+  url,
+  challenges,
+  summary,
+}: {
+  url: string;
+  challenges: boolean;
+  summary: boolean;
+}): ReactNode {
   const [copied, setCopied] = useState<boolean | null>(null);
 
   async function copy(): Promise<void> {
@@ -130,6 +144,7 @@ function Muse({ url, challenges }: { url: string; challenges: boolean }): ReactN
         Pelo Muse você lista, anota, conclui, remove e remarca tarefas, desfaz a última alteração
         (conclusão não se desfaz) e vê seu progresso
         {challenges ? ", além de ver seus desafios e marcar o dia neles" : ""}.
+        {summary ? " Dá para ligar, desligar e mudar o horário do resumo do fim do dia." : ""}
       </p>
       <ol className="ml-5 flex list-decimal flex-col gap-2">
         <li>

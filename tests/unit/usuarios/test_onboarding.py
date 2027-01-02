@@ -339,3 +339,22 @@ def test_refusal_reply_says_what_stays_and_how_to_erase_it() -> None:
     assert "Não guardei nada" not in text
     assert "número" in text
     assert "APAGAR" in text
+
+
+async def test_new_account_hears_about_the_summary_once() -> None:
+    asked: list[UsuarioId] = []
+
+    async def ask(user_id: UsuarioId, now: datetime) -> list[Acao]:
+        asked.append(user_id)
+        return [EnviarTexto(ChaveTexto("resumo_dia.pergunta"), {"hora": "20:45"})]
+
+    fluxo = FluxoOnboarding(
+        ConcluirFake(), reservar_vaga_livre, FakeRecordConsent(), ask_summary=ask
+    )
+
+    lista = acoes(
+        await fluxo.tratar(msg("9h"), estado("horario", nome="Ana", tentativas=0), contexto())
+    )
+
+    assert chaves(lista) == ["onboarding.concluido", "resumo_dia.pergunta"]
+    assert asked == [USUARIO_ID]

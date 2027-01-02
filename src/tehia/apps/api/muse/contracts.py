@@ -9,7 +9,7 @@ só existem com ``DESAFIOS_ATIVOS``.
 
 from collections.abc import Mapping
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import datetime, time
 from enum import StrEnum
 from types import MappingProxyType
 from typing import ClassVar, Final, Literal, Protocol
@@ -134,6 +134,17 @@ CHANGE_TOOLS: Final = (REMOVE_TASK, RESCHEDULE_TASK, UNDO_CHANGE)
 TASK_TOOLS: Final = (LIST_TASKS, CREATE_TASK, *CHANGE_TOOLS)
 
 WeightName = Literal["leve", "media", "critica"]
+
+SET_DAILY_SUMMARY: Final = ToolSpec(
+    name="set_daily_summary",
+    title="Resumo do fim do dia",
+    description=(
+        "Liga, desliga ou muda o horário do resumo curto que chega no WhatsApp só nos dias em "
+        "que a pessoa fez alguma coisa. Use só quando ela pedir ou responder à pergunta sobre o "
+        "resumo. on: true liga, false desliga. time é opcional, HH:MM entre 12:00 e 23:55."
+    ),
+    scope=SCOPE_WRITE,
+)
 
 SHOW_CHALLENGES: Final = ToolSpec(
     name="ver_desafios",
@@ -380,6 +391,12 @@ class ChallengesOutput(_Output):
     challenges: tuple[ChallengeOutput, ...] = ()
 
 
+class DailySummaryOutput(_Output):
+    on: bool
+    time: str
+    """``HH:MM``, no fuso da pessoa."""
+
+
 class MarkChallengeStatus(StrEnum):
     MARKED = "marked"
     ALREADY_MARKED = "already_marked"
@@ -443,6 +460,18 @@ class TaskPort(Protocol):
     ) -> RescheduleTaskOutput: ...
 
     async def undo_last_change(self, user: MuseUser) -> UndoOutput: ...
+
+
+class SummaryPort(Protocol):
+    """O resumo do fim do dia da própria pessoa."""
+
+    async def question(self, user: MuseUser) -> str | None:
+        """A pergunta, uma única vez entre os canais; ``None`` se já foi feita."""
+        ...
+
+    async def set_daily_summary(
+        self, user: MuseUser, on: bool, at: time | None
+    ) -> DailySummaryOutput: ...
 
 
 class ChallengePort(Protocol):

@@ -36,6 +36,9 @@ RecordInviteEntry = Callable[[UsuarioId, str, datetime], Awaitable[bool]]
 # Recebe o código de guilda de quem veio pelo link; devolve as ações para depois do cadastro.
 JoinGuildAfterSignup = Callable[[str, Contexto], Awaitable[list[Acao]]]
 
+# A pergunta do resumo do fim do dia, se ainda couber a quem acabou de se cadastrar.
+AskSummary = Callable[[UsuarioId, datetime], Awaitable[list[Acao]]]
+
 _AVISO = ChaveTexto("onboarding.aviso_prototipo")
 _PERGUNTA = ChaveTexto("onboarding.pergunta_consentimento")
 _TERMS_LINK = ChaveTexto("onboarding.link_termo")
@@ -64,6 +67,10 @@ async def _ignore_invite(invited_id: UsuarioId, code: str, now: datetime) -> boo
 
 
 async def _ignore_guild(code: str, context: Contexto) -> list[Acao]:
+    return []
+
+
+async def _ask_nothing(user_id: UsuarioId, now: datetime) -> list[Acao]:
     return []
 
 
@@ -96,12 +103,14 @@ class FluxoOnboarding(FluxoPorPassos):
         record_invite: RecordInviteEntry = _ignore_invite,
         join_guild: JoinGuildAfterSignup = _ignore_guild,
         web_url_base: str | None = None,
+        ask_summary: AskSummary = _ask_nothing,
     ) -> None:
         self._concluir = concluir
         self._reservar_vaga = reservar_vaga
         self._record_consent = record_consent
         self._record_invite = record_invite
         self._join_guild = join_guild
+        self._ask_summary = ask_summary
         self._terms_url = None if web_url_base is None else f"{web_url_base}/termo"
 
     async def iniciar(
@@ -183,10 +192,13 @@ class FluxoOnboarding(FluxoPorPassos):
             return resultado
         code = _guild(estado.dados).get("guilda")
         after = [] if code is None else await self._join_guild(code, contexto)
+        # Só informa: não espera resposta, para não prender a primeira tarefa.
+        question = await self._ask_summary(contexto.usuario.id, contexto.agora)
         # O estado do apelido, se houver, precisa vir depois de limpar o do cadastro.
         return Ok(
             [
                 EnviarTexto(_CONCLUIDO),
+                *question,
                 RegistrarEvento(_EVENTO_CONCLUIDO, {"checkin_padrao": padrao}),
                 LimparEstado(),
                 *after,

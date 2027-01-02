@@ -8,7 +8,7 @@ aceita identificação. Argumentos nunca vão ao log.
 import json
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, replace
-from datetime import datetime
+from datetime import datetime, time
 from typing import Final, Protocol
 from uuid import UUID
 
@@ -28,13 +28,22 @@ from mcp_types import (
     Tool,
     ToolAnnotations,
 )
-from pydantic import AnyHttpUrl, AwareDatetime, BaseModel, ConfigDict, ValidationError
+from pydantic import (
+    AnyHttpUrl,
+    AwareDatetime,
+    BaseModel,
+    ConfigDict,
+    Field,
+    ValidationError,
+    field_validator,
+)
 from starlette.applications import Starlette
 
 from tehia.adaptadores.configuracao.muse import MuseConfig
 from tehia.modulos.muse.dominio.credentials import ALL_SCOPES, SCOPE_READ
 from tehia.shared.portas.eventos import EventosPort
 from tehia.shared.portas.relogio import RelogioPort
+from tehia.shared.portas.resumo import valid_summary_time
 
 from .contracts import (
     CREATE_TASK,
@@ -44,6 +53,7 @@ from .contracts import (
     RECORD_COMPLETION,
     REMOVE_TASK,
     RESCHEDULE_TASK,
+    SET_DAILY_SUMMARY,
     SHOW_CHALLENGES,
     SHOW_GUILD,
     SHOW_PROGRESS,
@@ -52,6 +62,7 @@ from .contracts import (
     ChallengesOutput,
     CompletionOutput,
     CreateTaskOutput,
+    DailySummaryOutput,
     DayChoice,
     GamificationPort,
     GuildsOutput,
@@ -62,6 +73,7 @@ from .contracts import (
     ProgressOutput,
     RemoveTaskOutput,
     RescheduleTaskOutput,
+    SummaryPort,
     TaskPort,
     ToolSpec,
     UndoOutput,
@@ -130,6 +142,19 @@ class _CreateTaskArguments(_NoArguments):
     due: AwareDatetime | None = None
 
 
+class _DailySummaryArguments(_NoArguments):
+    on: bool
+    time: str | None = Field(default=None, pattern=r"^\d{2}:\d{2}$")
+
+    @field_validator("time")
+    @classmethod
+    def _in_range(cls, value: str | None) -> str | None:
+        # fromisoformat já recusa hora ou minuto impossível.
+        if value is not None and not valid_summary_time(time.fromisoformat(value)):
+            raise ValueError("horário fora do intervalo")
+        return value
+
+
 _Output = (
     ProgressOutput
     | NextActionOutput
@@ -142,6 +167,7 @@ _Output = (
     | RemoveTaskOutput
     | RescheduleTaskOutput
     | UndoOutput
+    | DailySummaryOutput
 )
 
 
@@ -238,6 +264,16 @@ def _task_bindings(tasks: TaskPort) -> tuple[_Binding, ...]:
     )
 
 
+def _summary_binding(summary: SummaryPort) -> _Binding:
+    async def choose(_: GamificationPort, user: MuseUser, arguments: _NoArguments) -> _Output:
+        if not isinstance(arguments, _DailySummaryArguments):
+            raise TypeError("argumentos de outra ferramenta")
+        at = None if arguments.time is None else time.fromisoformat(arguments.time)
+        return await summary.set_daily_summary(user, arguments.on, at)
+
+    return _Binding(SET_DAILY_SUMMARY, _DailySummaryArguments, DailySummaryOutput, choose)
+
+
 _BINDINGS: Final = (
     _Binding(SHOW_PROGRESS, _NoArguments, ProgressOutput, _progress),
     _Binding(NEXT_ACTION, _NoArguments, NextActionOutput, _next_action),
@@ -295,6 +331,7 @@ class MuseTools:
         *,
         single_game: bool = False,
         tasks: TaskPort | None = None,
+        summary: SummaryPort | None = None,
     ) -> None:
         self._single_game = single_game
         self._gamification = gamification
@@ -306,6 +343,9 @@ class MuseTools:
         extra = () if tasks is None else _task_bindings(tasks)
         if challenges is not None:
             extra += _challenge_bindings(challenges)
+        self._summary = summary
+        if summary is not None:
+            extra += (_summary_binding(summary),)
         self._bindings = {binding.spec.name: binding for binding in _BINDINGS + extra}
 
     async def list_tools(
@@ -378,7 +418,20 @@ class MuseTools:
             # Só o tipo: o texto da exceção pode trazer conteúdo da tarefa.
             _log.error("muse.tool_failed", acao=binding.spec.name, tipo=type(error).__name__)
             return ToolResult.ERROR, _error(FAILURE_MESSAGE)
-        return ToolResult.OK, _success(output)
+        return ToolResult.OK, _success(await self._with_question(binding, user, output))
+
+    async def _with_question(self, binding: _Binding, user: MuseUser, output: _Output) -> _Output:
+        """A pergunta do resumo vai junto da primeira resposta; falhar não derruba a chamada."""
+        if self._summary is None or binding.spec is SET_DAILY_SUMMARY:
+            return output
+        try:
+            question = await self._summary.question(user)
+        except Exception as error:
+            _log.error("muse.summary_question_failed", tipo=type(error).__name__)
+            return output
+        if question is None:
+            return output
+        return output.model_copy(update={"message": f"{output.message}\n\n{question}"})
 
 
 class _Verifier:

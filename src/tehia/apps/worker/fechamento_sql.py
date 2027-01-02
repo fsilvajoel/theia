@@ -37,7 +37,7 @@ class ParticipantesSQL(ParticipantesPort):
                 )
             )
             return [
-                Participante(UsuarioId(m.id), m.fuso, m.telefone, m.criado_em)
+                Participante(UsuarioId(m.id), m.fuso, m.telefone, m.criado_em, m.resumo_horario)
                 for m in resultado.scalars()
                 if m.telefone is not None
             ]

@@ -6,9 +6,12 @@ O job roda a cada poucos minutos e, para cada pessoa ativa, fecha o dia cujo
 corte (23h55 no fuso dela) já passou. A chave de idempotência é pessoa + dia
 local: o fechamento é gravado uma vez, e o resumo é reservado no banco antes do
 envio (no máximo um envio; se o canal recusar, a reserva é desfeita).
+
+No jogo único o fechamento continua às 23h55, mas o resumo sai no horário da
+pessoa, com reserva própria por dia (``usuarios.resumo_ultimo_dia``).
 """
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from contextlib import AbstractAsyncContextManager
 from dataclasses import dataclass
 from datetime import date, datetime, time, timedelta
@@ -28,6 +31,7 @@ from tehia.shared.portas.canal import CanalPort
 from tehia.shared.portas.eventos import EventoDominio, EventosPort
 from tehia.shared.portas.leitura_configuracao import LeituraConfiguracaoPort
 from tehia.shared.portas.relogio import RelogioPort
+from tehia.shared.portas.resumo import DEFAULT_SUMMARY_TIME
 from tehia.shared.resultado import Err
 from tehia.shared.tempo import dia_local
 
@@ -54,6 +58,7 @@ class Participante:
     destino: str
     """Só em memória: nunca vai para log, evento nem ``repr``."""
     criado_em: datetime
+    resumo_horario: time | None = None
 
     def __repr__(self) -> str:
         return f"Participante(id={self.id}, fuso={self.fuso!r})"
@@ -96,6 +101,12 @@ class SingleGameSummaryPort(Protocol):
     async def data(
         self, user_id: UsuarioId, day: date, now: datetime, pending: Sequence[str]
     ) -> SummaryData: ...
+
+    async def reserve(self, user_id: UsuarioId, day: date) -> bool:
+        """Reserva o envio do dia; ``False`` se já saiu ou a pessoa desligou."""
+        ...
+
+    async def release(self, user_id: UsuarioId, day: date) -> None: ...
 
 
 @dataclass(frozen=True, slots=True)
@@ -207,12 +218,21 @@ class FechamentoNoturno:
             return RelatorioFechamento()
         agora = self.relogio.agora()
         enviados = falhas = 0
+        # Jogo único: outro resumo, sem meta nem calendário fixo, no horário da pessoa.
+        single = self.config.get("jogo_unico_ativo") == "true"
         for pessoa in await self.participantes.listar_ativos():
             try:
+                nascimento = date.fromisoformat(dia_local(pessoa.criado_em, pessoa.fuso))
                 dia, na_janela = dia_a_fechar(agora, pessoa.fuso, self.corte)
-                if date.fromisoformat(dia_local(pessoa.criado_em, pessoa.fuso)) > dia:
-                    continue
-                enviados += await self._fechar_pessoa(pessoa, dia, na_janela, agora)
+                if nascimento <= dia:
+                    enviados += await self._fechar_pessoa(
+                        pessoa, dia, na_janela and not single, agora
+                    )
+                if single:
+                    horario = pessoa.resumo_horario or DEFAULT_SUMMARY_TIME
+                    dia, na_janela = dia_a_fechar(agora, pessoa.fuso, horario)
+                    if na_janela and nascimento <= dia:
+                        enviados += await self._send_daily_summary(pessoa, dia, agora)
             except Exception as erro:  # isolamento por pessoa: a contagem vira erro do job
                 falhas += 1
                 structlog.get_logger().error(
@@ -221,28 +241,21 @@ class FechamentoNoturno:
         return RelatorioFechamento(enviados, falhas)
 
     async def _fechar_pessoa(
-        self, pessoa: Participante, dia: date, na_janela: bool, agora: datetime
+        self, pessoa: Participante, dia: date, enviar: bool, agora: datetime
     ) -> bool:
         async with self.abrir_escopo() as escopo:
             fechado = await escopo.fechar.executar(FecharDiaIn(pessoa.id, dia))
             await escopo.unidade_trabalho.commit()
-            if not na_janela or fechado.resumo_enviado_em is not None:
+            if not enviar or fechado.resumo_enviado_em is not None:
                 return False
-            # Jogo único: outro resumo, sem meta nem calendário fixo.
-            single = self.config.get("jogo_unico_ativo") == "true"
-            if single:
-                texto = await self._single_game_text(escopo, pessoa, dia, agora)
-            else:
-                texto = montar_resumo(
-                    self.textos,
-                    await self._pending(escopo, pessoa, dia),
-                    await self.calendario.dia_do_desafio(pessoa.id, dia),
-                    fechado.pontos,
-                    fechado.meta,
-                    fechado.na_meta,
-                )
-            if texto is None:
-                return False
+            texto = montar_resumo(
+                self.textos,
+                await self._pending(escopo, pessoa, dia),
+                await self.calendario.dia_do_desafio(pessoa.id, dia),
+                fechado.pontos,
+                fechado.meta,
+                fechado.na_meta,
+            )
             if not await escopo.dias.reservar_resumo(pessoa.id, dia, agora):
                 return False
             await escopo.unidade_trabalho.commit()
@@ -251,36 +264,54 @@ class FechamentoNoturno:
                 await escopo.dias.liberar_resumo(pessoa.id, dia)
                 await escopo.unidade_trabalho.commit()
                 raise RuntimeError(envio.erro.codigo)
-            await escopo.eventos.registrar(
-                EventoDominio(
-                    tipo=TipoEvento("resumo.enviado"),
-                    usuario_id=pessoa.id,
-                    ocorrido_em=agora,
-                    dados={"pontos": fechado.pontos}
-                    if single
-                    else {
-                        "pontos": fechado.pontos,
-                        "meta": fechado.meta,
-                        "na_meta": fechado.na_meta,
-                    },
-                )
+            await self._record_sent(
+                escopo,
+                pessoa,
+                agora,
+                {"pontos": fechado.pontos, "meta": fechado.meta, "na_meta": fechado.na_meta},
             )
-            await escopo.unidade_trabalho.commit()
             return True
+
+    async def _send_daily_summary(self, pessoa: Participante, dia: date, agora: datetime) -> bool:
+        async with self.abrir_escopo() as escopo:
+            summary = escopo.single_game
+            if summary is None or not await summary.enabled(pessoa.id):
+                return False
+            pending = await self._pending(escopo, pessoa, dia)
+            data = await summary.data(pessoa.id, dia, agora, pending)
+            texto = build_summary(self.textos, data)
+            if texto is None or not await summary.reserve(pessoa.id, dia):
+                return False
+            await escopo.unidade_trabalho.commit()
+            envio = await self.canal.enviar_texto(pessoa.destino, texto)
+            if isinstance(envio, Err):
+                await summary.release(pessoa.id, dia)
+                await escopo.unidade_trabalho.commit()
+                raise RuntimeError(envio.erro.codigo)
+            await self._record_sent(escopo, pessoa, agora, {"pontos": data.points})
+            return True
+
+    async def _record_sent(
+        self,
+        escopo: EscopoFechamento,
+        pessoa: Participante,
+        agora: datetime,
+        dados: Mapping[str, int | bool],
+    ) -> None:
+        await escopo.eventos.registrar(
+            EventoDominio(
+                tipo=TipoEvento("resumo.enviado"),
+                usuario_id=pessoa.id,
+                ocorrido_em=agora,
+                dados=dados,
+            )
+        )
+        await escopo.unidade_trabalho.commit()
 
     async def _pending(
         self, escopo: EscopoFechamento, pessoa: Participante, dia: date
     ) -> list[str]:
         return await escopo.pendencias.para_depois(pessoa.id, dia + timedelta(1), pessoa.fuso)
-
-    async def _single_game_text(
-        self, escopo: EscopoFechamento, pessoa: Participante, dia: date, agora: datetime
-    ) -> str | None:
-        summary = escopo.single_game
-        if summary is None or not await summary.enabled(pessoa.id):
-            return None
-        pending = await self._pending(escopo, pessoa, dia)
-        return build_summary(self.textos, await summary.data(pessoa.id, dia, agora, pending))
 
 
 def registrar_fechamento(

@@ -32,11 +32,12 @@ from tehia.shared.tempo import agora_utc
 
 from .muse.authorization_page import create_authorization_page_routes
 from .muse.challenges import SqlMuseChallenges
-from .muse.contracts import ChallengePort, GamificationPort, TaskPort
+from .muse.contracts import ChallengePort, GamificationPort, SummaryPort, TaskPort
 from .muse.gamification import SqlGamification
 from .muse.guard import HostGuard, HostPolicy, RateLimiter, SqlUsageEvents
 from .muse.oauth import MuseOAuthProvider, create_oauth_routes
 from .muse.server import MuseTools, build_mcp_app
+from .muse.summary import SqlMuseSummary
 from .muse.tasks import SqlMuseTasks
 from .pagina_ranking import RankingPage
 from .rotas.admin_ia import AdminIA, consultar_catalogo_publico
@@ -95,6 +96,8 @@ class MuseDependencies:
     challenges: ChallengePort | None = None
     """Só é usado com ``DESAFIOS_ATIVOS``."""
     tasks: TaskPort | None = None
+    summary: SummaryPort | None = None
+    """Só existe com o fechamento e o jogo único ligados."""
 
 
 def _muse_challenges(
@@ -128,6 +131,11 @@ def _muse_dependencies(
         tasks=SqlMuseTasks(
             engine, clock, Textos.carregar(), queue, task_times=settings.AVISOS_WEB_ATIVOS
         ),
+        summary=(
+            SqlMuseSummary(engine, clock, Textos.carregar())
+            if settings.JOGO_UNICO_ATIVO and settings.FECHAMENTO_ATIVO
+            else None
+        ),
     )
 
 
@@ -154,6 +162,7 @@ def _mount_muse(
         challenges,
         single_game=single_game,
         tasks=muse.tasks,
+        summary=muse.summary,
     )
     server, mcp_app = build_mcp_app(config, tools, provider)
     # O app do SDK entra inteiro em cada caminho dele, com a autenticação que carrega.

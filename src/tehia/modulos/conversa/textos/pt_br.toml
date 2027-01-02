@@ -110,6 +110,7 @@ DESFAZ: volta a última mudança.
 PROGRESSO: mostra seus dias ativos.
 PESO: muda o peso de uma tarefa.
 PAUSAR e VOLTAR: param e retomam os lembretes.
+RESUMO 20:00: muda o horário do resumo do fim do dia.
 SEM RESUMO: desliga o resumo do fim do dia.
 APAGAR: apaga os seus dados.
 AJUDA: mostra esta lista."""
@@ -122,6 +123,7 @@ PROGRESSO: mostra seus dias ativos.
 DESAFIO: mostra o seu desafio e marca o dia.
 PESO: muda o peso de uma tarefa.
 PAUSAR e VOLTAR: param e retomam os lembretes.
+RESUMO 20:00: muda o horário do resumo do fim do dia.
 SEM RESUMO: desliga o resumo do fim do dia.
 APAGAR: apaga os seus dados.
 AJUDA: mostra esta lista."""
@@ -264,6 +266,9 @@ saida = "Para não receber este resumo, mande SEM RESUMO."
 desligado = "Pronto, não mando mais o resumo do fim do dia. Para voltar, mande COM RESUMO."
 ligado = "Combinado. No fim do dia em que você fizer algo, mando um resumo curto."
 aviso_coringa = "Seu coringa da semana segurou seus dias seguidos ontem."
+pergunta = "Quer um resumo curto nos dias em que você fizer algo? Chega no WhatsApp às {hora}. Para mudar: RESUMO 20:00. Para não receber: SEM RESUMO."
+horario_definido = "Combinado: o resumo chega às {hora}, nos dias em que você fizer algo. Para não receber: SEM RESUMO."
+horario_invalido = "Escolha um horário entre 12:00 e 23:55. Exemplo: RESUMO 20:00"
 
 [pontuacao.resumo]
 pontos_na_meta = "Hoje você fez {pontos} de {meta} pontos."
@@ -366,6 +371,8 @@ rodape = "Tehia: companhia para fazer as coisas."
 nao_encontrada = "Página não encontrada"
 
 [muse.ferramentas]
+resumo_ligado = "Combinado: o resumo chega no WhatsApp às {hora}, nos dias em que você fizer algo."
+resumo_desligado = "Pronto, não mando mais o resumo do fim do dia."
 progresso = "Hoje você está com {pontos} de {meta} pontos. Cada passo conta."
 progresso_sem_atividade = "Hoje você está com {pontos} pontos, e sua meta é {meta}. Sem pressa, um passo de cada vez."
 progresso_na_meta = "Você chegou na meta de hoje: {pontos} de {meta} pontos. Que bom!"

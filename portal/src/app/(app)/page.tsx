@@ -5,6 +5,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 
 import { InstallCard } from "@/components/app-install/install-card";
+import { SummaryCard } from "@/components/conta/summary-card";
 import { PANEL } from "@/components/desafio/comum";
 import { DesafiosAtivos } from "@/components/desafio/desafios-ativos";
 import { COLUMN, COLUMNS, PAGE_WIDE, PageHeader } from "@/components/ui/layout";
@@ -15,6 +16,7 @@ export default function Juntos(): ReactNode {
       <PageHeader title="Juntos" />
       <div className={COLUMNS}>
         <div className={COLUMN}>
+          <SummaryCard />
           <DesafiosAtivos />
         </div>
         <div className={COLUMN}>
