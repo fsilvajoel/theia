@@ -3,6 +3,7 @@ from collections.abc import Awaitable, Callable, Mapping
 from datetime import datetime, time, timedelta
 from typing import ClassVar, Final
 
+from tehia.modulos.usuarios.usuario.dominio import DEFAULT_CHECKIN_TIME
 from tehia.shared.conversa.acoes import (
     Acao,
     ChaveTexto,
@@ -53,7 +54,6 @@ _SEM_VAGA: Final = {
 
 _VALIDADE_PERGUNTA: Final = timedelta(hours=24)
 _NOME_MAXIMO: Final = 60
-_HORARIO_PADRAO: Final = time(8, 0)
 _PALAVRAS_PADRAO: Final = frozenset({"pular", "padrao", "padrão"})
 _INVITE_COMMAND: Final = re.compile(r"entrar\s+([a-z0-9]{6})[.!]*", re.IGNORECASE)
 _PADRAO_HORARIO: Final = re.compile(r"(\d{1,2})(?:\s*(?::|h)\s*(\d{2})?)?")
@@ -165,7 +165,7 @@ class FluxoOnboarding(FluxoPorPassos):
             return Ok([EnviarTexto(_PEDIR_NOME), self.salvar("nome", {**_guild(estado.dados)})])
         texto = _texto(entrada).strip().lower()
         padrao = texto in _PALAVRAS_PADRAO
-        horario = _HORARIO_PADRAO if padrao else _ler_horario(texto)
+        horario = DEFAULT_CHECKIN_TIME if padrao else _ler_horario(texto)
         if horario is None:
             if tentativas == 0:
                 return Ok(
@@ -176,7 +176,7 @@ class FluxoOnboarding(FluxoPorPassos):
                         ),
                     ]
                 )
-            horario = _HORARIO_PADRAO
+            horario = DEFAULT_CHECKIN_TIME
             padrao = True
         resultado = await self._concluir(contexto.usuario.id, nome, horario, contexto.agora)
         if isinstance(resultado, Err):

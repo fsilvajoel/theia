@@ -208,6 +208,8 @@ nao_achei = "Não achei uma tarefa nessa mensagem. Para ver as suas, mande LISTA
 salvo = "Anotado! Deixei guardado aqui para você."
 descartado = "Tudo bem, não guardei nada."
 expirada = "Essa confirmação já passou e eu não guardei nada. Pode mandar de novo quando quiser."
+lista_cheia = "Sua lista já está bem cheia, então não anotei agora. Quando concluir ou tirar algo, é só mandar de novo. Para ver tudo, mande LISTA."
+lista_cheia_parte = "Anotei só uma parte, porque a lista chegou ao limite. Quando concluir ou tirar algo, é só mandar o que faltou."
 
 [captura.peso]
 pergunta_tarefa = """Qual tarefa você quer ajustar?

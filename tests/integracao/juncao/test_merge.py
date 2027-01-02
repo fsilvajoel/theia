@@ -91,9 +91,31 @@ async def test_web_survivor_takes_the_phone_of_the_provisional_row(db: Database)
     await db.merge(survivor, provisional)
 
     (row,) = await db.rows(
-        "SELECT canal, telefone, nome, status FROM usuarios WHERE id = :u", u=survivor
+        "SELECT canal, telefone, nome, status, horario_checkin FROM usuarios WHERE id = :u",
+        u=survivor,
     )
-    assert row == ("whatsapp", phone, "Web", "ativo")
+    assert row == ("whatsapp", phone, "Web", "ativo", time(8))
+
+
+async def test_web_survivor_takes_the_checkin_time_of_the_registered_number(db: Database) -> None:
+    survivor = await db.account(name="Web")
+    absorbed = await db.account(phone=uuid4().hex, name="Zap")
+    await db.run("UPDATE usuarios SET horario_checkin = '19:30' WHERE id = :u", u=absorbed)
+
+    await db.merge(survivor, absorbed)
+
+    found = await db.value("SELECT horario_checkin FROM usuarios WHERE id = :u", u=survivor)
+    assert found == time(19, 30)
+
+
+async def test_two_web_accounts_stay_without_checkin(db: Database) -> None:
+    survivor = await db.account()
+    absorbed = await db.account()
+
+    await db.merge(survivor, absorbed)
+
+    found = await db.value("SELECT horario_checkin FROM usuarios WHERE id = :u", u=survivor)
+    assert found is None
 
 
 async def test_days_are_united(db: Database) -> None:

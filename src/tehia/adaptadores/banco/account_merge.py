@@ -13,6 +13,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from tehia.modulos.desafios.dominio.board import group_goal
 from tehia.modulos.muse.infra.repository import SqlMuseRepository
+from tehia.modulos.usuarios.usuario.dominio import DEFAULT_CHECKIN_TIME
 from tehia.shared.ids import UsuarioId
 from tehia.shared.portas.account_merge import AccountMergePort
 
@@ -22,7 +23,7 @@ def _statements(*sql: str) -> tuple[TextClause, ...]:
 
 
 _LOCK_ACCOUNT: Final = text(
-    "SELECT canal, telefone, status FROM usuarios WHERE id = :user FOR UPDATE"
+    "SELECT canal, telefone, status, horario_checkin FROM usuarios WHERE id = :user FOR UPDATE"
 )
 
 _ADVISORY_LOCK: Final = text("SELECT pg_advisory_xact_lock(hashtext(:key))")
@@ -271,6 +272,10 @@ _UPDATE_SURVIVOR: Final = text(
        SET canal = CASE WHEN telefone IS NULL AND CAST(:phone AS TEXT) IS NOT NULL
                         THEN CAST(:channel AS TEXT) ELSE canal END,
            telefone = COALESCE(telefone, CAST(:phone AS TEXT)),
+           -- Com telefone há check-in: o horário da conta, o da absorvida ou o padrão.
+           horario_checkin = CASE WHEN COALESCE(telefone, CAST(:phone AS TEXT)) IS NULL
+               THEN horario_checkin
+               ELSE COALESCE(horario_checkin, CAST(:checkin AS TIME)) END,
            status = CASE WHEN CAST(:paused AS BOOLEAN) THEN 'pausado' ELSE status END
      WHERE id = :s
     """
@@ -333,6 +338,7 @@ class SqlAccountMerge(AccountMergePort):
                 "s": survivor_id,
                 "channel": absorbed.canal,
                 "phone": absorbed.telefone,
+                "checkin": absorbed.horario_checkin or DEFAULT_CHECKIN_TIME,
                 "paused": "pausado" in (survivor.status, absorbed.status),
             },
         )

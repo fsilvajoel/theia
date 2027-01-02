@@ -1,4 +1,4 @@
-"""Regras de criação de tarefa por um canal que já traz os dados prontos (web e Muse). Sem I/O."""
+"""Regras de criação de tarefa pelos canais (web, Muse e WhatsApp). Sem I/O."""
 
 from datetime import datetime, timedelta
 from enum import StrEnum
@@ -29,6 +29,11 @@ def clean_text(raw: str) -> str | None:
     except UnicodeEncodeError:
         return None
     return text
+
+
+def free_slots(pending: int) -> int:
+    """Quantas tarefas ainda cabem para quem já tem ``pending`` pendentes."""
+    return max(MAX_PENDING_TASKS - pending, 0)
 
 
 def check_due(due: datetime, now: datetime, *, task_times: bool) -> TaskRejection | None:
