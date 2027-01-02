@@ -19,9 +19,11 @@ from tehia.shared.conversa.guilds import parse_guild_command
 from tehia.shared.conversa.nudge import is_send_for_me
 from tehia.shared.conversa.query_command import parse_query
 from tehia.shared.conversa.remove_command import parse_remove, parse_remove_numbers
+from tehia.shared.conversa.summary_command import parse_summary_command
 from tehia.shared.conversa.whatsapp_link import LINK_FLOW, parse_link_command
 from tehia.shared.ids import UsuarioId
 from tehia.shared.portas.canal import MensagemRecebida
+from tehia.shared.portas.resumo import summary_active
 
 # Tabela padrão (palavra normalizada -> nome do fluxo) para a composição passar ao registro.
 COMANDOS_PADRAO: Final[Mapping[str, str]] = MappingProxyType(
@@ -177,6 +179,14 @@ class EtapaComando:
             return False
         return parse_goal_command(entrada.texto) is not None
 
+    def _is_summary_command(self, entrada: MensagemRecebida, contexto: Contexto) -> bool:
+        """``RESUMO 20:00``: só digitado, com o fechamento e o jogo único ligados."""
+        if entrada.encaminhada or contexto.usuario.status in ("novo", "em_cadastro"):
+            return False
+        if self.config is None or not summary_active(self.config):
+            return False
+        return parse_summary_command(entrada.texto) is not None
+
     async def aplicar(
         self, entrada: Entrada, estado: EstadoConversa | None, contexto: Contexto
     ) -> Decisao | None:
@@ -231,6 +241,8 @@ class EtapaComando:
             nome = LINK_FLOW
         if nome is None and self._is_goal_command(entrada, contexto):
             nome = "meta"
+        if nome is None and self._is_summary_command(entrada, contexto):
+            nome = "resumo_horario"
         if nome is None:
             return None
         chave = _CHAVE_DO_COMANDO.get(nome)

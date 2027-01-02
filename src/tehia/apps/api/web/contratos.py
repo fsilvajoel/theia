@@ -4,6 +4,7 @@ from collections.abc import Awaitable, Callable
 from contextlib import AbstractAsyncContextManager
 from dataclasses import dataclass
 from datetime import date, datetime
+from datetime import time as ClockTime
 from typing import Annotated, Literal, Protocol
 from uuid import UUID
 
@@ -273,10 +274,19 @@ class SummaryState(BaseModel):
     """``on``: a pessoa recebe o resumo do fim do dia."""
 
     on: bool
+    time: str
+    """``HH:MM``, no fuso da pessoa."""
+    asked: bool
+    """Já perguntado (ou já escolheu): o portal não pergunta de novo."""
 
 
 class SummaryInput(_Input):
-    on: bool
+    """Só muda o que vier."""
+
+    on: bool | None = None
+    time: ClockTime | None = None
+    asked: Literal[True] | None = None
+    """A pergunta apareceu na tela."""
 
 
 class DailyGoalState(BaseModel):

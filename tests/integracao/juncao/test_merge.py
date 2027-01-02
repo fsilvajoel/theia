@@ -789,3 +789,28 @@ async def test_versioned_consent_is_not_lost(db: Database, survivor_has_version:
 
     kept = await db.value("SELECT termo_versao FROM usuarios WHERE id = :u", u=survivor)
     assert kept == ("zap" if survivor_has_version else "web")
+
+
+@pytest.mark.parametrize(
+    ("kept", "gone", "expected"),
+    [(time(19), time(21), time(19)), (None, time(21), time(21))],
+)
+async def test_summary_choice_survives_the_merge(
+    db: Database, kept: time | None, gone: time, expected: time
+) -> None:
+    survivor, absorbed = await _pair(db)
+    statement = (
+        "UPDATE usuarios SET resumo_noturno = :on, resumo_horario = :at, "
+        "resumo_perguntado_em = :asked, resumo_ultimo_dia = :last WHERE id = :u"
+    )
+    await db.run(statement, on=True, at=kept, asked=NOW, last=day(-1), u=survivor)
+    await db.run(statement, on=False, at=gone, asked=EARLIER, last=TODAY, u=absorbed)
+
+    await db.merge(survivor, absorbed)
+
+    (row,) = await db.rows(
+        "SELECT resumo_noturno, resumo_horario, resumo_perguntado_em, resumo_ultimo_dia "
+        "FROM usuarios WHERE id = :u",
+        u=survivor,
+    )
+    assert row == (False, expected, EARLIER, TODAY)

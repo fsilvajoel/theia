@@ -82,6 +82,7 @@ FLUXOS_DE_PRODUCAO = {
     "progresso",
     "resumo_desligar",
     "resumo_ligar",
+    "resumo_horario",
 }
 
 

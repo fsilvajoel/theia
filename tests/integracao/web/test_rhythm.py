@@ -63,9 +63,17 @@ async def test_summary_preference(world: World) -> None:
     settings = web_settings(JOGO_UNICO_ATIVO=True, FECHAMENTO_ATIVO=True)
     client = await world.sign_in(ana.email, world.client(settings))
 
-    assert (await client.get("/api/resumo")).json() == {"on": True}
+    first = {"on": True, "time": "20:45", "asked": False}
+    assert (await client.get("/api/resumo")).json() == first
+    assert (await client.post("/api/resumo", json={"asked": True})).status_code == 204
+    assert (await client.get("/api/resumo")).json() == first | {"asked": True}
+    assert (await client.post("/api/resumo", json={"time": "12:00"})).status_code == 204
+    for outside in ("11:59", "23:56", "00:00"):
+        refused = await client.post("/api/resumo", json={"time": outside})
+        assert refused.status_code == 422
     assert (await client.post("/api/resumo", json={"on": False})).status_code == 204
-    assert (await client.get("/api/resumo")).json() == {"on": False}
+    after = {"on": False, "time": "12:00", "asked": True}
+    assert (await client.get("/api/resumo")).json() == after
     # Sem jogo único com fechamento, não há o que desligar.
     assert (await ana.get("/resumo")).status_code == 404
 

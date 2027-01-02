@@ -44,6 +44,14 @@ class UnidadeTrabalhoPort(Protocol):
     async def rollback(self) -> None: ...
 
 
+class FollowUp(Protocol):
+    """Acrescenta ao fim da resposta, na mesma transação."""
+
+    async def __call__(
+        self, entrada: Entrada, actions: list[Acao], contexto: Contexto
+    ) -> list[Acao]: ...
+
+
 @dataclass(frozen=True, slots=True)
 class Origem:
     """Canal e remetente de quem escreveu; só em memória, nunca em log."""
@@ -72,6 +80,7 @@ class ProcessarEntrada:
     unidade_trabalho: UnidadeTrabalhoPort
     relogio: RelogioPort
     config: LeituraConfiguracaoPort
+    follow_up: FollowUp | None = None
 
     async def executar(
         self,
@@ -173,10 +182,12 @@ class ProcessarEntrada:
                 estado = await self.repositorio_estado.obter(contexto.usuario.id, contexto.agora)
             with measure_stage("routing"):
                 acoes = await self.roteador.handle(entrada, estado, contexto)
+            acoes = _measured(acoes, round((time.monotonic() - started) * 1000))
+            if self.follow_up is not None:
+                acoes = await self.follow_up(entrada, acoes, contexto)
         except Exception:
             await self.unidade_trabalho.rollback()
             raise
-        acoes = _measured(acoes, round((time.monotonic() - started) * 1000))
         await self._persistir_e_executar(acoes, contexto)
         return Ok(None)
 

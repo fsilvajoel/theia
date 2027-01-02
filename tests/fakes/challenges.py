@@ -5,7 +5,7 @@ Registre as pessoas com ``add_person`` para terem apelido e fuso.
 
 from collections.abc import Sequence
 from dataclasses import dataclass, field, replace
-from datetime import date, datetime
+from datetime import date, datetime, time
 from uuid import UUID, uuid4
 
 from tehia.modulos.desafios.dominio.challenge import Challenge, ChallengeId
@@ -16,7 +16,11 @@ from tehia.modulos.desafios.providers.repository import (
 )
 from tehia.shared.ids import UsuarioId
 from tehia.shared.portas.dias_ativos import ActiveDaysPort
-from tehia.shared.portas.resumo import SummaryPreferencePort
+from tehia.shared.portas.resumo import (
+    DEFAULT_SUMMARY_TIME,
+    SummaryChoice,
+    SummaryPreferencePort,
+)
 
 
 @dataclass(frozen=True, slots=True)
@@ -246,6 +250,25 @@ class FakeActiveDays(ActiveDaysPort):
 class FakeSummaryPreference(SummaryPreferencePort):
     def __init__(self) -> None:
         self.off: set[UsuarioId] = set()
+        self.times: dict[UsuarioId, time] = {}
+        self.asked: set[UsuarioId] = set()
+
+    async def choice(self, user_id: UsuarioId) -> SummaryChoice:
+        on = user_id not in self.off
+        return SummaryChoice(
+            on=on,
+            at=self.times.get(user_id, DEFAULT_SUMMARY_TIME),
+            asked=user_id in self.asked or user_id in self.times or not on,
+        )
+
+    async def set_time(self, user_id: UsuarioId, at: time) -> None:
+        self.times[user_id] = at
+
+    async def claim_question(self, user_id: UsuarioId, now: datetime) -> bool:
+        if (await self.choice(user_id)).asked:
+            return False
+        self.asked.add(user_id)
+        return True
 
     async def summary_enabled(self, user_id: UsuarioId) -> bool:
         return user_id not in self.off

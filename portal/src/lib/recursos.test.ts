@@ -46,7 +46,7 @@ describe("recursos", () => {
 
   it("ligado aparece com o caminho", () => {
     expect(titles(ON)).toEqual(
-      expect.arrayContaining(["Desafio em grupo", "Bora junto", "Cartão do desafio", "DESAFIO", "META 5", "SEM RESUMO"]),
+      expect.arrayContaining(["Desafio em grupo", "Bora junto", "Cartão do desafio", "DESAFIO", "META 5", "RESUMO 20:00", "SEM RESUMO"]),
     );
     expect(portalItems(ON).every((item) => item.href)).toBe(true);
   });

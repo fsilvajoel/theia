@@ -83,7 +83,10 @@ export function whatsappCommands(features: ProductFeatures): Item[] {
     items.push({ title: "DESAFIO", text: "Mostra o seu desafio e marca o dia." });
   }
   if (features.evening_summary && features.single_game) {
-    items.push({ title: "SEM RESUMO", text: "Desliga o resumo do fim do dia. COM RESUMO volta." });
+    items.push(
+      { title: "RESUMO 20:00", text: "Muda o horário do resumo do fim do dia." },
+      { title: "SEM RESUMO", text: "Desliga o resumo do fim do dia. COM RESUMO volta." },
+    );
   }
   if (features.guilds) {
     items.push({

@@ -93,6 +93,7 @@ from tehia.modulos.conversa.app.processar_entrada import (
 from tehia.modulos.conversa.app.providers.registro_execucao import RegistroExecucao
 from tehia.modulos.conversa.app.registro import RegistroFluxos
 from tehia.modulos.conversa.app.roteador import Roteador
+from tehia.modulos.conversa.app.summary_question import SummaryQuestion
 from tehia.modulos.conversa.estado.infra.repositorio import RepositorioEstadoSQL
 from tehia.modulos.conversa.estado.providers.repositorio import RepositorioEstado
 from tehia.modulos.conversa.textos.carregador import Textos
@@ -321,6 +322,11 @@ def registro_de_fluxos(portas: Portas) -> RegistroFluxos:
                 portas.invites.record_entry,
                 guild_flow.join_after_signup,
                 portas.config.get("web_url_base"),
+                **(
+                    {"ask_summary": SummaryQuestion(portas.summary, portas.config).claim}
+                    if portas.summary
+                    else {}
+                ),
             ),
             FluxoPausar(),
             FluxoVoltar(),
@@ -481,6 +487,9 @@ def montar_processador(
         unidade_trabalho=portas.unidade_trabalho,
         relogio=portas.relogio,
         config=portas.config,
+        follow_up=(
+            SummaryQuestion(portas.summary, portas.config).after_reply if portas.summary else None
+        ),
     )
     return ProcessadorIdempotente(
         motor, efeitos, portas.registro, portas.relogio, portas.unidade_trabalho
